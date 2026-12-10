@@ -113,13 +113,13 @@ onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 const COMMIT_MS = 260
-const peg = 'cb-peg grid size-9 shrink-0 place-items-center border-2 border-black/50 text-xs font-black text-white sm:size-10'
-const empty = 'grid size-9 shrink-0 place-items-center border-2 border-dashed border-foreground/30 sm:size-10'
+const peg = 'cb-peg cb-size grid shrink-0 place-items-center border-2 border-black/50 text-xs font-black text-white'
+const empty = 'cb-size grid shrink-0 place-items-center border-2 border-dashed border-foreground/30'
 const pegStyle = (color: number) => ({ '--peg': colors[color] })
 </script>
 
 <template>
-  <div class="mx-auto grid max-w-md gap-4" data-codebreaker>
+  <div class="mx-auto grid max-w-md gap-2.5" :style="{ '--tries': rules.tries, '--pegs': rules.pegs }" data-codebreaker>
     <div class="flex items-start gap-3">
       <p class="m-0 flex-1 text-sm text-muted-foreground">{{ t('games.codebreaker.rules', { pegs: rules.pegs, colors: rules.colors, tries: rules.tries }) }}<template v-if="!rules.repeats"> {{ t('games.codebreaker.noRepeats') }}</template></p>
       <button
@@ -143,11 +143,11 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
       <p class="m-0 text-muted-foreground">{{ rules.repeats ? t('games.codebreaker.helpRepeats') : t('games.codebreaker.noRepeats') }} {{ t('games.codebreaker.helpKeys', { last: colors.length }) }}</p>
     </div>
 
-    <TransitionGroup tag="ol" name="cb-row" class="m-0 grid list-none gap-2 p-0" data-rows>
+    <TransitionGroup tag="ol" name="cb-row" class="m-0 grid list-none gap-1 p-0" data-rows>
       <li
         v-for="(row, index) in rows"
         :key="index"
-        class="flex items-center gap-2 border-2 py-1 pr-2 pl-1"
+        class="flex items-center gap-2 border-2 py-0.5 pr-2 pl-1"
         :class="won && index === rows.length - 1 ? 'cb-solved border-primary' : 'border-transparent'"
         :data-solved="won && index === rows.length - 1 ? '' : undefined"
         data-row
@@ -169,7 +169,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
     </TransitionGroup>
 
     <Transition name="cb-current" mode="out-in">
-      <div v-if="!over" :key="rows.length" class="flex items-center gap-2 border-2 border-foreground/40 bg-card py-1 pr-1 pl-1 shadow-[3px_3px_0_var(--hard-shadow)]" :class="{ 'cb-committing': committing }" data-current>
+      <div v-if="!over" :key="rows.length" class="flex items-center gap-2 border-2 border-foreground/40 bg-card py-0.5 pr-1 pl-1 shadow-[3px_3px_0_var(--hard-shadow)]" :class="{ 'cb-committing': committing }" data-current>
         <span class="w-6 shrink-0 text-right text-xs text-muted-foreground">{{ rows.length + 1 }}</span>
         <button
           v-for="(color, place) in current"
@@ -185,7 +185,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
         >{{ color === undefined ? '' : color + 1 }}</button>
         <button
           type="button"
-          class="cb-confirm ml-auto grid size-10 shrink-0 cursor-pointer place-items-center border-2 border-foreground/80 bg-primary text-primary-foreground transition disabled:cursor-default disabled:border-foreground/20 disabled:bg-muted disabled:text-muted-foreground"
+          class="cb-confirm cb-size ml-auto grid shrink-0 cursor-pointer place-items-center border-2 border-foreground/80 bg-primary text-primary-foreground transition disabled:cursor-default disabled:border-foreground/20 disabled:bg-muted disabled:text-muted-foreground"
           :disabled="!complete || committing"
           :aria-label="t('games.codebreaker.check')"
           data-confirm
@@ -231,6 +231,11 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
   background: var(--peg);
   box-shadow: 2px 2px 0 var(--hard-shadow);
   text-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
+}
+/* As large as the panel lets every row, the palette and the buttons be at once: from 1.5 to 2.5rem. */
+.cb-size {
+  width: clamp(1.5rem, min(calc((100cqh - 10rem) / (var(--tries) + 2) - 0.6rem), calc((100cqw - 6.5rem) / (var(--pegs) + 1.2))), 2.5rem);
+  height: clamp(1.5rem, min(calc((100cqh - 10rem) / (var(--tries) + 2) - 0.6rem), calc((100cqw - 6.5rem) / (var(--pegs) + 1.2))), 2.5rem);
 }
 .cb-cursor { outline: 3px solid var(--primary); outline-offset: 2px; }
 .cb-solved { box-shadow: 4px 4px 0 var(--primary); }

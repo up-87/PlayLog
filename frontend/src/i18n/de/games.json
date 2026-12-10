@@ -75,8 +75,13 @@
     "numbers": "Zahlen",
     "notes": "Notizen",
     "erase": "Löschen",
-    "conflicts": "Konflikte zeigen",
-    "notesHint": "Notizen: auf ✎ Notizen umschalten oder eine Zahl gedrückt halten (Umschalt + Zahl auf der Tastatur), um sie im Feld zu notieren; noch einmal entfernt sie."
+    "notesHint": "Notizen: auf ✎ Notizen umschalten oder eine Zahl gedrückt halten (Umschalt + Zahl auf der Tastatur), um sie im Feld zu notieren; noch einmal entfernt sie.",
+    "settings": "Einstellungen",
+    "show": {
+      "clashes": "Konflikte rot markieren",
+      "same": "Gleiche Zahlen hervorheben",
+      "peers": "Zeile, Spalte und Block hervorheben"
+    }
   },
   "words": {
     "name": "Wortraten",
@@ -96,14 +101,25 @@
     "wonIn": "Beim ersten Versuch gefunden! | In {count} Versuchen gefunden!"
   },
   "runner": {
-    "name": "Läufer",
-    "description": "Lauf so weit du kannst: Spring über Blöcke, duck dich unter Drohnen.",
+    "name": "Bytejäger",
+    "description": "Lauf über die Datenautobahn: Spring über Datenbanken, duck dich unter Bugs.",
     "controls": "Leertaste oder Tippen zum Springen, ↓ oder unten halten zum Ducken",
-    "start": "Leertaste drücken oder tippen zum Starten"
+    "start": "Leertaste drücken oder tippen zum Starten",
+    "controlsEasy": "Leertaste oder Tippen zum Springen"
   },
   "wordLanguage": "Sprache der Wörter",
   "leaveTitle": "Dieses Spiel verlassen?",
   "leaveDescription": "Es ist noch nicht zu Ende. Verlässt du es, endet es, und die bisherigen Züge gehen verloren.",
   "leaveConfirm": "Spiel verlassen",
-  "keepPlaying": "Weiterspielen"
+  "keepPlaying": "Weiterspielen",
+  "bits": {
+    "name": "Bit-Merge",
+    "description": "Schieb Bit-Blöcke zusammen: Zwei gleich große werden einer, doppelt so groß, bis 2K.",
+    "rules": "Alle Blöcke rutschen zugleich; zwei gleich große verschmelzen. Erreiche {target}.",
+    "controls": "Wisch über das Feld oder nimm die Pfeiltasten oder WASD.",
+    "score": "Punkte",
+    "best": "Bestwert",
+    "board": "Feld mit Bit-Blöcken",
+    "wonIn": "Ziel erreicht mit {count} Punkt! | Ziel erreicht mit {count} Punkten!"
+  }
 }

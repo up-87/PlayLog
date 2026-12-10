@@ -219,3 +219,6 @@ html:not([data-theme='dark']):not([data-theme='good-vibes']) .text-primary { col
 
 /* Games are played by tapping fast: no waiting for a double tap to zoom, no text selected by a long press. */
 [data-play-page] button, [data-play-page] canvas { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+
+/* While a game is open as a panel, the page behind it does not scroll. */
+html.play-open, html.play-open body { overflow: hidden; overscroll-behavior: none; }

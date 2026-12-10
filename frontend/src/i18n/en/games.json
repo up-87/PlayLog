@@ -75,8 +75,13 @@
     "numbers": "Numbers",
     "notes": "Notes",
     "erase": "Erase",
-    "conflicts": "Show clashes",
-    "notesHint": "Notes: switch to ✎ Notes, or hold a number (Shift + number on a keyboard) to note it in the cell; again removes it."
+    "notesHint": "Notes: switch to ✎ Notes, or hold a number (Shift + number on a keyboard) to note it in the cell; again removes it.",
+    "settings": "Settings",
+    "show": {
+      "clashes": "Mark clashes in red",
+      "same": "Highlight the same numbers",
+      "peers": "Highlight row, column and box"
+    }
   },
   "words": {
     "name": "Word Guess",
@@ -96,14 +101,25 @@
     "wonIn": "Found in one guess! | Found in {count} guesses!"
   },
   "runner": {
-    "name": "Runner",
-    "description": "Run as far as you can: jump the blocks, duck the drones.",
+    "name": "Byte Runner",
+    "description": "Run the data highway: jump the databases, duck the bugs.",
     "controls": "Space or tap to jump, ↓ or hold low to duck",
-    "start": "Press space or tap to start"
+    "start": "Press space or tap to start",
+    "controlsEasy": "Space or tap to jump"
   },
   "wordLanguage": "Language of the words",
   "leaveTitle": "Leave this game?",
   "leaveDescription": "It is not finished yet. Leaving ends it, and the moves so far are lost.",
   "leaveConfirm": "Leave game",
-  "keepPlaying": "Keep playing"
+  "keepPlaying": "Keep playing",
+  "bits": {
+    "name": "Bit Merge",
+    "description": "Slide blocks of bits together: two of a size make one twice as big, up to 2K.",
+    "rules": "All blocks slide at once; two of a size merge. Reach {target}.",
+    "controls": "Swipe on the board, or use the arrow keys or WASD.",
+    "score": "Score",
+    "best": "Best",
+    "board": "Board of bit blocks",
+    "wonIn": "Target reached with {count} point! | Target reached with {count} points!"
+  }
 }

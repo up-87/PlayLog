@@ -27,20 +27,37 @@ describe('Sudoku', () => {
     vi.useRealTimers()
   })
 
-  it('shows clashes in red until switched off, and remembers that on the device', async () => {
+  it('shows clashes in red until switched off in the settings, and remembers that on the device', async () => {
     wrapper = play()
     await wrapper.get(`[data-number="${clash}"]`).trigger('click')
     expect(wrapper.get(`[data-cell="${firstEmpty}"]`).classes()).toContain('text-destructive')
 
-    await wrapper.get('[data-conflicts]').trigger('click')
-    expect(wrapper.get('[data-conflicts]').attributes('aria-pressed')).toBe('false')
+    await wrapper.get('[data-settings]').trigger('click')
+    await wrapper.get('[data-setting="clashes"]').trigger('click')
+    expect(wrapper.get('[data-setting="clashes"]').attributes('aria-checked')).toBe('false')
     expect(wrapper.get(`[data-cell="${firstEmpty}"]`).classes()).not.toContain('text-destructive')
-    expect(localStorage.getItem('playlog.sudoku.conflicts')).toBe('off')
+    expect(JSON.parse(localStorage.getItem('playlog.sudoku.settings')!)).toMatchObject({ clashes: false })
 
     wrapper.unmount()
     wrapper = play()
     await wrapper.get(`[data-number="${clash}"]`).trigger('click')
     expect(wrapper.get(`[data-cell="${firstEmpty}"]`).classes()).not.toContain('text-destructive')
+  })
+
+  it('highlights the same numbers and the row, column and box of the cell chosen, each as set', async () => {
+    wrapper = play()
+    const given = puzzle.findIndex((value) => value)
+    const same = puzzle.findIndex((value, cell) => cell !== given && value === puzzle[given])
+    const peer = PEERS[given]!.find((cell) => puzzle[cell] !== puzzle[given])!
+    await wrapper.get(`[data-cell="${given}"]`).trigger('click')
+    expect(wrapper.get(`[data-cell="${same}"]`).classes()).toContain('bg-primary/15')
+    expect(wrapper.get(`[data-cell="${peer}"]`).classes()).toContain('bg-muted')
+
+    await wrapper.get('[data-settings]').trigger('click')
+    await wrapper.get('[data-setting="same"]').trigger('click')
+    await wrapper.get('[data-setting="peers"]').trigger('click')
+    expect(wrapper.get(`[data-cell="${same}"]`).classes()).not.toContain('bg-primary/15')
+    expect(wrapper.get(`[data-cell="${peer}"]`).classes()).not.toContain('bg-muted')
   })
 
   it('notes a number held on the pad instead of placing it', async () => {
