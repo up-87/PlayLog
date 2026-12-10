@@ -682,7 +682,9 @@
         "drawUntilPlayable": "Draw until playable",
         "sevenRotate": "7 rotates all hands",
         "forcePlay": "Must play a drawn card that fits",
-        "lastCardPenalty": "LAST CARD! call and penalty"
+        "lastCardPenalty": "LAST CARD! call and penalty",
+        "pace": "Bots' pace",
+        "paceValues": {"auto": "Auto (calm with jump-in)", "quick": "Quick", "calm": "Calm", "slow": "Slow"}
       },
       "president": {
         "rounds": "Rounds",

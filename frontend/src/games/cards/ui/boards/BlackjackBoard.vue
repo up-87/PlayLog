@@ -40,71 +40,76 @@ const others = computed(() => props.match.seats.length > 1)
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 short:gap-1" data-blackjack>
-    <section class="felt relative flex min-h-0 flex-1 flex-col justify-between gap-1 border-2 border-foreground bg-[#1f6f43] p-2 text-white shadow-[4px_4px_0_var(--hard-shadow)] short:gap-1 short:p-1">
-      <div class="flex justify-between text-[0.7rem] font-bold opacity-80">
-        <span>{{ view.rounds ? t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) : t('games.cards.round', { round: view.round }) }}</span>
-        <span>{{ t('games.cards.blackjack.shoe', { count: view.shoe }) }}</span>
-      </div>
-
-      <div class="grid justify-items-center gap-1" data-dealer>
-        <span class="text-sm font-black">{{ t('games.cards.dealer') }} · {{ view.dealerTotal }}</span>
-        <TransitionGroup name="deal" tag="div" class="hand flex min-h-[var(--card-h)] justify-center">
-          <PlayingCard v-for="(card, index) in view.dealer" :key="index" :card="card" />
-        </TransitionGroup>
-      </div>
-
-      <SeatStrip v-if="others" class="others text-foreground" others :seats="match.seats" :you="you" :current="view.current.seat" :out="view.bank.out" :autopilot="match.autopilot">
-        <template #detail="{ seat }">
-          <span class="font-bold">🪙 {{ view.bank.stacks[seat]?.toLocaleString() }}</span>
-          <span v-if="view.phase === 'bet'" class="text-[0.65rem]">{{ view.bets[seat] ? t('games.cards.blackjack.bet', { amount: view.bets[seat] }) : view.bank.out[seat] ? '—' : '…' }}</span>
-          <span v-for="(hand, index) in view.hands[seat]" :key="index" class="flex items-center">
-            <span class="hand flex"><PlayingCard v-for="(card, cardIndex) in hand.cards" :key="cardIndex" :card="card" small /></span>
-            <span class="ml-1 font-black">{{ hand.total }}</span>
-            <span v-if="hand.result" class="ml-0.5 text-[0.6rem] uppercase">{{ t(`games.cards.blackjack.results.${hand.result}`) }}</span>
-          </span>
-        </template>
-      </SeatStrip>
-
-      <div class="flex flex-wrap items-end justify-center gap-2" data-my-hands>
-        <div v-for="(hand, index) in myHands" :key="index" class="grid justify-items-center gap-1 border-2 px-2 py-1" :class="myTurn && view.current.hand === index ? 'border-[#ffd23f] bg-white/15' : 'border-transparent'">
-          <TransitionGroup name="deal" tag="div" class="hand flex justify-center">
-            <PlayingCard v-for="card in hand.cards" :key="card.id" :card="card" />
-          </TransitionGroup>
-          <span class="text-sm font-black">
-            {{ t('games.cards.blackjack.total', { total: hand.total }) }} · {{ t('games.cards.blackjack.bet', { amount: hand.bet }) }}
-            <template v-if="hand.result"> · {{ t(`games.cards.blackjack.results.${hand.result}`) }} <template v-if="hand.paid">(+{{ hand.paid }})</template></template>
-          </span>
+  <div class="board-split flex flex-col gap-2 short:gap-1" data-blackjack>
+    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+    <div class="board-side">
+      <section class="felt relative flex min-h-0 flex-1 flex-col justify-between gap-1 border-2 border-foreground bg-[#1f6f43] p-2 text-white shadow-[4px_4px_0_var(--hard-shadow)] short:gap-1 short:p-1">
+        <div class="flex justify-between text-[0.7rem] font-bold opacity-80">
+          <span>{{ view.rounds ? t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) : t('games.cards.round', { round: view.round }) }}</span>
+          <span>{{ t('games.cards.blackjack.shoe', { count: view.shoe }) }}</span>
         </div>
-        <span v-if="!myHands.length" class="min-h-[var(--card-h)] text-sm font-bold opacity-80">{{ canBet ? t('games.cards.blackjack.placeBet', { min: view.minBet, max: view.maxBet }) : '' }}</span>
-      </div>
-    </section>
 
-    <!-- What to do now, always in one place under the table. -->
-    <div class="grid min-h-12 content-center gap-1.5">
-      <div v-if="myTurn" class="flex gap-1.5" data-moves>
-        <Button v-for="move in MOVES.filter(each => view.choices[each])" :key="move" type="button" class="h-12 flex-1 px-1 font-black" :data-move="move" @click="act({ type: move })">{{ t(`games.cards.blackjack.moves.${move}`) }}</Button>
-      </div>
+        <div class="grid justify-items-center gap-1" data-dealer>
+          <span class="text-sm font-black">{{ t('games.cards.dealer') }} · {{ view.dealerTotal }}</span>
+          <TransitionGroup name="deal" tag="div" class="hand flex min-h-[var(--card-h)] justify-center">
+            <PlayingCard v-for="(card, index) in view.dealer" :key="index" :card="card" />
+          </TransitionGroup>
+        </div>
 
-      <form v-else-if="canBet" class="flex flex-wrap items-center gap-1.5" data-bet @submit.prevent="act({ type: 'bet', amount: bet })">
-        <button
-          v-for="chip in chips"
-          :key="chip"
-          type="button"
-          class="grid size-11 place-items-center rounded-full border-4 border-dashed text-xs font-black shadow-[2px_2px_0_var(--hard-shadow)]"
-          :class="chip === bet ? 'border-[#ffd23f] bg-[#14120c] text-[#ffd23f]' : 'border-white bg-[#d7263d] text-white'"
-          :aria-pressed="chip === bet"
-          :data-chip="chip"
-          @click="bet = chip"
-        >{{ chip }}</button>
-        <Button type="submit" class="h-11 min-w-28 flex-1 text-base font-black" data-place-bet>{{ t('games.cards.blackjack.deal', { amount: bet }) }}</Button>
-      </form>
+        <SeatStrip v-if="others" class="others text-foreground" others :seats="match.seats" :you="you" :current="view.current.seat" :out="view.bank.out" :autopilot="match.autopilot">
+          <template #detail="{ seat }">
+            <span class="font-bold">🪙 {{ view.bank.stacks[seat]?.toLocaleString() }}</span>
+            <span v-if="view.phase === 'bet'" class="text-[0.65rem]">{{ view.bets[seat] ? t('games.cards.blackjack.bet', { amount: view.bets[seat] }) : view.bank.out[seat] ? '—' : '…' }}</span>
+            <span v-for="(hand, index) in view.hands[seat]" :key="index" class="flex items-center">
+              <span class="hand flex"><PlayingCard v-for="(card, cardIndex) in hand.cards" :key="cardIndex" :card="card" small /></span>
+              <span class="ml-1 font-black">{{ hand.total }}</span>
+              <span v-if="hand.result" class="ml-0.5 text-[0.6rem] uppercase">{{ t(`games.cards.blackjack.results.${hand.result}`) }}</span>
+            </span>
+          </template>
+        </SeatStrip>
 
-      <p v-else-if="view.phase === 'bet' && view.bets[you]" class="m-0 text-center text-sm font-bold">⏳ {{ t('games.cards.blackjack.waitingBets') }}</p>
-      <Button v-else-if="view.phase === 'settled'" type="button" class="h-12 text-base font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextHand') }}</Button>
+        <div class="flex flex-wrap items-end justify-center gap-2" data-my-hands>
+          <div v-for="(hand, index) in myHands" :key="index" class="grid justify-items-center gap-1 border-2 px-2 py-1" :class="myTurn && view.current.hand === index ? 'border-[#ffd23f] bg-white/15' : 'border-transparent'">
+            <TransitionGroup name="deal" tag="div" class="hand flex justify-center">
+              <PlayingCard v-for="card in hand.cards" :key="card.id" :card="card" />
+            </TransitionGroup>
+            <span class="text-sm font-black">
+              {{ t('games.cards.blackjack.total', { total: hand.total }) }} · {{ t('games.cards.blackjack.bet', { amount: hand.bet }) }}
+              <template v-if="hand.result"> · {{ t(`games.cards.blackjack.results.${hand.result}`) }} <template v-if="hand.paid">(+{{ hand.paid }})</template></template>
+            </span>
+          </div>
+          <span v-if="!myHands.length" class="min-h-[var(--card-h)] text-sm font-bold opacity-80">{{ canBet ? t('games.cards.blackjack.placeBet', { min: view.minBet, max: view.maxBet }) : '' }}</span>
+        </div>
+      </section>
+
     </div>
+    <div class="board-side">
+      <!-- What to do now, always in one place under the table. -->
+      <div class="grid min-h-12 content-center gap-1.5">
+        <div v-if="myTurn" class="flex gap-1.5" data-moves>
+          <Button v-for="move in MOVES.filter(each => view.choices[each])" :key="move" type="button" class="h-12 flex-1 px-1 font-black" :data-move="move" @click="act({ type: move })">{{ t(`games.cards.blackjack.moves.${move}`) }}</Button>
+        </div>
 
-    <BankBar :bank="view.bank" :you="you" :can-leave="view.phase === 'bet'" />
+        <form v-else-if="canBet" class="flex flex-wrap items-center gap-1.5" data-bet @submit.prevent="act({ type: 'bet', amount: bet })">
+          <button
+            v-for="chip in chips"
+            :key="chip"
+            type="button"
+            class="grid size-11 place-items-center rounded-full border-4 border-dashed text-xs font-black shadow-[2px_2px_0_var(--hard-shadow)]"
+            :class="chip === bet ? 'border-[#ffd23f] bg-[#14120c] text-[#ffd23f]' : 'border-white bg-[#d7263d] text-white'"
+            :aria-pressed="chip === bet"
+            :data-chip="chip"
+            @click="bet = chip"
+          >{{ chip }}</button>
+          <Button type="submit" class="h-11 min-w-28 flex-1 text-base font-black" data-place-bet>{{ t('games.cards.blackjack.deal', { amount: bet }) }}</Button>
+        </form>
+
+        <p v-else-if="view.phase === 'bet' && view.bets[you]" class="m-0 text-center text-sm font-bold">⏳ {{ t('games.cards.blackjack.waitingBets') }}</p>
+        <Button v-else-if="view.phase === 'settled'" type="button" class="h-12 text-base font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextHand') }}</Button>
+      </div>
+
+      <BankBar :bank="view.bank" :you="you" :can-leave="view.phase === 'bet'" />
+    </div>
   </div>
 </template>
 

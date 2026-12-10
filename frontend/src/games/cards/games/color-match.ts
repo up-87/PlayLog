@@ -29,6 +29,8 @@ export type CmAction =
 
 const PENALTY = 2
 const on = (state: CmState, key: string) => state.options[key] === true
+/** The least a bot waits by the pace chosen; auto is calm when the very same card may jump in, so a person has time to. */
+const PACE_MS: Record<string, number> = { quick: 0, calm: 2200, slow: 3500 }
 const top = (state: CmState) => state.discard[state.discard.length - 1]!
 
 function take(state: CmState, rng: Rng): ColorCard | undefined {
@@ -198,6 +200,7 @@ export const colorMatch: CardGame<CmState, CmAction> = {
     { key: 'sevenRotate', values: [false, true] },
     { key: 'forcePlay', values: [false, true] },
     { key: 'lastCardPenalty', values: [true, false] },
+    { key: 'pace', values: ['auto', 'quick', 'calm', 'slow'] },
   ],
 
   setup(seats, options, { rng }) {
@@ -275,6 +278,11 @@ export const colorMatch: CardGame<CmState, CmAction> = {
   waiting(state) {
     if (state.winner !== null) return []
     return [state.current, ...state.seats.map((_, seat) => seat).filter(seat => seat !== state.current)]
+  },
+
+  minThinkingMs(state) {
+    const pace = state.options.pace ?? 'auto'
+    return PACE_MS[pace === 'auto' ? (on(state, 'jumpIn') ? 'calm' : 'quick') : String(pace)]
   },
 
   bot(state, seat, difficulty, rng) {

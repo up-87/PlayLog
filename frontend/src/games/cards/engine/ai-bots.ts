@@ -58,7 +58,10 @@ export class AIBotRunner<S extends BaseState, A> {
       const action = this.game.bot(state, seat, level, this.rng)
       if (action === undefined) continue
       const [low, high] = THINKING_MS
-      const delay = (low + this.rng.next() * (high - low)) * SPEED_FACTOR[this.speed()]
+      const least = this.game.minThinkingMs?.(state) ?? 0
+      const thinking = (low + this.rng.next() * (high - low)) * SPEED_FACTOR[this.speed()]
+      // A game that leaves people time to act in between: never quicker than that, whatever the speed.
+      const delay = least > 0 ? Math.max(thinking, least + this.rng.next() * 400) : thinking
       const revision = this.revision()
       const planned = { seat, revision }
       this.planned = planned

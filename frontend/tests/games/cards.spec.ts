@@ -131,6 +131,14 @@ describe('Color Match', () => {
   }
   const rng = new Random('r', 'r')
 
+  it('leaves people time to jump in: the bots wait by the pace, calm on auto when jumping in is on', () => {
+    const wait = (options: Record<string, string | boolean>) => colorMatch.minThinkingMs!(colorMatch.setup(seats(3), { ...defaultOptions(colorMatch.options), ...options }, { rng: new Random('C', 'p'), now: 0 }) as CmState) ?? 0
+    expect(wait({})).toBe(0)
+    expect(wait({ jumpIn: true })).toBeGreaterThanOrEqual(2000)
+    expect(wait({ jumpIn: true, pace: 'quick' })).toBe(0)
+    expect(wait({ pace: 'slow' })).toBeGreaterThan(wait({ pace: 'calm' }))
+  })
+
   it('hands the win to the chosen player when a 0 is played as the last card', () => {
     const state = fresh({ zeroSwap: true })
     state.discard = [{ id: 900, color: 'red', symbol: '5', faceUp: true }]

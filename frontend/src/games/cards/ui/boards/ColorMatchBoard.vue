@@ -54,51 +54,56 @@ function picked(value: number | string) {
 </script>
 
 <template>
-  <div class="grid gap-3" data-color-match>
-    <SeatStrip :seats="match.seats" :you="you" :current="view.current" :autopilot="match.autopilot">
-      <template #detail="{ seat }">
-        <span class="font-bold" :data-count="seat">🂠 {{ view.counts[seat] }}</span>
-        <span v-if="view.counts[seat] === 1 && view.called[seat]" class="text-[0.65rem] font-black uppercase">{{ t('games.cards.colorMatch.called') }}</span>
-        <span v-if="view.catchable === seat" class="animate-pulse text-[0.65rem] font-black uppercase text-destructive">{{ t('games.cards.colorMatch.uncalled') }}</span>
-      </template>
-    </SeatStrip>
+  <div class="board-split grid gap-3" data-color-match>
+    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+    <div class="board-side">
+      <SeatStrip :seats="match.seats" :you="you" :current="view.current" :autopilot="match.autopilot">
+        <template #detail="{ seat }">
+          <span class="font-bold" :data-count="seat">🂠 {{ view.counts[seat] }}</span>
+          <span v-if="view.counts[seat] === 1 && view.called[seat]" class="text-[0.65rem] font-black uppercase">{{ t('games.cards.colorMatch.called') }}</span>
+          <span v-if="view.catchable === seat" class="animate-pulse text-[0.65rem] font-black uppercase text-destructive">{{ t('games.cards.colorMatch.uncalled') }}</span>
+        </template>
+      </SeatStrip>
 
-    <section class="relative flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
-      <span class="absolute top-1 left-2 text-2xl text-white/80" :title="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
-      <button type="button" class="grid justify-items-center gap-1 p-0 text-xs font-bold text-white disabled:opacity-60" :disabled="!myTurn || (view.drawn !== null && view.pending === 0)" data-draw-pile @click="act({ type: 'draw' })">
-        <ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" />
-        <span>{{ view.pending ? t('games.cards.colorMatch.drawPending', { count: view.pending }) : t('games.cards.colorMatch.draw') }} ({{ view.pile }})</span>
-      </button>
-      <div class="grid justify-items-center gap-1 text-xs font-bold text-white">
-        <Transition name="flip" mode="out-in">
-          <span :key="view.top.id" class="rounded-[0.55rem] ring-4 ring-offset-2 ring-offset-[#26303a]" :class="RING[view.color]">
-            <ColorCardView :card="view.top" :label="colorCardName(t, `${view.top.color}:${view.top.symbol}`)" data-top-card />
-          </span>
-        </Transition>
-        <span data-current-color>{{ t(`games.cards.colors.${view.color}`) }}</span>
-      </div>
-    </section>
-
-    <div class="flex flex-wrap justify-center gap-2">
-      <Button v-if="canCall" type="button" class="h-12 animate-[pulse_1.2s_ease-in-out_infinite] px-6 text-lg font-black" data-last-card @click="act({ type: 'callLast' })">📣 {{ t('games.cards.colorMatch.lastCard') }}</Button>
-      <Button v-if="canCatch" type="button" variant="destructive" class="h-12 px-6 text-lg font-black" data-catch @click="act({ type: 'catch', target: view.catchable })">🚨 {{ t('games.cards.colorMatch.catch', { name: match.seats[view.catchable!]?.name }) }}</Button>
-      <Button v-if="myTurn && view.drawn !== null && !view.rules.forcePlay" type="button" variant="outline" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.colorMatch.keep') }}</Button>
-    </div>
-    <p v-if="myTurn" class="m-0 text-center text-sm font-black" role="status">
-      {{ view.drawn !== null ? t(view.rules.forcePlay ? 'games.cards.colorMatch.mustPlayDrawn' : 'games.cards.colorMatch.playDrawn') : view.pending ? t('games.cards.colorMatch.stackOrDraw', { count: view.pending }) : t('games.cards.yourTurn') }}
-    </p>
-    <p v-else-if="view.winner === null" class="m-0 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
-
-    <section class="hand flex gap-1 overflow-x-auto px-1 pt-3 pb-2" data-my-hand>
-      <TransitionGroup name="deal">
-        <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!view.playable.includes(card.id)" :data-hand-card="`${card.color}:${card.symbol}`" @click="play(card)">
-          <ColorCardView :card="card" :playable="view.playable.includes(card.id)" :dim="(myTurn || view.rules.jumpIn) && !view.playable.includes(card.id)" :label="colorCardName(t, `${card.color}:${card.symbol}`)" />
+      <section class="relative flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
+        <span class="absolute top-1 left-2 text-2xl text-white/80" :title="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
+        <button type="button" class="grid justify-items-center gap-1 p-0 text-xs font-bold text-white disabled:opacity-60" :disabled="!myTurn || (view.drawn !== null && view.pending === 0)" data-draw-pile @click="act({ type: 'draw' })">
+          <ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" />
+          <span>{{ view.pending ? t('games.cards.colorMatch.drawPending', { count: view.pending }) : t('games.cards.colorMatch.draw') }} ({{ view.pile }})</span>
         </button>
-      </TransitionGroup>
-    </section>
+        <div class="grid justify-items-center gap-1 text-xs font-bold text-white">
+          <Transition name="flip" mode="out-in">
+            <span :key="view.top.id" class="rounded-[0.55rem] ring-4 ring-offset-2 ring-offset-[#26303a]" :class="RING[view.color]">
+              <ColorCardView :card="view.top" :label="colorCardName(t, `${view.top.color}:${view.top.symbol}`)" data-top-card />
+            </span>
+          </Transition>
+          <span data-current-color>{{ t(`games.cards.colors.${view.color}`) }}</span>
+        </div>
+      </section>
 
-    <TargetPicker v-if="choosing?.step === 'color'" :title="t('games.cards.colorMatch.chooseColor')" :colors="COLORS" @pick="picked" @cancel="choosing = null" />
-    <TargetPicker v-else-if="choosing?.step === 'target'" :title="t('games.cards.colorMatch.chooseSwap')" :seats="match.seats" :choices="others" :detail="seat => t('games.cards.colorMatch.cards', { count: view.counts[seat] })" @pick="picked" @cancel="choosing = null" />
+    </div>
+    <div class="board-side">
+      <div class="flex flex-wrap justify-center gap-2">
+        <Button v-if="canCall" type="button" class="h-12 animate-[pulse_1.2s_ease-in-out_infinite] px-6 text-lg font-black" data-last-card @click="act({ type: 'callLast' })">📣 {{ t('games.cards.colorMatch.lastCard') }}</Button>
+        <Button v-if="canCatch" type="button" variant="destructive" class="h-12 px-6 text-lg font-black" data-catch @click="act({ type: 'catch', target: view.catchable })">🚨 {{ t('games.cards.colorMatch.catch', { name: match.seats[view.catchable!]?.name }) }}</Button>
+        <Button v-if="myTurn && view.drawn !== null && !view.rules.forcePlay" type="button" variant="outline" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.colorMatch.keep') }}</Button>
+      </div>
+      <p v-if="myTurn" class="m-0 text-center text-sm font-black" role="status">
+        {{ view.drawn !== null ? t(view.rules.forcePlay ? 'games.cards.colorMatch.mustPlayDrawn' : 'games.cards.colorMatch.playDrawn') : view.pending ? t('games.cards.colorMatch.stackOrDraw', { count: view.pending }) : t('games.cards.yourTurn') }}
+      </p>
+      <p v-else-if="view.winner === null" class="m-0 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
+
+      <section class="hand flex gap-1 overflow-x-auto px-1 pt-3 pb-2" data-my-hand>
+        <TransitionGroup name="deal">
+          <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!view.playable.includes(card.id)" :data-hand-card="`${card.color}:${card.symbol}`" @click="play(card)">
+            <ColorCardView :card="card" :playable="view.playable.includes(card.id)" :dim="(myTurn || view.rules.jumpIn) && !view.playable.includes(card.id)" :label="colorCardName(t, `${card.color}:${card.symbol}`)" />
+          </button>
+        </TransitionGroup>
+      </section>
+
+      <TargetPicker v-if="choosing?.step === 'color'" :title="t('games.cards.colorMatch.chooseColor')" :colors="COLORS" @pick="picked" @cancel="choosing = null" />
+      <TargetPicker v-else-if="choosing?.step === 'target'" :title="t('games.cards.colorMatch.chooseSwap')" :seats="match.seats" :choices="others" :detail="seat => t('games.cards.colorMatch.cards', { count: view.counts[seat] })" @pick="picked" @cancel="choosing = null" />
+    </div>
   </div>
 </template>
 

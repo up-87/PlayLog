@@ -682,7 +682,9 @@
         "drawUntilPlayable": "Ziehen, bis eine passt",
         "sevenRotate": "7 reicht alle Hände weiter",
         "forcePlay": "Gezogene passende Karte muss gespielt werden",
-        "lastCardPenalty": "LETZTE KARTE!-Ansage mit Strafe"
+        "lastCardPenalty": "LETZTE KARTE!-Ansage mit Strafe",
+        "pace": "Tempo der Bots",
+        "paceValues": {"auto": "Auto (ruhig mit Reinwerfen)", "quick": "Schnell", "calm": "Ruhig", "slow": "Langsam"}
       },
       "president": {
         "rounds": "Runden",

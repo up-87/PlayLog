@@ -32,36 +32,41 @@ function tap(card: Card) {
 </script>
 
 <template>
-  <div class="grid gap-3" data-hearts>
-    <div class="flex justify-between text-xs font-bold text-muted-foreground">
-      <span>{{ t('games.cards.hearts.handNo', { hand: view.hand, target: view.target }) }}</span>
-      <span>{{ view.broken ? `💔 ${t('games.cards.hearts.broken')}` : '' }}</span>
-    </div>
-    <SeatStrip :seats="match.seats" :you="you" :current="view.phase === 'pass' ? match.seats.map((_, seat) => seat).filter(seat => !view.passed[seat]) : view.current" :autopilot="match.autopilot">
-      <template #detail="{ seat }">
-        <span class="font-bold">{{ t('games.cards.points', { count: view.scores[seat] }) }}</span>
-        <span class="text-[0.65rem]">{{ t('games.cards.hearts.taken', { count: view.taken[seat] }) }}</span>
-      </template>
-    </SeatStrip>
-    <button type="button" class="grid min-h-32 grid-cols-4 items-end gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-xs font-bold text-white" :disabled="view.phase !== 'trickDone' && view.phase !== 'handOver'" data-trick @click="act({ type: 'continue' })">
-      <span v-for="(seat, index) in match.seats" :key="seat.id" class="grid justify-items-center gap-1" :class="view.trickWinner === index ? 'scale-105' : ''">
-        <PlayingCard v-if="view.trick.find(play => play.seat === index)" :card="view.trick.find(play => play.seat === index)!.card" :selected="view.trickWinner === index" />
-        <span class="truncate">{{ seat.name }}</span>
-      </span>
-    </button>
-    <section v-if="view.phase === 'handOver' || view.phase === 'over'" class="grid gap-1 border-2 border-primary bg-card p-3 text-sm" data-hand-scores>
-      <strong>{{ t('games.cards.hearts.handScores') }}</strong>
-      <span v-for="(seat, index) in match.seats" :key="seat.id">{{ seat.name }}: +{{ view.handScores[index] }} → {{ view.scores[index] }}</span>
-      <Button v-if="view.phase === 'handOver'" type="button" size="sm" class="mt-1 font-black" data-next @click="act({ type: 'continue' })">{{ t('games.cards.nextHand') }}</Button>
-    </section>
-    <p class="m-0 text-center text-sm font-black" role="status">
-      {{ passing ? t(`games.cards.hearts.pass.${view.direction}`, { count: 3 - selected.length }) : view.phase === 'pass' ? t('games.cards.hearts.waitingPass') : myTurn ? t('games.cards.yourTurn') : view.phase === 'play' ? t('games.cards.turnOf', { name: match.seats[view.current]?.name }) : '' }}
-    </p>
-    <Button v-if="passing" type="button" class="font-black" :disabled="selected.length !== 3" data-pass-cards @click="act({ type: 'pass', cards: selected }); selected = []">{{ t('games.cards.hearts.passCards') }}</Button>
-    <section class="flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
-      <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!passing && !(myTurn && view.legal.includes(card.id))" @click="tap(card)">
-        <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="myTurn && view.legal.includes(card.id)" :dim="myTurn && !view.legal.includes(card.id)" />
+  <div class="board-split grid gap-3" data-hearts>
+    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+    <div class="board-side">
+      <div class="flex justify-between text-xs font-bold text-muted-foreground">
+        <span>{{ t('games.cards.hearts.handNo', { hand: view.hand, target: view.target }) }}</span>
+        <span>{{ view.broken ? `💔 ${t('games.cards.hearts.broken')}` : '' }}</span>
+      </div>
+      <SeatStrip :seats="match.seats" :you="you" :current="view.phase === 'pass' ? match.seats.map((_, seat) => seat).filter(seat => !view.passed[seat]) : view.current" :autopilot="match.autopilot">
+        <template #detail="{ seat }">
+          <span class="font-bold">{{ t('games.cards.points', { count: view.scores[seat] }) }}</span>
+          <span class="text-[0.65rem]">{{ t('games.cards.hearts.taken', { count: view.taken[seat] }) }}</span>
+        </template>
+      </SeatStrip>
+      <button type="button" class="grid min-h-32 grid-cols-4 items-end gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-xs font-bold text-white" :disabled="view.phase !== 'trickDone' && view.phase !== 'handOver'" data-trick @click="act({ type: 'continue' })">
+        <span v-for="(seat, index) in match.seats" :key="seat.id" class="grid justify-items-center gap-1" :class="view.trickWinner === index ? 'scale-105' : ''">
+          <PlayingCard v-if="view.trick.find(play => play.seat === index)" :card="view.trick.find(play => play.seat === index)!.card" :selected="view.trickWinner === index" />
+          <span class="truncate">{{ seat.name }}</span>
+        </span>
       </button>
-    </section>
+    </div>
+    <div class="board-side">
+      <section v-if="view.phase === 'handOver' || view.phase === 'over'" class="grid gap-1 border-2 border-primary bg-card p-3 text-sm" data-hand-scores>
+        <strong>{{ t('games.cards.hearts.handScores') }}</strong>
+        <span v-for="(seat, index) in match.seats" :key="seat.id">{{ seat.name }}: +{{ view.handScores[index] }} → {{ view.scores[index] }}</span>
+        <Button v-if="view.phase === 'handOver'" type="button" size="sm" class="mt-1 font-black" data-next @click="act({ type: 'continue' })">{{ t('games.cards.nextHand') }}</Button>
+      </section>
+      <p class="m-0 text-center text-sm font-black" role="status">
+        {{ passing ? t(`games.cards.hearts.pass.${view.direction}`, { count: 3 - selected.length }) : view.phase === 'pass' ? t('games.cards.hearts.waitingPass') : myTurn ? t('games.cards.yourTurn') : view.phase === 'play' ? t('games.cards.turnOf', { name: match.seats[view.current]?.name }) : '' }}
+      </p>
+      <Button v-if="passing" type="button" class="font-black" :disabled="selected.length !== 3" data-pass-cards @click="act({ type: 'pass', cards: selected }); selected = []">{{ t('games.cards.hearts.passCards') }}</Button>
+      <section class="flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
+        <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!passing && !(myTurn && view.legal.includes(card.id))" @click="tap(card)">
+          <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="myTurn && view.legal.includes(card.id)" :dim="myTurn && !view.legal.includes(card.id)" />
+        </button>
+      </section>
+    </div>
   </div>
 </template>

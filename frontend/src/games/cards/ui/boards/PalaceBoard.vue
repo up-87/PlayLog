@@ -50,58 +50,63 @@ function play() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 short:gap-1" data-palace>
-    <SeatStrip others :seats="match.seats" :you="you" :current="view.phase === 'swap' ? match.seats.map((_, seat) => seat).filter(seat => !view.ready[seat]) : view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
-      <template #detail="{ seat }">
-        <template v-if="seat !== you">
-          <span class="font-bold">✋ {{ view.counts[seat] }} <span class="font-normal" :title="t('games.cards.palace.faceDown', { count: view.down[seat]?.length ?? 0 })">· ▢ {{ view.down[seat]?.length ?? 0 }}</span></span>
-          <span class="hand flex"><PlayingCard v-for="card in view.up[seat]" :key="card.id" :card="card" small /></span>
+  <div class="board-split flex flex-col gap-2 short:gap-1" data-palace>
+    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+    <div class="board-side">
+      <SeatStrip others :seats="match.seats" :you="you" :current="view.phase === 'swap' ? match.seats.map((_, seat) => seat).filter(seat => !view.ready[seat]) : view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
+        <template #detail="{ seat }">
+          <template v-if="seat !== you">
+            <span class="font-bold">✋ {{ view.counts[seat] }} <span class="font-normal" :title="t('games.cards.palace.faceDown', { count: view.down[seat]?.length ?? 0 })">· ▢ {{ view.down[seat]?.length ?? 0 }}</span></span>
+            <span class="hand flex"><PlayingCard v-for="card in view.up[seat]" :key="card.id" :card="card" small /></span>
+          </template>
+          <span v-if="view.finished.includes(seat)" class="text-[0.65rem] font-black">#{{ view.finished.indexOf(seat) + 1 }}</span>
         </template>
-        <span v-if="view.finished.includes(seat)" class="text-[0.65rem] font-black">#{{ view.finished.indexOf(seat) + 1 }}</span>
-      </template>
-    </SeatStrip>
+      </SeatStrip>
 
-    <section class="flex min-h-0 flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-2 text-xs font-bold text-white" data-pile>
-      <span class="grid justify-items-center gap-1"><PlayingCard :card="{ id: -1, suit: null, rank: null, faceUp: false }" />{{ t('games.cards.palace.deck', { count: view.deck }) }}</span>
-      <span class="grid justify-items-center gap-1">
-        <PlayingCard v-if="top" :card="top" />
-        <span v-else class="grid h-[var(--card-h)] w-[var(--card-w)] place-items-center border-2 border-dashed border-white/60">∅</span>
-        {{ t('games.cards.palace.pile', { count: view.pile.length }) }}
-        <span v-if="top?.rank === 7 && view.rules.sevenLower" class="font-black">⬇ {{ t('games.cards.palace.sevenOrLower') }}</span>
-      </span>
-    </section>
-
-    <p class="m-0 text-center text-sm font-black" role="status">
-      {{ view.phase === 'swap' ? t('games.cards.palace.swapHint') : myTurn ? t(`games.cards.palace.from.${view.source}`) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}
-    </p>
-    <div v-if="view.phase === 'swap' && !view.ready[you]" class="grid">
-      <Button type="button" class="font-black" data-ready @click="act({ type: 'ready' })">{{ t('games.cards.palace.ready') }}</Button>
-    </div>
-    <div v-if="myTurn && view.source !== 'down'" class="grid grid-cols-2 gap-1.5">
-      <Button type="button" variant="outline" class="font-black" :disabled="!view.pile.length" data-pick-up @click="act({ type: 'pickUp' })">{{ t('games.cards.palace.pickUp') }}</Button>
-      <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
-    </div>
-
-    <!-- Face down and face up side by side, the hand under them. -->
-    <section class="grid justify-items-center gap-1" data-my-table>
-      <div class="flex items-end gap-3">
-      <div v-if="down.length" class="flex gap-1">
-        <span v-for="(card, index) in down" :key="`d${index}`" class="relative">
-          <button type="button" class="p-0" :disabled="!myTurn || view.source !== 'down'" :data-down="index" @click="act({ type: 'flip', index })"><PlayingCard :card="card" small /></button>
+      <section class="flex min-h-0 flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-2 text-xs font-bold text-white" data-pile>
+        <span class="grid justify-items-center gap-1"><PlayingCard :card="{ id: -1, suit: null, rank: null, faceUp: false }" />{{ t('games.cards.palace.deck', { count: view.deck }) }}</span>
+        <span class="grid justify-items-center gap-1">
+          <PlayingCard v-if="top" :card="top" />
+          <span v-else class="grid h-[var(--card-h)] w-[var(--card-w)] place-items-center border-2 border-dashed border-white/60">∅</span>
+          {{ t('games.cards.palace.pile', { count: view.pile.length }) }}
+          <span v-if="top?.rank === 7 && view.rules.sevenLower" class="font-black">⬇ {{ t('games.cards.palace.sevenOrLower') }}</span>
         </span>
+      </section>
+
+    </div>
+    <div class="board-side">
+      <p class="m-0 text-center text-sm font-black" role="status">
+        {{ view.phase === 'swap' ? t('games.cards.palace.swapHint') : myTurn ? t(`games.cards.palace.from.${view.source}`) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}
+      </p>
+      <div v-if="view.phase === 'swap' && !view.ready[you]" class="grid">
+        <Button type="button" class="font-black" data-ready @click="act({ type: 'ready' })">{{ t('games.cards.palace.ready') }}</Button>
       </div>
-      <div class="flex gap-1">
-        <button v-for="card in up" :key="card.id" type="button" class="p-0" :data-up="card.id" @click="choose(card, 'up')">
-          <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="view.phase === 'swap' && swapping !== null" />
-        </button>
+      <div v-if="myTurn && view.source !== 'down'" class="grid grid-cols-2 gap-1.5">
+        <Button type="button" variant="outline" class="font-black" :disabled="!view.pile.length" data-pick-up @click="act({ type: 'pickUp' })">{{ t('games.cards.palace.pickUp') }}</Button>
+        <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
       </div>
-      </div>
-      <div class="flex flex-wrap justify-center gap-1 pt-1">
-        <button v-for="card in hand" :key="card.id" type="button" class="p-0" :data-hand="card.id" @click="choose(card, 'hand')">
-          <PlayingCard :card="card" :selected="selected.includes(card.id) || swapping === card.id" />
-        </button>
-      </div>
-    </section>
+
+      <!-- Face down and face up side by side, the hand under them. -->
+      <section class="grid justify-items-center gap-1" data-my-table>
+        <div class="flex items-end gap-3">
+        <div v-if="down.length" class="flex gap-1">
+          <span v-for="(card, index) in down" :key="`d${index}`" class="relative">
+            <button type="button" class="p-0" :disabled="!myTurn || view.source !== 'down'" :data-down="index" @click="act({ type: 'flip', index })"><PlayingCard :card="card" small /></button>
+          </span>
+        </div>
+        <div class="flex gap-1">
+          <button v-for="card in up" :key="card.id" type="button" class="p-0" :data-up="card.id" @click="choose(card, 'up')">
+            <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="view.phase === 'swap' && swapping !== null" />
+          </button>
+        </div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-1 pt-1">
+          <button v-for="card in hand" :key="card.id" type="button" class="p-0" :data-hand="card.id" @click="choose(card, 'hand')">
+            <PlayingCard :card="card" :selected="selected.includes(card.id) || swapping === card.id" />
+          </button>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
