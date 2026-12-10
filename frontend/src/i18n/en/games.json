@@ -6,8 +6,17 @@
   "backToGames": "All games",
   "unknown": "There is no such game.",
   "level": "Level",
-  "levels": { "easy": "Easy", "medium": "Medium", "hard": "Hard" },
-  "outcomes": { "WON": "Won", "LOST": "Lost", "DONE": "Finished", "ABANDONED": "Left" },
+  "levels": {
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard"
+  },
+  "outcomes": {
+    "WON": "Won",
+    "LOST": "Lost",
+    "DONE": "Finished",
+    "ABANDONED": "Left"
+  },
   "newGame": "New game",
   "share": "Share",
   "challenge": "Challenge someone",
@@ -78,5 +87,6 @@
     "description": "Run as far as you can: jump the blocks, duck the drones.",
     "controls": "Space or tap to jump, ↓ or hold low to duck",
     "start": "Press space or tap to start"
-  }
+  },
+  "wordLanguage": "Language of the words"
 }

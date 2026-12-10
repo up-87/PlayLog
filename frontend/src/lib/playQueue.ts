@@ -11,6 +11,8 @@ export type PlaySession = {
   game: string
   level: string
   seed: string
+  /** The language of a game with words, which deals its word with the seed. */
+  language?: string
   startedAt: string
   endedAt: string
   /** The time actually played, without pauses and idle minutes. */

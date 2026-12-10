@@ -13,9 +13,10 @@ export type GameResult = { outcome: Exclude<Outcome, 'ABANDONED'>; score?: numbe
 /**
  * A game's component takes the seed and the level it is dealt with and emits `finished` once. It
  * draws everything random from `new Random(seed, level)`, so the same seed and level deal the same
- * game everywhere; it keeps nothing between games and never talks to the server.
+ * game everywhere; it keeps nothing between games and never talks to the server. [language] is the
+ * language a game with words is played in, one of its [GameInfo.languages], else the reader's.
  */
-export type GameProps = { seed: string; level: Level }
+export type GameProps = { seed: string; level: Level; language: string }
 
 export type GameInfo = {
   /** As it is kept and sent to MediaLog; never renamed. */
@@ -24,6 +25,8 @@ export type GameInfo = {
   icon: string
   /** Whether more of it is hidden in a seed than the level: then sharing the seed shares the game. */
   seeded: boolean
+  /** The languages of a game with words, which the address names, as the seed deals another word in each. */
+  languages?: readonly string[]
   load: () => Promise<{ default: Component }>
 }
 
@@ -31,7 +34,7 @@ export type GameInfo = {
 export const GAMES: readonly GameInfo[] = [
   { id: 'codebreaker', icon: '🔐', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
   { id: 'sudoku', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
-  { id: 'words', icon: '🔤', seeded: true, load: () => import('./words/WordGuess.vue') },
+  { id: 'words', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
   { id: 'runner', icon: '🏃', seeded: true, load: () => import('./runner/RunnerGame.vue') },
 ]
 

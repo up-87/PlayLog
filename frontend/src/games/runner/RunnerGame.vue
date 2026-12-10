@@ -9,6 +9,30 @@ const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
+const frameBox = ref<HTMLDivElement | null>(null)
+/**
+ * What of the world is in sight: its full height, and as much of its width as the screen's shape
+ * allows, so a phone shows the runner large rather than the whole width small. The course is the
+ * same everywhere; a narrow screen sees less of it ahead.
+ */
+let viewWidth = WORLD.width
+let scale = 1
+let resizer: ResizeObserver | undefined
+
+function fit() {
+  const box = frameBox.value
+  if (!box || !canvas.value) return
+  const width = box.clientWidth
+  const height = Math.round(Math.min(220, Math.max(160, width / 3.2)))
+  scale = height / WORLD.height
+  viewWidth = Math.min(WORLD.width, width / scale)
+  const ratio = window.devicePixelRatio || 1
+  canvas.value.width = Math.round(width * ratio)
+  canvas.value.height = Math.round(height * ratio)
+  canvas.value.style.height = `${height}px`
+  canvas.value.getContext('2d')?.setTransform(scale * ratio, 0, 0, scale * ratio, 0, 0)
+  draw()
+}
 const state = ref<'ready' | 'running' | 'over'>('ready')
 const score = ref(0)
 const course = new Course(props.seed, props.level)
@@ -65,11 +89,11 @@ function draw() {
   if (!context) return
   const ink = color('--foreground')
   const accent = color('--primary')
-  context.clearRect(0, 0, WORLD.width, WORLD.height)
+  context.clearRect(0, 0, viewWidth, WORLD.height)
   // The ground, with marks that pass by.
   context.fillStyle = ink
-  context.fillRect(0, WORLD.ground, WORLD.width, 2)
-  for (let x = -(distance % 40); x < WORLD.width; x += 40) context.fillRect(x, WORLD.ground + 7, 12, 1)
+  context.fillRect(0, WORLD.ground, viewWidth, 2)
+  for (let x = -(distance % 40); x < viewWidth; x += 40) context.fillRect(x, WORLD.ground + 7, 12, 1)
   // The runner: a block with a visor, legs that swap while on the ground.
   const height = ducking && feet === 0 ? RUNNER.duckHeight : RUNNER.height
   const top = WORLD.ground - feet - height
@@ -83,7 +107,7 @@ function draw() {
   // The obstacles in sight.
   for (const obstacle of course.obstacles) {
     const x = obstacle.at - distance
-    if (x > WORLD.width || x + obstacle.width < 0) continue
+    if (x > viewWidth || x + obstacle.width < 0) continue
     const y = WORLD.ground - obstacle.lift - obstacle.height
     if (obstacle.kind === 'block') {
       context.fillStyle = ink
@@ -122,10 +146,13 @@ onMounted(() => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('keyup', onKey)
   course.until(WORLD.width + 100)
-  draw()
+  resizer = new ResizeObserver(fit)
+  if (frameBox.value) resizer.observe(frameBox.value)
+  fit()
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
+  resizer?.disconnect()
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('keyup', onKey)
 })
@@ -137,12 +164,10 @@ onBeforeUnmount(() => {
       <span class="text-muted-foreground">{{ t('games.runner.controls') }}</span>
       <span class="font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(5, '0') }}</span>
     </div>
-    <div class="relative border border-border bg-card">
+    <div ref="frameBox" class="relative border border-border bg-card">
       <canvas
         ref="canvas"
-        :width="WORLD.width"
-        :height="WORLD.height"
-        class="block h-auto w-full touch-none select-none"
+        class="block w-full touch-none select-none"
         :aria-label="t('games.runner.name')"
         @pointerdown.prevent="onPointer"
         @pointerup="onPointer"

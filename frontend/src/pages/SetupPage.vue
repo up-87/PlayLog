@@ -48,7 +48,7 @@ async function submit() {
 <template>
   <main class="grid min-h-[80vh] place-items-center px-4 py-14">
     <section class="w-full max-w-md rounded-3xl border bg-card p-6 shadow-2xl sm:p-8" data-setup>
-      <div class="mb-6 text-lg font-black tracking-[.16em]" aria-label="PlayLog"><span class="text-primary">MONEY</span>LOG</div>
+      <div class="mb-6 text-lg font-black tracking-[.16em]" aria-label="PlayLog"><span class="text-primary">PLAY</span>LOG</div>
       <h1 class="mt-0 mb-2 text-3xl font-black">{{ t('setupTitle') }}</h1>
       <p class="mt-0 mb-6 text-sm text-muted-foreground">{{ t('setupIntro') }}</p>
       <form class="grid gap-4" @submit.prevent="submit">
