@@ -36,7 +36,7 @@ const lastAt = (shooter: number) => (view.value.shot?.seat === shooter ? view.va
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-[34rem] gap-3 p-2 transition-colors duration-300" :style="{ background: turnPlayer === undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turnPlayer]} 14%, transparent)` }" data-fleet>
+  <div class="mx-auto grid w-full max-w-[min(34rem,calc(100svh-7rem))] gap-3 p-2 transition-colors duration-300" :style="{ background: turnPlayer === undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turnPlayer]} 14%, transparent)` }" data-fleet>
     <TurnBanner :player="turnPlayer" :text="banner" />
     <template v-if="placing">
       <template v-if="!ready">

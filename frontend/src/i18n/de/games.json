@@ -868,7 +868,9 @@
         "waiting": "Warten, bis der Gastgeber deine Antwort übernimmt …",
         "connected": "Verbunden! Beitritt …",
         "lost": "Verbindung verloren – der Gastgeber wird gesucht …",
-        "closed": "Verbindung beendet"
+        "closed": "Verbindung beendet",
+        "queued": "Ein anderer Spieler tritt gerade bei – du bist als Nächstes dran …",
+        "waitingRoom": "Verbinde mit dem Gastgeber …"
       },
       "inviteTitle": "Komm an meinen Kartentisch",
       "answerTitle": "Meine Antwort an deinen Kartentisch",
@@ -892,7 +894,7 @@
       "invited": "Du bist an einen Kartentisch eingeladen.",
       "joinTable": "Dem Tisch beitreten",
       "readOffer": "Einladung des Gastgebers lesen",
-      "roomCode": "Oder Raumcode eingeben",
+      "roomCode": "Raumcode vom Gastgeber",
       "joinRoom": "Beitreten",
       "invitePlayers": "Spieler einladen",
       "hideInvite": "Einladung ausblenden",
@@ -901,7 +903,7 @@
       "readAnswer": "Antwort lesen",
       "thenReadAnswer": "Dann die Antwort des Spielers lesen",
       "preparing": "Einladung wird vorbereitet …",
-      "roomOpen": "Raumcode – Spieler geben ihn zum Beitreten ein:",
+      "roomOpen": "Raumcode – Spieler tippen ihn ein oder scannen den QR-Code:",
       "useRoom": "Raumcode nutzen (online)",
       "answerSent": "Antwort an deinen Tisch im anderen Tab übergeben.",
       "answerTaken": "Der Tisch hat die Antwort übernommen. Du kannst diesen Tab schließen.",
@@ -918,8 +920,12 @@
         "camera": "Die Kamera ist nicht verfügbar. Füge den Code stattdessen ein.",
         "microphone": "Das Mikrofon ist nicht verfügbar.",
         "sound": "Der Ton konnte nicht abgespielt werden.",
-        "offline": "Nicht mit dem Gastgeber verbunden."
-      }
+        "offline": "Nicht mit dem Gastgeber verbunden.",
+        "versionClient": "Dieses Handy hat eine andere PlayLog-Version als der Gastgeber. Lade PlayLog auf beiden Handys neu und verbinde dann noch einmal.",
+        "versionHost": "Ein Handy mit einer anderen PlayLog-Version wollte beitreten. Lade PlayLog auf beiden Handys neu und verbinde dann noch einmal."
+      },
+      "roomHint": "Die vier Buchstaben auf dem Handy des Gastgebers – beim vierten geht es los.",
+      "offlineWay": "Kein Internet? Codes von Handy zu Handy tauschen"
     },
     "errors": {
       "notYourTurn": "Du bist nicht dran.",
@@ -1138,5 +1144,7 @@
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."
     }
-  }
+  },
+  "fullscreen": "Vollbild",
+  "fullscreenExit": "Vollbild verlassen"
 }

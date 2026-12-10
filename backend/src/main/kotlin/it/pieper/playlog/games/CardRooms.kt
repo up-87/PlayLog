@@ -30,6 +30,8 @@ class CardRooms {
     private class Room(val secret: String, @Volatile var offer: String) {
         @Volatile var version = 0
         @Volatile var answer: String? = null
+        /** Whether the offer of [version] has its answer, taken by the host or not: one player per offer. */
+        @Volatile var answered = false
         @Volatile var touched: Instant = Instant.now()
     }
 
@@ -54,6 +56,7 @@ class CardRooms {
             room.offer = offer
             room.version++
             room.answer = null
+            room.answered = false
             room.touched = Instant.now()
         }
     }
@@ -65,8 +68,9 @@ class CardRooms {
         check(answer)
         val room = rooms[code] ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         synchronized(room) {
-            if (room.version != version || room.answer != null) return false
+            if (room.version != version || room.answered) return false
             room.answer = answer
+            room.answered = true
             room.touched = Instant.now()
             return true
         }

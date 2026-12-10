@@ -1,8 +1,13 @@
 import { Random } from '../random'
 import type { Level } from '../registry'
 
-/** The world in its own units: 600 wide, the ground at 130. */
-export const WORLD = { width: 600, height: 150, ground: 130 }
+/** The world in its own units: 600 wide (more is seen on a wide screen), the ground at 150. */
+export const WORLD = { width: 600, height: 180, ground: 150 }
+/** Runner 2's world is taller: ledges climb in tiers above the road. */
+export const WORLD2 = { width: 600, height: 300, ground: 270 }
+export const worldOf = (terrain: boolean) => (terrain ? WORLD2 : WORLD)
+/** The highest a ledge of Runner 2 rises: a jump from it stays inside the picture. */
+export const MAX_LIFT = 140
 
 /**
  * How fast a level starts and speeds up (units a second, and per second), whether drones fly and the
@@ -14,16 +19,24 @@ export const SPEEDS: Record<Level, { start: number; gain: number; max: number; d
   hard: { start: 360, gain: 7, max: 760, drones: true, duck: true, marks: false },
 }
 
-/** Something in the way: a stack of databases on the ground to jump, or a drone to jump (low) or duck under (high). */
-export type Obstacle = { at: number; width: number; height: number; lift: number; kind: 'block' | 'drone' }
+/**
+ * Something in the way: a stack of databases on the ground to jump, a drone to jump (low) or duck
+ * under (high), or in Runner 2 a firewall hanging over the road, only to be ducked under.
+ */
+export type Obstacle = { at: number; width: number; height: number; lift: number; kind: 'block' | 'drone' | 'wall' }
 
 /** A coin to collect, for [COIN_POINTS] more: [lift] is the height of its middle above the road. */
 export type Coin = { at: number; lift: number }
 export const COIN_SIZE = 10
 
-/** Runner 2's road: a gap where it is missing, and a ledge [lift] above the road to land and run on. */
+/**
+ * Runner 2's road: a gap where it is missing, and a ledge [lift] above the road to land and run on,
+ * jumped onto from [from]: the road (0) or the ledge before it, a tier lower.
+ */
 export type Hole = { at: number; width: number }
-export type Ledge = { at: number; width: number; lift: number }
+export type Ledge = { at: number; width: number; lift: number; from: number }
+/** How far above the floor a firewall hangs: a ducking runner passes under it, a standing one does not. */
+export const WALL_CLEARANCE = 27
 /** How thick a ledge is drawn; only its top carries the runner, from below it is passed through. */
 export const LEDGE_HEIGHT = 8
 /** How far the runner falls into a gap before the run is over. */
@@ -80,20 +93,48 @@ export class Course {
    */
   private layTerrain(at: number, speed: number): number {
     const air = (2 * JUMP_SPEED) / GRAVITY
-    if (this.random.next() < 0.55) {
+    const roll = this.random.next()
+    if (roll < 0.36) {
       const width = Math.min(this.random.between(40, 90), Math.floor(speed * air - 36))
       const hole = { at, width }
       this.holes.push(hole)
       if (this.coinRandom.next() < 0.4) this.layArc(hole, speed)
       return at + width
     }
-    const width = this.random.between(120, 200)
-    const lift = this.random.between(30, 52)
-    this.ledges.push({ at, width, lift })
-    // The gap starts once the runner had a fair chance to get up, and ends before the ledge does.
-    this.holes.push({ at: at + 26, width: width - 32 })
-    if (this.coinRandom.next() < 0.6) {
-      for (let x = at + 24; x < at + width - 24; x += 20) this.coins.push({ at: x, lift: lift + 14 })
+    if (roll < 0.66 && SPEEDS[this.level].duck) return this.layWall(at)
+    return this.layClimb(at, speed)
+  }
+
+  /**
+   * Ledges in tiers over a gap: the first jumped onto from the road, each next one higher and a
+   * little further, jumped onto from the one before; further on, up to three. Faster, the ledges are
+   * longer, so that a jump from the lower one does not fly over the higher one. The gap starts once
+   * the runner had a fair chance to get up, and ends before the last ledge does, to drop back down.
+   */
+  private layClimb(at: number, speed: number): number {
+    const tiers = this.random.between(1, at > 3000 ? 3 : 2)
+    let x = at
+    let from = 0
+    for (let tier = 0; tier < tiers; tier++) {
+      const lift = Math.min(MAX_LIFT, from + (tier === 0 ? this.random.between(30, 52) : this.random.between(26, 44)))
+      const width = this.random.between(110, 180) + (tiers > 1 ? Math.round(speed * 0.25) : 0)
+      this.ledges.push({ at: x, width, lift, from })
+      if (this.coinRandom.next() < 0.5) {
+        for (let coin = x + 30; coin < x + width - 24; coin += 20) this.coins.push({ at: coin, lift: lift + 14 })
+      }
+      from = lift
+      x += width + (tier < tiers - 1 ? this.random.between(0, 30) : 0)
+    }
+    this.holes.push({ at: at + 26, width: x - at - 32 })
+    return x
+  }
+
+  /** A firewall hanging low over the road, to run under ducking; coins low under it now and then. */
+  private layWall(at: number): number {
+    const width = this.random.between(70, 150)
+    this.obstacles.push({ at, width, height: 400, lift: WALL_CLEARANCE, kind: 'wall' })
+    if (this.coinRandom.next() < 0.5) {
+      for (let coin = at + 16; coin < at + width - 12; coin += 18) this.coins.push({ at: coin, lift: 8 })
     }
     return at + width
   }
@@ -158,19 +199,19 @@ export function jumpHeight(): number {
   return JUMP_SPEED ** 2 / (2 * GRAVITY)
 }
 
-/** Whether the runner, its feet [feet] above the ground, standing or ducking, touches [obstacle] at [distance]. */
-/** Whether the runner touches [coin]. */
-export function collects(coin: Coin, distance: number, feet: number, ducking: boolean): boolean {
+/** Whether the runner, its feet [feet] above the road and [low] when ducking on what carries it, touches [coin]. */
+export function collects(coin: Coin, distance: number, feet: number, low: boolean): boolean {
   const left = coin.at - distance
   if (left > RUNNER.x + RUNNER.width || left + COIN_SIZE < RUNNER.x) return false
-  const height = ducking && feet === 0 ? RUNNER.duckHeight : RUNNER.height
+  const height = low ? RUNNER.duckHeight : RUNNER.height
   return coin.lift - COIN_SIZE / 2 < feet + height && coin.lift + COIN_SIZE / 2 > feet
 }
 
-export function hits(obstacle: Obstacle, distance: number, feet: number, ducking: boolean): boolean {
+/** Whether the runner, its feet [feet] above the road and [low] when ducking on what carries it, touches [obstacle] at [distance]. */
+export function hits(obstacle: Obstacle, distance: number, feet: number, low: boolean): boolean {
   const left = obstacle.at - distance
   if (left > RUNNER.x + RUNNER.width - 4 || left + obstacle.width < RUNNER.x + 4) return false
-  const height = ducking && feet === 0 ? RUNNER.duckHeight : RUNNER.height
+  const height = low ? RUNNER.duckHeight : RUNNER.height
   const runnerBottom = feet
   const runnerTop = feet + height
   const obstacleBottom = obstacle.lift

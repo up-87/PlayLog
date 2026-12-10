@@ -21,7 +21,7 @@ const hover = ref<number>()
 </script>
 
 <template>
-  <div class="four mx-auto grid w-full max-w-[30rem] gap-3 p-2 transition-colors duration-300" :style="{ background: turnPlayer === undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turnPlayer]} 14%, transparent)` }" data-four>
+  <div class="four mx-auto grid w-full max-w-[min(30rem,calc((100svh-8rem)*7/6))] gap-3 p-2 transition-colors duration-300" :style="{ background: turnPlayer === undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turnPlayer]} 14%, transparent)` }" data-four>
     <TurnBanner :player="turnPlayer" :text="banner" />
     <div class="four-board relative grid aspect-[7/6] w-full grid-cols-7 border-2 border-foreground/80 select-none" role="grid" :aria-label="t('games.four.board')" @pointerleave="hover = undefined">
       <button

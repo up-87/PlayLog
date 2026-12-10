@@ -5,7 +5,7 @@ import { features } from './features'
 
 export default defineConfig({
   plugins: [vue()],
-  define: features,
+  define: { ...features, __TABLE_VERSION__: JSON.stringify('test') },
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },

@@ -10,7 +10,7 @@ import { dealCode, judge, RULES as CODE_RULES } from '@/games/codebreaker/logic'
 import { CLUES, conflicts, countSolutions, dealSudoku } from '@/games/sudoku/logic'
 import { dealWord, score, strictViolation } from '@/games/words/logic'
 import { wordsOf } from '@/games/words/wordLists'
-import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, RUNNER, SPEEDS, takeOff, WORLD, floorUnder } from '@/games/runner/logic'
+import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, MAX_LIFT, RUNNER, SPEEDS, takeOff, WORLD, WORLD2, floorUnder } from '@/games/runner/logic'
 
 describe('seeds', () => {
   it('deals the same numbers from the same seed and salt, others from another', () => {
@@ -390,7 +390,7 @@ describe('Byte Runner 2', () => {
       // Jumping at each mark at the slowest the place allows, the runner never ends below the road.
       const speed = SPEEDS[level].start
       const air = (2 * JUMP_SPEED) / GRAVITY
-      for (const thing of [...course.holes.filter((hole) => !course.ledges.some((ledge) => ledge.at < hole.at && hole.at < ledge.at + ledge.width)), ...course.ledges.map((ledge) => ({ at: ledge.at, width: 24 }))]) {
+      for (const thing of [...course.holes.filter((hole) => !course.ledges.some((ledge) => ledge.at < hole.at && hole.at < ledge.at + ledge.width)), ...course.ledges.filter((ledge) => ledge.from === 0).map((ledge) => ({ at: ledge.at, width: 24 }))]) {
         const start = takeOff(thing, speed)
         let feet = 0
         for (let time = 0; time <= air * 3; time += 0.005) {
@@ -405,8 +405,52 @@ describe('Byte Runner 2', () => {
     }
   })
 
+  it('climbs in tiers: each higher ledge is reached by a jump from the one below, slow or fast, and stays in the picture', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const course = new Course('K7F3Q2', level, true)
+      course.until(40_000)
+      const upper = course.ledges.filter((ledge) => ledge.from > 0)
+      expect(upper.length).toBeGreaterThan(2)
+      for (const ledge of course.ledges) expect(WORLD2.ground - ledge.lift - jumpHeight() - RUNNER.height).toBeGreaterThanOrEqual(0)
+      expect(Math.max(...course.ledges.map((ledge) => ledge.lift))).toBeLessThanOrEqual(MAX_LIFT)
+      for (const ledge of upper) {
+        const below = course.ledges.findLast((other) => other.at < ledge.at)!
+        expect(below.lift).toBe(ledge.from)
+        for (const speed of [SPEEDS[level].start, SPEEDS[level].max]) {
+          // Some place on the lower ledge to jump from lands the runner on the higher one.
+          let landed = false
+          for (let start = below.at - RUNNER.x; start < below.at + below.width - RUNNER.x && !landed; start += 4) {
+            let feet = below.lift
+            for (let time = 0.005; time < 1.5; time += 0.005) {
+              const before = feet
+              feet = below.lift + JUMP_SPEED * time - (GRAVITY * time * time) / 2
+              const floor = floorUnder(course, start + speed * time, before)
+              if (feet <= floor) {
+                landed = floor === ledge.lift
+                break
+              }
+              if (feet < -10) break
+            }
+          }
+          expect(landed, `ledge at ${ledge.at}, ${level}, speed ${speed}`).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('hangs firewalls only where the runner can duck, low enough that only ducking passes under', () => {
+    expect(new Course('K7F3Q2', 'easy', true).until(40_000).some((obstacle) => obstacle.kind === 'wall')).toBe(false)
+    const walls = new Course('K7F3Q2', 'hard', true).until(40_000).filter((obstacle) => obstacle.kind === 'wall')
+    expect(walls.length).toBeGreaterThan(2)
+    expect(new Course('K7F3Q2', 'hard').until(40_000).some((obstacle) => obstacle.kind === 'wall')).toBe(false)
+    const wall = { ...walls[0]!, at: RUNNER.x }
+    expect(hits(wall, 0, 0, false)).toBe(true)
+    expect(hits(wall, 0, 0, true)).toBe(false)
+    expect(hits(wall, 0, 30, false)).toBe(true)
+  })
+
   it('carries the runner on a ledge it lands on, and drops it into a gap without one', () => {
-    const course = { holes: [{ at: 200, width: 80 }], ledges: [{ at: 400, width: 150, lift: 40 }] }
+    const course = { holes: [{ at: 200, width: 80 }], ledges: [{ at: 400, width: 150, lift: 40, from: 0 }] }
     expect(floorUnder(course, 0, 0)).toBe(0)
     expect(floorUnder(course, 200 - RUNNER.x - 6, 0)).toBe(-Infinity)
     expect(floorUnder(course, 420 - RUNNER.x, 45)).toBe(40)

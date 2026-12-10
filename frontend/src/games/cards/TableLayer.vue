@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePlayLog } from '@/composables/usePlayLog'
+import { exitFullscreen, fullscreen } from '@/composables/useFullscreen'
+import FullscreenButton from '@/components/common/FullscreenButton.vue'
 import { newSeed } from '../random'
 import { tableDoor } from '../table-door'
 import LobbyPanel from './ui/LobbyPanel.vue'
@@ -42,6 +44,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.clearTimeout(noticeTimer)
   document.documentElement.classList.remove('table-open')
+  void exitFullscreen()
   window.removeEventListener('beforeunload', warn)
 })
 
@@ -73,10 +76,12 @@ watch(() => session.snapshot?.last, last => {
 
 <template>
   <div class="table-layer fixed inset-0 z-[55] overflow-y-auto overscroll-contain bg-background text-foreground" role="dialog" aria-modal="true" :aria-label="title" data-table-layer>
-    <div class="mx-auto grid w-full max-w-2xl gap-2 px-3 pt-3 pb-8">
-      <header class="flex items-center gap-2 border-b-2 border-foreground/80 pb-2">
+    <!-- Held sideways or in full screen, the table uses the whole width. -->
+    <div class="mx-auto grid w-full max-w-2xl gap-2 px-3 pt-3 pb-8 short:max-w-4xl short:pt-1 short:pb-3" :class="fullscreen ? 'max-w-4xl' : ''">
+      <header class="flex items-center gap-2 border-b-2 border-foreground/80 pb-2 short:pb-1">
         <span class="text-2xl" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto truncate text-lg font-black">{{ title }}</strong>
+        <FullscreenButton />
         <button v-if="!session.role" type="button" class="grid size-9 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.close')" data-table-close @click="close">×</button>
       </header>
       <p v-if="notice" class="sticky top-0 z-30 m-0 border-2 border-foreground bg-card px-3 py-2 text-sm font-bold shadow-[3px_3px_0_var(--hard-shadow)]" role="alert" data-notice>{{ notice }}</p>

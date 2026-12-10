@@ -13,6 +13,8 @@ import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
 import { formatDuration } from '../lib/playTime'
+import { exitFullscreen, fullscreen } from '../composables/useFullscreen'
+import FullscreenButton from '../components/common/FullscreenButton.vue'
 
 const props = defineProps<{ game: string }>()
 const { t, locale } = useI18n()
@@ -211,6 +213,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('play-open')
+  void exitFullscreen()
   removeGuard()
   window.removeEventListener('keydown', onGameKey, true)
   window.removeEventListener('beforeunload', onBeforeUnload)
@@ -269,9 +272,14 @@ const resultText = computed(() => {
     <a href="/" class="font-bold text-primary underline">{{ t('games.backToGames') }}</a>
   </main>
   <!-- The game as a panel over the page: on a phone the whole screen, larger screens see the page dimmed around it. -->
-  <div v-else class="fixed inset-0 z-30 flex bg-background/70 backdrop-blur-sm sm:p-4" data-play-page>
-    <section class="relative mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)]" :aria-label="t(`games.${info.id}.name`)">
-      <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2">
+  <!-- Held sideways or in full screen, the game takes the whole screen. -->
+  <div v-else class="fixed inset-0 z-30 flex bg-background/70 backdrop-blur-sm sm:p-4 short:p-0!" :class="fullscreen ? 'p-0!' : ''" data-play-page>
+    <section
+      class="relative mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)] short:max-h-none! short:max-w-none! short:border-0! short:shadow-none!"
+      :class="fullscreen ? 'max-h-none! max-w-none! border-0! shadow-none!' : ''"
+      :aria-label="t(`games.${info.id}.name`)"
+    >
+      <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2 short:py-1">
         <a href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" :title="t('games.backToGames')" data-back>←</a>
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
         <span class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
@@ -297,6 +305,7 @@ const resultText = computed(() => {
           data-high-scores
           @click="toggle('scores')"
         >🏆</button>
+        <FullscreenButton />
         <button
           type="button"
           class="grid size-9 shrink-0 place-items-center border-2 text-base font-black hover:border-primary hover:text-primary"
@@ -308,7 +317,7 @@ const resultText = computed(() => {
           @click="toggle('help')"
         >?</button>
       </header>
-      <div v-if="!info.table" class="flex flex-wrap items-center gap-2 px-3 py-2">
+      <div v-if="!info.table && !fullscreen" class="flex flex-wrap items-center gap-2 px-3 py-2 short:py-1">
         <div v-if="levelsShown" class="flex border border-border" role="group" :aria-label="t('games.level')">
           <button
             v-for="option in LEVELS"

@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { features } from './features'
+import { tableVersion } from './table-version'
 
 /**
  * Writes the service worker into the build, with the build's files to keep offline. Its version
@@ -30,7 +31,7 @@ function serviceWorker(): Plugin {
 
 export default defineConfig({
   plugins: [vue(), tailwindcss(), serviceWorker()],
-  define: features,
+  define: { ...features, __TABLE_VERSION__: JSON.stringify(tableVersion()) },
   build: {
     rolldownOptions: {
       treeshake: {

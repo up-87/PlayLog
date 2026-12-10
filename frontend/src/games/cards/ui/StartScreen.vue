@@ -6,7 +6,7 @@ import { useAuth } from '@/composables/useAuth'
 import CodeRead from './CodeRead.vue'
 import CodeShare from './CodeShare.vue'
 import SetupGuide from './SetupGuide.vue'
-import { answerOffer, joinRoom, session, startHost, startSolo, storedName } from '../session'
+import { answerOffer, joinRoom, leave, session, startHost, startSolo, storedName } from '../session'
 import { ROOM_CODE, relayAvailable } from '../network/relay'
 
 /**
@@ -30,9 +30,10 @@ function defaultName(): string {
 
 const name = ref(defaultName())
 const placeholder = computed(() => t('games.cards.namePlaceholder'))
-const joining = ref(!!session.invitedWith || session.rejoining)
+const invited = computed(() => !!session.invitedWith || !!session.invitedRoom)
+const joining = ref(invited.value || session.rejoining)
 // An invite link opened meanwhile, or a lost connection to mend, goes straight to joining.
-watch(() => !!session.invitedWith || session.rejoining, invited => { if (invited) joining.value = true })
+watch(() => invited.value || session.rejoining, value => { if (value) joining.value = true })
 const room = ref('')
 const relay = ref(false)
 const busy = ref(false)
@@ -51,11 +52,27 @@ async function answer(offer: string) {
   busy.value = false
 }
 
-async function enterRoom() {
-  if (!ROOM_CODE.test(room.value.trim().toUpperCase())) return
+async function enterRoom(code = room.value) {
+  if (busy.value || !ROOM_CODE.test(code.trim().toUpperCase())) return
   busy.value = true
-  await joinRoom(chosenName(), room.value)
+  await joinRoom(chosenName(), code)
+  session.invitedRoom = ''
   busy.value = false
+}
+
+function acceptInvite() {
+  if (session.invitedRoom) void enterRoom(session.invitedRoom)
+  else void answer(session.invitedWith)
+}
+
+// The fourth letter joins: no button to find.
+watch(room, value => { if (value.trim().length === 4) void enterRoom() })
+
+function back() {
+  joining.value = false
+  session.invitedWith = ''
+  session.invitedRoom = ''
+  session.rejoining = false
 }
 </script>
 
@@ -67,7 +84,14 @@ async function enterRoom() {
       <span class="text-xs text-muted-foreground">{{ t('games.cards.nameHint') }}</span>
     </label>
 
-    <template v-if="session.role === 'client' && session.answer">
+    <template v-if="session.role === 'client' && session.viaRoom">
+      <section class="grid gap-3 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-room-wait>
+        <p class="m-0 animate-pulse text-sm font-bold" role="status">⏳ {{ t(session.join === 'waiting' ? 'games.cards.pair.join.waitingRoom' : `games.cards.pair.join.${session.join}`) }}</p>
+      </section>
+      <Button type="button" variant="outline" @click="leave">{{ t('games.cards.back') }}</Button>
+    </template>
+
+    <template v-else-if="session.role === 'client' && session.answer">
       <section class="grid gap-3 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-answer>
         <strong class="text-base">{{ t('games.cards.pair.answerStep') }}</strong>
         <CodeShare :code="session.answer" kind="answer" />
@@ -94,22 +118,28 @@ async function enterRoom() {
 
     <template v-else>
       <p v-if="session.rejoining" class="m-0 border-2 border-destructive bg-card p-3 text-sm font-bold" data-rejoin>📡 {{ t('games.cards.pause.rejoinHint') }}</p>
-      <section v-if="session.invitedWith" class="grid gap-3 border-2 border-primary bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-invited>
+      <section v-if="invited" class="grid gap-3 border-2 border-primary bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-invited>
         <strong class="text-base">🎉 {{ t('games.cards.pair.invited') }}</strong>
-        <Button type="button" :disabled="busy" data-accept-invite @click="answer(session.invitedWith)">{{ t('games.cards.pair.joinTable') }}</Button>
+        <Button type="button" :disabled="busy" data-accept-invite @click="acceptInvite">{{ t('games.cards.pair.joinTable') }}</Button>
       </section>
       <section v-else class="grid gap-3 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]">
-        <strong class="text-base">{{ t('games.cards.pair.readOffer') }}</strong>
-        <CodeRead expect="offer" @read="answer" />
-        <form v-if="relay" class="grid gap-1 border-t border-border pt-3" @submit.prevent="enterRoom">
+        <form v-if="relay" class="grid gap-1" @submit.prevent="enterRoom()">
           <label for="room-code" class="text-sm font-bold">{{ t('games.cards.pair.roomCode') }}</label>
           <div class="flex gap-2">
-            <input id="room-code" v-model="room" class="h-10 w-28 border-2 border-foreground/70 bg-background px-2 text-center font-mono text-xl font-black uppercase tracking-widest" maxlength="4" autocomplete="off" spellcheck="false" data-room-input />
-            <Button type="submit" :disabled="busy || room.trim().length !== 4">{{ t('games.cards.pair.joinRoom') }}</Button>
+            <input id="room-code" v-model="room" class="h-12 w-36 border-2 border-foreground/70 bg-background px-2 text-center font-mono text-2xl font-black uppercase tracking-widest" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" data-room-input />
+            <Button type="submit" class="h-12" :disabled="busy || room.trim().length !== 4">{{ t('games.cards.pair.joinRoom') }}</Button>
           </div>
+          <span class="text-xs text-muted-foreground">{{ t('games.cards.pair.roomHint') }}</span>
         </form>
+        <details :open="!relay" :class="relay ? 'border-t border-border pt-3' : ''" data-offline-join>
+          <summary v-if="relay" class="cursor-pointer text-sm font-bold">{{ t('games.cards.pair.offlineWay') }}</summary>
+          <div class="grid gap-3" :class="relay ? 'pt-3' : ''">
+            <strong class="text-base">{{ t('games.cards.pair.readOffer') }}</strong>
+            <CodeRead expect="offer" @read="answer" />
+          </div>
+        </details>
       </section>
-      <Button type="button" variant="outline" @click="joining = false; session.invitedWith = ''; session.rejoining = false">{{ t('games.cards.back') }}</Button>
+      <Button type="button" variant="outline" @click="back">{{ t('games.cards.back') }}</Button>
       <SetupGuide />
     </template>
   </div>
