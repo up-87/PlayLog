@@ -1,10 +1,12 @@
+import { EXIT_ROW, MOVES, movesOf, occupancy, out, puzzle, reach, shift, solve } from '@/games/jam/logic'
+import { fewestPushes, move, room as pushRoom, ROOMS, solved } from '@/games/push/logic'
 import { canMove, caption, label, randomFor, RULES as BIT_RULES, slide, spawn } from '@/games/bits/logic'
 import { newSeed, normalizeSeed, Random } from '@/games/random'
 import { dealCode, judge, RULES as CODE_RULES } from '@/games/codebreaker/logic'
 import { CLUES, conflicts, countSolutions, dealSudoku } from '@/games/sudoku/logic'
 import { dealWord, score, strictViolation } from '@/games/words/logic'
 import { wordsOf } from '@/games/words/wordLists'
-import { Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, RUNNER, SPEEDS, takeOff, WORLD } from '@/games/runner/logic'
+import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, RUNNER, SPEEDS, takeOff, WORLD } from '@/games/runner/logic'
 
 describe('seeds', () => {
   it('deals the same numbers from the same seed and salt, others from another', () => {
@@ -90,6 +92,26 @@ describe('Runner', () => {
     expect([SPEEDS.easy.duck, SPEEDS.medium.duck, SPEEDS.hard.duck]).toEqual([false, true, true])
   })
 
+  it('lays coins the runner can reach, never inside an obstacle, and the same for the same seed', () => {
+    const course = new Course('K7F3Q2', 'hard')
+    const obstacles = course.until(30_000)
+    expect(course.coins.length).toBeGreaterThan(20)
+    const again = new Course('K7F3Q2', 'hard')
+    again.until(30_000)
+    expect(again.coins).toEqual(course.coins)
+    for (const coin of course.coins) {
+      expect(coin.lift - COIN_SIZE / 2).toBeLessThan(jumpHeight() + RUNNER.height)
+      for (const obstacle of obstacles) {
+        const overlaps = coin.at < obstacle.at + obstacle.width && coin.at + COIN_SIZE > obstacle.at &&
+          coin.lift - COIN_SIZE / 2 < obstacle.lift + obstacle.height && coin.lift + COIN_SIZE / 2 > obstacle.lift
+        expect(overlaps).toBe(false)
+      }
+    }
+    expect(collects({ at: 70, lift: 12 }, 0, 0, false)).toBe(true)
+    expect(collects({ at: 70, lift: 72 }, 0, 0, false)).toBe(false)
+    expect(collects({ at: 70, lift: 72 }, 0, 40, false)).toBe(true)
+  })
+
   it('marks where to jump on easy so that the jump clears the stack', () => {
     expect([SPEEDS.easy.marks, SPEEDS.medium.marks, SPEEDS.hard.marks]).toEqual([true, false, false])
     const course = new Course('K7F3Q2', 'easy')
@@ -151,5 +173,57 @@ describe('Bit Merge', () => {
   it('labels sizes as computers count them, with their bits', () => {
     expect([2, 512, 1024, 2048, 1024 ** 2].map(label)).toEqual(['2', '512', '1K', '2K', '1M'])
     expect([2, 8, 256, 2048].map(caption)).toEqual(['10', '1000', '100000000', '2^11'])
+  })
+})
+
+describe('Packet Jam', () => {
+  it('deals the packet at the left, with a way out as long as the level asks, the same for the same seed', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const { blocks, best } = puzzle('K7F3Q2', level)
+      expect(blocks[0]).toMatchObject({ row: EXIT_ROW, col: 0, across: true })
+      expect(movesOf(solve(blocks)!)).toBe(best)
+      expect(best).toBeGreaterThanOrEqual(MOVES[level].min)
+      expect(puzzle('K7F3Q2', level)).toEqual({ blocks, best })
+    }
+  })
+
+  it('slides blocks only as far as there is room, and is out with the packet at the exit', () => {
+    const blocks = [{ id: 0, row: 2, col: 0, length: 2, across: true }, { id: 1, row: 1, col: 3, length: 2, across: false }]
+    const packet = blocks[0]!
+    expect(reach(packet, occupancy(blocks))).toEqual([0, 1])
+    const moved = shift(blocks, 1, 2)
+    expect(reach(packet, occupancy(moved))).toEqual([0, 4])
+    expect(out(shift(moved, 0, 4))).toBe(true)
+  })
+})
+
+describe('Port Push', () => {
+  const plain = (rows: string[]) => {
+    const width = rows[0]!.length
+    const cells = rows.join('')
+    const all = (letter: string) => [...cells].flatMap((c, i) => c === letter ? [i] : [])
+    return { width, height: rows.length, walls: [...cells].map((c) => c === '#'), port: all('O')[0]!, ball: all('b')[0]!, boxes: all('x'), player: all('p')[0]! }
+  }
+
+  it('walks, pushes one piece at a time, and never a box into the port', () => {
+    const room = plain(['#######', '#p.bO.#', '#..x..#', '#..x..#', '#######'])
+    expect(move(room, 'right')!.room.player).toBe(room.player + 1)
+    const pushed = move(move(room, 'right')!.room, 'right')!
+    expect(pushed.pushed).toBe('ball')
+    expect(solved(pushed.room)).toBe(true)
+    const down = plain(['#######', '#..p..#', '#..x..#', '#..x..#', '#######'])
+    expect(move(down, 'down')).toBeUndefined()
+    const toPort = plain(['#######', '#.px.O#', '#.b...#', '#######'])
+    expect(move(move(toPort, 'right')!.room, 'right')).toBeUndefined()
+  })
+
+  it('deals rooms that need a box moved, solvable in the pushes it says, the same for the same seed', () => {
+    for (const level of ['easy', 'medium'] as const) {
+      const { room, best } = pushRoom('K7F3Q2', level)
+      expect(fewestPushes(room)).toBe(best)
+      expect(fewestPushes(room, true)).toBeUndefined()
+      expect(best).toBeGreaterThanOrEqual(ROOMS[level].pushes[0])
+      expect(pushRoom('K7F3Q2', level)).toEqual({ room, best })
+    }
   })
 })

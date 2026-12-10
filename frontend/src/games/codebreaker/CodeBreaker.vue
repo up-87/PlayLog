@@ -27,7 +27,6 @@ const current = ref<(number | undefined)[]>(Array(rules.pegs).fill(undefined))
 const cursor = ref<number | null>(0)
 /** While a confirmed row moves up into the list. */
 const committing = ref(false)
-const helpOpen = ref(false)
 const over = ref<GameResult>()
 const triesLeft = computed(() => rules.tries - rows.value.length)
 const complete = computed(() => current.value.every((color) => color !== undefined))
@@ -122,25 +121,6 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
   <div class="mx-auto grid max-w-md gap-2.5" :style="{ '--tries': rules.tries, '--pegs': rules.pegs }" data-codebreaker>
     <div class="flex items-start gap-3">
       <p class="m-0 flex-1 text-sm text-muted-foreground">{{ t('games.codebreaker.rules', { pegs: rules.pegs, colors: rules.colors, tries: rules.tries }) }}<template v-if="!rules.repeats"> {{ t('games.codebreaker.noRepeats') }}</template></p>
-      <button
-        type="button"
-        class="grid size-8 shrink-0 cursor-pointer place-items-center border-2 text-sm font-black transition hover:border-primary hover:text-primary"
-        :class="helpOpen ? 'border-primary text-primary' : 'border-foreground/40 text-muted-foreground'"
-        :aria-label="t('games.codebreaker.help')"
-        :aria-expanded="helpOpen"
-        aria-controls="codebreaker-help"
-        data-help
-        @click="helpOpen = !helpOpen"
-      >?</button>
-    </div>
-    <div v-if="helpOpen" id="codebreaker-help" class="grid gap-2 border-2 border-primary/60 bg-card p-4 text-sm" data-help-text>
-      <strong>{{ t('games.codebreaker.helpTitle') }}</strong>
-      <p class="m-0">{{ t('games.codebreaker.helpGoal', { pegs: rules.pegs, colors: rules.colors, tries: rules.tries }) }}</p>
-      <p class="m-0">{{ t('games.codebreaker.helpSet') }}</p>
-      <p class="m-0 flex items-center gap-2"><span class="size-3 shrink-0 bg-foreground" />{{ t('games.codebreaker.helpExact') }}</p>
-      <p class="m-0 flex items-center gap-2"><span class="size-3 shrink-0 border-2 border-foreground bg-card" />{{ t('games.codebreaker.helpNear') }}</p>
-      <p class="m-0">{{ t('games.codebreaker.helpOrder') }}</p>
-      <p class="m-0 text-muted-foreground">{{ rules.repeats ? t('games.codebreaker.helpRepeats') : t('games.codebreaker.noRepeats') }} {{ t('games.codebreaker.helpKeys', { last: colors.length }) }}</p>
     </div>
 
     <TransitionGroup tag="ol" name="cb-row" class="m-0 grid list-none gap-1 p-0" data-rows>

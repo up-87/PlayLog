@@ -92,6 +92,9 @@ function onInput() {
   lastInput = Date.now()
 }
 
+/** The game's help: its goal, how it is played, and what each level changes. */
+const helpOpen = ref(false)
+
 function finished(outcome: GameResult) {
   tick()
   result.value = outcome
@@ -231,6 +234,16 @@ const resultText = computed(() => {
         <a href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" :title="t('games.backToGames')" data-back>←</a>
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
         <span class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
+        <button
+          type="button"
+          class="grid size-9 shrink-0 place-items-center border-2 text-base font-black hover:border-primary hover:text-primary"
+          :class="helpOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/70'"
+          :aria-label="t('games.howToPlay')"
+          :aria-expanded="helpOpen"
+          aria-controls="game-help"
+          data-game-help
+          @click="helpOpen = !helpOpen"
+        >?</button>
       </header>
       <div class="flex flex-wrap items-center gap-2 px-3 py-2">
         <div class="flex border border-border" role="group" :aria-label="t('games.level')">
@@ -269,6 +282,21 @@ const resultText = computed(() => {
             <Button type="submit" size="sm">{{ t('games.playCode') }}</Button>
           </form>
         </details>
+      </div>
+      <div v-if="helpOpen" id="game-help" class="relative z-30 mx-3 mb-2 grid max-h-[60%] gap-2 overflow-y-auto border-2 border-primary bg-card p-4 text-sm shadow-[4px_4px_0_var(--hard-shadow)]" data-help-text>
+        <div class="flex items-start gap-2">
+          <strong class="mr-auto text-base">{{ t('games.howToPlay') }}</strong>
+          <button type="button" class="-mt-1 -mr-1 px-1 text-lg leading-none font-black text-muted-foreground hover:text-foreground" :aria-label="t('games.close')" @click="helpOpen = false">×</button>
+        </div>
+        <p class="m-0 font-bold">{{ t(`games.${info.id}.guide.goal`) }}</p>
+        <p v-for="line in t(`games.${info.id}.guide.how`).split('\n')" :key="line" class="m-0">{{ line }}</p>
+        <strong class="mt-1">{{ t('games.levelsTitle') }}</strong>
+        <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <template v-for="option in LEVELS" :key="option">
+            <dt class="font-bold" :class="option === level ? 'text-primary' : ''">{{ t(`games.levels.${option}`) }}</dt>
+            <dd class="m-0" :data-help-level="option">{{ t(`games.${info.id}.guide.${option}`) }}</dd>
+          </template>
+        </dl>
       </div>
       <!-- The game takes the room left, and sizes itself to it (container units); only what does not fit scrolls, here alone. -->
       <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="started = true">

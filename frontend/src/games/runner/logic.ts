@@ -17,6 +17,11 @@ export const SPEEDS: Record<Level, { start: number; gain: number; max: number; d
 /** Something in the way: a stack of databases on the ground to jump, or a drone to jump (low) or duck under (high). */
 export type Obstacle = { at: number; width: number; height: number; lift: number; kind: 'block' | 'drone' }
 
+/** A coin to collect, for [COIN_POINTS] more: [lift] is the height of its middle above the road. */
+export type Coin = { at: number; lift: number }
+export const COIN_SIZE = 10
+export const COIN_POINTS = 20
+
 /**
  * The course of [seed] and [level], laid out by distance rather than time, so the same seed brings
  * the same obstacles in the same places however fast a device draws. Obstacles are made as far as
@@ -24,24 +29,52 @@ export type Obstacle = { at: number; width: number; height: number; lift: number
  */
 export class Course {
   private random: Random
+  /** The coins have their own draws, so that they leave the obstacles where they are. */
+  private coinRandom: Random
   private next = 700
   readonly obstacles: Obstacle[] = []
+  readonly coins: Coin[] = []
 
   private level: Level
 
   constructor(seed: string, level: Level) {
     this.level = level
     this.random = new Random(seed, `runner|${level}`)
+    this.coinRandom = new Random(seed, `runner-coins|${level}`)
   }
 
   until(distance: number): Obstacle[] {
     while (this.next < distance) {
       // Gaps grow with the distance, as the speed does, so every gap can still be jumped.
       const speed = Math.min(SPEEDS[this.level].max, SPEEDS[this.level].start + this.next / 60)
-      this.obstacles.push(this.make(this.next))
+      const obstacle = this.make(this.next)
+      this.obstacles.push(obstacle)
+      this.layCoins(obstacle, speed)
       this.next += speed * (0.9 + this.random.next() * 1.1) + 120
     }
     return this.obstacles
+  }
+
+  /**
+   * Now and then coins: an arc along the jump over a stack, or a row after an obstacle, on the road
+   * or high enough to jump for. Never inside an obstacle; the next comes 330 or more further on.
+   */
+  private layCoins(obstacle: Obstacle, speed: number) {
+    const roll = this.coinRandom.next()
+    if (roll < 0.3 && obstacle.kind === 'block') {
+      const start = takeOff(obstacle, speed)
+      const air = (2 * JUMP_SPEED) / GRAVITY
+      for (let coin = 1; coin <= 5; coin++) {
+        const time = (air * coin) / 6
+        const feet = JUMP_SPEED * time - (GRAVITY * time * time) / 2
+        this.coins.push({ at: Math.round(start + speed * time + RUNNER.x + RUNNER.width / 2 - COIN_SIZE / 2), lift: Math.round(feet + RUNNER.height / 2) })
+      }
+    } else if (roll < 0.65) {
+      const count = this.coinRandom.between(3, 5)
+      const lift = this.coinRandom.next() < 0.5 ? 12 : 72
+      const from = obstacle.at + obstacle.width + 70
+      for (let coin = 0; coin < count; coin++) this.coins.push({ at: from + coin * 18, lift })
+    }
   }
 
   private make(at: number): Obstacle {
@@ -78,6 +111,14 @@ export function jumpHeight(): number {
 }
 
 /** Whether the runner, its feet [feet] above the ground, standing or ducking, touches [obstacle] at [distance]. */
+/** Whether the runner touches [coin]. */
+export function collects(coin: Coin, distance: number, feet: number, ducking: boolean): boolean {
+  const left = coin.at - distance
+  if (left > RUNNER.x + RUNNER.width || left + COIN_SIZE < RUNNER.x) return false
+  const height = ducking && feet === 0 ? RUNNER.duckHeight : RUNNER.height
+  return coin.lift - COIN_SIZE / 2 < feet + height && coin.lift + COIN_SIZE / 2 > feet
+}
+
 export function hits(obstacle: Obstacle, distance: number, feet: number, ducking: boolean): boolean {
   const left = obstacle.at - distance
   if (left > RUNNER.x + RUNNER.width - 4 || left + obstacle.width < RUNNER.x + 4) return false

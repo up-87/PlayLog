@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
-import { Course, DATABASE_WIDTH, GRAVITY, hits, JUMP_SPEED, RUNNER, SPEEDS, takeOff, WORLD } from './logic'
+import { COIN_POINTS, COIN_SIZE, collects, Course, DATABASE_WIDTH, GRAVITY, hits, JUMP_SPEED, RUNNER, SPEEDS, takeOff, WORLD } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -46,6 +46,9 @@ let ducking = false
 let last = 0
 let frame = 0
 let step = 0
+/** The coins collected, by their place in the course's list. */
+const taken = new Set<number>()
+const coins = ref(0)
 
 function jump() {
   if (state.value === 'ready') start()
@@ -68,7 +71,12 @@ function tick(now: number) {
   feet = Math.max(0, feet + rising * seconds)
   if (feet === 0) rising = Math.max(rising, 0)
   step += speed * seconds
-  score.value = Math.floor(distance / 10)
+  course.coins.forEach((coin, index) => {
+    if (taken.has(index) || coin.at - distance > RUNNER.x + RUNNER.width || !collects(coin, distance, feet, ducking)) return
+    taken.add(index)
+    coins.value++
+  })
+  score.value = Math.floor(distance / 10) + coins.value * COIN_POINTS
   const obstacles = course.until(distance + WORLD.width + 100)
   if (obstacles.some(obstacle => hits(obstacle, distance, feet, ducking))) {
     state.value = 'over'
@@ -90,138 +98,176 @@ function hash(n: number) {
   return x - Math.floor(x)
 }
 
+/** Everything is drawn in pixels of 2 × 2 units, at places rounded to them. */
+const PX = 2
+const snap = (value: number) => Math.round(value / PX) * PX
+
+/** Draws [rows] of pixels with its top left at [left], [top]; a letter is a colour, a dot is nothing. */
+function sprite(context: CanvasRenderingContext2D, rows: readonly string[], left: number, top: number, colors: Record<string, string>) {
+  left = snap(left)
+  top = snap(top)
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const color = colors[row[x]!]
+      if (!color) continue
+      context.fillStyle = color
+      context.fillRect(left + x * PX, top + y * PX, PX, PX)
+    }
+  })
+}
+
+/**
+ * The scene is drawn on a small canvas of one pixel per 2 units, then shown enlarged without
+ * smoothing: crisp pixels without seams between them, whatever the screen's scale.
+ */
+const buffer = document.createElement('canvas')
+
 function draw() {
-  const context = canvas.value?.getContext('2d')
-  if (!context) return
-  const ink = color('--foreground')
-  const accent = color('--primary')
-  const card = color('--card')
-  const danger = color('--destructive')
+  const screen = canvas.value?.getContext('2d')
+  if (!screen) return
+  const pixelsWide = Math.ceil(viewWidth / PX)
+  if (buffer.width !== pixelsWide) {
+    buffer.width = pixelsWide
+    buffer.height = WORLD.height / PX
+  }
+  const context = buffer.getContext('2d')!
+  context.setTransform(1 / PX, 0, 0, 1 / PX, 0, 0)
+  paint(context)
+  screen.imageSmoothingEnabled = false
+  screen.clearRect(0, 0, viewWidth, WORLD.height)
+  screen.drawImage(buffer, 0, 0, pixelsWide * PX, WORLD.height)
+}
+
+function paint(context: CanvasRenderingContext2D) {
+  const palette = {
+    ink: color('--foreground'),
+    accent: color('--primary'),
+    card: color('--card'),
+    danger: color('--destructive'),
+  }
   context.clearRect(0, 0, viewWidth, WORLD.height)
-  context.fillStyle = card
+  context.fillStyle = palette.card
   context.fillRect(0, 0, viewWidth, WORLD.height)
-  drawHighway(context, ink, accent)
-  if (speeds.marks && state.value !== 'over') drawJumpMarks(context, accent)
+  drawHighway(context, palette)
+  if (speeds.marks && state.value !== 'over') drawJumpMarks(context, palette.accent)
+  course.coins.forEach((coin, index) => {
+    const x = coin.at - distance
+    if (!taken.has(index) && x < viewWidth && x + COIN_SIZE > 0) drawCoin(context, x, WORLD.ground - coin.lift - COIN_SIZE / 2, palette)
+  })
   for (const obstacle of course.obstacles) {
     const x = obstacle.at - distance
     if (x > viewWidth || x + obstacle.width < 0) continue
-    if (obstacle.kind === 'block') drawDatabases(context, obstacle.at - distance, obstacle.width, obstacle.height, ink, accent, card)
-    else drawBug(context, x, WORLD.ground - obstacle.lift - obstacle.height, obstacle.width, obstacle.height, danger, ink)
+    if (obstacle.kind === 'block') drawDatabases(context, x, obstacle.width, obstacle.height, palette)
+    else drawBug(context, x, WORLD.ground - obstacle.lift - obstacle.height, palette)
   }
-  drawRunner(context, ink, accent)
+  drawRunner(context, palette)
 }
 
+type Palette = { ink: string; accent: string; card: string; danger: string }
+
+/** Pixel digits, 3 × 5, for the bits drifting far behind. */
+const DIGITS = { 0: ['ooo', 'o.o', 'o.o', 'o.o', 'ooo'], 1: ['.o.', 'oo.', '.o.', '.o.', 'ooo'] }
+
 /**
- * The data highway: a few bits far behind, drifting slowly; the road itself, its marks and the
- * packets on it moving with the obstacles, as one.
+ * The data highway: a few bits far behind, drifting slowly; the road in pixels, its edge, grit and
+ * lane marks moving with the obstacles, as one.
  */
-function drawHighway(context: CanvasRenderingContext2D, ink: string, accent: string) {
-  context.font = '700 9px ui-monospace, monospace'
-  context.globalAlpha = 0.12
-  context.fillStyle = ink
+function drawHighway(context: CanvasRenderingContext2D, palette: Palette) {
+  context.globalAlpha = 0.1
   const far = distance * 0.15
   for (let column = Math.floor(far / 34); column * 34 - far < viewWidth; column++) {
     if (hash(column) < 0.5) continue
-    context.fillText(hash(column * 7) < 0.5 ? '0' : '1', column * 34 - far, 20 + hash(column * 13) * 70)
+    sprite(context, DIGITS[hash(column * 7) < 0.5 ? 0 : 1], column * 34 - far, 16 + snap(hash(column * 13) * 64), { o: palette.ink })
   }
   context.globalAlpha = 1
-  context.fillStyle = ink
-  context.fillRect(0, WORLD.ground, viewWidth, 2)
-  context.globalAlpha = 0.35
-  for (let x = -(distance % 40); x < viewWidth; x += 40) context.fillRect(x, WORLD.ground + 8, 14, 2)
+  const road = { o: palette.ink }
+  context.fillStyle = palette.ink
+  context.fillRect(0, WORLD.ground, viewWidth, PX)
+  // The road below its edge: grit, a lane mark every 40 units, a packet now and then.
+  const shift = snap(distance)
+  context.globalAlpha = 0.3
+  for (let x = -(shift % 8); x < viewWidth; x += 8) {
+    const place = (x + shift) / 8
+    if (hash(place) < 0.3) context.fillRect(x, WORLD.ground + 4 + snap(hash(place * 3) * 12), PX, PX)
+  }
+  context.globalAlpha = 0.55
+  for (let x = -(shift % 40); x < viewWidth; x += 40) sprite(context, ['oooooo'], x, WORLD.ground + 10, road)
   context.globalAlpha = 1
-  context.fillStyle = accent
-  for (let packet = Math.floor(distance / 120); packet * 120 - distance < viewWidth; packet++) {
-    context.fillRect(packet * 120 - distance + hash(packet) * 60, WORLD.ground + 14, 6, 2)
+  for (let packet = Math.floor(shift / 120); packet * 120 - shift < viewWidth; packet++) {
+    sprite(context, ['aaa'], packet * 120 - shift + snap(hash(packet) * 60), WORLD.ground + 16, { a: palette.accent })
   }
 }
 
-/**
- * On easy: before each stack, an arrow on the road where to jump, and the arc of that jump in dots,
- * at the speed the runner has now. Marks already passed fade out.
- */
+/** A pixel arrow on the road where to jump, on easy, and the jump's arc in dots. Passed ones fade. */
+const ARROW = ['..a..', '.aaa.', 'aa.aa']
 function drawJumpMarks(context: CanvasRenderingContext2D, accent: string) {
   const runnerMiddle = RUNNER.x + RUNNER.width / 2
-  context.fillStyle = accent
   for (const obstacle of course.obstacles) {
     if (obstacle.kind !== 'block') continue
     const mark = takeOff(obstacle, speed) - distance + runnerMiddle
     if (mark > viewWidth + 20 || obstacle.at + obstacle.width - distance < 0) continue
     context.globalAlpha = mark < runnerMiddle - 6 ? 0.25 : 0.9
-    // The arrow: a chevron pointing up, on the road.
-    context.beginPath()
-    context.moveTo(mark - 6, WORLD.ground + 10)
-    context.lineTo(mark, WORLD.ground + 3)
-    context.lineTo(mark + 6, WORLD.ground + 10)
-    context.lineTo(mark + 3, WORLD.ground + 10)
-    context.lineTo(mark, WORLD.ground + 7)
-    context.lineTo(mark - 3, WORLD.ground + 10)
-    context.fill()
-    // The arc the feet would take from there.
+    sprite(context, ARROW, mark - 5, WORLD.ground + 4, { a: accent })
     context.globalAlpha *= 0.45
+    context.fillStyle = accent
     const air = (2 * JUMP_SPEED) / GRAVITY
-    for (let time = 0.03; time < air; time += 0.035) {
+    for (let time = 0.04; time < air; time += 0.045) {
       const lift = JUMP_SPEED * time - (GRAVITY * time * time) / 2
-      context.fillRect(mark + speed * time - 1, WORLD.ground - lift - 1, 2, 2)
+      context.fillRect(snap(mark + speed * time), snap(WORLD.ground - lift), PX, PX)
     }
   }
   context.globalAlpha = 1
 }
 
-/** A stack of databases side by side: cylinders, their discs marked, a light on each. */
-function drawDatabases(context: CanvasRenderingContext2D, left: number, width: number, height: number, ink: string, accent: string, card: string) {
-  const top = WORLD.ground - height
-  for (let x = left; x < left + width - 1; x += DATABASE_WIDTH) {
-    const middle = x + DATABASE_WIDTH / 2
-    const radius = DATABASE_WIDTH / 2 - 1
-    context.fillStyle = ink
-    context.fillRect(x + 1, top + 3, DATABASE_WIDTH - 2, height - 6)
-    context.beginPath()
-    context.ellipse(middle, WORLD.ground - 3, radius, 3, 0, 0, Math.PI * 2)
-    context.fill()
-    context.strokeStyle = card
-    context.lineWidth = 1.2
-    for (let band = top + 12; band < WORLD.ground - 6; band += 10) {
-      context.beginPath()
-      context.ellipse(middle, band, radius, 3, 0, 0, Math.PI)
-      context.stroke()
-      context.fillStyle = accent
-      context.fillRect(x + DATABASE_WIDTH - 6, band - 6, 2, 2)
-    }
-    context.fillStyle = ink
-    context.beginPath()
-    context.ellipse(middle, top + 3, radius, 3, 0, 0, Math.PI * 2)
-    context.fill()
-    context.strokeStyle = accent
-    context.beginPath()
-    context.ellipse(middle, top + 3, radius, 3, 0, 0, Math.PI * 2)
-    context.stroke()
-  }
-}
-
-/** A bug in the data: a red body, legs that crawl the air, feelers ahead. */
-function drawBug(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, danger: string, ink: string) {
-  const crawl = Math.floor(step / 18) % 2 ? 2 : -2
-  context.fillStyle = danger
-  context.fillRect(x + 4, y + 3, width - 8, height - 6)
-  context.fillRect(x, y + 6, 6, height - 12)
-  context.fillStyle = ink
-  for (let leg = 0; leg < 3; leg++) {
-    const legX = x + 9 + leg * 8 + (leg % 2 ? crawl : -crawl)
-    context.fillRect(legX, y, 2, 3)
-    context.fillRect(legX, y + height - 3, 2, 3)
-  }
-  context.fillRect(x - 5, y + 4, 5, 1)
-  context.fillRect(x - 5, y + height - 5, 5, 1)
-  context.fillRect(x + 1, y + 7, 2, 2)
+/** A coin that turns: full, half, edge, half. */
+const COIN = [
+  ['.ooo.', 'oaaao', 'oahao', 'oaaao', '.ooo.'],
+  ['.oo.', 'oaao', 'ohao', 'oaao', '.oo.'],
+  ['o', 'o', 'o', 'o', 'o'],
+]
+function drawCoin(context: CanvasRenderingContext2D, x: number, y: number, palette: Palette) {
+  const turn = [0, 1, 2, 1][Math.floor(performance.now() / 140) % 4]!
+  const rows = COIN[turn]!
+  sprite(context, rows, x + ((5 - rows[0]!.length) * PX) / 2, y, { o: palette.ink, a: palette.accent, h: palette.card })
 }
 
 /**
- * The runner as pixel art, 12 by 20 pixels of 2 units: a byte with an antenna, an eye and the Log
- * logos' L for a mouth, on legs that stride. o is the outline, a the app's colour, h its shine, e the
- * eye and the mouth.
+ * A database: a pixel cylinder, its lid in the app's colour, a disc line every few pixels.
+ * [height] in units, made whole pixels; 10 pixels wide, as [DATABASE_WIDTH].
  */
-const SPRITE = [
+function databaseRows(pixels: number): string[] {
+  const rows = ['..oooooo..', '.oaaaaaao.', 'oooaaaaooo']
+  // Every few pixels a disc's edge, curving down in the middle; a light on the first.
+  for (let row = 0; rows.length < pixels - 1; row++) {
+    rows.push(row % 6 === 3 ? 'oobbbbbboo' : row % 6 === 4 ? 'obboooobbo' : row === 1 ? 'obbbbbbabo' : 'obbbbbbbbo')
+  }
+  rows.push('.oooooooo.')
+  return rows
+}
+const DATABASE_BODY = '#56657a'
+const databases = new Map<number, string[]>()
+function drawDatabases(context: CanvasRenderingContext2D, left: number, width: number, height: number, palette: Palette) {
+  const pixels = Math.round(height / PX)
+  if (!databases.has(pixels)) databases.set(pixels, databaseRows(pixels))
+  for (let x = left; x < left + width - 1; x += DATABASE_WIDTH) {
+    sprite(context, databases.get(pixels)!, x, WORLD.ground - pixels * PX, { o: palette.ink, a: palette.accent, b: DATABASE_BODY })
+  }
+}
+
+/** A bug in the data: a red pixel beetle, its legs crawling the air. 17 × 9 pixels, as a drone's 34 × 18 units. */
+const BUG = [
+  ['o.....o.o.o......', '.o...rrrrrrr.....', '..orrrrrrrrrrr...', 'orrorrrrrrrrrrr..', 'rrrrrrrrrrrrrrrr.', 'orrorrrrrrrrrrr..', '..orrrrrrrrrrr...', '.o...rrrrrrr.....', 'o......o.o.o.....'],
+  ['o....o.o.o.......', '.o...rrrrrrr.....', '..orrrrrrrrrrr...', 'orrorrrrrrrrrrr..', 'rrrrrrrrrrrrrrrr.', 'orrorrrrrrrrrrr..', '..orrrrrrrrrrr...', '.o...rrrrrrr.....', 'o.....o.o.o......'],
+]
+function drawBug(context: CanvasRenderingContext2D, x: number, y: number, palette: Palette) {
+  sprite(context, BUG[Math.floor(step / 18) % 2]!, x, y, { o: palette.ink, r: palette.danger })
+}
+
+/**
+ * The runner, 12 pixels wide: a byte with an antenna, an eye and the Log logos' L for a mouth.
+ * o is the outline, a the app's colour, h its shine, e the eye and the mouth.
+ */
+const BODY = [
   '......a.....',
   '......o.....',
   '..oooooooo..',
@@ -237,37 +283,49 @@ const SPRITE = [
   '.oaaaaaaaao.',
   '..oooooooo..',
 ]
-const LEGS = {
-  stand: ['...o....o...', '...o....o...', '...o....o...', '...o....o...', '...oo...oo..', '............'],
-  one: ['...o....o...', '..o.....o...', '.o......o...', 'o.......o...', 'oo......oo..', '............'],
-  two: ['...o....o...', '...o.....o..', '...o......o.', '...o.......o', '...oo......o', '............'],
-}
-const SHUT_EYE = 'oaaaaaaeeaao'
+/** When the run is over: the eye shut. */
+const BODY_OVER = BODY.map((row, index) => index === 5 ? 'oahaaaaaaaao' : index === 6 ? 'oaaaaaaooaao' : row)
+/** Ducking: low and wide, antenna flat, 9 rows of body. */
+const BODY_LOW = [
+  '..oooooooooaa',
+  '.oaaaaaaaaao.',
+  'oahaaaaaeeaao',
+  'oaaaaaaaeeaao',
+  'oaaaaaeaaaaao',
+  'oaaaaaeeeaaao',
+  'oaaaaaaaaaaao',
+  '.oaaaaaaaaao.',
+  '..ooooooooo..',
+]
+/** The legs, 6 rows: four steps of a run, the jump's tucked legs, standing. */
+const STRIDE = ['...o....o...', '..o......o..', '.o.......o..', '.o........o.', 'oo........oo', '............']
+const PASS = ['....o..o....', '....o..o....', '....o...o...', '...o....o...', '...oo...oo..', '............']
+const mirror = (rows: string[]) => rows.map((row) => [...row].reverse().join(''))
+const RUN = [STRIDE, PASS, mirror(STRIDE), mirror(PASS)]
+const TUCK = ['...o....o...', '..oo...oo...', '..o....o....', '............', '............', '............']
+const STAND = ['...o....o...', '...o....o...', '...o....o...', '...o....o...', '...oo...oo..', '............']
+const LOW_LEGS = ['..o.o...o.o..', '.oo.oo.oo.oo.']
 
-function drawSprite(context: CanvasRenderingContext2D, rows: string[], left: number, top: number, pixelHeight: number, colors: Record<string, string>) {
-  rows.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      const color = colors[row[x]!]
-      if (!color) continue
-      context.fillStyle = color
-      context.fillRect(left + x * 2, top + y * pixelHeight, 2, pixelHeight + 0.05)
-    }
-  })
-}
-
-function drawRunner(context: CanvasRenderingContext2D, ink: string, accent: string) {
+function drawRunner(context: CanvasRenderingContext2D, palette: Palette) {
+  const colors = { o: palette.ink, a: palette.accent, h: 'rgb(255 255 255 / 0.55)', e: palette.ink }
   const low = ducking && feet === 0
-  const height = low ? RUNNER.duckHeight : RUNNER.height
-  const pixelHeight = height / 20
-  const running = state.value === 'running' && feet === 0
-  const stride = running ? Math.floor(step / 26) % 2 : -1
-  const bob = running && stride === 1 ? -1 : 0
-  const top = WORLD.ground - feet - height + bob
-  const body = state.value === 'over' ? [...SPRITE.slice(0, 5), 'oahaaaaaaaao', SHUT_EYE, ...SPRITE.slice(7)] : SPRITE
-  const legs = feet > 0 ? LEGS.one : stride === 0 ? LEGS.one : stride === 1 ? LEGS.two : LEGS.stand
-  const colors = { o: ink, a: accent, h: 'rgb(255 255 255 / 0.55)', e: ink }
-  drawSprite(context, body, RUNNER.x, top, pixelHeight, colors)
-  drawSprite(context, legs, RUNNER.x, top + body.length * pixelHeight - bob, pixelHeight, colors)
+  // A shadow on the road, smaller the higher the jump.
+  const shadow = snap(Math.max(6, RUNNER.width - feet / 4))
+  context.globalAlpha = 0.25
+  context.fillStyle = palette.ink
+  context.fillRect(snap(RUNNER.x + (RUNNER.width - shadow) / 2), WORLD.ground - PX, shadow, PX)
+  context.globalAlpha = 1
+  if (low) {
+    sprite(context, [...BODY_LOW, ...LOW_LEGS], RUNNER.x - PX, WORLD.ground - RUNNER.duckHeight, colors)
+    return
+  }
+  const running = state.value === 'running'
+  const phase = Math.floor(step / 16) % 4
+  const legs = feet > 0 ? TUCK : running ? RUN[phase]! : STAND
+  // At each stride the body is lowest; it rises as the legs pass.
+  const bob = running && feet === 0 && phase % 2 === 1 ? -PX : 0
+  const body = state.value === 'over' ? BODY_OVER : BODY
+  sprite(context, [...body, ...legs], RUNNER.x, WORLD.ground - feet - RUNNER.height + bob, colors)
 }
 
 function onKey(event: KeyboardEvent) {
@@ -310,7 +368,8 @@ onBeforeUnmount(() => {
   <div class="grid gap-3" data-runner>
     <div class="flex items-baseline justify-between text-sm">
       <span class="text-muted-foreground">{{ speeds.duck ? t('games.runner.controls') : t('games.runner.controlsEasy') }}</span>
-      <span class="font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(5, '0') }}</span>
+      <span class="ml-auto font-mono text-sm font-bold text-muted-foreground tabular-nums" :aria-label="t('games.runner.coins')" data-coins>◉ {{ coins }}</span>
+      <span class="ml-3 font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(5, '0') }}</span>
     </div>
     <div ref="frameBox" class="relative border border-border bg-card">
       <canvas

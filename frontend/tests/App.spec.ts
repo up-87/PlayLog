@@ -192,6 +192,29 @@ describe('App', () => {
     wrapper.unmount()
   })
 
+  it('explains every game: its goal, how it is played and what each level changes', async () => {
+    i18n.global.locale.value = 'en'
+    await router.push('/play/codebreaker?level=hard&seed=K7F3Q2')
+    await router.isReady()
+    const wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    try {
+      await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
+      expect(wrapper.find('[data-help-text]').exists()).toBe(false)
+      await wrapper.get('[data-game-help]').trigger('click')
+      const help = wrapper.get('[data-help-text]').text()
+      expect(help).toContain('Find the hidden colour code')
+      expect(help).toContain('A hollow square: one colour is in the code, but elsewhere.')
+      expect(wrapper.get('[data-help-level="hard"]').text()).toBe('5 of 8 colours, which may repeat, 10 rows.')
+    } finally {
+      wrapper.unmount()
+    }
+    const games = await import('@/i18n/en/games.json')
+    for (const { id } of (await import('@/games/registry')).GAMES) {
+      const guide = (games.default as Record<string, { guide?: Record<string, string> }>)[id]!.guide!
+      expect(Object.keys(guide).sort()).toEqual(['easy', 'goal', 'hard', 'how', 'medium'])
+    }
+  })
+
   it('asks before leaving a game begun, or changing its level, and lets one play on', async () => {
     i18n.global.locale.value = 'en'
     await router.push('/play/codebreaker?level=medium&seed=K7F3Q2')

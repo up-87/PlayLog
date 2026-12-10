@@ -37,6 +37,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'words', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
   { id: 'runner', icon: '🏃', seeded: true, load: () => import('./runner/RunnerGame.vue') },
   { id: 'bits', icon: '💾', seeded: true, load: () => import('./bits/BitMerge.vue') },
+  { id: 'jam', icon: '🚦', seeded: true, load: () => import('./jam/PacketJam.vue') },
+  { id: 'push', icon: '🕳️', seeded: true, load: () => import('./push/PortPush.vue') },
 ]
 
 export function gameById(id: string): GameInfo | undefined {

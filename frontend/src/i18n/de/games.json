@@ -58,15 +58,13 @@
     "wonIn": "Im ersten Versuch geknackt! | In {count} Versuchen geknackt!",
     "field": "Feld {number}",
     "clear": "Feld leeren",
-    "help": "So geht’s",
-    "helpTitle": "So spielst du Codeknacker",
-    "helpGoal": "Versteckt ist ein Code aus {pegs} Farben, gewählt aus {colors}. Finde ihn in {tries} Versuchen.",
-    "helpSet": "Tippe auf ein Feld deiner Reihe, dann auf eine Farbe; tippst du ein Feld noch einmal an, wird es leer. Ist die Reihe voll, bestätige sie mit dem Pfeil.",
-    "helpExact": "Ein gefüllter Punkt: Eine Farbe stimmt und steht an der richtigen Stelle.",
-    "helpNear": "Ein Ring: Eine Farbe kommt im Code vor, aber an anderer Stelle.",
-    "helpOrder": "Die Punkte verraten nicht, welche Farbe sie meinen: Das findest du von Reihe zu Reihe heraus.",
-    "helpRepeats": "Eine Farbe kann mehrmals vorkommen.",
-    "helpKeys": "Tasten: 1–{last} wählen eine Farbe, ← → ein Feld, Rücktaste leert, Enter bestätigt."
+    "guide": {
+      "goal": "Finde den versteckten Farbcode in möglichst wenigen Zeilen.",
+      "how": "Tippe ein Feld deiner Zeile an, dann eine Farbe; ein erneutes Tippen leert das Feld. Bestätige eine volle Zeile mit dem Pfeil.\nEin volles Quadrat: eine Farbe stimmt und steht richtig. Ein hohles Quadrat: eine Farbe kommt vor, aber woanders. Welche Farbe gemeint ist, sagen sie nicht.\nTasten: Zahlen wählen eine Farbe, ← → ein Feld, Rücktaste leert, Enter bestätigt.",
+      "easy": "4 aus 6 Farben, jede höchstens einmal, 12 Zeilen.",
+      "medium": "4 aus 6 Farben, die sich wiederholen dürfen, 10 Zeilen.",
+      "hard": "5 aus 8 Farben, die sich wiederholen dürfen, 10 Zeilen."
+    }
   },
   "sudoku": {
     "name": "Sudoku",
@@ -81,6 +79,13 @@
       "clashes": "Konflikte rot markieren",
       "same": "Gleiche Zahlen hervorheben",
       "peers": "Zeile, Spalte und Block hervorheben"
+    },
+    "guide": {
+      "goal": "Füll das Gitter so, dass jede Zeile, Spalte und jeder 3 × 3-Block 1 bis 9 genau einmal enthält.",
+      "how": "Tippe eine Zelle an, dann eine Zahl. Mit ✎ Notizen oder langem Drücken einer Zahl notierst du Kandidaten. ⚙ legt fest, was hervorgehoben wird.",
+      "easy": "40 Zahlen vorgegeben.",
+      "medium": "32 Zahlen vorgegeben.",
+      "hard": "26 Zahlen vorgegeben."
     }
   },
   "words": {
@@ -98,14 +103,29 @@
     "keyboard": "Tastatur",
     "enter": "Eingabe",
     "erase": "Buchstaben löschen",
-    "wonIn": "Beim ersten Versuch gefunden! | In {count} Versuchen gefunden!"
+    "wonIn": "Beim ersten Versuch gefunden! | In {count} Versuchen gefunden!",
+    "guide": {
+      "goal": "Errate das Wort mit fünf Buchstaben.",
+      "how": "Grün: richtiger Buchstabe am richtigen Platz. Gelb: kommt vor, aber woanders. Grau: kommt nicht vor.",
+      "easy": "7 Versuche.",
+      "medium": "6 Versuche.",
+      "hard": "6 Versuche, und jeder Versuch muss beibehalten, was die früheren gefunden haben."
+    }
   },
   "runner": {
-    "name": "Bytejäger",
+    "name": "Byte-Runner",
     "description": "Lauf über die Datenautobahn: Spring über Datenbanken, duck dich unter Bugs.",
     "controls": "Leertaste oder Tippen zum Springen, ↓ oder unten halten zum Ducken",
     "start": "Leertaste drücken oder tippen zum Starten",
-    "controlsEasy": "Leertaste oder Tippen zum Springen"
+    "controlsEasy": "Leertaste oder Tippen zum Springen",
+    "coins": "Gesammelte Münzen",
+    "guide": {
+      "goal": "Lauf so weit du kannst über die Datenautobahn; Münzen zählen extra.",
+      "how": "Spring mit der Leertaste oder einem Tippen. Wo es Bugs gibt, duckst du dich mit ↓ oder indem du unten hältst.",
+      "easy": "Langsamer, nur Datenbanken zum Überspringen, und Marken auf der Straße zeigen, wo du springen musst.",
+      "medium": "Schneller; nach einer Weile fliegen Bugs heran, zum Überspringen oder Drunterducken.",
+      "hard": "Am schnellsten, und früher noch schneller."
+    }
   },
   "wordLanguage": "Sprache der Wörter",
   "leaveTitle": "Dieses Spiel verlassen?",
@@ -120,6 +140,53 @@
     "score": "Punkte",
     "best": "Bestwert",
     "board": "Feld mit Bit-Blöcken",
-    "wonIn": "Ziel erreicht mit {count} Punkt! | Ziel erreicht mit {count} Punkten!"
-  }
+    "wonIn": "Ziel erreicht mit {count} Punkt! | Ziel erreicht mit {count} Punkten!",
+    "guide": {
+      "goal": "Verschmilz Bit-Blöcke, bis einer die Zielgröße erreicht.",
+      "how": "Wisch oder nimm die Pfeiltasten: Alle Blöcke rutschen in die Richtung, und zwei gleich große, die sich treffen, werden ein doppelt so großer. Nach jedem Zug kommt ein neuer Block.",
+      "easy": "Erreiche 1K.",
+      "medium": "Erreiche 2K.",
+      "hard": "Erreiche 2K; neue Blöcke kommen öfter als 4, kleine Verschmelzungen sind seltener."
+    }
+  },
+  "jam": {
+    "name": "Paketstau",
+    "description": "Schieb die Blöcke aus dem Weg und bring das Paket durch den Port hinaus.",
+    "goal": "Bring das Paket ▶ durch den Port hinaus.",
+    "moves": "{count} Züge · bestens {best}",
+    "board": "Das Spielfeld",
+    "packet": "Das Paket",
+    "block": "Block in Zeile {row}, Spalte {column}",
+    "restart": "Neu anfangen",
+    "controls": "Zieh einen Block entlang seiner Länge, oder wähl ihn und nimm die Pfeiltasten.",
+    "wonIn": "Draußen in {count} Zug! | Draußen in {count} Zügen!",
+    "guide": {
+      "goal": "Bring das Paket durch den Port rechts hinaus.",
+      "how": "Blöcke rutschen nur entlang ihrer Länge. Zieh einen, oder wähl ihn und nimm die Pfeiltasten. Züge desselben Blocks hintereinander zählen als einer.",
+      "easy": "Bestenfalls 3 bis 6 Züge.",
+      "medium": "Bestenfalls 7 bis 11 Züge.",
+      "hard": "Bestenfalls 12 Züge oder mehr."
+    }
+  },
+  "push": {
+    "name": "Port-Schieber",
+    "description": "Schieb die Kugel in den Port; die Kisten im Weg musst du verrücken.",
+    "goal": "Schieb die Kugel in den Port.",
+    "pushes": "{count} Schübe · bestens {best}",
+    "board": "Der Raum",
+    "building": "Der Raum wird gebaut …",
+    "restart": "Neu anfangen",
+    "controls": "Pfeiltasten oder WASD, wischen oder neben dich tippen. Z nimmt zurück.",
+    "wonIn": "Drin mit {count} Schub! | Drin mit {count} Schüben!",
+    "guide": {
+      "goal": "Schieb die Kugel in den Port.",
+      "how": "Du kannst nur schieben, immer nur eins, und nie ziehen. Kisten stehen im Weg und passen nie in den Port. Zurück nimmt einen Schritt zurück.",
+      "easy": "Ein kleiner Raum, zwei Kisten, wenige Schübe.",
+      "medium": "Ein größerer Raum, mehr Wände, 6 bis 11 Schübe.",
+      "hard": "Drei Kisten, mehr Wände, 11 Schübe oder mehr."
+    }
+  },
+  "howToPlay": "So wird gespielt",
+  "levelsTitle": "Schwierigkeitsgrade",
+  "close": "Schließen"
 }
