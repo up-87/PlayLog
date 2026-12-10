@@ -1,3 +1,4 @@
+import { CodeReader, CodeWriter } from '../codes'
 import type { Level } from '../registry'
 
 /**
@@ -20,12 +21,42 @@ export const RULES: Record<Level, { rows: number; waves: number; beat: number; b
 
 export type Bug = { x: number; y: number; kind: number; alive: boolean }
 
-/** A wave: eight columns of bugs, each wave starting a little lower. Kind 0 is the top row's, worth most. */
-export function formation(level: Level, wave: number): Bug[] {
-  const rules = RULES[level]
+/** A swarm of one's own: its rows of eight, a bit for each bug, and how many waves of it come. */
+export type Pattern = { rows: number[]; waves: number }
+export const MAX_ROWS = 5
+export const MAX_WAVES = 4
+
+/** The swarm a level sends: every place of its rows taken. */
+export const levelPattern = (level: Level): Pattern => ({ rows: new Array<number>(RULES[level].rows).fill(0xff), waves: RULES[level].waves })
+
+export function patternCode(pattern: Pattern): string {
+  const writer = new CodeWriter()
+  writer.write(pattern.rows.length - 1, MAX_ROWS)
+  writer.write(pattern.waves - 1, MAX_WAVES)
+  for (const row of pattern.rows) for (let col = 0; col < 8; col++) writer.write(row & (0x80 >> col) ? 1 : 0, 2)
+  return writer.code()
+}
+
+/** The swarm of a code from the editor, or undefined for any other seed. */
+export function patternOf(seed: string): Pattern | undefined {
+  const reader = CodeReader.of(seed)
+  if (!reader) return undefined
+  const count = reader.read(MAX_ROWS) + 1
+  const waves = reader.read(MAX_WAVES) + 1
+  const rows = [...Array(count)].map(() => {
+    let row = 0
+    for (let col = 0; col < 8; col++) if (reader.read(2)) row |= 0x80 >> col
+    return row
+  })
+  return reader.done && rows.some(Boolean) ? { rows, waves } : undefined
+}
+
+/** A wave: eight columns of bugs where the pattern has them, each wave starting a little lower. Kind 0 is the top row's, worth most. */
+export function formation(level: Level, wave: number, pattern: Pattern = levelPattern(level)): Bug[] {
   const bugs: Bug[] = []
-  for (let row = 0; row < rules.rows; row++) {
+  for (let row = 0; row < pattern.rows.length; row++) {
     for (let col = 0; col < 8; col++) {
+      if (!(pattern.rows[row]! & (0x80 >> col))) continue
       bugs.push({ x: 18 + col * BUG.across, y: 22 + wave * 6 + row * BUG.down, kind: row === 0 ? 0 : row < 3 ? 1 : 2, alive: true })
     }
   }

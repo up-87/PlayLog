@@ -20,6 +20,14 @@ export type Obstacle = { at: number; width: number; height: number; lift: number
 /** A coin to collect, for [COIN_POINTS] more: [lift] is the height of its middle above the road. */
 export type Coin = { at: number; lift: number }
 export const COIN_SIZE = 10
+
+/** Runner 2's road: a gap where it is missing, and a ledge [lift] above the road to land and run on. */
+export type Hole = { at: number; width: number }
+export type Ledge = { at: number; width: number; lift: number }
+/** How thick a ledge is drawn; only its top carries the runner, from below it is passed through. */
+export const LEDGE_HEIGHT = 8
+/** How far the runner falls into a gap before the run is over. */
+export const FALL_DEPTH = 26
 export const COIN_POINTS = 20
 
 /**
@@ -34,25 +42,71 @@ export class Course {
   private next = 700
   readonly obstacles: Obstacle[] = []
   readonly coins: Coin[] = []
+  readonly holes: Hole[] = []
+  readonly ledges: Ledge[] = []
 
   private level: Level
+  private terrain: boolean
 
-  constructor(seed: string, level: Level) {
+  /** With [terrain] (Runner 2), the road also has gaps to jump and ledges to run along. */
+  constructor(seed: string, level: Level, terrain = false) {
     this.level = level
-    this.random = new Random(seed, `runner|${level}`)
-    this.coinRandom = new Random(seed, `runner-coins|${level}`)
+    this.terrain = terrain
+    const game = terrain ? 'runner2' : 'runner'
+    this.random = new Random(seed, `${game}|${level}`)
+    this.coinRandom = new Random(seed, `${game}-coins|${level}`)
   }
 
   until(distance: number): Obstacle[] {
     while (this.next < distance) {
       // Gaps grow with the distance, as the speed does, so every gap can still be jumped.
       const speed = Math.min(SPEEDS[this.level].max, SPEEDS[this.level].start + this.next / 60)
-      const obstacle = this.make(this.next)
-      this.obstacles.push(obstacle)
-      this.layCoins(obstacle, speed)
-      this.next += speed * (0.9 + this.random.next() * 1.1) + 120
+      let end = this.next
+      if (this.terrain && this.next > 1200 && this.random.next() < 0.4) {
+        end = this.layTerrain(this.next, speed)
+      } else {
+        const obstacle = this.make(this.next)
+        this.obstacles.push(obstacle)
+        this.layCoins(obstacle, speed)
+      }
+      this.next = end + speed * (0.9 + this.random.next() * 1.1) + 120
     }
     return this.obstacles
+  }
+
+  /**
+   * A gap in the road, no wider than a jump at [speed] clears with room; or a ledge over a gap too
+   * wide to jump, to be jumped onto and run along. Where it ends.
+   */
+  private layTerrain(at: number, speed: number): number {
+    const air = (2 * JUMP_SPEED) / GRAVITY
+    if (this.random.next() < 0.55) {
+      const width = Math.min(this.random.between(40, 90), Math.floor(speed * air - 36))
+      const hole = { at, width }
+      this.holes.push(hole)
+      if (this.coinRandom.next() < 0.4) this.layArc(hole, speed)
+      return at + width
+    }
+    const width = this.random.between(120, 200)
+    const lift = this.random.between(30, 52)
+    this.ledges.push({ at, width, lift })
+    // The gap starts once the runner had a fair chance to get up, and ends before the ledge does.
+    this.holes.push({ at: at + 26, width: width - 32 })
+    if (this.coinRandom.next() < 0.6) {
+      for (let x = at + 24; x < at + width - 24; x += 20) this.coins.push({ at: x, lift: lift + 14 })
+    }
+    return at + width
+  }
+
+  /** Coins along the arc of the jump over [thing]. */
+  private layArc(thing: { at: number; width: number }, speed: number) {
+    const start = takeOff(thing, speed)
+    const air = (2 * JUMP_SPEED) / GRAVITY
+    for (let coin = 1; coin <= 5; coin++) {
+      const time = (air * coin) / 6
+      const feet = JUMP_SPEED * time - (GRAVITY * time * time) / 2
+      this.coins.push({ at: Math.round(start + speed * time + RUNNER.x + RUNNER.width / 2 - COIN_SIZE / 2), lift: Math.round(feet + RUNNER.height / 2) })
+    }
   }
 
   /**
@@ -62,13 +116,7 @@ export class Course {
   private layCoins(obstacle: Obstacle, speed: number) {
     const roll = this.coinRandom.next()
     if (roll < 0.3 && obstacle.kind === 'block') {
-      const start = takeOff(obstacle, speed)
-      const air = (2 * JUMP_SPEED) / GRAVITY
-      for (let coin = 1; coin <= 5; coin++) {
-        const time = (air * coin) / 6
-        const feet = JUMP_SPEED * time - (GRAVITY * time * time) / 2
-        this.coins.push({ at: Math.round(start + speed * time + RUNNER.x + RUNNER.width / 2 - COIN_SIZE / 2), lift: Math.round(feet + RUNNER.height / 2) })
-      }
+      this.layArc(obstacle, speed)
     } else if (roll < 0.65) {
       const count = this.coinRandom.between(3, 5)
       const lift = this.coinRandom.next() < 0.5 ? 12 : 72
@@ -100,7 +148,7 @@ export const JUMP_SPEED = 620
  * Where to jump for [obstacle] at [speed]: the distance at which a jump puts the top of its arc right
  * above the obstacle's middle. The runner is there when the distance run reaches it.
  */
-export function takeOff(obstacle: Obstacle, speed: number): number {
+export function takeOff(obstacle: { at: number; width: number }, speed: number): number {
   const toTop = JUMP_SPEED / GRAVITY
   return obstacle.at + obstacle.width / 2 - (RUNNER.x + RUNNER.width / 2) - speed * toTop
 }
@@ -128,4 +176,19 @@ export function hits(obstacle: Obstacle, distance: number, feet: number, ducking
   const obstacleBottom = obstacle.lift
   const obstacleTop = obstacle.lift + obstacle.height
   return runnerBottom < obstacleTop - 2 && runnerTop > obstacleBottom + 2
+}
+
+/**
+ * What carries the runner at [distance], its feet [before] high a moment ago: the highest ledge top
+ * under it that it was not below, else the road, unless its feet are all over a gap; there nothing
+ * (-Infinity), and it falls.
+ */
+export function floorUnder(course: { holes: readonly Hole[]; ledges: readonly Ledge[] }, distance: number, before: number): number {
+  const left = distance + RUNNER.x + 6
+  const right = distance + RUNNER.x + RUNNER.width - 6
+  let floor = before >= 0 && !course.holes.some((hole) => left >= hole.at && right <= hole.at + hole.width) ? 0 : -Infinity
+  for (const ledge of course.ledges) {
+    if (right > ledge.at && left < ledge.at + ledge.width && ledge.lift <= before + 0.5 && ledge.lift > floor) floor = ledge.lift
+  }
+  return floor
 }

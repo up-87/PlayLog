@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useAuth } from '../composables/useAuth'
+import type { Level } from './registry'
+import type { HighScoreTable } from './stages'
+
+/** The best scores of [game] at [level] of everyone who shows theirs, and the reader's own place. */
+const props = defineProps<{ game: string; level: Level }>()
+const { t, n } = useI18n()
+const { apiFetch } = useAuth()
+const table = ref<HighScoreTable>()
+const error = ref('')
+
+onMounted(async () => {
+  try {
+    table.value = await apiFetch<HighScoreTable>(`/api/games/${props.game}/high-scores?level=${props.level}&limit=10`)
+  } catch (cause) {
+    error.value = (cause as Error).message || t('games.stages.failed')
+  }
+})
+</script>
+
+<template>
+  <div class="grid gap-2" data-high-scores-table>
+    <p class="m-0 text-sm text-muted-foreground">{{ t('games.highScores.intro', { level: t(`games.levels.${level}`) }) }}</p>
+    <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
+    <p v-else-if="table && !table.top.length" class="m-0 text-sm" data-high-scores-empty>{{ t('games.highScores.empty') }}</p>
+    <ol v-if="table?.top.length" class="m-0 grid list-none gap-1 p-0 font-mono text-sm">
+      <li v-for="entry in table.top" :key="entry.rank + entry.username" class="flex gap-2 border-2 px-2 py-1" :class="entry.mine ? 'border-primary bg-primary/15 font-bold' : 'border-foreground/20'" :data-rank="entry.rank">
+        <span class="w-6 text-right tabular-nums">{{ entry.rank <= 3 ? ['🥇', '🥈', '🥉'][entry.rank - 1] : entry.rank + '.' }}</span>
+        <span class="mr-auto truncate">{{ entry.username }}</span>
+        <span class="tabular-nums">{{ n(entry.score) }}</span>
+      </li>
+    </ol>
+    <p v-if="table?.mine && !table.top.some((entry) => entry.mine)" class="m-0 border-2 border-dashed border-primary px-2 py-1 font-mono text-sm" data-my-rank>
+      {{ t('games.highScores.yourPlace', { rank: table.mine.rank, score: n(table.mine.score) }) }}
+    </p>
+    <p v-else-if="table && !table.mine" class="m-0 text-xs text-muted-foreground">{{ t('games.highScores.noneYet') }}</p>
+    <p class="m-0 text-xs text-muted-foreground">{{ t('games.highScores.hideHint') }} <a href="/settings" class="underline">{{ t('settings') }}</a></p>
+  </div>
+</template>

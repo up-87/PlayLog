@@ -3,12 +3,14 @@ import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sprite, themeColor, usePixelScreen } from '../pixels'
 import { Random } from '../random'
-import { PLAY_CODE, type GameProps, type GameResult } from '../registry'
+import { PLAY_CODE, RESULT_ACTION, type GameProps, type GameResult } from '../registry'
 import { advance, BALL, BRICK, layoutCode, LIVES, MAX_ROWS, PADDLE_Y, points, RULES, SCREEN, wall, type Ball } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
+/** After the game, the result offers to edit this board. */
+inject(RESULT_ACTION, undefined)?.({ label: t('games.editor.editThis'), run: () => { editing.value = true } })
 
 const rules = RULES[props.level]
 const { bytes, bricks } = wall(props.seed, props.level)

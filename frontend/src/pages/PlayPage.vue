@@ -4,7 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
-import { gameById, isLevel, LEVELS, PLAY_CODE, type GameResult, type Level } from '../games/registry'
+import HighScoresPanel from '../games/HighScoresPanel.vue'
+import StagesPanel from '../games/StagesPanel.vue'
+import { json } from '../games/stages'
+import { useAuth } from '../composables/useAuth'
+import { gameById, isLevel, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, type GameResult, type Level, type ResultAction } from '../games/registry'
 import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -92,8 +96,25 @@ function onInput() {
   lastInput = Date.now()
 }
 
-/** The game's help: its goal, how it is played, and what each level changes. */
-const helpOpen = ref(false)
+/**
+ * What opens over the game: its help (its goal, how it is played, what each level changes), the
+ * stages others built, or the high scores. One at a time.
+ */
+const overlay = ref<'help' | 'stages' | 'scores'>()
+const helpOpen = computed({ get: () => overlay.value === 'help', set: (open: boolean) => { overlay.value = open ? 'help' : undefined } })
+function toggle(which: 'help' | 'stages' | 'scores') {
+  overlay.value = overlay.value === which ? undefined : which
+}
+const { apiFetch, isAuthenticated } = useAuth()
+provide(SAVE_STAGE, {
+  signedIn: isAuthenticated,
+  save: async (code: string, title: string) =>
+    (await apiFetch<{ created: boolean }>(`/api/games/${props.game}/stages`, { method: 'POST', ...json({ code, title }) })).created,
+})
+function playStage(code: string) {
+  overlay.value = undefined
+  open({ seed: code })
+}
 
 function finished(outcome: GameResult) {
   tick()
@@ -144,6 +165,19 @@ const removeGuard = router.beforeEach((to) => {
   pendingLeave.value = to.fullPath
   return false
 })
+
+/** What else the result offers, as the game says; taking it puts the result away. */
+const resultAction = ref<ResultAction>()
+const resultHidden = ref(false)
+provide(RESULT_ACTION, (action?: ResultAction) => { resultAction.value = action })
+function runResultAction() {
+  resultHidden.value = true
+  resultAction.value?.run()
+}
+
+/** Whether the levels show: a game of two on one device hides them. */
+const levelsShown = ref(true)
+provide(SHOW_LEVELS, (shown: boolean) => { levelsShown.value = shown })
 
 provide(PLAY_CODE, (code: string) => {
   leaving = true
@@ -220,6 +254,7 @@ function playCode() {
 
 const resultText = computed(() => {
   if (!result.value) return ''
+  if (result.value.text) return result.value.text
   const name = props.game
   if (result.value.outcome === 'WON') return result.value.score !== undefined ? t(`games.${name}.wonIn`, { count: result.value.score }, result.value.score) : t('games.won')
   if (result.value.outcome === 'LOST') return t('games.lost')
@@ -240,6 +275,28 @@ const resultText = computed(() => {
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
         <span class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
         <button
+          v-if="info.editor"
+          type="button"
+          class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary"
+          :class="overlay === 'stages' ? 'border-primary bg-primary' : 'border-foreground/70'"
+          :aria-label="t('games.stages.title')"
+          :title="t('games.stages.title')"
+          :aria-expanded="overlay === 'stages'"
+          data-stages-open
+          @click="toggle('stages')"
+        >🗂️</button>
+        <button
+          v-if="info.highScores"
+          type="button"
+          class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary"
+          :class="overlay === 'scores' ? 'border-primary bg-primary' : 'border-foreground/70'"
+          :aria-label="t('games.highScores.title')"
+          :title="t('games.highScores.title')"
+          :aria-expanded="overlay === 'scores'"
+          data-high-scores
+          @click="toggle('scores')"
+        >🏆</button>
+        <button
           type="button"
           class="grid size-9 shrink-0 place-items-center border-2 text-base font-black hover:border-primary hover:text-primary"
           :class="helpOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/70'"
@@ -247,11 +304,11 @@ const resultText = computed(() => {
           :aria-expanded="helpOpen"
           aria-controls="game-help"
           data-game-help
-          @click="helpOpen = !helpOpen"
+          @click="toggle('help')"
         >?</button>
       </header>
       <div class="flex flex-wrap items-center gap-2 px-3 py-2">
-        <div class="flex border border-border" role="group" :aria-label="t('games.level')">
+        <div v-if="levelsShown" class="flex border border-border" role="group" :aria-label="t('games.level')">
           <button
             v-for="option in LEVELS"
             :key="option"
@@ -303,11 +360,20 @@ const resultText = computed(() => {
           </template>
         </dl>
       </div>
+      <div v-if="overlay === 'stages' || overlay === 'scores'" class="absolute inset-x-3 top-14 z-30 grid max-h-[80%] gap-3 overflow-y-auto border-2 border-primary bg-card p-4 text-sm shadow-[4px_4px_0_var(--hard-shadow)]" :data-overlay="overlay">
+        <div class="flex items-start gap-2">
+          <strong class="mr-auto text-base">{{ overlay === 'stages' ? t('games.stages.title') : t('games.highScores.title') }}</strong>
+          <button type="button" class="-mt-1 -mr-1 px-1 text-lg leading-none font-black text-muted-foreground hover:text-foreground" :aria-label="t('games.close')" @click="overlay = undefined">×</button>
+        </div>
+        <p v-if="!isAuthenticated" class="m-0" data-sign-in-needed>{{ t('games.stages.signIn') }} <a href="/" class="font-bold underline">{{ t('games.signInToLog') }}</a></p>
+        <StagesPanel v-else-if="overlay === 'stages'" :game="info.id" @play="playStage" />
+        <HighScoresPanel v-else :key="level" :game="info.id" :level="level" />
+      </div>
       <!-- The game takes the room left, and sizes itself to it (container units); only what does not fit scrolls, here alone. -->
       <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="started = true">
         <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
         <Transition name="result">
-          <section v-if="result" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
+          <section v-if="result && !resultHidden" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
             <p class="m-0 text-xl font-black">{{ resultText }}</p>
         <p class="m-0 text-sm text-muted-foreground">
           {{ t('games.playedFor', { time: formatDuration(seconds) }) }}
@@ -317,6 +383,7 @@ const resultText = computed(() => {
         <div class="flex flex-wrap gap-2">
           <Button type="button" data-play-again @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
           <Button v-if="info.seeded" type="button" variant="outline" @click="share">{{ t('games.challenge') }}</Button>
+          <Button v-if="resultAction" type="button" variant="outline" data-result-action @click="runResultAction">{{ resultAction.label }}</Button>
         </div>
           </section>
         </Transition>

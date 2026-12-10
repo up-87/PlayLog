@@ -162,11 +162,18 @@
     "wonIn": "Draußen in {count} Zug! | Draußen in {count} Zügen!",
     "guide": {
       "goal": "Bring das Paket durch den Port rechts hinaus.",
-      "how": "Blöcke rutschen nur entlang ihrer Länge. Zieh einen, oder wähl ihn und nimm die Pfeiltasten. Züge desselben Blocks hintereinander zählen als einer.",
+      "how": "Blöcke rutschen nur entlang ihrer Länge. Zieh einen, oder wähl ihn und nimm die Pfeiltasten. Züge desselben Blocks hintereinander zählen als einer. ✎ baut ein eigenes Spielfeld: Mit seinem Code spielt man es überall.",
       "easy": "Bestenfalls 3 bis 6 Züge.",
       "medium": "Bestenfalls 7 bis 11 Züge.",
       "hard": "Bestenfalls 12 Züge oder mehr."
-    }
+    },
+    "editHint": "Wähl einen Block und tippe, wo er anfängt; ein Tippen auf einen Block nimmt ihn weg. Das Paket bleibt links.",
+    "shapes": "Blöcke",
+    "across": "Quer, {length} lang",
+    "down": "Hochkant, {length} lang",
+    "cell": "Zeile {row}, Spalte {column}",
+    "wayOut": "Bestenfalls in {count} Zug draußen | Bestenfalls in {count} Zügen draußen",
+    "noWayOut": "Noch kein Weg hinaus"
   },
   "push": {
     "name": "Port-Schieber",
@@ -180,11 +187,24 @@
     "wonIn": "Drin mit {count} Schub! | Drin mit {count} Schüben!",
     "guide": {
       "goal": "Schieb die Kugel in den Port.",
-      "how": "Du kannst nur schieben, immer nur eins, und nie ziehen. Kisten stehen im Weg und passen nie in den Port. Zurück nimmt einen Schritt zurück.",
+      "how": "Du kannst nur schieben, immer nur eins, und nie ziehen. Kisten stehen im Weg und passen nie in den Port. Zurück nimmt einen Schritt zurück. ✎ baut einen eigenen Raum: Mit seinem Code spielt man ihn überall.",
       "easy": "Ein kleiner Raum, zwei Kisten, wenige Schübe.",
       "medium": "Ein größerer Raum, mehr Wände, 6 bis 11 Schübe.",
       "hard": "Drei Kisten, mehr Wände, 11 Schübe oder mehr."
-    }
+    },
+    "editHint": "Wähl ein Teil und tippe, wohin es kommt. Port, Kugel und du sind je einmal da.",
+    "tools": "Teile",
+    "tool": {
+      "wall": "Wand",
+      "box": "Kiste",
+      "floor": "Boden",
+      "ball": "Kugel",
+      "port": "Port",
+      "player": "Du"
+    },
+    "counting": "Die Schübe werden gezählt …",
+    "noWayIn": "Kein Weg in den Port",
+    "wayIn": "Bestenfalls mit {count} Schub drin | Bestenfalls mit {count} Schüben drin"
   },
   "howToPlay": "So wird gespielt",
   "levelsTitle": "Schwierigkeitsgrade",
@@ -221,10 +241,197 @@
     "wonIn": "Schwarm erledigt mit {count} Punkt! | Schwarm erledigt mit {count} Punkten!",
     "guide": {
       "goal": "Schieß jeden Bug jeder Welle ab, bevor sie landen oder ihre Bomben deine drei Leben kosten.",
-      "how": "Halten und ziehen bewegt dich, oder ← → (A D); das Byte schießt von selbst, immer ein Schuss zugleich. Schüsse halten auch Bomben auf. Die gelben Firewalls schützen dich und bröckeln bei jedem Treffer, von beiden Seiten. Bugs der obersten Reihe bringen am meisten; der Schwarm wird schneller, je weniger er sind.",
+      "how": "Halten und ziehen bewegt dich, oder ← → (A D); das Byte schießt von selbst, immer ein Schuss zugleich. Schüsse halten auch Bomben auf. Die gelben Firewalls schützen dich und bröckeln bei jedem Treffer, von beiden Seiten. Bugs der obersten Reihe bringen am meisten; der Schwarm wird schneller, je weniger er sind. ✎ baut einen eigenen Schwarm: Mit seinem Code spielt man ihn überall.",
       "easy": "2 Wellen zu 3 Reihen, langsam, wenige Bomben.",
       "medium": "3 Wellen zu 4 Reihen, schneller, mehr Bomben.",
       "hard": "4 Wellen zu 5 Reihen, am schnellsten, viele schnelle Bomben."
+    },
+    "editHint": "Tippe einen Platz an, um einen Bug zu setzen oder wegzunehmen; wähl, wie viele Wellen kommen. Mit ihrem Code spielt man diesen Schwarm überall; der Schwierigkeitsgrad bestimmt Tempo und Bomben.",
+    "place": "Reihe {row}, Platz {column}",
+    "wavesLabel": "Wellen",
+    "verdict": "{bugs} Bugs, {waves} Wellen",
+    "noBugs": "Noch keine Bugs"
+  },
+  "editor": {
+    "build": "Selbst bauen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "play": "Spielen",
+    "clear": "Leeren",
+    "back": "Zurück",
+    "editThis": "✎ Dieses Feld bearbeiten"
+  },
+  "duel": {
+    "howToPlay": "Wie willst du spielen?",
+    "computer": "Gegen den Computer",
+    "computerHint": "Er spielt so stark wie der Schwierigkeitsgrad oben: {level}.",
+    "local": "Zu zweit, an diesem Gerät",
+    "localHint": "Abwechselnd an diesem Gerät; die Farbe zeigt, wer am Zug ist.",
+    "yourMove": "Du bist am Zug",
+    "thinking": "Der Computer überlegt …",
+    "playerMove": "{player}: du bist am Zug",
+    "player1": "Spieler 1",
+    "player2": "Spieler 2",
+    "wins": "{player} gewinnt!",
+    "draw": "Unentschieden.",
+    "youWon": "Du hast gewonnen!",
+    "computerWon": "Der Computer hat gewonnen."
+  },
+  "four": {
+    "name": "Vier in einer Reihe",
+    "description": "Werft abwechselnd Chips ein; vier in einer Linie gewinnen. Gegen den Computer oder zu zweit.",
+    "board": "Das Spielfeld",
+    "column": "Spalte {column}",
+    "controls": "Tippe eine Spalte an, um dort einen Chip einzuwerfen; Tasten 1–7.",
+    "guide": {
+      "goal": "Bring vier deiner Chips in eine Linie, waagrecht, senkrecht oder schräg, bevor es die andere Seite schafft.",
+      "how": "Tippe eine Spalte an: Dein Chip fällt auf den untersten freien Platz. Ihr zieht abwechselnd; Leiste und Hintergrund zeigen, wer dran ist. Spiel gegen den Computer oder zu zweit an diesem Gerät.",
+      "easy": "Der Computer schaut zwei Züge voraus und spielt oft unachtsam.",
+      "medium": "Er schaut vier Züge voraus und patzt selten.",
+      "hard": "Er schaut acht Züge voraus und patzt nie."
+    }
+  },
+  "fleet": {
+    "name": "Schiffe versenken",
+    "description": "Versteck deine Flotte, dann finde und versenke die andere, Schuss um Schuss.",
+    "you": "Du",
+    "computer": "Der Computer",
+    "place": "Stell deine Flotte auf",
+    "placeFor": "{player}: stell deine Flotte auf",
+    "placeHint": "Zieh deine Schiffe aus dem Hafen aufs Meer, oder tippe eins an und dann, wo es anfangen soll. Ein platziertes Schiff drehst du durch Antippen; zieh es vom Meer, um es zurückzunehmen. Schiffe dürfen sich nicht berühren.",
+    "ready": "Fertig",
+    "aim": "Dein Schuss: tippe ins gegnerische Meer",
+    "aimFor": "{player}: dein Schuss",
+    "miss": "Wasser.",
+    "hit": "Treffer!",
+    "sunk": "Treffer, versenkt: ein Schiff der Länge {size}!",
+    "computerShot": "Der Computer: {result}",
+    "theirShips": "Ihre Schiffe",
+    "theirSea": "Ihr Meer",
+    "yourSea": "Dein Meer",
+    "yourFleet": "Deine Flotte",
+    "pass": "Weiter an {player}",
+    "handoverTitle": "{player} ist dran",
+    "handoverHint": "Gib das Gerät an {player}, ohne hinzuschauen.",
+    "handoverTap": "Tippen, wenn du es hast",
+    "guide": {
+      "goal": "Versenke alle fünf Schiffe der anderen Seite, bevor sie deine versenkt.",
+      "how": "Stell zuerst deine Flotte auf: Längen 5, 4, 3, 3 und 2, ohne Berührung. Dann schießt ihr abwechselnd, indem ihr ins gegnerische Meer tippt: Ein Punkt ist Wasser, ein rotes Kreuz ein Treffer; ist ein Schiff versenkt, wird auch das Wasser drumherum markiert. Zu zweit an einem Gerät bleibt der Bildschirm zwischen den Zügen verdeckt, bis der nächste tippt.",
+      "easy": "Der Computer schießt zufällig und verliert ein getroffenes Schiff oft aus den Augen.",
+      "medium": "Er sucht im Schachbrettmuster und verfolgt jeden Treffer entlang seiner Linie.",
+      "hard": "Er wägt ab, wie deine Schiffe noch liegen können, und schießt dorthin, wo sie am wahrscheinlichsten sind."
+    },
+    "allPlaced": "Alle Schiffe sind auf See.",
+    "dockShip": "Schiff der Länge {size}",
+    "across": "Waagrecht",
+    "down": "Senkrecht",
+    "fill": "Zufällig auffüllen",
+    "clear": "Leeren"
+  },
+  "chess": {
+    "name": "Schach",
+    "description": "Der Klassiker, gegen den Computer oder zu zweit an einem Gerät.",
+    "board": "Das Schachbrett",
+    "pickColor": "Welche Seite spielst du?",
+    "white": "Weiß",
+    "black": "Schwarz",
+    "toMove": "{side} am Zug",
+    "check": "Schach!",
+    "youMated": "Schachmatt: Du hast gewonnen!",
+    "computerMated": "Schachmatt: Der Computer hat gewonnen.",
+    "mated": "Schachmatt: {side} gewinnt!",
+    "promote": "Den Bauern umwandeln in",
+    "flip": "Brett drehen",
+    "turnBoard": "Brett zur Seite am Zug drehen",
+    "draw": {
+      "stalemate": "Patt: unentschieden.",
+      "material": "Zu wenig zum Mattsetzen: unentschieden.",
+      "fifty": "Fünfzig Züge ohne Schlagen oder Bauernzug: unentschieden.",
+      "repetition": "Dreimal dieselbe Stellung: unentschieden."
+    },
+    "pieces": {
+      "pawn": "Bauer",
+      "knight": "Springer",
+      "bishop": "Läufer",
+      "rook": "Turm",
+      "queen": "Dame",
+      "king": "König"
+    },
+    "guide": {
+      "goal": "Setz den gegnerischen König matt: Greif ihn so an, dass er nicht entkommen kann.",
+      "how": "Tippe eine Figur an, um zu sehen, wohin sie darf, dann das Zielfeld. Rochade, en passant und Umwandlung gelten wie in den Regeln; ein Bauer auf der letzten Reihe wird zur Figur deiner Wahl. Zu zweit an einem Gerät kann sich das Brett zur Seite am Zug drehen; ⇅ dreht es von Hand. Patt, zu wenig Material, fünfzig Züge ohne Schlagen oder Bauernzug und dreimal dieselbe Stellung sind remis.",
+      "easy": "Der Computer schaut einen Zug voraus und urteilt locker.",
+      "medium": "Er schaut zwei Züge voraus, verfolgt Schlagabtausche bis zum Ende und patzt selten.",
+      "hard": "Er schaut bis zu vier Züge voraus."
+    }
+  },
+  "ttt": {
+    "name": "Tic-Tac-Toe",
+    "description": "X gegen O: Drei in einer Reihe gewinnen.",
+    "board": "Das Spielfeld",
+    "cell": "Feld {cell}",
+    "x": "X",
+    "o": "O",
+    "guide": {
+      "goal": "Bring drei deiner Zeichen in eine Reihe, waagrecht, senkrecht oder schräg.",
+      "how": "Tippe ein freies Feld an, um dein Zeichen zu setzen; X beginnt. Gegen den Computer bist du X.",
+      "easy": "Der Computer setzt meist zufällig.",
+      "medium": "Er nutzt eine Gewinnchance und blockt deine, sonst rät er.",
+      "hard": "Er spielt perfekt: Mehr als ein Unentschieden ist nicht drin."
+    }
+  },
+  "stages": {
+    "title": "Level",
+    "lists": {
+      "CURATED": "Ausgewählt",
+      "TOP": "Beste",
+      "NEW": "Neueste",
+      "MINE": "Meine"
+    },
+    "empty": {
+      "CURATED": "Noch keine ausgewählten Level.",
+      "TOP": "Noch keine Level: Bau eins mit ✎ und speichere es.",
+      "NEW": "Noch keine Level: Bau eins mit ✎ und speichere es.",
+      "MINE": "Du hast noch kein Level gespeichert. Bau eins mit ✎ und speichere es."
+    },
+    "formerAccount": "ein ehemaliges Konto",
+    "up": "Daumen hoch: {count}",
+    "down": "Daumen runter: {count}",
+    "curate": "★ Auswählen",
+    "uncurate": "★ Abwählen",
+    "report": "Melden",
+    "reported": "Gemeldet, danke.",
+    "reportNote": "Was stimmt damit nicht?",
+    "sendReport": "Meldung senden",
+    "cancel": "Abbrechen",
+    "remove": "Entfernen",
+    "removeConfirm": "„{title}“ für alle entfernen?",
+    "more": "Mehr",
+    "failed": "Das hat nicht geklappt. Versuch es später noch einmal.",
+    "save": "Als Level speichern",
+    "titleLabel": "Titel",
+    "saveNow": "Speichern",
+    "saved": "Gespeichert: Alle können es unter Level spielen.",
+    "known": "Dieses Feld hat schon jemand gespeichert: Es steht unter Level.",
+    "signIn": "Angemeldet kannst du die Level anderer spielen, bewerten und eigene speichern."
+  },
+  "highScores": {
+    "title": "Bestenliste",
+    "intro": "Der beste Punktestand jedes Spielers, {level}. Felder aus einem Editor zählen nicht.",
+    "empty": "Noch keine Punkte: Sei die oder der Erste!",
+    "yourPlace": "Dein Bestes: {score}, Platz {rank}",
+    "noneYet": "Spiel ein Spiel zu Ende, um auf die Liste zu kommen.",
+    "hideHint": "Nicht mit Namen erscheinen? Stell es um in den"
+  },
+  "runner2": {
+    "name": "Byte Runner 2",
+    "description": "Der Daten-Highway bricht auf: Spring über Lücken, lauf über Simse.",
+    "guide": {
+      "goal": "Lauf so weit du kannst: Alle 10 Einheiten gibt es einen Punkt, jede Münze 20 mehr. Ein Sturz in eine Lücke oder ein Zusammenstoß mit einer Datenbank oder einem Bug beendet den Lauf.",
+      "how": "Leertaste, ↑ oder Tippen springt. Über eine Lücke springst du; über einer zu breiten liegt ein Sims: Spring hinauf und lauf darauf weiter. Von unten springst du durch einen Sims hindurch. ↓ oder unten Halten duckt, auf Mittel und Schwer.",
+      "easy": "Langsam, ohne Bugs, und Markierungen zeigen, wo du springen musst.",
+      "medium": "Schneller, mit Bugs zum Überspringen oder Ducken.",
+      "hard": "Von Anfang an am schnellsten, und es wird am stärksten schneller."
     }
   }
 }

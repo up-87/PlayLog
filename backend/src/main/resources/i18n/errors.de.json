@@ -19,7 +19,7 @@
   "A pattern looks like name@example.com, with * for any characters and ? for one, and ends in a concrete domain ending.": "Ein Muster sieht aus wie name@example.com, mit * für beliebige Zeichen und ? für eines, und endet auf eine konkrete Domain-Endung.",
   "This pattern is already on the list.": "Dieses Muster steht bereits auf der Liste.",
   "Blocked address was not found.": "Die gesperrte Adresse wurde nicht gefunden.",
-  "A note has at most 500 characters.": "Ein Hinweis hat höchstens 500 Zeichen.",
+  "A note has at most 500 characters.": "Eine Notiz hat höchstens 500 Zeichen.",
   "A reason has at most 2000 characters.": "Eine Begründung hat höchstens 2000 Zeichen.",
   "The administrator keeps nothing of its own.": "Der Administrator hat nichts Eigenes.",
   "Only administrators and moderators may do this.": "Das dürfen nur Administrator und Moderatoren.",
@@ -123,5 +123,17 @@
   "A game lasts at most a day.": "Ein Spiel dauert höchstens einen Tag.",
   "A game ends after it starts.": "Ein Spiel endet nach seinem Beginn.",
   "A game cannot end in the future.": "Ein Spiel kann nicht in der Zukunft enden.",
-  "A language is named by its code.": "Eine Sprache wird über ihr Kürzel benannt."
+  "A language is named by its code.": "Eine Sprache wird über ihr Kürzel benannt.",
+  "This game has no editor.": "Dieses Spiel hat keinen Editor.",
+  "A stage is saved by its code from the editor.": "Ein Level wird mit seinem Code aus dem Editor gespeichert.",
+  "A title has 1 to 60 characters.": "Ein Titel hat 1 bis 60 Zeichen.",
+  "This stage was taken away and cannot be saved again.": "Dieses Level wurde entfernt und kann nicht wieder gespeichert werden.",
+  "You cannot rate your own stage.": "Dein eigenes Level kannst du nicht bewerten.",
+  "Say briefly what is wrong.": "Sag kurz, was nicht stimmt.",
+  "You cannot report your own stage.": "Dein eigenes Level kannst du nicht melden.",
+  "Only its author and the team may take a stage away.": "Nur sein Autor und das Team können ein Level entfernen.",
+  "A report ends as resolved or dismissed.": "Eine Meldung endet als erledigt oder abgewiesen.",
+  "Report was not found.": "Die Meldung wurde nicht gefunden.",
+  "Stage was not found.": "Das Level wurde nicht gefunden.",
+  "This game has no high scores.": "Dieses Spiel hat keine Bestenliste."
 }

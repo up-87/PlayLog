@@ -26,9 +26,11 @@ enum class ActivityAction {
     EMAIL_BLOCK_ADDED, EMAIL_BLOCK_CHANGED, EMAIL_BLOCK_REMOVED,
     /** The sister app gave out what an account here holds, while the two could not ask each other. */
     PEER_CONFLICT,
+    /** A stage became curated or stopped being so, was taken away, or a report of one was ended. */
+    STAGE_CURATED, STAGE_UNCURATED, STAGE_REMOVED, STAGE_REPORT_RESOLVED, STAGE_REPORT_DISMISSED,
 }
 
-enum class ActivityTarget { USER, EMAIL_BLOCK }
+enum class ActivityTarget { USER, EMAIL_BLOCK, STAGE }
 
 data class ActivityEntryResponse(
     val id: UUID,

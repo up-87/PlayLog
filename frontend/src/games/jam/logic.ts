@@ -1,3 +1,4 @@
+import { CodeReader, CodeWriter } from '../codes'
 import { Random } from '../random'
 import type { Level } from '../registry'
 
@@ -132,8 +133,69 @@ function deal(random: Random, count: number): Block[] {
   return blocks
 }
 
-/** The puzzle for [seed] and [level], with its shortest solution's length. */
+/** The kinds of block a cell can start, in the order a code numbers them; the packet's row has no blocks across. */
+const SHAPES = [undefined, { across: true, length: 2 }, { across: true, length: 3 }, { across: false, length: 2 }, { across: false, length: 3 }] as const
+
+/** What may start at [row], [col] on [board]: the indexes of [SHAPES] that fit. */
+function startsAt(board: Int8Array, row: number, col: number): number[] {
+  return SHAPES.flatMap((shape, index) => {
+    if (!shape) return [index]
+    for (let step = 1; step < shape.length; step++) {
+      const r = shape.across ? row : row + step
+      const c = shape.across ? col + step : col
+      if (r >= SIZE || c >= SIZE || board[r * SIZE + c] !== -1) return []
+    }
+    return shape.across && row === EXIT_ROW ? [] : [index]
+  })
+}
+
+/**
+ * A board laid in the editor as a code (see [CodeWriter]): cell by cell, for each one free, what
+ * starts there. The packet is always at the left of its row.
+ */
+export function layoutCode(blocks: readonly Block[]): string {
+  const writer = new CodeWriter()
+  const board = occupancy([blocks[0]!])
+  for (let cell = 0; cell < SIZE * SIZE; cell++) {
+    if (board[cell] !== -1) continue
+    const row = Math.floor(cell / SIZE)
+    const col = cell % SIZE
+    const options = startsAt(board, row, col)
+    const block = blocks.find((b) => b.id !== 0 && b.row === row && b.col === col)
+    const shape = block ? SHAPES.findIndex((s) => s?.across === block.across && s.length === block.length) : 0
+    writer.write(options.indexOf(shape), options.length)
+    if (block) for (const at of cells(block)) board[at] = block.id
+  }
+  return writer.code()
+}
+
+/** The board of a code from the editor, or undefined for any other seed. */
+export function layoutOf(seed: string): Block[] | undefined {
+  const reader = CodeReader.of(seed)
+  if (!reader) return undefined
+  const blocks: Block[] = [{ id: 0, row: EXIT_ROW, col: 0, length: 2, across: true }]
+  const board = occupancy(blocks)
+  for (let cell = 0; cell < SIZE * SIZE; cell++) {
+    if (board[cell] !== -1) continue
+    const row = Math.floor(cell / SIZE)
+    const col = cell % SIZE
+    const options = startsAt(board, row, col)
+    const shape = SHAPES[options[reader.read(options.length)]!]
+    if (!shape) continue
+    const block = { id: blocks.length, row, col, length: shape.length, across: shape.across }
+    blocks.push(block)
+    for (const at of cells(block)) board[at] = block.id
+  }
+  return reader.done ? blocks : undefined
+}
+
+/** The puzzle for [seed] and [level], with its shortest solution's length; a code from the editor gives its own board. */
 export function puzzle(seed: string, level: Level): { blocks: Block[]; best: number } {
+  const own = layoutOf(seed)
+  if (own) {
+    const path = solve(own)
+    return { blocks: own, best: path ? movesOf(path) : 0 }
+  }
   const random = new Random(seed, `jam|${level}`)
   const wanted = MOVES[level]
   let fallback: { blocks: Block[]; best: number } | undefined

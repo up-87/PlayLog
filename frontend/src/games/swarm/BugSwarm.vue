@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sprite, themeColor, usePixelScreen } from '../pixels'
 import { Random } from '../random'
-import type { GameProps, GameResult } from '../registry'
-import { beat, BUG, firewalls, formation, LANDING, LIVES, march, overlaps, PLAYER, RULES, SCREEN, WALL, worth } from './logic'
+import EditorBar from '../EditorBar.vue'
+import { RESULT_ACTION, type GameProps, type GameResult } from '../registry'
+import { beat, BUG, firewalls, formation, LANDING, levelPattern, LIVES, march, MAX_ROWS, MAX_WAVES, overlaps, patternCode, patternOf, PLAYER, RULES, SCREEN, WALL, worth, type Pattern } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
 const rules = RULES[props.level]
+/** The swarm: a code from the editor gives its own, else the level's. */
+const pattern = patternOf(props.seed) ?? levelPattern(props.level)
+const waves = pattern.waves
 const random = new Random(props.seed, `swarm|${props.level}`)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const state = ref<'ready' | 'playing' | 'over'>('ready')
@@ -18,7 +22,7 @@ const score = ref(0)
 const lives = ref(LIVES)
 const wave = ref(0)
 
-let bugs = formation(props.level, 0)
+let bugs = formation(props.level, 0, pattern)
 let walls = firewalls()
 let direction: 1 | -1 = 1
 let sinceBeat = 0
@@ -120,9 +124,9 @@ function tick(now: number) {
 
   if (!lives.value || alive.some((bug) => bug.alive && bug.y + BUG.height >= LANDING)) return end('LOST')
   if (bugs.every((bug) => !bug.alive)) {
-    if (wave.value + 1 >= rules.waves) return end('WON')
+    if (wave.value + 1 >= waves) return end('WON')
     wave.value++
-    bugs = formation(props.level, wave.value)
+    bugs = formation(props.level, wave.value, pattern)
     direction = 1
     bombs = []
     pause = 0.8
@@ -180,9 +184,24 @@ function paint(context: CanvasRenderingContext2D) {
     context.fillStyle = accent
     context.font = 'bold 10px ui-monospace, monospace'
     context.textAlign = 'center'
-    context.fillText(`WAVE ${wave.value + 1}/${rules.waves}`, SCREEN.width / 2, 100)
+    context.fillText(`WAVE ${wave.value + 1}/${waves}`, SCREEN.width / 2, 100)
   }
 }
+
+/** The editor: the swarm's rows of eight, a tap setting or taking a bug, and its waves; it starts from the swarm played. */
+const editing = ref(false)
+const draft = ref<Pattern>({ rows: [...pattern.rows, ...new Array<number>(MAX_ROWS - pattern.rows.length).fill(0)], waves: pattern.waves })
+/** Empty rows at the bottom are left out of the swarm. */
+const trimmed = computed<Pattern>(() => {
+  const rows = [...draft.value.rows]
+  while (rows.length && !rows[rows.length - 1]) rows.pop()
+  return { rows, waves: draft.value.waves }
+})
+const draftBugs = computed(() => trimmed.value.rows.reduce((sum, row) => sum + row.toString(2).split('1').length - 1, 0))
+function toggleBug(row: number, col: number) {
+  draft.value = { ...draft.value, rows: draft.value.rows.map((bits, index) => index === row ? bits ^ (0x80 >> col) : bits) }
+}
+inject(RESULT_ACTION, undefined)?.({ label: t('games.editor.editThis'), run: () => { editing.value = true } })
 
 const screen = usePixelScreen(canvas, SCREEN.width, SCREEN.height, 72, paint)
 
@@ -199,6 +218,7 @@ function onPointer(event: PointerEvent) {
 
 const KEYS: Record<string, 'left' | 'right'> = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' }
 function onKey(event: KeyboardEvent) {
+  if (editing.value) return
   if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey) return
   const side = KEYS[event.key]
   if (side) {
@@ -229,10 +249,34 @@ onBeforeUnmount(() => {
       <span class="mr-auto font-mono tracking-widest" :aria-label="t('games.swarm.lives', { count: lives })" data-lives>
         <span v-for="life in LIVES" :key="life" :class="life <= lives ? 'text-primary' : 'text-muted-foreground/40'">■</span>
       </span>
-      <span class="font-mono text-xs text-muted-foreground" data-wave>{{ t('games.swarm.wave', { wave: wave + 1, waves: rules.waves }) }}</span>
+      <span class="font-mono text-xs text-muted-foreground" data-wave>{{ t('games.swarm.wave', { wave: wave + 1, waves }) }}</span>
       <span class="font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(4, '0') }}</span>
     </div>
-    <div class="relative grid w-full place-items-center">
+    <div v-if="editing" class="grid w-full max-w-sm gap-3" data-swarm-editor>
+      <p class="m-0 text-sm text-muted-foreground">{{ t('games.swarm.editHint') }}</p>
+      <div class="grid gap-1 border-2 border-foreground/80 bg-card p-2 shadow-[4px_4px_0_var(--hard-shadow)]">
+        <div v-for="(bits, row) in draft.rows" :key="row" class="grid grid-cols-8 gap-1">
+          <button
+            v-for="col in 8"
+            :key="col"
+            type="button"
+            class="grid aspect-square place-items-center border-2"
+            :class="bits & (0x80 >> (col - 1)) ? 'border-black/60' : 'border-dashed border-foreground/20'"
+            :style="bits & (0x80 >> (col - 1)) ? { background: ['#ef2d3b', '#9b3cf0', '#9b3cf0', '#1fbf4a', '#1fbf4a'][row] } : undefined"
+            :aria-pressed="!!(bits & (0x80 >> (col - 1)))"
+            :aria-label="t('games.swarm.place', { row: row + 1, column: col })"
+            :data-bug-cell="`${row}-${col - 1}`"
+            @click="toggleBug(row, col - 1)"
+          >{{ bits & (0x80 >> (col - 1)) ? '👾' : '' }}</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-muted-foreground">{{ t('games.swarm.wavesLabel') }}</span>
+        <button v-for="count in MAX_WAVES" :key="count" type="button" class="h-8 w-8 border-2 font-bold" :class="draft.waves === count ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/50'" :aria-pressed="draft.waves === count" @click="draft = { ...draft, waves: count }">{{ count }}</button>
+      </div>
+      <EditorBar :code="patternCode(trimmed)" :verdict="draftBugs ? t('games.swarm.verdict', { bugs: draftBugs, waves: draft.waves }) : t('games.swarm.noBugs')" :playable="draftBugs > 0" @clear="draft = { rows: new Array(MAX_ROWS).fill(0), waves: draft.waves }" @back="editing = false; screen.fit()" />
+    </div>
+    <div v-show="!editing" class="relative grid w-full place-items-center">
       <canvas
         ref="canvas"
         class="block touch-none border-2 border-foreground/80 select-none shadow-[4px_4px_0_var(--hard-shadow)]"
@@ -244,5 +288,6 @@ onBeforeUnmount(() => {
       />
       <p v-if="state === 'ready'" class="pointer-events-none absolute bottom-[30%] m-0 bg-card/80 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.swarm.start') }}</p>
     </div>
+    <button v-if="!editing && state === 'ready'" type="button" class="h-8 border-2 border-foreground/60 px-3 text-sm font-bold hover:border-primary hover:text-primary" data-edit-swarm @click="editing = true">✎ {{ t('games.editor.build') }}</button>
   </div>
 </template>

@@ -257,7 +257,12 @@
     "EMAIL_BLOCK_ADDED": "Adresse gesperrt",
     "EMAIL_BLOCK_CHANGED": "Sperre geändert",
     "EMAIL_BLOCK_REMOVED": "Adresse entsperrt",
-    "PEER_CONFLICT": "Zusammenstoß mit der Schwester-App"
+    "PEER_CONFLICT": "Zusammenstoß mit der Schwester-App",
+    "STAGE_CURATED": "Level ausgewählt",
+    "STAGE_UNCURATED": "Level abgewählt",
+    "STAGE_REMOVED": "Level entfernt",
+    "STAGE_REPORT_RESOLVED": "Level-Meldung erledigt",
+    "STAGE_REPORT_DISMISSED": "Level-Meldung abgewiesen"
   },
   "dashboardEyebrow": "Dein PlayLog",
   "homeSection": "Spiele",
@@ -265,7 +270,8 @@
     "USERS": "Benutzer",
     "LOG": "Protokoll",
     "BLOCKLIST": "Gesperrte E-Mails",
-    "TRANSLATIONS": "Übersetzungen"
+    "TRANSLATIONS": "Übersetzungen",
+    "STAGES": "Gemeldete Level"
   },
   "notifications": "Benachrichtigungen",
   "dismissNotifications": "Benachrichtigungen verwerfen",
@@ -288,5 +294,24 @@
     "FAILED": "{app} konnte das Konto nicht anlegen, etwa weil dort eine ältere Version läuft. Es wird später erneut versucht."
   },
   "deleteEverywhereToo": "Dein Konto wird auch in {apps} gelöscht.",
-  "historySection": "Gespielt"
+  "historySection": "Gespielt",
+  "scoreSharing": "Bestenlisten",
+  "scoreSharingHint": "Dein bester Punktestand jedes Spiels steht unter deinem Benutzernamen in seiner Bestenliste. Ausgeschaltet siehst du deinen eigenen Platz weiter, aber niemand sieht dich.",
+  "scoreSharingLabel": "Meine Bestwerte anderen zeigen",
+  "stageReports": {
+    "intro": "Meldungen zu den Leveln, die in den Spielen gebaut wurden. Ein entferntes Level ist für immer weg; sein Code kann nicht wieder gespeichert werden.",
+    "open": "Offen",
+    "all": "Alle",
+    "none": "Keine Meldungen.",
+    "try": "Ausprobieren",
+    "by": "Gebaut von {author}, gemeldet von {reporter}",
+    "remove": "Level entfernen",
+    "resolve": "Erledigt",
+    "dismiss": "Abweisen",
+    "status": {
+      "RESOLVED": "Erledigt",
+      "DISMISSED": "Abgewiesen",
+      "OPEN": "Offen"
+    }
+  }
 }

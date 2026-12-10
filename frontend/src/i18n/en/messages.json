@@ -257,7 +257,12 @@
     "EMAIL_BLOCK_ADDED": "Address blocked",
     "EMAIL_BLOCK_CHANGED": "Block changed",
     "EMAIL_BLOCK_REMOVED": "Address unblocked",
-    "PEER_CONFLICT": "Clash with the sister app"
+    "PEER_CONFLICT": "Clash with the sister app",
+    "STAGE_CURATED": "Stage curated",
+    "STAGE_UNCURATED": "Stage no longer curated",
+    "STAGE_REMOVED": "Stage removed",
+    "STAGE_REPORT_RESOLVED": "Stage report resolved",
+    "STAGE_REPORT_DISMISSED": "Stage report dismissed"
   },
   "dashboardEyebrow": "Your PlayLog",
   "homeSection": "Games",
@@ -265,7 +270,8 @@
     "USERS": "Users",
     "LOG": "Log",
     "BLOCKLIST": "Blocked emails",
-    "TRANSLATIONS": "Translations"
+    "TRANSLATIONS": "Translations",
+    "STAGES": "Stage reports"
   },
   "notifications": "Notifications",
   "dismissNotifications": "Discard notifications",
@@ -288,5 +294,24 @@
     "FAILED": "{app} could not make the account, e.g. as it runs an older version. It is tried again later."
   },
   "deleteEverywhereToo": "Your account is deleted in {apps} as well.",
-  "historySection": "Played"
+  "historySection": "Played",
+  "scoreSharing": "High scores",
+  "scoreSharingHint": "Your best score in each game is listed in its high scores under your username. Switched off, you still see your own place, but nobody sees you.",
+  "scoreSharingLabel": "Show my best scores to others",
+  "stageReports": {
+    "intro": "Reports of the stages built in the games. Removing a stage takes it away for good; its code cannot be saved again.",
+    "open": "Open",
+    "all": "All",
+    "none": "No reports.",
+    "try": "Try it",
+    "by": "Built by {author}, reported by {reporter}",
+    "remove": "Remove stage",
+    "resolve": "Resolve",
+    "dismiss": "Dismiss",
+    "status": {
+      "RESOLVED": "Resolved",
+      "DISMISSED": "Dismissed",
+      "OPEN": "Open"
+    }
+  }
 }

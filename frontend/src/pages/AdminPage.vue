@@ -7,6 +7,7 @@ import { useClickOutside } from '../composables/useClickOutside'
 import ChevronDownIcon from '../components/ui/icons/ChevronDownIcon.vue'
 import ActivityLogAdmin from '../components/admin/ActivityLogAdmin.vue'
 import EmailBlockAdmin from '../components/admin/EmailBlockAdmin.vue'
+import StageReportsAdmin from '../components/admin/StageReportsAdmin.vue'
 import TranslationAdmin from '../components/admin/TranslationAdmin.vue'
 import UserAdmin from '../components/admin/UserAdmin.vue'
 
@@ -20,7 +21,7 @@ const route = useRoute()
 
 /** The topics of the menu: the accounts and their moderation, then, for the administrator, the languages. */
 const TOPIC_GROUPS = [
-  ['USERS', 'LOG', 'BLOCKLIST'],
+  ['USERS', 'LOG', 'BLOCKLIST', 'STAGES'],
   ['TRANSLATIONS'],
 ] as const
 type Topic = (typeof TOPIC_GROUPS)[number][number]
@@ -91,6 +92,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeTopicsOnEscap
     <UserAdmin v-if="topic === 'USERS'" />
     <ActivityLogAdmin v-else-if="topic === 'LOG'" />
     <EmailBlockAdmin v-else-if="topic === 'BLOCKLIST'" />
+    <StageReportsAdmin v-else-if="topic === 'STAGES'" />
     <TranslationAdmin v-else-if="topic === 'TRANSLATIONS' && isAdmin" />
   </main>
 </template>

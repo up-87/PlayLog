@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { GameProps, GameResult } from '../registry'
-import { EXIT_ROW, occupancy, out, puzzle, reach, shift, SIZE, type Block } from './logic'
+import EditorBar from '../EditorBar.vue'
+import { RESULT_ACTION, type GameProps, type GameResult } from '../registry'
+import { EXIT_ROW, layoutCode, movesOf, occupancy, out, puzzle, reach, shift, SIZE, solve, type Block } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
+/** After the game, the result offers to edit this board. */
+inject(RESULT_ACTION, undefined)?.({ label: t('games.editor.editThis'), run: () => { startEditing() } })
 
 const dealt = puzzle(props.seed, props.level)
 const blocks = ref<Block[]>(dealt.blocks)
@@ -72,7 +75,47 @@ function drop(event: PointerEvent) {
   move(current.id, Math.round(current.offset))
 }
 
+/**
+ * The editor: blocks laid by picking a shape and tapping where it starts; tapping a block takes it
+ * away. The packet stays at the left of its row. It starts from the board dealt.
+ */
+type Shape = { across: boolean; length: number }
+const SHAPES: Shape[] = [{ across: true, length: 2 }, { across: true, length: 3 }, { across: false, length: 2 }, { across: false, length: 3 }]
+const editing = ref(false)
+const draft = ref<Block[]>([])
+const shape = ref<Shape>(SHAPES[0]!)
+const draftPath = computed(() => editing.value ? solve(draft.value) : undefined)
+const draftCode = computed(() => layoutCode(draft.value))
+const verdict = computed(() => draftPath.value ? t('games.jam.wayOut', { count: movesOf(draftPath.value) }, movesOf(draftPath.value)) : t('games.jam.noWayOut'))
+const playable = computed(() => !!draftPath.value && movesOf(draftPath.value) > 0)
+
+function startEditing() {
+  draft.value = dealt.blocks.map((block) => ({ ...block }))
+  editing.value = true
+}
+
+function tapCell(cell: number) {
+  const board = occupancy(draft.value)
+  const there = board[cell]!
+  if (there > 0) {
+    draft.value = draft.value.filter((block) => block.id !== there).map((block, id) => ({ ...block, id }))
+    return
+  }
+  if (there === 0) return
+  const row = Math.floor(cell / SIZE)
+  const col = cell % SIZE
+  const { across, length } = shape.value
+  if (across && row === EXIT_ROW) return
+  for (let step = 0; step < length; step++) {
+    const r = across ? row : row + step
+    const c = across ? col + step : col
+    if (r >= SIZE || c >= SIZE || board[r * SIZE + c] !== -1) return
+  }
+  draft.value = [...draft.value, { id: draft.value.length, row, col, length, across }]
+}
+
 function onKey(event: KeyboardEvent) {
+  if (editing.value) return
   if (event.target instanceof HTMLInputElement || selected.value === undefined) return
   const block = blocks.value[selected.value]!
   const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key]
@@ -109,7 +152,40 @@ const SHADES = ['#3a4250', '#4b5566', '#2f4a6b', '#55606e', '#36536f', '#45505e'
 </script>
 
 <template>
-  <div class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 6.5rem))" data-jam>
+  <div v-if="editing" class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 11rem))" data-jam-editor>
+    <p class="m-0 text-sm text-muted-foreground">{{ t('games.jam.editHint') }}</p>
+    <div class="flex gap-2" role="group" :aria-label="t('games.jam.shapes')">
+      <button
+        v-for="option in SHAPES"
+        :key="`${option.across}${option.length}`"
+        type="button"
+        class="grid h-12 flex-1 place-items-center border-2"
+        :class="option === shape ? 'border-primary bg-primary/20' : 'border-foreground/40'"
+        :aria-pressed="option === shape"
+        :aria-label="t(option.across ? 'games.jam.across' : 'games.jam.down', { length: option.length })"
+        :data-shape="`${option.across ? 'a' : 'd'}${option.length}`"
+        @click="shape = option"
+      >
+        <span class="border-2 border-black/60 bg-[#4b5566]" :style="option.across ? { width: `${option.length * 0.75}rem`, height: '0.75rem' } : { width: '0.75rem', height: `${option.length * 0.75}rem` }" />
+      </button>
+    </div>
+    <div class="relative pr-[calc(100%/6*0.3)]">
+      <div class="jam-board relative grid aspect-square grid-cols-6 border-2 border-foreground/80 select-none" data-edit-board>
+        <button v-for="cell in SIZE * SIZE" :key="cell" type="button" class="min-h-0 hover:bg-primary/10" :aria-label="t('games.jam.cell', { row: Math.floor((cell - 1) / SIZE) + 1, column: ((cell - 1) % SIZE) + 1 })" :data-edit-cell="cell - 1" @click="tapCell(cell - 1)" />
+        <span
+          v-for="block in draft"
+          :key="`${block.id}-${block.row}-${block.col}`"
+          class="pointer-events-none absolute p-[3px]"
+          :style="{ left: `${(block.col * 100) / SIZE}%`, top: `${(block.row * 100) / SIZE}%`, width: `${((block.across ? block.length : 1) * 100) / SIZE}%`, height: `${((block.across ? 1 : block.length) * 100) / SIZE}%` }"
+        >
+          <span class="grid size-full place-items-center border-2 border-black/60 font-mono text-xs font-black" :class="block.id === 0 ? 'bg-primary text-primary-foreground' : 'text-white/70'" :style="block.id === 0 ? undefined : { background: SHADES[block.id % SHADES.length] }">{{ block.id === 0 ? 'PKT ▶' : '' }}</span>
+        </span>
+      </div>
+      <div class="absolute right-0 border-2 border-l-0 border-foreground/80 bg-primary/25" :style="{ top: `calc(${EXIT_ROW} * (100% / 6) + 2px)`, height: 'calc(100% / 6 - 4px)', width: 'calc(100% / 6 * 0.3 + 2px)' }" aria-hidden="true" />
+    </div>
+    <EditorBar :code="draftCode" :verdict="verdict" :playable="playable" @clear="draft = [draft[0]!]" @back="editing = false" />
+  </div>
+  <div v-else class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 6.5rem))" data-jam>
     <div class="flex items-center gap-2 text-sm">
       <span class="mr-auto text-muted-foreground">{{ t('games.jam.goal') }}</span>
       <span class="font-mono font-bold whitespace-nowrap tabular-nums" data-moves>{{ t('games.jam.moves', { count: moves, best: dealt.best }, moves) }}</span>
@@ -154,6 +230,7 @@ const SHADES = ['#3a4250', '#4b5566', '#2f4a6b', '#55606e', '#36536f', '#45505e'
     <div class="flex items-center gap-2">
       <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40" :disabled="!moves || solved" data-undo @click="undo">↶ {{ t('games.undo') }}</button>
       <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40" :disabled="!moves || solved" data-restart @click="restart">⟲ {{ t('games.jam.restart') }}</button>
+      <button v-if="!moves && !solved" type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap hover:border-primary hover:text-primary" data-edit-board-open @click="startEditing">✎ {{ t('games.editor.build') }}</button>
       <span class="ml-auto text-right text-xs text-muted-foreground">{{ t('games.jam.controls') }}</span>
     </div>
   </div>

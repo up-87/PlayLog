@@ -2,9 +2,10 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
-import { COIN_POINTS, COIN_SIZE, collects, Course, DATABASE_WIDTH, GRAVITY, hits, JUMP_SPEED, RUNNER, SPEEDS, takeOff, WORLD } from './logic'
+import { COIN_POINTS, COIN_SIZE, collects, Course, DATABASE_WIDTH, FALL_DEPTH, floorUnder, GRAVITY, hits, JUMP_SPEED, LEDGE_HEIGHT, RUNNER, SPEEDS, takeOff, WORLD } from './logic'
 
-const props = defineProps<GameProps>()
+/** [terrain]: Runner 2, whose road has gaps and ledges. */
+const props = defineProps<GameProps & { terrain?: boolean }>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
@@ -35,7 +36,7 @@ function fit() {
 }
 const state = ref<'ready' | 'running' | 'over'>('ready')
 const score = ref(0)
-const course = new Course(props.seed, props.level)
+const course = new Course(props.seed, props.level, props.terrain)
 const speeds = SPEEDS[props.level]
 
 let distance = 0
@@ -43,6 +44,9 @@ let speed = speeds.start
 let feet = 0
 let rising = 0
 let ducking = false
+/** Whether something carries the runner, and how high that is (the road 0, a ledge its lift). */
+let grounded = true
+let floor = 0
 let last = 0
 let frame = 0
 let step = 0
@@ -52,24 +56,43 @@ const coins = ref(0)
 
 function jump() {
   if (state.value === 'ready') start()
-  if (state.value === 'running' && feet === 0) rising = JUMP_SPEED
+  if (state.value === 'running' && grounded) rising = JUMP_SPEED
 }
 
 function start() {
+  if (state.value !== 'ready') return
   state.value = 'running'
   last = performance.now()
-  frame = requestAnimationFrame(tick)
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(safeTick)
+}
+
+/** A frame that fails to draw (e.g. while the panel has no size yet) does not stop the run. */
+function safeTick(now: number) {
+  try {
+    tick(now)
+  } catch (error) {
+    console.error(error)
+    if (state.value === 'running') frame = requestAnimationFrame(safeTick)
+  }
 }
 
 function tick(now: number) {
   // A long pause, e.g. a tab in the background, does not leap the runner ahead.
-  const seconds = Math.min((now - last) / 1000, 0.05)
-  last = now
+  // A frame's time can lie just before the start: never a step back.
+  const seconds = Math.max(0, Math.min((now - last) / 1000, 0.05))
+  last = Math.max(last, now)
   speed = Math.min(speeds.max, speed + speeds.gain * seconds)
   distance += speed * seconds
-  rising -= (ducking && feet > 0 ? GRAVITY * 2.5 : GRAVITY) * seconds
-  feet = Math.max(0, feet + rising * seconds)
-  if (feet === 0) rising = Math.max(rising, 0)
+  rising -= (ducking && !grounded ? GRAVITY * 2.5 : GRAVITY) * seconds
+  const before = feet
+  feet += rising * seconds
+  floor = floorUnder(course, distance, before)
+  grounded = feet <= floor
+  if (grounded) {
+    feet = floor
+    rising = Math.max(rising, 0)
+  }
   step += speed * seconds
   course.coins.forEach((coin, index) => {
     if (taken.has(index) || coin.at - distance > RUNNER.x + RUNNER.width || !collects(coin, distance, feet, ducking)) return
@@ -78,14 +101,14 @@ function tick(now: number) {
   })
   score.value = Math.floor(distance / 10) + coins.value * COIN_POINTS
   const obstacles = course.until(distance + WORLD.width + 100)
-  if (obstacles.some(obstacle => hits(obstacle, distance, feet, ducking))) {
+  if (feet < -FALL_DEPTH || obstacles.some(obstacle => hits(obstacle, distance, feet, ducking))) {
     state.value = 'over'
     draw()
     emit('finished', { outcome: 'DONE', score: score.value })
     return
   }
   draw()
-  frame = requestAnimationFrame(tick)
+  frame = requestAnimationFrame(safeTick)
 }
 
 function color(name: string) {
@@ -126,6 +149,7 @@ function draw() {
   const screen = canvas.value?.getContext('2d')
   if (!screen) return
   const pixelsWide = Math.ceil(viewWidth / PX)
+  if (pixelsWide < 1) return
   if (buffer.width !== pixelsWide) {
     buffer.width = pixelsWide
     buffer.height = WORLD.height / PX
@@ -149,6 +173,7 @@ function paint(context: CanvasRenderingContext2D) {
   context.fillStyle = palette.card
   context.fillRect(0, 0, viewWidth, WORLD.height)
   drawHighway(context, palette)
+  drawTerrain(context, palette)
   if (speeds.marks && state.value !== 'over') drawJumpMarks(context, palette.accent)
   course.coins.forEach((coin, index) => {
     const x = coin.at - distance
@@ -198,12 +223,50 @@ function drawHighway(context: CanvasRenderingContext2D, palette: Palette) {
   }
 }
 
+/**
+ * Runner 2's road: a gap is a hole into the dark below the road, its edges drawn; a ledge is a
+ * pixel shelf of the app's colour with lights along it.
+ */
+function drawTerrain(context: CanvasRenderingContext2D, palette: Palette) {
+  for (const hole of course.holes) {
+    const x = snap(hole.at - distance)
+    const width = snap(hole.width)
+    if (x > viewWidth || x + width < 0) continue
+    context.fillStyle = palette.card
+    context.fillRect(x, WORLD.ground, width, WORLD.height - WORLD.ground)
+    context.fillStyle = '#000'
+    context.globalAlpha = 0.55
+    context.fillRect(x, WORLD.ground, width, WORLD.height - WORLD.ground)
+    context.globalAlpha = 1
+    context.fillStyle = palette.ink
+    context.fillRect(x - PX, WORLD.ground, PX, WORLD.height - WORLD.ground)
+    context.fillRect(x + width, WORLD.ground, PX, WORLD.height - WORLD.ground)
+  }
+  for (const ledge of course.ledges) {
+    const x = snap(ledge.at - distance)
+    const width = snap(ledge.width)
+    if (x > viewWidth || x + width < 0) continue
+    const top = snap(WORLD.ground - ledge.lift)
+    context.fillStyle = palette.ink
+    context.fillRect(x, top, width, LEDGE_HEIGHT)
+    context.fillStyle = palette.accent
+    context.fillRect(x + PX, top + PX, width - 2 * PX, LEDGE_HEIGHT - 2 * PX)
+    context.fillStyle = palette.ink
+    for (let light = x + 6; light < x + width - 4; light += 12) context.fillRect(light, top + 4, PX, PX)
+  }
+}
+
 /** A pixel arrow on the road where to jump, on easy, and the jump's arc in dots. Passed ones fade. */
 const ARROW = ['..a..', '.aaa.', 'aa.aa']
 function drawJumpMarks(context: CanvasRenderingContext2D, accent: string) {
   const runnerMiddle = RUNNER.x + RUNNER.width / 2
-  for (const obstacle of course.obstacles) {
-    if (obstacle.kind !== 'block') continue
+  // Over the stacks and the gaps, and onto the ledges just past their start.
+  const jumps = [
+    ...course.obstacles.filter((obstacle) => obstacle.kind === 'block'),
+    ...course.holes.filter((hole) => !course.ledges.some((ledge) => ledge.at < hole.at && hole.at < ledge.at + ledge.width)),
+    ...course.ledges.map((ledge) => ({ at: ledge.at, width: 24, height: 0 })),
+  ]
+  for (const obstacle of jumps) {
     const mark = takeOff(obstacle, speed) - distance + runnerMiddle
     if (mark > viewWidth + 20 || obstacle.at + obstacle.width - distance < 0) continue
     context.globalAlpha = mark < runnerMiddle - 6 ? 0.25 : 0.9
@@ -309,21 +372,24 @@ const LOW_LEGS = ['..o.o...o.o..', '.oo.oo.oo.oo.']
 function drawRunner(context: CanvasRenderingContext2D, palette: Palette) {
   const colors = { o: palette.ink, a: palette.accent, h: 'rgb(255 255 255 / 0.55)', e: palette.ink }
   const low = ducking && feet === 0
-  // A shadow on the road, smaller the higher the jump.
-  const shadow = snap(Math.max(6, RUNNER.width - feet / 4))
-  context.globalAlpha = 0.25
-  context.fillStyle = palette.ink
-  context.fillRect(snap(RUNNER.x + (RUNNER.width - shadow) / 2), WORLD.ground - PX, shadow, PX)
-  context.globalAlpha = 1
+  // A shadow on what carries it, smaller the higher the jump; none over a gap.
+  const under = Number.isFinite(floor) ? floor : floorUnder(course, distance, feet)
+  if (Number.isFinite(under)) {
+    const shadow = snap(Math.max(6, RUNNER.width - (feet - under) / 4))
+    context.globalAlpha = 0.25
+    context.fillStyle = palette.ink
+    context.fillRect(snap(RUNNER.x + (RUNNER.width - shadow) / 2), WORLD.ground - under - PX, shadow, PX)
+    context.globalAlpha = 1
+  }
   if (low) {
     sprite(context, [...BODY_LOW, ...LOW_LEGS], RUNNER.x - PX, WORLD.ground - RUNNER.duckHeight, colors)
     return
   }
   const running = state.value === 'running'
   const phase = Math.floor(step / 16) % 4
-  const legs = feet > 0 ? TUCK : running ? RUN[phase]! : STAND
+  const legs = !grounded ? TUCK : running ? RUN[phase]! : STAND
   // At each stride the body is lowest; it rises as the legs pass.
-  const bob = running && feet === 0 && phase % 2 === 1 ? -PX : 0
+  const bob = running && grounded && phase % 2 === 1 ? -PX : 0
   const body = state.value === 'over' ? BODY_OVER : BODY
   sprite(context, [...body, ...legs], RUNNER.x, WORLD.ground - feet - RUNNER.height + bob, colors)
 }
@@ -331,7 +397,7 @@ function drawRunner(context: CanvasRenderingContext2D, palette: Palette) {
 function onKey(event: KeyboardEvent) {
   if (event.target instanceof HTMLInputElement) return
   if ([' ', 'ArrowUp', 'w'].includes(event.key)) {
-    if (!event.repeat) jump()
+    if (event.type === 'keydown' && !event.repeat) jump()
   } else if (['ArrowDown', 's'].includes(event.key) && speeds.duck) {
     ducking = event.type === 'keydown'
   } else {
@@ -375,7 +441,7 @@ onBeforeUnmount(() => {
       <canvas
         ref="canvas"
         class="block w-full touch-none select-none"
-        :aria-label="t('games.runner.name')"
+        :aria-label="t(terrain ? 'games.runner2.name' : 'games.runner.name')"
         @pointerdown.prevent="onPointer"
         @pointerup="onPointer"
         @pointercancel="onPointer"

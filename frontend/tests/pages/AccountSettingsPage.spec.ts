@@ -48,14 +48,14 @@ describe('AccountSettingsPage', () => {
 
     const triggers = wrapper.findAll('button[aria-expanded]')
     expect(triggers.map(trigger => trigger.text())).toEqual([
-      expect.stringContaining('Change username'),
+      expect.stringContaining('Change username'), expect.stringContaining('High scores'),
       expect.stringContaining('Change email address'), expect.stringContaining('Update password'),
       expect.stringContaining('Delete account'),
     ])
     expect(triggers.every(trigger => trigger.attributes('aria-expanded') === 'false')).toBe(true)
     expect(wrapper.find('[data-testid="username-settings"]').exists()).toBe(false)
 
-    await triggers[2]!.trigger('click')
+    await triggers[3]!.trigger('click')
     expect(wrapper.find('[data-testid="password-settings"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="username-settings"]').exists()).toBe(false)
   })

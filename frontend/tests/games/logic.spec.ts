@@ -1,14 +1,16 @@
+import { computerMove as tttMove, free as tttFree, winner as tttWinner } from '@/games/ttt/logic'
+import { COLS as FOUR_COLS, computerMove, emptyBoard as fourEmpty, landing as fourLanding, winner as fourWinner } from '@/games/four/logic'
 import { advance, BALL, bounce, layoutCode, layoutOf, PADDLE_Y, RULES as BREAKER_RULES, wall } from '@/games/breaker/logic'
-import { beat, firewalls, formation, march } from '@/games/swarm/logic'
-import { EXIT_ROW, MOVES, movesOf, occupancy, out, puzzle, reach, shift, solve } from '@/games/jam/logic'
-import { fewestPushes, move, room as pushRoom, ROOMS, solved } from '@/games/push/logic'
+import { beat, firewalls, formation, march, patternCode as swarmCode, patternOf as swarmPattern } from '@/games/swarm/logic'
+import { EXIT_ROW, layoutCode as jamCode, layoutOf as jamLayout, MOVES, movesOf, occupancy, out, puzzle, reach, shift, solve } from '@/games/jam/logic'
+import { emptyRoom, fewestPushes, layoutCode as pushCode, layoutOf as pushLayout, move, room as pushRoom, ROOMS, solved } from '@/games/push/logic'
 import { canMove, caption, label, randomFor, RULES as BIT_RULES, slide, spawn } from '@/games/bits/logic'
 import { newSeed, normalizeSeed, Random } from '@/games/random'
 import { dealCode, judge, RULES as CODE_RULES } from '@/games/codebreaker/logic'
 import { CLUES, conflicts, countSolutions, dealSudoku } from '@/games/sudoku/logic'
 import { dealWord, score, strictViolation } from '@/games/words/logic'
 import { wordsOf } from '@/games/words/wordLists'
-import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, RUNNER, SPEEDS, takeOff, WORLD } from '@/games/runner/logic'
+import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, RUNNER, SPEEDS, takeOff, WORLD, floorUnder } from '@/games/runner/logic'
 
 describe('seeds', () => {
   it('deals the same numbers from the same seed and salt, others from another', () => {
@@ -293,5 +295,122 @@ describe('Byte Breaker walls of ones own', () => {
     const count = (level: 'easy' | 'medium' | 'hard') => wall('K7F3Q2', level).bricks.length
     expect(count('easy')).toBeLessThan(count('medium'))
     expect(count('medium')).toBeLessThan(count('hard'))
+  })
+})
+
+describe('Boards of ones own', () => {
+  it('writes any Packet Jam board as a 16-character code and reads it back', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const { blocks, best } = puzzle('K7F3Q2', level)
+      const code = jamCode(blocks)
+      expect(normalizeSeed(code)).toBe(code)
+      expect(jamLayout(code)!.map(({ row, col, length, across }) => [row, col, length, across]).sort())
+        .toEqual(blocks.map(({ row, col, length, across }) => [row, col, length, across]).sort())
+      expect(puzzle(code, 'easy').best).toBe(best)
+    }
+    expect(jamLayout(jamCode([{ id: 0, row: 2, col: 0, length: 2, across: true }]))).toHaveLength(1)
+    expect(jamLayout('K7F3Q2')).toBeUndefined()
+  })
+
+  it('writes any Port Push room of the editor as a code and reads it back, with its fewest pushes', () => {
+    const room = { ...emptyRoom() }
+    room.walls = [...room.walls]
+    room.walls[3 * 8 + 4] = true
+    room.boxes = [3 * 8 + 3, 4 * 8 + 5]
+    const code = pushCode(room)
+    expect(normalizeSeed(code)).toBe(code)
+    expect(pushLayout(code)).toEqual(room)
+    expect(pushRoom(code, 'hard')).toEqual({ room, best: fewestPushes(room) })
+    expect(pushLayout('K7F3Q2')).toBeUndefined()
+  })
+})
+
+describe('Four in a Row', () => {
+  const put = (moves: number[]) => {
+    const board = fourEmpty()
+    moves.forEach((col, index) => { board[fourLanding(board, col) * FOUR_COLS + col] = (index % 2) + 1 })
+    return board
+  }
+
+  it('drops chips to the lowest free place and finds four in a line', () => {
+    const board = put([0, 1, 0, 1, 0, 1])
+    expect(fourLanding(board, 0)).toBe(2)
+    expect(fourWinner(board)).toBeUndefined()
+    expect(fourWinner(put([0, 1, 0, 1, 0, 1, 0]))).toMatchObject({ player: 1 })
+    expect(fourWinner(put([0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3]))?.player).toBe(1)
+  })
+
+  it('takes a win and blocks one at medium and hard', () => {
+    const random = new Random('K7F3Q2', 'four')
+    // Player 2 has three in the bottom row: player 1 blocks them; given the move, player 2 completes them.
+    expect(computerMove(put([0, 4, 0, 5, 1, 6]), 1, 'hard', random)).toBe(3)
+    expect(computerMove(put([0, 4, 0, 5, 1, 6, 6]), 2, 'hard', random)).toBe(3)
+    // Player 1 threatens three in column 0: player 2 blocks.
+    expect(computerMove(put([0, 3, 0, 4, 0]), 2, 'medium', random)).toBe(0)
+  })
+})
+
+describe('Tic Tac Toe', () => {
+  it('never loses on hard, and takes a win or blocks on medium', () => {
+    const random = new Random('K7F3Q2', 'ttt')
+    // The hard computer as O against every reply of X, through all games: X never wins.
+    const explore = (board: number[]): boolean => {
+      if (tttWinner(board) || !tttFree(board).length) return tttWinner(board)?.player !== 1
+      return tttFree(board).every((cell) => {
+        const afterX = board.map((value, index) => index === cell ? 1 : value)
+        if (tttWinner(afterX) || !tttFree(afterX).length) return tttWinner(afterX)?.player !== 1
+        const reply = tttMove(afterX, 2, 'hard', random)
+        return explore(afterX.map((value, index) => index === reply ? 2 : value))
+      })
+    }
+    expect(explore(new Array(9).fill(0))).toBe(true)
+    expect(tttMove([1, 1, 0, 2, 0, 0, 2, 0, 0], 2, 'medium', random)).toBe(2)
+    expect(tttMove([2, 2, 0, 1, 1, 0, 0, 0, 0], 2, 'medium', random)).toBe(2)
+  })
+})
+
+describe('Bug Swarm patterns', () => {
+  it('writes a swarm of ones own as a code and sends it in every wave', () => {
+    const pattern = { rows: [0b10011001, 0, 0xff], waves: 3 }
+    const code = swarmCode(pattern)
+    expect(normalizeSeed(code)).toBe(code)
+    expect(swarmPattern(code)).toEqual(pattern)
+    expect(formation('hard', 0, pattern)).toHaveLength(4 + 8)
+    expect(swarmPattern('K7F3Q2')).toBeUndefined()
+  })
+})
+
+describe('Byte Runner 2', () => {
+  it('lays gaps and ledges that a jump from the mark makes, at every level', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const course = new Course('K7F3Q2', level, true)
+      course.until(30_000)
+      expect(course.holes.length).toBeGreaterThan(5)
+      expect(course.ledges.length).toBeGreaterThan(2)
+      // Jumping at each mark at the slowest the place allows, the runner never ends below the road.
+      const speed = SPEEDS[level].start
+      const air = (2 * JUMP_SPEED) / GRAVITY
+      for (const thing of [...course.holes.filter((hole) => !course.ledges.some((ledge) => ledge.at < hole.at && hole.at < ledge.at + ledge.width)), ...course.ledges.map((ledge) => ({ at: ledge.at, width: 24 }))]) {
+        const start = takeOff(thing, speed)
+        let feet = 0
+        for (let time = 0; time <= air * 3; time += 0.005) {
+          const rising = JUMP_SPEED - GRAVITY * Math.min(time, 10)
+          const next = time === 0 ? 0 : feet + rising * 0.005
+          const floor = floorUnder(course, start + speed * time, feet)
+          feet = next <= floor ? floor : next
+          if (time > 0.05 && next <= floor) break
+        }
+        expect(feet).toBeGreaterThanOrEqual(0)
+      }
+    }
+  })
+
+  it('carries the runner on a ledge it lands on, and drops it into a gap without one', () => {
+    const course = { holes: [{ at: 200, width: 80 }], ledges: [{ at: 400, width: 150, lift: 40 }] }
+    expect(floorUnder(course, 0, 0)).toBe(0)
+    expect(floorUnder(course, 200 - RUNNER.x - 6, 0)).toBe(-Infinity)
+    expect(floorUnder(course, 420 - RUNNER.x, 45)).toBe(40)
+    // From below, the ledge does not carry it.
+    expect(floorUnder(course, 420 - RUNNER.x, 10)).toBe(0)
   })
 })

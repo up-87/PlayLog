@@ -1,3 +1,4 @@
+import { CodeReader, CodeWriter } from '../codes'
 import { Random } from '../random'
 import type { Level } from '../registry'
 
@@ -192,6 +193,57 @@ function farthest(solved: Room, limit: number): { room: Room; pushes: number }[]
   return last.map(({ state, depth }) => ({ room: { ...solved, ball: state.ball, boxes: state.boxes, player: state.player }, pushes: depth }))
 }
 
+/** The room the editor lays: 8 × 8, walled round, 6 × 6 inside. */
+export const EDITOR_SIZE = 8
+const insideCells = () => [...Array(EDITOR_SIZE * EDITOR_SIZE).keys()].filter((cell) => {
+  const row = Math.floor(cell / EDITOR_SIZE)
+  const col = cell % EDITOR_SIZE
+  return row > 0 && col > 0 && row < EDITOR_SIZE - 1 && col < EDITOR_SIZE - 1
+})
+
+/** An empty room for the editor: the port, the ball and the player in a row. */
+export function emptyRoom(): Room {
+  const size = EDITOR_SIZE
+  const walls = [...Array(size * size).keys()].map((cell) => {
+    const row = Math.floor(cell / size)
+    const col = cell % size
+    return row === 0 || col === 0 || row === size - 1 || col === size - 1
+  })
+  return { width: size, height: size, walls, port: 2 * size + 5, ball: 2 * size + 3, boxes: [], player: 2 * size + 1 }
+}
+
+/**
+ * A room laid in the editor as a code (see [CodeWriter]): where the port, the ball and the player
+ * are among the inside cells, then for every other inside cell floor, wall or box.
+ */
+export function layoutCode(room: Room): string {
+  const writer = new CodeWriter()
+  const free = insideCells()
+  for (const cell of [room.port, room.ball, room.player]) {
+    writer.write(free.indexOf(cell), free.length)
+    free.splice(free.indexOf(cell), 1)
+  }
+  for (const cell of free) writer.write(room.walls[cell] ? 1 : room.boxes.includes(cell) ? 2 : 0, 3)
+  return writer.code()
+}
+
+/** The room of a code from the editor, or undefined for any other seed. */
+export function layoutOf(seed: string): Room | undefined {
+  const reader = CodeReader.of(seed)
+  if (!reader) return undefined
+  const room = emptyRoom()
+  const free = insideCells()
+  const [port, ball, player] = [0, 0, 0].map(() => free.splice(reader.read(free.length), 1)[0]!)
+  const boxes: number[] = []
+  const walls = [...room.walls]
+  for (const cell of free) {
+    const kind = reader.read(3)
+    if (kind === 1) walls[cell] = true
+    if (kind === 2) boxes.push(cell)
+  }
+  return reader.done ? { ...room, walls, port: port!, ball: ball!, player: player!, boxes } : undefined
+}
+
 /**
  * The room for [seed] and [level], with the fewest pushes it takes: from rooms worked back from a
  * solved one, one far away that needs a box moved. Working back from one placement of the boxes
@@ -199,6 +251,8 @@ function farthest(solved: Room, limit: number): { room: Room; pushes: number }[]
  * candidates each layout.
  */
 export function room(seed: string, level: Level): { room: Room; best: number } {
+  const own = layoutOf(seed)
+  if (own) return { room: own, best: fewestPushes(own) ?? 0 }
   const random = new Random(seed, `push|${level}`)
   const [min, max] = ROOMS[level].pushes
   let fallback: { room: Room; best: number } | undefined

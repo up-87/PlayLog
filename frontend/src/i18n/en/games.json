@@ -162,11 +162,18 @@
     "wonIn": "Out in {count} move! | Out in {count} moves!",
     "guide": {
       "goal": "Get the packet out through the port on the right.",
-      "how": "Blocks slide only along their length. Drag one, or pick it and use the arrow keys. Moves of one block in a row count as one.",
+      "how": "Blocks slide only along their length. Drag one, or pick it and use the arrow keys. Moves of one block in a row count as one. ✎ builds a board of your own: its code plays it anywhere.",
       "easy": "Out in 3 to 6 moves at best.",
       "medium": "7 to 11 moves at best.",
       "hard": "12 moves or more at best."
-    }
+    },
+    "editHint": "Pick a block, then tap where it starts; tap a block to take it away. The packet stays at the left.",
+    "shapes": "Blocks",
+    "across": "Across, {length} long",
+    "down": "Down, {length} long",
+    "cell": "Row {row}, column {column}",
+    "wayOut": "Out in {count} move at best | Out in {count} moves at best",
+    "noWayOut": "No way out yet"
   },
   "push": {
     "name": "Port Push",
@@ -180,11 +187,24 @@
     "wonIn": "In with {count} push! | In with {count} pushes!",
     "guide": {
       "goal": "Push the ball into the port.",
-      "how": "You can only push, one thing at a time, and never pull. Boxes stand in the way and never fit the port. Undo takes a step back.",
+      "how": "You can only push, one thing at a time, and never pull. Boxes stand in the way and never fit the port. Undo takes a step back. ✎ builds a room of your own: its code plays it anywhere.",
       "easy": "A small room, two boxes, a few pushes.",
       "medium": "A larger room, more walls, 6 to 11 pushes.",
       "hard": "Three boxes, more walls, 11 pushes or more."
-    }
+    },
+    "editHint": "Pick a piece, then tap where it goes. Port, ball and you are there once each.",
+    "tools": "Pieces",
+    "tool": {
+      "wall": "Wall",
+      "box": "Box",
+      "floor": "Floor",
+      "ball": "Ball",
+      "port": "Port",
+      "player": "You"
+    },
+    "counting": "Counting the pushes…",
+    "noWayIn": "No way into the port",
+    "wayIn": "In with {count} push at best | In with {count} pushes at best"
   },
   "howToPlay": "How to play",
   "levelsTitle": "Levels",
@@ -221,10 +241,197 @@
     "wonIn": "Swarm cleared with {count} point! | Swarm cleared with {count} points!",
     "guide": {
       "goal": "Shoot every bug of every wave before they land or their bombs take your three lives.",
-      "how": "Hold and drag to move, or use ← → (A D); the byte fires by itself, one shot at a time. Shots also stop bombs. The yellow firewalls shelter you, and wear away with every hit, from either side. Top-row bugs are worth most; the swarm gets faster as it thins.",
+      "how": "Hold and drag to move, or use ← → (A D); the byte fires by itself, one shot at a time. Shots also stop bombs. The yellow firewalls shelter you, and wear away with every hit, from either side. Top-row bugs are worth most; the swarm gets faster as it thins. ✎ builds a swarm of your own: its code plays it anywhere.",
       "easy": "2 waves of 3 rows, slow, few bombs.",
       "medium": "3 waves of 4 rows, faster, more bombs.",
       "hard": "4 waves of 5 rows, fastest, many quick bombs."
+    },
+    "editHint": "Tap a place to set or take away a bug; choose how many waves come. Its code plays this swarm anywhere; the level sets speed and bombs.",
+    "place": "Row {row}, place {column}",
+    "wavesLabel": "Waves",
+    "verdict": "{bugs} bugs, {waves} waves",
+    "noBugs": "No bugs yet"
+  },
+  "editor": {
+    "build": "Build your own",
+    "copy": "Copy",
+    "copied": "Copied",
+    "play": "Play it",
+    "clear": "Clear",
+    "back": "Back",
+    "editThis": "✎ Edit this board"
+  },
+  "duel": {
+    "howToPlay": "How do you want to play?",
+    "computer": "Against the computer",
+    "computerHint": "It plays as strong as the level above: {level}.",
+    "local": "Two players, this device",
+    "localHint": "Take turns on this device; the colour shows whose move it is.",
+    "yourMove": "Your move",
+    "thinking": "The computer is thinking…",
+    "playerMove": "{player}: your move",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "wins": "{player} wins!",
+    "draw": "A draw.",
+    "youWon": "You won!",
+    "computerWon": "The computer won."
+  },
+  "four": {
+    "name": "Four in a Row",
+    "description": "Drop chips in turn; four in a line wins. Against the computer or a friend.",
+    "board": "The board",
+    "column": "Column {column}",
+    "controls": "Tap a column to drop a chip there; keys 1–7.",
+    "guide": {
+      "goal": "Get four of your chips in a line, across, down or diagonal, before the other side does.",
+      "how": "Tap a column: your chip falls to its lowest free place. Take turns; the banner and the background show whose move it is. Play against the computer, or with two on this device.",
+      "easy": "The computer looks two moves ahead and often plays carelessly.",
+      "medium": "It looks four moves ahead and rarely slips.",
+      "hard": "It looks eight moves ahead and never slips."
+    }
+  },
+  "fleet": {
+    "name": "Sea Battle",
+    "description": "Hide your fleet, then find and sink the other one, shot by shot.",
+    "you": "You",
+    "computer": "The computer",
+    "place": "Place your fleet",
+    "placeFor": "{player}: place your fleet",
+    "placeHint": "Drag your ships from the dock onto the sea, or tap one and then where it should start. Tap a placed ship to turn it; drag it off the sea to take it back. Ships may not touch.",
+    "ready": "Ready",
+    "aim": "Your shot: tap their sea",
+    "aimFor": "{player}: your shot",
+    "miss": "Water.",
+    "hit": "Hit!",
+    "sunk": "Hit and sunk: a ship of {size}!",
+    "computerShot": "The computer: {result}",
+    "theirShips": "Their ships",
+    "theirSea": "Their sea",
+    "yourSea": "Your sea",
+    "yourFleet": "Your fleet",
+    "pass": "Pass to {player}",
+    "handoverTitle": "{player}'s turn",
+    "handoverHint": "Give the device to {player} without looking.",
+    "handoverTap": "Tap when you have it",
+    "guide": {
+      "goal": "Sink all five ships of the other side before they sink yours.",
+      "how": "First place your fleet: 5, 4, 3, 3 and 2 long, not touching. Then shoot in turn by tapping their sea: a dot is water, a red cross a hit; once a ship is sunk, the water round it is marked too. With two on one device, the screen is covered between turns until the next player taps it.",
+      "easy": "The computer shoots at random and often loses track of a ship it hit.",
+      "medium": "It hunts on a checkerboard and follows every hit along its line.",
+      "hard": "It weighs every way your ships could still lie and shoots where they most likely are."
+    },
+    "allPlaced": "All ships are at sea.",
+    "dockShip": "Ship of {size}",
+    "across": "Across",
+    "down": "Down",
+    "fill": "Fill at random",
+    "clear": "Clear"
+  },
+  "chess": {
+    "name": "Chess",
+    "description": "The classic, against the computer or with two on one device.",
+    "board": "The chessboard",
+    "pickColor": "Which side do you play?",
+    "white": "White",
+    "black": "Black",
+    "toMove": "{side} to move",
+    "check": "check!",
+    "youMated": "Checkmate: you won!",
+    "computerMated": "Checkmate: the computer won.",
+    "mated": "Checkmate: {side} wins!",
+    "promote": "Promote the pawn to",
+    "flip": "Turn board",
+    "turnBoard": "Turn the board to the side to move",
+    "draw": {
+      "stalemate": "Stalemate: a draw.",
+      "material": "Too little left to mate: a draw.",
+      "fifty": "Fifty moves without a capture or pawn move: a draw.",
+      "repetition": "The same position three times: a draw."
+    },
+    "pieces": {
+      "pawn": "Pawn",
+      "knight": "Knight",
+      "bishop": "Bishop",
+      "rook": "Rook",
+      "queen": "Queen",
+      "king": "King"
+    },
+    "guide": {
+      "goal": "Checkmate the other king: attack it so that it cannot escape.",
+      "how": "Tap a piece to see where it may go, then tap where it should. Castling, en passant and promotion work as in the rules; a pawn reaching the far side becomes the piece you choose. With two on one device, the board can turn to the side to move; ⇅ turns it by hand. Stalemate, too little material, fifty moves without a capture or pawn move, and the same position three times are draws.",
+      "easy": "The computer looks one move ahead and judges loosely.",
+      "medium": "It looks two moves ahead, follows captures to the end, and rarely slips.",
+      "hard": "It looks up to four moves ahead."
+    }
+  },
+  "ttt": {
+    "name": "Tic Tac Toe",
+    "description": "X against O: three in a row wins.",
+    "board": "The board",
+    "cell": "Field {cell}",
+    "x": "X",
+    "o": "O",
+    "guide": {
+      "goal": "Get three of your marks in a row, across, down or diagonal.",
+      "how": "Tap a free field to set your mark; X starts. Against the computer you are X.",
+      "easy": "The computer mostly plays at random.",
+      "medium": "It takes a win and blocks yours, otherwise it guesses.",
+      "hard": "It plays perfectly: you can draw at best."
+    }
+  },
+  "stages": {
+    "title": "Stages",
+    "lists": {
+      "CURATED": "Curated",
+      "TOP": "Best rated",
+      "NEW": "Newest",
+      "MINE": "Mine"
+    },
+    "empty": {
+      "CURATED": "No curated stages yet.",
+      "TOP": "No stages yet: build one with ✎ and save it.",
+      "NEW": "No stages yet: build one with ✎ and save it.",
+      "MINE": "You have not saved a stage yet. Build one with ✎ and save it."
+    },
+    "formerAccount": "a former account",
+    "up": "Thumbs up: {count}",
+    "down": "Thumbs down: {count}",
+    "curate": "★ Curate",
+    "uncurate": "★ Uncurate",
+    "report": "Report",
+    "reported": "Reported, thank you.",
+    "reportNote": "What is wrong with it?",
+    "sendReport": "Send report",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "removeConfirm": "Remove “{title}” for everyone?",
+    "more": "More",
+    "failed": "That did not work. Try again later.",
+    "save": "Save as stage",
+    "titleLabel": "Title",
+    "saveNow": "Save",
+    "saved": "Saved: everyone can play it under Stages.",
+    "known": "Someone saved this board already: it is under Stages.",
+    "signIn": "Signed in, you can play the stages others built, rate them and save your own."
+  },
+  "highScores": {
+    "title": "High scores",
+    "intro": "The best score of each player, {level}. Boards from an editor do not count.",
+    "empty": "No scores yet: be the first!",
+    "yourPlace": "Your best: {score}, place {rank}",
+    "noneYet": "Play a game to the end to get on the list.",
+    "hideHint": "Not shown by name? Switch it in"
+  },
+  "runner2": {
+    "name": "Byte Runner 2",
+    "description": "The data highway breaks up: jump the gaps, run along the ledges.",
+    "guide": {
+      "goal": "Run as far as you can: every 10 units is a point, every coin 20 more. Falling into a gap or running into a database or bug ends the run.",
+      "how": "Space, ↑ or a tap jumps. A gap is jumped; a gap too wide has a ledge over it: jump onto the ledge and run along it. From below, you jump through a ledge. ↓ or holding low ducks, on medium and hard.",
+      "easy": "Slow, no bugs, and marks show where to jump.",
+      "medium": "Faster, with bugs to jump or duck.",
+      "hard": "Fastest from the start, and it speeds up most."
     }
   }
 }
