@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { SEAT_NOTES, SEAT_STRIPS, type SeatNote } from './tableLog'
 import type { Seat } from '../engine/types'
 
 /**
@@ -9,6 +11,11 @@ import type { Seat } from '../engine/types'
  */
 defineProps<{ seats: Seat[]; you: number; current?: number | number[]; out?: (boolean | undefined)[]; autopilot?: number[]; dealer?: number; others?: boolean }>()
 const { t } = useI18n()
+// The seat that just moved says what it did in a bubble, instead of a line of text over the table.
+const notes = inject(SEAT_NOTES, ref<Record<number, SeatNote>>({}))
+const strips = inject(SEAT_STRIPS, ref(0))
+onMounted(() => { strips.value++ })
+onBeforeUnmount(() => { strips.value-- })
 const isCurrent = (current: number | number[] | undefined, seat: number) => (Array.isArray(current) ? current.includes(seat) : current === seat)
 </script>
 
@@ -17,7 +24,7 @@ const isCurrent = (current: number | number[] | undefined, seat: number) => (Arr
     <template v-for="(seat, index) in seats" :key="seat.id">
     <li
       v-if="!others || index !== you"
-      class="seat flex min-w-[5.5rem] max-w-[10rem] flex-col items-center border-2 px-2 py-1 text-center text-xs"
+      class="seat relative flex min-w-[5.5rem] max-w-[10rem] flex-col items-center border-2 px-2 py-1 text-center text-xs"
       :class="[isCurrent(current, index) ? 'turn border-foreground bg-primary text-primary-foreground' : 'border-foreground/25 bg-card', out?.[index] ? 'opacity-45' : '', index === you ? 'ring-2 ring-foreground/60' : '']"
       :data-seat="index"
       :aria-current="isCurrent(current, index) ? 'true' : undefined"
@@ -30,6 +37,9 @@ const isCurrent = (current: number | number[] | undefined, seat: number) => (Arr
       </span>
       <span v-if="index === you" class="text-[0.65rem] font-bold uppercase opacity-70">{{ t('games.cards.you') }}</span>
       <slot name="detail" :seat="index" />
+      <Transition name="bubble">
+        <span v-if="notes[index]" :key="notes[index].seq" class="bubble pointer-events-none absolute top-full left-1/2 z-10 mt-1 max-w-[11rem] -translate-x-1/2 truncate border-2 border-foreground bg-card px-1.5 py-0.5 text-[0.7rem] font-black text-foreground shadow-[2px_2px_0_var(--hard-shadow)]" aria-hidden="true" data-seat-note>{{ notes[index].text }}</span>
+      </Transition>
     </li>
     </template>
   </ol>
@@ -38,6 +48,13 @@ const isCurrent = (current: number | number[] | undefined, seat: number) => (Arr
 <style scoped>
 .seat { transition: background-color 0.2s, transform 0.2s; }
 .turn { transform: translateY(-2px); box-shadow: 3px 3px 0 var(--hard-shadow); }
+/* A little tail up to the seat. */
+.bubble::before { content: ''; position: absolute; top: -0.4rem; left: calc(50% - 0.3rem); border: 0.3rem solid transparent; border-bottom-color: var(--foreground); border-top: 0; }
+.bubble-enter-active { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1.3), opacity 0.18s; }
+.bubble-leave-active { transition: opacity 0.3s; }
+.bubble-enter-from { opacity: 0; transform: translateY(-0.3rem) scale(0.85); }
+.bubble-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .bubble-enter-active, .bubble-leave-active { transition: none; } }
 </style>
 <style scoped>
 /* Cards a player holds overlap, so a hand of five stays inside its seat. */

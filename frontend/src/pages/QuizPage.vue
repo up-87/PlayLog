@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import LoadingWave from '../components/ui/LoadingWave.vue'
+import FullscreenButton from '../components/common/FullscreenButton.vue'
+import { exitFullscreen, fullscreen } from '../composables/useFullscreen'
 import { useAuth } from '../composables/useAuth'
 import DuelList from '../games/quiz/DuelList.vue'
 import QuizDuel from '../games/quiz/QuizDuel.vue'
@@ -107,19 +109,30 @@ watch(tab, chosen => {
 // While the list is open, whose turn it is is looked up now and then.
 let refresh: number | undefined
 onMounted(() => {
+  // The page under the panel stays put, as under a game.
+  document.documentElement.classList.add('play-open')
   if (props.visitor) return
   void load()
   refresh = window.setInterval(() => { if (!props.duelId && tab.value === 'duels') void load() }, 30_000)
 })
-onBeforeUnmount(() => window.clearInterval(refresh))
+onBeforeUnmount(() => {
+  window.clearInterval(refresh)
+  document.documentElement.classList.remove('play-open')
+  void exitFullscreen()
+})
 watch(() => props.duelId, id => { if (!id) void load() })
 </script>
 
 <template>
-  <main class="mx-auto grid max-w-3xl gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-8" data-quiz-page>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <!-- Back as on a game's page: from a duel to the duels, from there to the games. -->
-      <div class="flex min-w-0 items-center gap-3">
+  <!-- As a game's page: a panel over the app, the whole screen on a phone, with its own full screen. -->
+  <div class="fixed inset-0 z-30 flex bg-background/70 backdrop-blur-sm sm:p-4 short:p-0!" :class="fullscreen ? 'p-0!' : ''" data-play-page data-quiz-page>
+    <section
+      class="relative mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)] short:max-h-none! short:max-w-none! short:border-0! short:shadow-none!"
+      :class="fullscreen ? 'max-h-none! max-w-none! border-0! shadow-none!' : ''"
+      :aria-label="t('games.quiz.name')"
+    >
+      <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2 short:py-1">
+        <!-- Back as on a game's page: from a duel to the duels, from there to the games. -->
         <a
           :href="duelId && !visitor ? '/quiz' : '/'"
           class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary"
@@ -127,14 +140,16 @@ watch(() => props.duelId, id => { if (!id) void load() })
           :title="duelId && !visitor ? t('games.quiz.allDuels') : t('games.backToGames')"
           data-back
         >←</a>
-        <h1 class="m-0 truncate text-2xl font-black sm:text-3xl">⚔️ {{ t('games.quiz.name') }}</h1>
-      </div>
-      <p v-if="profile" class="m-0 text-sm text-muted-foreground" data-profile>
-        {{ t('games.quiz.rating', { rating: profile.rating }) }}
-        <template v-if="profile.rank"> · {{ t('games.quiz.rank', { rank: profile.rank }) }}</template>
-        · {{ t('games.quiz.duelsPlayed', { count: profile.duels }, profile.duels) }}
-      </p>
-    </div>
+        <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">⚔️ {{ t('games.quiz.name') }}</h1>
+        <FullscreenButton />
+      </header>
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+  <main class="mx-auto grid max-w-3xl gap-4 px-3 py-3 sm:gap-6 sm:px-6 sm:py-6">
+    <p v-if="profile" class="m-0 text-sm text-muted-foreground" data-profile>
+      {{ t('games.quiz.rating', { rating: profile.rating }) }}
+      <template v-if="profile.rank"> · {{ t('games.quiz.rank', { rank: profile.rank }) }}</template>
+      · {{ t('games.quiz.duelsPlayed', { count: profile.duels }, profile.duels) }}
+    </p>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
 
     <template v-if="visitor">
@@ -249,4 +264,7 @@ watch(() => props.duelId, id => { if (!id) void load() })
       <QuizQuestions v-else-if="profile && tab === 'questions'" :languages="profile.languages" />
     </template>
   </main>
+      </div>
+    </section>
+  </div>
 </template>

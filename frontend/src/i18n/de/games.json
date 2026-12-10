@@ -682,7 +682,14 @@
         "drawUntilPlayable": "Ziehen, bis eine passt",
         "sevenRotate": "7 reicht alle Hände weiter",
         "forcePlay": "Gezogene passende Karte muss gespielt werden",
-        "lastCardPenalty": "LETZTE KARTE!-Ansage mit Strafe"
+        "lastCardPenalty": "LETZTE KARTE!-Ansage mit Strafe",
+        "pace": "Tempo der Bots",
+        "paceValues": {
+          "auto": "Auto (ruhig mit Reinwerfen)",
+          "quick": "Schnell",
+          "calm": "Ruhig",
+          "slow": "Langsam"
+        }
       },
       "president": {
         "rounds": "Runden",
@@ -1059,7 +1066,17 @@
     "playAgain": "Noch mal",
     "botCountHint": "{min}–{max}; eine neue Zahl gibt neu.",
     "botNames": "Namen",
-    "botSettings": "Einstellungen der Bots"
+    "botSettings": "Einstellungen der Bots",
+    "log": "Was passiert ist",
+    "logEmpty": "Noch nichts.",
+    "rulesNextDeal": "Die Regeln gelten ab dem nächsten Geben.",
+    "sort": {
+      "title": "Hand sortieren",
+      "color": "Farbe",
+      "number": "Zahl",
+      "suit": "Farbe",
+      "rank": "Wert"
+    }
   },
   "blackjack": {
     "name": "Blackjack",

@@ -52,36 +52,41 @@ const title = (seat: number) => {
 </script>
 
 <template>
-  <div class="grid gap-3" data-president>
-    <div class="flex justify-between text-xs font-bold text-muted-foreground">
-      <span>{{ t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) }}</span>
-      <span v-if="view.revolution" class="font-black text-destructive">🔄 {{ t('games.cards.president.revolution') }}</span>
+  <div class="board-split grid gap-3" data-president>
+    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+    <div class="board-side">
+      <div class="flex justify-between text-xs font-bold text-muted-foreground">
+        <span>{{ t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) }}</span>
+        <span v-if="view.revolution" class="font-black text-destructive">🔄 {{ t('games.cards.president.revolution') }}</span>
+      </div>
+      <SeatStrip :seats="match.seats" :you="you" :current="view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
+        <template #detail="{ seat }">
+          <span class="font-bold">🂠 {{ view.counts[seat] }}</span>
+          <span v-if="title(seat)" class="text-[0.65rem] font-black">{{ title(seat) }}</span>
+          <span v-if="view.passed[seat]" class="text-[0.65rem] uppercase">{{ t('games.cards.passed') }}</span>
+          <span class="text-[0.65rem]">{{ t('games.cards.points', { count: view.scores[seat] }) }}</span>
+        </template>
+      </SeatStrip>
+      <section class="grid min-h-28 justify-items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-pile>
+        <template v-if="top">
+          <div class="flex gap-1"><PlayingCard v-for="card in top.cards" :key="card.id" :card="card" /></div>
+          <span class="text-xs font-bold">{{ match.seats[top.seat]?.name }}</span>
+        </template>
+        <span v-else class="self-center text-sm font-bold">{{ t('games.cards.president.openPile') }}</span>
+      </section>
     </div>
-    <SeatStrip :seats="match.seats" :you="you" :current="view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
-      <template #detail="{ seat }">
-        <span class="font-bold">🂠 {{ view.counts[seat] }}</span>
-        <span v-if="title(seat)" class="text-[0.65rem] font-black">{{ title(seat) }}</span>
-        <span v-if="view.passed[seat]" class="text-[0.65rem] uppercase">{{ t('games.cards.passed') }}</span>
-        <span class="text-[0.65rem]">{{ t('games.cards.points', { count: view.scores[seat] }) }}</span>
-      </template>
-    </SeatStrip>
-    <section class="grid min-h-28 justify-items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-pile>
-      <template v-if="top">
-        <div class="flex gap-1"><PlayingCard v-for="card in top.cards" :key="card.id" :card="card" /></div>
-        <span class="text-xs font-bold">{{ match.seats[top.seat]?.name }}</span>
-      </template>
-      <span v-else class="self-center text-sm font-bold">{{ t('games.cards.president.openPile') }}</span>
-    </section>
-    <p class="m-0 text-center text-sm font-black" role="status">{{ view.phase === 'roundOver' ? t('games.cards.roundOver') : myTurn ? (top ? t('games.cards.president.beat', { count: top.cards.length }) : t('games.cards.president.lead')) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}</p>
-    <div v-if="myTurn" class="grid grid-cols-2 gap-1.5">
-      <Button type="button" variant="outline" class="font-black" :disabled="!top" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.pass') }}</Button>
-      <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
+    <div class="board-side">
+      <p class="m-0 text-center text-sm font-black" role="status">{{ view.phase === 'roundOver' ? t('games.cards.roundOver') : myTurn ? (top ? t('games.cards.president.beat', { count: top.cards.length }) : t('games.cards.president.lead')) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}</p>
+      <div v-if="myTurn" class="grid grid-cols-2 gap-1.5">
+        <Button type="button" variant="outline" class="font-black" :disabled="!top" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.pass') }}</Button>
+        <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
+      </div>
+      <Button v-if="view.phase === 'roundOver'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextRound') }}</Button>
+      <section class="hand flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
+        <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!myTurn" @click="toggle(card)">
+          <PlayingCard :card="card" :selected="selected.includes(card.id)" />
+        </button>
+      </section>
     </div>
-    <Button v-if="view.phase === 'roundOver'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextRound') }}</Button>
-    <section class="hand flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
-      <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!myTurn" @click="toggle(card)">
-        <PlayingCard :card="card" :selected="selected.includes(card.id)" />
-      </button>
-    </section>
   </div>
 </template>

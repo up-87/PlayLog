@@ -224,3 +224,19 @@ html:not([data-theme='dark']):not([data-theme='good-vibes']) .text-primary { col
 
 /* While a game is open as a panel, the page behind it does not scroll. */
 html.play-open, html.play-open body { overflow: hidden; overscroll-behavior: none; }
+
+/*
+ * A card board held sideways on a phone: the table on the left, one's own cards and moves on the
+ * right, each half as tall as the screen allows. Upright, the two sides are no boxes of their own
+ * and the board stacks as before.
+ */
+.board-side { display: contents; }
+@media (orientation: landscape) and (max-height: 32rem) {
+  .board-split {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem !important;
+  }
+  .board-split > .board-side { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+}

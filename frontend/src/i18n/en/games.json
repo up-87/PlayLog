@@ -682,7 +682,14 @@
         "drawUntilPlayable": "Draw until playable",
         "sevenRotate": "7 rotates all hands",
         "forcePlay": "Must play a drawn card that fits",
-        "lastCardPenalty": "LAST CARD! call and penalty"
+        "lastCardPenalty": "LAST CARD! call and penalty",
+        "pace": "Bots' pace",
+        "paceValues": {
+          "auto": "Auto (calm with jump-in)",
+          "quick": "Quick",
+          "calm": "Calm",
+          "slow": "Slow"
+        }
       },
       "president": {
         "rounds": "Rounds",
@@ -1059,7 +1066,17 @@
     "playAgain": "Play again",
     "botCountHint": "{min}–{max}; a new number deals anew.",
     "botNames": "Names",
-    "botSettings": "Bot settings"
+    "botSettings": "Bot settings",
+    "log": "What happened",
+    "logEmpty": "Nothing yet.",
+    "rulesNextDeal": "The rules hold from the next deal.",
+    "sort": {
+      "title": "Sort the hand",
+      "color": "Colour",
+      "number": "Number",
+      "suit": "Suit",
+      "rank": "Rank"
+    }
   },
   "blackjack": {
     "name": "Blackjack",

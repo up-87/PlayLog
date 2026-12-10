@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
         >{{ opponent ?? t('games.quiz.opponent') }}</span>
       </button>
     </div>
-    <div ref="after" class="scroll-mb-[calc(var(--mobile-navigation-height,0px)+1rem)]"><slot /></div>
+    <div ref="after" class="scroll-mb-3"><slot /></div>
   </div>
 </template>
 

@@ -9,7 +9,8 @@ import type { LobbySettings } from '../protocol'
 import { host } from '../session'
 
 /** The chosen game's rules and settings, the token settings of a gambling game, and the bots' level and pace; only the host changes them. */
-const props = defineProps<{ settings: LobbySettings; editable: boolean }>()
+/** [bots]: false where the bots have their own settings (solo, from the top bar). */
+const props = withDefaults(defineProps<{ settings: LobbySettings; editable: boolean; bots?: boolean }>(), { bots: true })
 const { t, te } = useI18n()
 const game = computed(() => CARD_GAMES[props.settings.game!])
 const options = computed(() => checkedOptions(game.value.options, props.settings.options[game.value.id]))
@@ -90,6 +91,7 @@ const customStart = (event: Event) => {
       </div>
     </template>
 
+    <template v-if="bots">
     <strong class="mt-1 text-base">🤖 {{ t('games.cards.botsTitle') }}</strong>
     <div class="grid gap-1" data-option="botLevel">
       <span class="text-sm font-bold">{{ t('games.cards.botLevel') }}</span>
@@ -103,5 +105,6 @@ const customStart = (event: Event) => {
         <button v-for="value in BOT_SPEEDS" :key="value" type="button" class="h-8 flex-1 px-2 text-sm font-bold" :class="value === settings.botSpeed ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ botSpeed: value })">{{ t(`games.cards.speeds.${value}`) }}</button>
       </div>
     </div>
+    </template>
   </section>
 </template>

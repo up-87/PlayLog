@@ -62,44 +62,49 @@ const positions = computed(() => {
 </script>
 
 <template>
-  <div class="grid gap-3" data-bomb-draw>
-    <SeatStrip :seats="match.seats" :you="you" :current="view.favor ? view.favor.target : view.defusing ?? view.current" :out="view.alive.map(alive => !alive)" :autopilot="match.autopilot">
-      <template #detail="{ seat }">
-        <span class="font-bold">{{ view.alive[seat] ? `🂠 ${view.counts[seat]}` : '💥' }}</span>
-        <span v-if="seat === view.current && view.turns > 1" class="text-[0.65rem] font-black">{{ t('games.cards.bomb.turns', { count: view.turns }) }}</span>
-      </template>
-    </SeatStrip>
-    <section class="flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#3b1f2b] p-3 text-xs font-bold text-white" data-piles>
-      <button type="button" class="grid justify-items-center gap-1 p-0 text-white disabled:opacity-60" :disabled="!myTurn" data-draw @click="act({ type: 'draw' })">
-        <ActionCardView :card="{ id: -1, kind: null, faceUp: false }" />
-        <span>{{ t('games.cards.bomb.deck', { count: view.deck }) }}</span>
-        <span class="text-[#ffb3b3]">💣 {{ t('games.cards.bomb.odds', { bombs: view.bombs, percent: view.deck ? Math.round((view.bombs / view.deck) * 100) : 0 }) }}</span>
-      </button>
-      <span class="grid justify-items-center gap-1">
-        <ActionCardView v-if="view.discardTop" :card="view.discardTop" />
-        <span>{{ t('games.cards.bomb.discard') }}</span>
-      </span>
-    </section>
-    <section v-if="view.peek" class="grid justify-items-center gap-1 border-2 border-dashed border-foreground/50 p-2" data-peek>
-      <span class="text-xs font-bold">🔭 {{ t('games.cards.bomb.peekTitle') }}</span>
-      <div class="flex gap-1"><ActionCardView v-for="(card, index) in view.peek" :key="index" :card="card" small /></div>
-    </section>
+  <div class="board-split grid gap-3" data-bomb-draw>
+    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+    <div class="board-side">
+      <SeatStrip :seats="match.seats" :you="you" :current="view.favor ? view.favor.target : view.defusing ?? view.current" :out="view.alive.map(alive => !alive)" :autopilot="match.autopilot">
+        <template #detail="{ seat }">
+          <span class="font-bold">{{ view.alive[seat] ? `🂠 ${view.counts[seat]}` : '💥' }}</span>
+          <span v-if="seat === view.current && view.turns > 1" class="text-[0.65rem] font-black">{{ t('games.cards.bomb.turns', { count: view.turns }) }}</span>
+        </template>
+      </SeatStrip>
+      <section class="flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#3b1f2b] p-3 text-xs font-bold text-white" data-piles>
+        <button type="button" class="grid justify-items-center gap-1 p-0 text-white disabled:opacity-60" :disabled="!myTurn" data-draw @click="act({ type: 'draw' })">
+          <ActionCardView :card="{ id: -1, kind: null, faceUp: false }" />
+          <span>{{ t('games.cards.bomb.deck', { count: view.deck }) }}</span>
+          <span class="text-[#ffb3b3]">💣 {{ t('games.cards.bomb.odds', { bombs: view.bombs, percent: view.deck ? Math.round((view.bombs / view.deck) * 100) : 0 }) }}</span>
+        </button>
+        <span class="grid justify-items-center gap-1">
+          <ActionCardView v-if="view.discardTop" :card="view.discardTop" />
+          <span>{{ t('games.cards.bomb.discard') }}</span>
+        </span>
+      </section>
+    </div>
+    <div class="board-side">
+      <section v-if="view.peek" class="grid justify-items-center gap-1 border-2 border-dashed border-foreground/50 p-2" data-peek>
+        <span class="text-xs font-bold">🔭 {{ t('games.cards.bomb.peekTitle') }}</span>
+        <div class="flex gap-1"><ActionCardView v-for="(card, index) in view.peek" :key="index" :card="card" small /></div>
+      </section>
 
-    <p class="m-0 text-center text-sm font-black" role="status">
-      {{ giving ? t('games.cards.bomb.give', { name: match.seats[view.favor!.from]?.name }) : hiding ? t('games.cards.bomb.hide') : myTurn ? t('games.cards.bomb.yourTurn') : !view.alive[you] && you >= 0 ? t('games.cards.bomb.exploded') : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}
-    </p>
-    <div v-if="hiding" class="grid grid-cols-2 gap-1.5" data-hide>
-      <Button v-for="option in positions" :key="option.label" type="button" variant="outline" class="font-black" @click="act({ type: 'hide', position: option.position })">{{ option.label }}</Button>
+      <p class="m-0 text-center text-sm font-black" role="status">
+        {{ giving ? t('games.cards.bomb.give', { name: match.seats[view.favor!.from]?.name }) : hiding ? t('games.cards.bomb.hide') : myTurn ? t('games.cards.bomb.yourTurn') : !view.alive[you] && you >= 0 ? t('games.cards.bomb.exploded') : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}
+      </p>
+      <div v-if="hiding" class="grid grid-cols-2 gap-1.5" data-hide>
+        <Button v-for="option in positions" :key="option.label" type="button" variant="outline" class="font-black" @click="act({ type: 'hide', position: option.position })">{{ option.label }}</Button>
+      </div>
+      <div v-if="myTurn" class="grid grid-cols-2 gap-1.5">
+        <Button type="button" variant="outline" class="font-black" :disabled="!playable" data-play @click="needsTarget ? (picking = true) : play()">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
+        <Button type="button" class="font-black" data-draw-card @click="act({ type: 'draw' })">{{ t('games.cards.bomb.drawEnd') }}</Button>
+      </div>
+      <section class="hand flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
+        <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!myTurn && !giving" @click="tap(card)">
+          <ActionCardView :card="card" :selected="selected.includes(card.id)" />
+        </button>
+      </section>
+      <TargetPicker v-if="picking" :title="t(chosen.length === 2 ? 'games.cards.bomb.stealFrom' : 'games.cards.bomb.favorFrom')" :seats="match.seats" :choices="others" :detail="seat => `🂠 ${view.counts[seat]}`" @pick="value => play(Number(value))" @cancel="picking = false" />
     </div>
-    <div v-if="myTurn" class="grid grid-cols-2 gap-1.5">
-      <Button type="button" variant="outline" class="font-black" :disabled="!playable" data-play @click="needsTarget ? (picking = true) : play()">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
-      <Button type="button" class="font-black" data-draw-card @click="act({ type: 'draw' })">{{ t('games.cards.bomb.drawEnd') }}</Button>
-    </div>
-    <section class="hand flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
-      <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!myTurn && !giving" @click="tap(card)">
-        <ActionCardView :card="card" :selected="selected.includes(card.id)" />
-      </button>
-    </section>
-    <TargetPicker v-if="picking" :title="t(chosen.length === 2 ? 'games.cards.bomb.stealFrom' : 'games.cards.bomb.favorFrom')" :seats="match.seats" :choices="others" :detail="seat => `🂠 ${view.counts[seat]}`" @pick="value => play(Number(value))" @cancel="picking = false" />
   </div>
 </template>

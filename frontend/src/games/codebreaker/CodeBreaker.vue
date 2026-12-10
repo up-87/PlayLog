@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Button } from '@/components/ui/button'
 import LockIcon from '@/components/ui/icons/LockIcon.vue'
 import type { GameProps, GameResult } from '../registry'
 import { RULES, dealCode, judge } from './logic'
@@ -118,9 +117,10 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
 </script>
 
 <template>
-  <div class="mx-auto grid max-w-md gap-2.5" :style="{ '--tries': rules.tries, '--pegs': rules.pegs }" data-codebreaker>
+  <div class="mx-auto grid max-w-lg gap-2" :style="{ '--tries': rules.tries, '--pegs': rules.pegs }" data-codebreaker>
     <div class="flex items-start gap-3">
-      <p class="m-0 flex-1 text-sm text-muted-foreground">{{ t('games.codebreaker.rules', { pegs: rules.pegs, colors: rules.colors, tries: rules.tries }) }}<template v-if="!rules.repeats"> {{ t('games.codebreaker.noRepeats') }}</template></p>
+      <p class="m-0 flex-1 text-xs text-muted-foreground">{{ t('games.codebreaker.rules', { pegs: rules.pegs, colors: rules.colors, tries: rules.tries }) }}<template v-if="!rules.repeats"> {{ t('games.codebreaker.noRepeats') }}</template></p>
+      <span v-if="!over" class="shrink-0 text-xs font-bold text-muted-foreground" data-tries-left>{{ t('games.codebreaker.triesLeft', { count: triesLeft }) }}</span>
     </div>
 
     <TransitionGroup tag="ol" name="cb-row" class="m-0 grid list-none gap-1 p-0" data-rows>
@@ -177,21 +177,27 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
     </Transition>
 
     <template v-if="!over">
-      <div class="flex flex-wrap gap-2" role="group" :aria-label="t('games.codebreaker.colors')">
+      <!-- The colours and the eraser in one row, each as wide as the row allows up to a peg's size. -->
+      <div class="grid gap-1.5" :style="{ gridTemplateColumns: `repeat(${colors.length + 1}, minmax(0, var(--cb)))` }" role="group" :aria-label="t('games.codebreaker.colors')">
         <button
           v-for="(_, index) in colors"
           :key="index"
           type="button"
-          :class="[peg, 'cursor-pointer transition hover:-translate-y-0.5', !rules.repeats && current.includes(index) ? 'opacity-40' : '']"
+          :class="[peg, 'w-full! cursor-pointer transition hover:-translate-y-0.5', !rules.repeats && current.includes(index) ? 'opacity-40' : '']"
           :style="pegStyle(index)"
           :aria-label="t('games.codebreaker.color', { number: index + 1 })"
           :data-color="index"
           @click="choose(index)"
         >{{ index + 1 }}</button>
-      </div>
-      <div class="flex items-center gap-2">
-        <Button type="button" variant="outline" :disabled="current.every((color) => color === undefined)" data-clear @click="clear">{{ t('games.codebreaker.clear') }}</Button>
-        <span class="ml-auto text-sm text-muted-foreground">{{ t('games.codebreaker.triesLeft', { count: triesLeft }) }}</span>
+        <button
+          type="button"
+          class="cb-size grid w-full! shrink-0 cursor-pointer place-items-center border-2 border-foreground/70 bg-card font-black hover:border-primary disabled:cursor-default disabled:opacity-35"
+          :disabled="current.every((color) => color === undefined)"
+          :aria-label="t('games.codebreaker.clear')"
+          :title="t('games.codebreaker.clear')"
+          data-clear
+          @click="clear"
+        >⌫</button>
       </div>
     </template>
     <!-- Lost: the code under the guesses, each colour below its field. -->
@@ -212,11 +218,15 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
   box-shadow: 2px 2px 0 var(--hard-shadow);
   text-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
 }
-/* As large as the panel lets every row, the palette and the buttons be at once: from 1.5 to 2.5rem. */
-.cb-size {
-  width: clamp(1.5rem, min(calc((100cqh - 10rem) / (var(--tries) + 2) - 0.6rem), calc((100cqw - 6.5rem) / (var(--pegs) + 1.2))), 2.5rem);
-  height: clamp(1.5rem, min(calc((100cqh - 10rem) / (var(--tries) + 2) - 0.6rem), calc((100cqw - 6.5rem) / (var(--pegs) + 1.2))), 2.5rem);
+/*
+ * As large as the panel lets every row and the palette be at once, from 1.5 to 3.5rem: the rows,
+ * the current one and the palette share the height left under the line of rules; each row loses
+ * its border, padding and gap.
+ */
+[data-codebreaker] {
+  --cb: clamp(1.5rem, min(calc((100cqh - 3.5rem) / (var(--tries) + 2) - 0.75rem), calc((100cqw - 6rem) / (var(--pegs) + 1.4))), 3.5rem);
 }
+.cb-size { width: var(--cb); height: var(--cb); font-size: calc(var(--cb) * 0.4); }
 .cb-cursor { outline: 3px solid var(--primary); outline-offset: 2px; }
 .cb-solved { box-shadow: 4px 4px 0 var(--primary); }
 

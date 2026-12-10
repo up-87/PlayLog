@@ -12,6 +12,7 @@ import MatchView from './ui/MatchView.vue'
 import BotSettings from './ui/BotSettings.vue'
 import ScoreboardDrawer from './ui/ScoreboardDrawer.vue'
 import StartScreen from './ui/StartScreen.vue'
+import { tableLog } from './ui/tableLog'
 import { CARD_GAMES } from './games'
 import type { CardGameId } from './engine/types'
 import { againSolo, botRange, close, listen, playerId, readLink, session, soloBots } from './session'
@@ -51,6 +52,11 @@ function confirmed() {
   const count = pending.value
   pending.value = null
   if (count !== null) againSolo(count < 0 ? undefined : count)
+}
+function openLog() {
+  tableLog.open = !tableLog.open
+  tableLog.unread = 0
+  botsOpen.value = false
 }
 const last = computed(() => snapshot.value?.last)
 const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' : 'lost')
@@ -109,13 +115,27 @@ watch(() => session.snapshot?.last, last => {
       <header class="flex items-center gap-1.5 border-b-2 border-foreground/80 pb-1.5 short:pb-1">
         <span class="text-2xl leading-none" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>
-        <button v-if="soloGame" type="button" class="flex h-9 shrink-0 items-center gap-1 border-2 px-2 text-sm font-black tabular-nums hover:border-primary" :class="botsOpen ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/70'" :aria-expanded="botsOpen" :aria-label="t('games.cards.botSettings')" :title="t('games.cards.botSettings')" data-bot-count @click="botsOpen = !botsOpen">🤖 <span data-bots-shown>{{ bots }}</span> <span class="text-[0.6rem]" aria-hidden="true">▼</span></button>
+        <button v-if="soloGame" type="button" class="flex h-9 shrink-0 items-center gap-1 border-2 px-2 text-sm font-black tabular-nums hover:border-primary" :class="botsOpen ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/70'" :aria-expanded="botsOpen" :aria-label="t('games.cards.botSettings')" :title="t('games.cards.botSettings')" data-bot-count @click="botsOpen = !botsOpen; tableLog.open = false">⚙ 🤖 <span data-bots-shown>{{ bots }}</span> <span class="text-[0.6rem]" aria-hidden="true">▼</span></button>
+        <!-- What happened, as sentences: the board shows the moves, this tells them all. -->
+        <button v-if="snapshot?.match" type="button" class="relative grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary" :class="tableLog.open ? 'border-foreground bg-primary' : 'border-foreground/70'" :aria-expanded="tableLog.open" :aria-label="t('games.cards.log')" :title="t('games.cards.log')" data-log-open @click="openLog">
+          📜<span v-if="tableLog.unread && !tableLog.open" class="absolute -top-1.5 -right-1.5 min-w-4 bg-foreground px-0.5 text-[0.6rem] leading-4 font-black text-background tabular-nums" data-log-unread>{{ tableLog.unread > 99 ? '99+' : tableLog.unread }}</span>
+        </button>
         <button v-if="solo && snapshot?.match" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.cards.dealAgain')" :title="t('games.cards.dealAgain')" data-deal-again @click="ask(-1)">↻</button>
         <FullscreenButton />
         <button v-if="!session.role || solo" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.close')" data-table-close @click="close">×</button>
       </header>
       <!-- The bots' settings open over the table, under the top bar. -->
-      <BotSettings v-if="soloGame && botsOpen && snapshot" class="absolute inset-x-3 top-12 z-40 sm:left-auto sm:w-96 short:top-11" :snapshot="snapshot" @count="changeBots" @close="botsOpen = false" />
+      <BotSettings v-if="soloGame && botsOpen && snapshot" class="absolute inset-x-3 top-12 z-40 sm:left-auto sm:w-96 short:top-11" :snapshot="snapshot" @count="changeBots" @deal="botsOpen = false; ask(-1)" @close="botsOpen = false" />
+      <section v-if="tableLog.open && snapshot?.match" class="absolute inset-x-3 top-12 z-40 grid max-h-[min(70dvh,30rem)] grid-rows-[auto_1fr] border-2 border-foreground bg-card shadow-[4px_4px_0_var(--hard-shadow)] sm:left-auto sm:w-96 short:top-11" :aria-label="t('games.cards.log')" data-log @keydown.esc="tableLog.open = false">
+        <div class="flex items-center gap-2 border-b-2 border-foreground/15 p-2">
+          <strong class="mr-auto text-base">📜 {{ t('games.cards.log') }}</strong>
+          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" :aria-label="t('games.close')" data-log-close @click="tableLog.open = false">✓</button>
+        </div>
+        <ol class="m-0 grid list-none content-start gap-0.5 overflow-y-auto overscroll-contain p-2 text-sm" data-log-lines>
+          <li v-for="line in [...tableLog.lines].reverse()" :key="line.seq" class="border-l-4 pl-2" :class="line.mine ? 'border-primary font-bold' : 'border-foreground/15'">{{ line.text }}</li>
+          <li v-if="!tableLog.lines.length" class="text-muted-foreground">{{ t('games.cards.logEmpty') }}</li>
+        </ol>
+      </section>
       <p v-if="notice" class="sticky top-0 z-30 m-0 border-2 border-foreground bg-card px-3 py-2 text-sm font-bold shadow-[3px_3px_0_var(--hard-shadow)]" role="alert" data-notice>{{ notice }}</p>
       <MatchView v-if="snapshot?.match" :key="snapshot.match.startedAt" class="min-h-0 flex-1" :snapshot="snapshot" />
       <!-- Solo, between games: how the last ended, and the next deal. -->
