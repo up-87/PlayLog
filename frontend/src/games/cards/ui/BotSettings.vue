@@ -4,13 +4,14 @@ import { useI18n } from 'vue-i18n'
 import { BOT_SPEEDS } from '../engine/ai-bots'
 import type { Snapshot } from '../protocol'
 import { botRange, host } from '../session'
+import RulesPanel from './RulesPanel.vue'
 
 /**
  * Solo, the bots' settings from the top bar: how many (changing it deals anew), how strong, how
  * fast, and their names. Strength, pace and names apply to the game on.
  */
 const props = defineProps<{ snapshot: Snapshot }>()
-const emit = defineEmits<{ count: [count: number]; close: [] }>()
+const emit = defineEmits<{ count: [count: number]; deal: []; close: [] }>()
 const { t } = useI18n()
 const range = computed(() => (props.snapshot.settings.game ? botRange(props.snapshot.settings.game) : [0, 0]))
 const bots = computed(() => props.snapshot.members.filter(member => member.bot))
@@ -18,7 +19,7 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
 </script>
 
 <template>
-  <section class="grid gap-3 border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.cards.botsTitle')" data-bot-settings @keydown.esc="emit('close')">
+  <section class="grid max-h-[calc(100dvh-4rem)] gap-3 overflow-y-auto overscroll-contain border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.cards.botsTitle')" data-bot-settings @keydown.esc="emit('close')">
     <div class="flex items-center gap-2">
       <strong class="mr-auto text-base">🤖 {{ t('games.cards.botsTitle') }}</strong>
       <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" :aria-label="t('games.close')" data-bot-settings-close @click="emit('close')">✓</button>
@@ -55,6 +56,14 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
       <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
         <input v-for="bot in bots" :key="bot.id" :value="bot.name" maxlength="24" class="h-8 min-w-0 border border-input bg-background px-2 text-sm font-bold" :aria-label="t('games.cards.renameBot')" :data-bot-name="bot.id" @change="rename(bot.id, $event)" />
       </div>
+    </div>
+    <!-- The game's rules, solo as in a lobby: they hold from the next deal. -->
+    <div class="grid gap-2 border-t-2 border-foreground/15 pt-3" data-solo-rules>
+      <div class="flex items-center gap-2">
+        <span class="mr-auto text-xs text-muted-foreground">{{ t('games.cards.rulesNextDeal') }}</span>
+        <button type="button" class="h-8 shrink-0 border-2 border-foreground/70 px-2 text-sm font-black hover:border-primary" data-deal-with-rules @click="emit('deal')">↻ {{ t('games.cards.dealAgain') }}</button>
+      </div>
+      <RulesPanel :settings="snapshot.settings" :editable="true" :bots="false" />
     </div>
   </section>
 </template>

@@ -219,7 +219,38 @@ describe('the table', () => {
     await vi.dynamicImportSettled()
     await vi.waitFor(() => expect(layer.find('[data-color-match]').exists()).toBe(true))
     expect(layer.findAll('[data-my-hand] [data-hand-card]')).toHaveLength(7)
-    expect(layer.findAll('[data-seat]')).toHaveLength(4)
+    // Solo, the rules are in the settings of the top bar, the bots' pace among them.
+    await layer.get('[data-bot-count]').trigger('click')
+    await layer.get('[data-solo-rules] [data-option="pace"] [data-value="slow"]').trigger('click')
+    expect(session.snapshot?.settings.options.colormatch?.pace).toBe('slow')
+    await layer.get('[data-bot-settings-close]').trigger('click')
+
+    // Only the others sit up there, their cards as little backs.
+    expect(layer.findAll('[data-seat]')).toHaveLength(3)
+    expect(layer.findAll('[data-seat] [data-backs="7"]')).toHaveLength(3)
+
+    // The hand by number: the numbers rise, whatever their colour.
+    await layer.get('[data-hand-sort] [data-sort="number"]').trigger('click')
+    const symbols = layer.findAll('[data-my-hand] [data-hand-card]').map(card => card.attributes('data-hand-card')!.split(':')[1]!)
+    const order = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2', 'wild', 'wild4']
+    expect(symbols.map(symbol => order.indexOf(symbol))).toEqual([...symbols.map(symbol => order.indexOf(symbol))].sort((x, y) => x - y))
+
+    // A bot's move: a bubble at its seat and a line in the log, no toast.
+    const bot = host()!.match!.state as CmState
+    const seat = bot.current === 0 ? 1 : bot.current
+    bot.current = seat
+    // A plain number, which does nothing to the player.
+    const card = Object.assign(bot.hands[seat]![0]!, { color: 'red', symbol: '5' })
+    bot.discard.push({ ...bot.discard.at(-1)!, id: 999, color: 'red', symbol: '5' })
+    bot.color = 'red'
+    bot.pending = 0
+    host()!.act(host()!.match!.seats[seat]!.id, { type: 'play', card: card.id })
+    await layer.vm.$nextTick()
+    expect(layer.get(`[data-seat="${seat}"] [data-seat-note]`).text()).toMatch(/^plays /)
+    expect(layer.find('[data-toast]').exists()).toBe(false)
+    await layer.get('[data-log-open]').trigger('click')
+    expect(layer.get('[data-log-lines]').text()).toContain(`${host()!.match!.seats[seat]!.name} plays`)
+    await layer.get('[data-log-close]').trigger('click')
 
     // Down to two cards, the player may call the last card.
     const state = host()!.match!.state as CmState

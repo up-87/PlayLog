@@ -4,6 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import ColorCardView from '../ColorCardView.vue'
 import SeatStrip from '../SeatStrip.vue'
+import CardBacks from '../CardBacks.vue'
+import SortButtons from '../SortButtons.vue'
+import { useHandSort } from '../handSort'
 import TargetPicker from '../TargetPicker.vue'
 import { COLORS, type ColorCard, type ColorName } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
@@ -15,7 +18,7 @@ import { colorCardName } from '../describe'
  * the two big buttons: LAST CARD! to call one's own last card, CATCH! to catch an opponent who forgot.
  */
 type View = {
-  hands: ColorCard[][]; counts: number[]; top: ColorCard; pile: number; color: ColorName; direction: 1 | -1; current: number
+  hands: ColorCard[][]; counts: number[]; top: ColorCard; recent?: ColorCard[]; pile: number; color: ColorName; direction: 1 | -1; current: number
   pending: number; drawn: number | null; called: boolean[]; catchable: number | null; winner: number | null; playable: number[]
   rules: { lastCard: boolean; zeroSwap: boolean; forcePlay: boolean; jumpIn: boolean }
 }
@@ -24,6 +27,15 @@ const { t } = useI18n()
 const view = computed(() => props.match.view as View)
 const you = computed(() => props.match.you)
 const hand = computed(() => (you.value >= 0 ? view.value.hands[you.value] ?? [] : []))
+/** The hand as dealt, or by colour, or by number. */
+const COLOR_ORDER = ['red', 'yellow', 'green', 'blue', 'wild']
+const SYMBOL_ORDER = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2', 'wild', 'wild4']
+const byColor = (a: ColorCard, b: ColorCard) => COLOR_ORDER.indexOf(a.color!) - COLOR_ORDER.indexOf(b.color!) || SYMBOL_ORDER.indexOf(a.symbol!) - SYMBOL_ORDER.indexOf(b.symbol!)
+const byNumber = (a: ColorCard, b: ColorCard) => SYMBOL_ORDER.indexOf(a.symbol!) - SYMBOL_ORDER.indexOf(b.symbol!) || COLOR_ORDER.indexOf(a.color!) - COLOR_ORDER.indexOf(b.color!)
+const sorting = useHandSort('colormatch', () => hand.value, { color: byColor, number: byNumber })
+/** The pile: the last cards played under the top one, each a little turned. */
+const recent = computed(() => (view.value.recent?.length ? view.value.recent : [view.value.top]))
+const TILT = [-14, 9, -5, 0]
 const myTurn = computed(() => view.value.current === you.value && view.value.winner === null)
 const canCall = computed(() => view.value.rules.lastCard && you.value >= 0 && !view.value.called[you.value] && hand.value.length > 0 && hand.value.length <= 2)
 const canCatch = computed(() => view.value.catchable !== null && view.value.catchable !== you.value)
@@ -57,9 +69,9 @@ function picked(value: number | string) {
   <div class="board-split grid gap-3" data-color-match>
     <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
     <div class="board-side">
-      <SeatStrip :seats="match.seats" :you="you" :current="view.current" :autopilot="match.autopilot">
+      <SeatStrip others :seats="match.seats" :you="you" :current="view.current" :autopilot="match.autopilot">
         <template #detail="{ seat }">
-          <span class="font-bold" :data-count="seat">🂠 {{ view.counts[seat] }}</span>
+          <CardBacks kind="color" :count="view.counts[seat] ?? 0" :data-count="seat" />
           <span v-if="view.counts[seat] === 1 && view.called[seat]" class="text-[0.65rem] font-black uppercase">{{ t('games.cards.colorMatch.called') }}</span>
           <span v-if="view.catchable === seat" class="animate-pulse text-[0.65rem] font-black uppercase text-destructive">{{ t('games.cards.colorMatch.uncalled') }}</span>
         </template>
@@ -72,11 +84,19 @@ function picked(value: number | string) {
           <span>{{ view.pending ? t('games.cards.colorMatch.drawPending', { count: view.pending }) : t('games.cards.colorMatch.draw') }} ({{ view.pile }})</span>
         </button>
         <div class="grid justify-items-center gap-1 text-xs font-bold text-white">
-          <Transition name="flip" mode="out-in">
-            <span :key="view.top.id" class="rounded-[0.55rem] ring-4 ring-offset-2 ring-offset-[#26303a]" :class="RING[view.color]">
-              <ColorCardView :card="view.top" :label="colorCardName(t, `${view.top.color}:${view.top.symbol}`)" data-top-card />
+          <!-- The last cards played lie on each other, the newest on top, ringed in the colour in play. -->
+          <TransitionGroup tag="div" name="pile" class="pile relative" data-discard>
+            <span
+              v-for="(card, index) in recent"
+              :key="card.id"
+              class="pile-card rounded-[0.55rem]"
+              :class="index === recent.length - 1 ? ['ring-4 ring-offset-2 ring-offset-[#26303a]', RING[view.color]] : 'pointer-events-none'"
+              :style="{ '--tilt': `${TILT[TILT.length - recent.length + index]}deg`, '--shift': `${(index - recent.length + 1) * 0.55}rem`, zIndex: index }"
+            >
+              <ColorCardView v-if="index === recent.length - 1" :card="card" :label="colorCardName(t, `${card.color}:${card.symbol}`)" data-top-card />
+              <ColorCardView v-else :card="card" aria-hidden="true" />
             </span>
-          </Transition>
+          </TransitionGroup>
           <span data-current-color>{{ t(`games.cards.colors.${view.color}`) }}</span>
         </div>
       </section>
@@ -93,9 +113,10 @@ function picked(value: number | string) {
       </p>
       <p v-else-if="view.winner === null" class="m-0 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
 
+      <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
       <section class="hand flex gap-1 overflow-x-auto px-1 pt-3 pb-2" data-my-hand>
         <TransitionGroup name="deal">
-          <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!view.playable.includes(card.id)" :data-hand-card="`${card.color}:${card.symbol}`" @click="play(card)">
+          <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="p-0" :disabled="!view.playable.includes(card.id)" :data-hand-card="`${card.color}:${card.symbol}`" @click="play(card)">
             <ColorCardView :card="card" :playable="view.playable.includes(card.id)" :dim="(myTurn || view.rules.jumpIn) && !view.playable.includes(card.id)" :label="colorCardName(t, `${card.color}:${card.symbol}`)" />
           </button>
         </TransitionGroup>
@@ -114,8 +135,13 @@ function picked(value: number | string) {
 .deal-enter-from { transform: translateY(-2rem) scale(0.8); opacity: 0; }
 .deal-leave-active { transition: transform 0.25s, opacity 0.25s; position: absolute; }
 .deal-leave-to { transform: translateY(-3rem); opacity: 0; }
-.flip-enter-active, .flip-leave-active { transition: transform 0.2s, opacity 0.2s; }
-.flip-enter-from { transform: rotateY(90deg) scale(1.1); }
-.flip-leave-to { transform: rotateY(-90deg); opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .deal-enter-active, .deal-leave-active, .flip-enter-active, .flip-leave-active { transition: none; } }
+.deal-move { transition: transform 0.3s ease; }
+/* The pile: every card in the same place, the older ones shifted left and turned. */
+.pile { display: grid; padding-left: 1.7rem; }
+.pile-card { grid-area: 1 / 1; transform: translateX(var(--shift)) rotate(var(--tilt)); transition: transform 0.25s ease; }
+.pile-enter-active { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.2), opacity 0.2s; }
+.pile-enter-from { opacity: 0; transform: translateY(-1.5rem) scale(1.15) rotate(var(--tilt)); }
+.pile-leave-active { transition: opacity 0.2s; }
+.pile-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .deal-enter-active, .deal-leave-active, .deal-move, .pile-card, .pile-enter-active, .pile-leave-active { transition: none; } }
 </style>

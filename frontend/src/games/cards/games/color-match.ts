@@ -261,6 +261,8 @@ export const colorMatch: CardGame<CmState, CmAction> = {
       hands: state.hands.map((cards, index) => maskColor(cards, index === seat)),
       counts: state.hands.map(cards => cards.length),
       top: top(state),
+      /** The last few cards played, the top one last, for the pile on the table. */
+      recent: state.discard.slice(-4),
       pile: state.pile.length,
       color: state.color,
       direction: state.direction,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -9,7 +9,8 @@ import ScoreboardDrawer from './ScoreboardDrawer.vue'
 import type { CardGameId, TableEvent } from '../engine/types'
 import type { Snapshot } from '../protocol'
 import { host, rejoin, session } from '../session'
-import { describeEvent } from './describe'
+import { describeEvent, describeShort } from './describe'
+import { clearLog, logLine, SEAT_NOTES, SEAT_STRIPS, type SeatNote } from './tableLog'
 
 /** A game on: whose turn it is and how long it has, what just happened, the board, and the host's way to end it. */
 const props = defineProps<{ snapshot: Snapshot }>()
@@ -58,18 +59,40 @@ const secondsLeft = computed(() => {
 })
 const clockName = computed(() => (match.value.deadline && match.value.deadline.seat >= 0 ? match.value.seats[match.value.deadline.seat]?.name : undefined))
 
-// ---- Toasts of what happened ----
-type Toast = { seq: number; text: string; mine: boolean }
-const toasts = ref<Toast[]>([])
+// ---- What happened: a bubble at the seat that moved, the sentence in the log ----
+// The board shows the moves; a toast is left only for what was done to the player, and what belongs
+// to no seat (a shuffle, the blinds going up), or every move in a game of two without seats shown.
+const notes = ref<Record<number, SeatNote>>({})
+const strips = ref(0)
+provide(SEAT_NOTES, notes)
+provide(SEAT_STRIPS, strips)
+const toast = ref<{ seq: number; text: string; mine: boolean }>()
 let seen = Math.max(0, ...props.snapshot.match!.events.map(event => event.seq))
+clearLog()
 watch(() => match.value.events, (events: TableEvent[]) => {
+  const you = match.value.you
   for (const event of events) {
     if (event.seq <= seen) continue
     seen = event.seq
     const text = describeEvent(t, event, match.value.seats)
-    const toast = { seq: event.seq, text, mine: event.who === match.value.you || event.target === match.value.you }
-    toasts.value = [...toasts.value.slice(-2), toast]
-    window.setTimeout(() => { toasts.value = toasts.value.filter(each => each !== toast) }, 3200)
+    const toMe = event.target === you && event.who !== you
+    logLine({ seq: event.seq, text, mine: event.who === you || event.target === you })
+    const seat = event.who ?? event.target
+    if (seat !== undefined && seat !== you && strips.value > 0) {
+      const note = { seq: event.seq, text: describeShort(t, event, match.value.seats, seat) }
+      notes.value = { ...notes.value, [seat]: note }
+      window.setTimeout(() => {
+        if (notes.value[seat] === note) {
+          const { [seat]: _, ...rest } = notes.value
+          notes.value = rest
+        }
+      }, 2600)
+    }
+    if (toMe || seat === undefined || (strips.value === 0 && event.who !== you)) {
+      const shown = { seq: event.seq, text, mine: toMe }
+      toast.value = shown
+      window.setTimeout(() => { if (toast.value === shown) toast.value = undefined }, 2400)
+    }
   }
 })
 </script>
@@ -88,10 +111,11 @@ watch(() => match.value.events, (events: TableEvent[]) => {
       <Button v-if="isHost && !snapshot.solo" type="button" variant="outline" size="sm" data-end-match @click="confirmEnd = true">{{ t('games.cards.endMatch') }}</Button>
     </div>
 
-    <div class="pointer-events-none sticky top-0 z-20 -mb-2 grid h-0 justify-items-center gap-1 overflow-visible short:-mb-1" aria-live="polite">
-      <TransitionGroup name="toast">
-        <p v-for="toast in toasts" :key="toast.seq" class="m-0 border-2 border-foreground px-3 py-1 text-sm font-bold shadow-[3px_3px_0_var(--hard-shadow)]" :class="toast.mine ? 'bg-primary text-primary-foreground' : 'bg-card'" data-toast>{{ toast.text }}</p>
-      </TransitionGroup>
+    <!-- One short line at most; the whole story is in the log of the top bar. -->
+    <div class="pointer-events-none sticky top-0 z-20 -mb-2 grid h-0 justify-items-center overflow-visible short:-mb-1" aria-live="polite">
+      <Transition name="toast" mode="out-in">
+        <p v-if="toast" :key="toast.seq" class="m-0 max-w-full truncate border-2 border-foreground px-2 py-0.5 text-xs font-bold shadow-[2px_2px_0_var(--hard-shadow)]" :class="toast.mine ? 'bg-primary text-primary-foreground' : 'bg-card'" data-toast>{{ toast.text }}</p>
+      </Transition>
     </div>
 
     <p v-if="session.role === 'client' && session.join === 'lost'" class="m-0 flex flex-wrap items-center gap-2 border-2 border-destructive bg-card p-2 text-sm font-bold" role="alert" data-lost>
