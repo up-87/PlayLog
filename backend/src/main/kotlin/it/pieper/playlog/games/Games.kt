@@ -57,14 +57,17 @@ data class SessionsAccepted(val accepted: Int)
 
 /** The games an account played: kept as the devices send them, read back as a log and as totals. */
 @Service
-class PlaySessions(private val dsl: DSLContext) {
-    /** Keeps [sessions] for [userId]; one known already, by its id, is left as it is. How many were new. */
+class PlaySessions(private val dsl: DSLContext, private val mediaLog: MediaLogTime) {
+    /**
+     * Keeps [sessions] for [userId]; one known already, by its id, is left as it is. The new ones go
+     * to MediaLog for their time. How many were new.
+     */
     @Transactional
     fun record(userId: UUID, sessions: List<PlaySessionRequest>): Int {
         require(sessions.size <= MAX_BATCH) { "Send at most $MAX_BATCH games at a time." }
         sessions.forEach(::check)
         val now = OffsetDateTime.now(ZoneOffset.UTC)
-        return sessions.sumOf { session ->
+        val added = sessions.filter { session ->
             dsl.insertInto(PLAY_SESSIONS)
                 .set(PLAY_SESSIONS.ID, session.id)
                 .set(PLAY_SESSIONS.USER_ID, userId)
@@ -79,8 +82,10 @@ class PlaySessions(private val dsl: DSLContext) {
                 .set(PLAY_SESSIONS.SCORE, session.score)
                 .set(PLAY_SESSIONS.CREATED_AT, now)
                 .onConflict(PLAY_SESSIONS.ID).doNothing()
-                .execute()
+                .execute() == 1
         }
+        mediaLog.send(userId, added)
+        return added.size
     }
 
     @Transactional(readOnly = true)

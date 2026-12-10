@@ -30,8 +30,7 @@ describe('the pages every Log app shares', () => {
   it('brings the legal notice and the terms from LogLib, the same in every app', async () => {
     const legal = await bundledPage('legal', 'de')
     expect(legal).toContain('{#datenschutz}')
-    // PlayLog is named there from LogLib 0.10 on.
-    for (const app of ['MediaLog', 'PlaceLog', 'MoneyLog']) expect(legal).toContain(app)
+    for (const app of ['MediaLog', 'PlaceLog', 'MoneyLog', 'PlayLog']) expect(legal).toContain(app)
     expect(await bundledPage('terms', 'en')).toMatch(/^# Terms of Service/)
     expect(await bundledPage('legal', 'fr')).toBeUndefined()
   })

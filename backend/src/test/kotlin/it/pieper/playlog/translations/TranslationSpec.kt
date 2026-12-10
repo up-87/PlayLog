@@ -130,8 +130,7 @@ class TranslationSpec : FunSpec() {
 
         test("the legal notice is LogLib's, shared by every Log app: none in the folder covers it, and none can be written there") {
             val shared = translations.page("de", "legal")!!
-            // PlayLog is named there from LogLib 0.10 on; 0.8 names the three apps before it.
-            listOf("{#datenschutz}", "MediaLog", "PlaceLog", "MoneyLog").forEach { shared shouldContain it }
+            listOf("{#datenschutz}", "MediaLog", "PlaceLog", "MoneyLog", "PlayLog", "PLAYLOG_REFRESH").forEach { shared shouldContain it }
             // As an older PlayLog left it in the folder.
             val left = folder.file("i18n/legal.de.md")
             Files.createDirectories(left.parent)

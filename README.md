@@ -45,6 +45,14 @@ on the device, so one sent twice is kept once. Games played while the server can
 logged for the account last signed in on that device and sent once it is back; signing out on
 purpose ends that. Visitors play too; their time is not logged.
 
+**In MediaLog** the time shows as everyday media of its own, PlayLog: one entry a day whose time is
+the day's games and whose note names them, the longest first, e.g. "Sudoku 12 min · Runner 3 min".
+Each game kept here for the first time goes to MediaLog through the federation (`PLAY_SESSION`,
+LogLib 0.10.0, `games/MediaLogTime.kt`), named in the account's language from the games' texts
+(`games.<language>.json`, English where a language has none), on the day it ended in the
+account's time zone. Games without time played are left out. Without MediaLog as a member, nothing
+is sent.
+
 ### Offline
 
 The service worker keeps every file of the build, every game with it, so after one visit the app
