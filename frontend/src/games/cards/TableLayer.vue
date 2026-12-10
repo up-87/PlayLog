@@ -40,6 +40,13 @@ const bots = computed(() => snapshot.value?.members.filter(member => member.bot)
 /** A change that would drop a game the player has already played in waits for a yes. */
 const pending = ref<number | null>(null)
 const botsOpen = ref(false)
+// The title screen's ⚙: the table opens with its settings and rules shown.
+watch(() => [tableDoor.settings, soloGame.value] as const, ([asked, game]) => {
+  if (asked && game) {
+    botsOpen.value = true
+    tableDoor.settings = false
+  }
+}, { immediate: true })
 function changeBots(count: number) {
   if (!soloGame.value || count < range.value[0] || count > range.value[1]) return
   ask(count)

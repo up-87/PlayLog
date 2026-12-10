@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import ColorCardView from '../ColorCardView.vue'
 import SeatStrip from '../SeatStrip.vue'
 import CardBacks from '../CardBacks.vue'
+import DeckStack from '../DeckStack.vue'
 import SortButtons from '../SortButtons.vue'
 import { useHandSort } from '../handSort'
 import TargetPicker from '../TargetPicker.vue'
@@ -80,7 +81,7 @@ function picked(value: number | string) {
       <section class="relative flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
         <span class="absolute top-1 left-2 text-2xl text-white/80" :title="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-xs font-bold text-white disabled:opacity-60" :disabled="!myTurn || (view.drawn !== null && view.pending === 0)" data-draw-pile @click="act({ type: 'draw' })">
-          <ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" />
+          <DeckStack :count="view.pile"><ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" /></DeckStack>
           <span>{{ view.pending ? t('games.cards.colorMatch.drawPending', { count: view.pending }) : t('games.cards.colorMatch.draw') }} ({{ view.pile }})</span>
         </button>
         <div class="grid justify-items-center gap-1 text-xs font-bold text-white">

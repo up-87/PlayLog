@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { rankLabel, SUIT_SIGNS, type Card } from '../engine/card-engine'
 
 /** A playing card that turns over in 3D when it is revealed; [small] for opponents' cards and piles. */
-const props = defineProps<{ card: Card; small?: boolean; selected?: boolean; playable?: boolean; dim?: boolean }>()
+const props = defineProps<{ card: Card; small?: boolean; mini?: boolean; selected?: boolean; playable?: boolean; dim?: boolean }>()
 const red = computed(() => props.card.suit === 'H' || props.card.suit === 'D')
 const shown = computed(() => props.card.rank !== null && props.card.suit !== null)
 </script>
@@ -11,7 +11,7 @@ const shown = computed(() => props.card.rank !== null && props.card.suit !== nul
 <template>
   <span
     class="playing-card"
-    :class="{ small, selected, playable, dim, shown }"
+    :class="{ small, mini, selected, playable, dim, shown }"
     :data-card="shown ? `${rankLabel(card.rank)}${card.suit}` : 'back'"
   >
     <span class="inner">
@@ -37,6 +37,7 @@ const shown = computed(() => props.card.rank !== null && props.card.suit !== nul
   transition: transform 0.15s;
 }
 .playing-card.small { --w: clamp(1.5rem, min(7cqw, 6svh), 2.8rem); }
+.playing-card.mini { --w: 1.5rem; }
 .inner {
   position: relative;
   display: block;

@@ -6,9 +6,12 @@ import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import HighScoresPanel from '../games/HighScoresPanel.vue'
 import StagesPanel from '../games/StagesPanel.vue'
+import TitleScreen from '../games/TitleScreen.vue'
+import { skipNextTitle, takeTitleSkip } from '../games/title'
+import { openTable, tableDoor } from '../games/table-door'
 import { json } from '../games/stages'
 import { useAuth } from '../composables/useAuth'
-import { gameById, isLevel, notePlayed, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, type GameResult, type Level, type ResultAction } from '../games/registry'
+import { gameById, isLevel, notePlayed, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, SHOW_TITLE, type GameResult, type Level, type ResultAction } from '../games/registry'
 import { newId, newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -30,6 +33,10 @@ const level: Level = isLevel(route.query.level) ? route.query.level : lastLevel(
 const language = info?.languages ? chosenLanguage(info.languages) : undefined
 const ready = !!info && !!seed && route.query.level === level && route.query.lang === language
 const GameComponent = shallowRef(info && ready ? defineAsyncComponent(info.load) : undefined)
+/** The title screen comes first, unless the player asked for this game from the last one. */
+const titleShown = ref(!takeTitleSkip())
+/** The board's code, which a shared link brings along: Play deals that one. */
+const challenge = info?.seeded ? seed : undefined
 
 function chosenLanguage(languages: readonly string[]): string {
   const asked = String(route.query.lang ?? '')
@@ -54,8 +61,9 @@ function lastLevel(): Level {
 // An invite link's #offer=… stays, for the card table to read.
 if (info && !ready) void router.replace({ query: { ...route.query, level, seed: seed ?? newSeed(), lang: language }, hash: route.hash })
 
-/** Opens [game]'s address with [changes]: another level, seed or language. */
-function open(changes: { level?: Level; seed?: string; lang?: string }) {
+/** Opens [game]'s address with [changes]: another level, seed or language; at once, or [title] first. */
+function open(changes: { level?: Level; seed?: string; lang?: string }, title = false) {
+  if (!title) skipNextTitle()
   try {
     if (changes.level) localStorage.setItem(`playlog.level.${props.game}`, changes.level)
     if (changes.lang) localStorage.setItem(`playlog.lang.${props.game}`, changes.lang)
@@ -87,7 +95,7 @@ let lastInput = 0
 let lastTick = Date.now()
 let timer: number | undefined
 
-const playing = () => !result.value && document.visibilityState === 'visible' && Date.now() - lastInput < IDLE_AFTER
+const playing = () => !titleShown.value && !result.value && document.visibilityState === 'visible' && Date.now() - lastInput < IDLE_AFTER
 const seconds = computed(() => Math.floor(playedMs.value / 1000))
 
 function tick() {
@@ -169,6 +177,8 @@ const unfinished = () => !info?.table && started.value && !result.value
 /** The address waiting for the player's answer, while the question is open. */
 const pendingLeave = ref<string>()
 let leaving = false
+/** Whether the navigation waiting for a yes was a new game from this one, which skips the title. */
+let pendingSkip = false
 
 function onGameKey(event: KeyboardEvent) {
   const target = event.target as Element | null
@@ -180,6 +190,8 @@ function onGameKey(event: KeyboardEvent) {
 const removeGuard = router.beforeEach((to) => {
   if (leaving || !unfinished() || to.fullPath === route.fullPath) return true
   pendingLeave.value = to.fullPath
+  // Held up: whether it skips the title is decided when the player says yes.
+  pendingSkip = takeTitleSkip()
   return false
 })
 
@@ -201,10 +213,53 @@ provide(PLAY_CODE, (code: string) => {
   open({ seed: code })
 })
 
+// ---- The title screen ----
+const botLevel = ref<Level>(level)
+if (info?.table) void import('../games/cards/session').then(cards => { botLevel.value = cards.soloBotLevel() })
+/** The level shown on the title: the bots' strength at the card table, else the address's level. */
+const titleLevel = computed(() => (info?.table ? botLevel.value : level))
+function chooseLevel(option: Level) {
+  if (info?.table) {
+    botLevel.value = option
+    void import('../games/cards/session').then(cards => cards.setSoloBotLevel(option))
+  } else if (option !== level) open({ level: option }, true)
+}
+function play(settings = false) {
+  overlay.value = undefined
+  if (settings) tableDoor.settings = true
+  titleShown.value = false
+  startedAt = new Date()
+  playedMs.value = 0
+}
+/** Back to the title: a game begun is given up (asked first); a seeded game deals anew. */
+function toTitle() {
+  if (unfinished()) {
+    pendingLeave.value = TITLE
+    return
+  }
+  showTitle()
+}
+const TITLE = '#title'
+function showTitle() {
+  overlay.value = undefined
+  if (started.value || result.value) {
+    leaving = true
+    open({ seed: info?.seeded ? newSeed() : seed ?? newSeed() }, true)
+  } else titleShown.value = true
+}
+provide(SHOW_TITLE, showTitle)
+
 function confirmLeave() {
   const target = pendingLeave.value
   pendingLeave.value = undefined
+  if (target === TITLE) {
+    leave()
+    leaving = true
+    open({ seed: info?.seeded ? newSeed() : seed ?? newSeed() }, true)
+    return
+  }
   if (!target) return
+  if (pendingSkip) skipNextTitle()
   leaving = true
   void router.push(target)
 }
@@ -295,9 +350,11 @@ const resultText = computed(() => {
       :aria-label="t(`games.${info.id}.name`)"
     >
       <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2 short:py-1">
-        <a href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" :title="t('games.backToGames')" data-back>←</a>
+        <a v-if="titleShown" href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" :title="t('games.backToGames')" data-back>←</a>
+        <!-- In a game, back is to its title screen. -->
+        <button v-else type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" :title="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
-        <span class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
+        <span v-if="!titleShown" class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
         <button
           v-if="info.editor"
           type="button"
@@ -332,7 +389,7 @@ const resultText = computed(() => {
           @click="toggle('help')"
         >?</button>
       </header>
-      <div v-if="!info.table && !fullscreen" class="flex flex-wrap items-center gap-2 px-3 py-2 short:py-1">
+      <div v-if="!info.table && !fullscreen && !titleShown" class="flex flex-wrap items-center gap-2 px-3 py-2 short:py-1">
         <div v-if="levelsShown" class="flex border border-border" role="group" :aria-label="t('games.level')">
           <button
             v-for="option in LEVELS"
@@ -396,7 +453,21 @@ const resultText = computed(() => {
       </div>
       <!-- The game takes the room left, and sizes itself to it (container units); only what does not fit scrolls, here alone. -->
       <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="started = true">
-        <component :is="GameComponent" v-if="GameComponent" :key="attempt" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
+        <TitleScreen
+          v-if="titleShown"
+          :info="info"
+          :level="titleLevel"
+          :language="language"
+          :challenge="challenge"
+          @level="chooseLevel"
+          @language="lang => open({ lang }, true)"
+          @play="play()"
+          @code="code => open({ seed: code })"
+          @open="what => toggle(what)"
+          @rules="play(true)"
+          @together="openTable()"
+        />
+        <component :is="GameComponent" v-else-if="GameComponent" :key="attempt" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
         <Transition name="result">
           <section v-if="result && !resultHidden" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
             <p class="m-0 text-xl font-black">{{ resultText }}</p>

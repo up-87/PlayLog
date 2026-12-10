@@ -2,16 +2,30 @@
 import { computed } from 'vue'
 import type { ColorCard } from '../engine/card-engine'
 
-/** A bold Color Match card: a big number or sign on its colour; a dark wild one; its back when hidden. */
-const props = defineProps<{ card: ColorCard; small?: boolean; selected?: boolean; playable?: boolean; dim?: boolean; label?: string }>()
+/**
+ * A bold Color Match card: a big number or sign on its colour, the sign again in two corners; a +2
+ * shows two little cards, a +4 four in every colour; a dark wild one; its back when hidden.
+ */
+const props = defineProps<{ card: ColorCard; small?: boolean; mini?: boolean; selected?: boolean; playable?: boolean; dim?: boolean; label?: string }>()
 const SIGNS: Record<string, string> = { skip: '⊘', reverse: '⇄', draw2: '+2', wild: '★', wild4: '+4' }
 const sign = computed(() => (props.card.symbol ? SIGNS[props.card.symbol] ?? props.card.symbol : ''))
 const shown = computed(() => props.card.symbol !== null)
+/** The little cards a draw card shows, in their colours. */
+const drawn = computed(() => (props.card.symbol === 'draw2' ? [props.card.color, props.card.color] : props.card.symbol === 'wild4' ? ['blue', 'green', 'yellow', 'red'] : []))
 </script>
 
 <template>
-  <span class="color-card" :class="[{ small, selected, playable, dim, shown }, shown ? `c-${card.color}` : 'c-back']" :data-color-card="shown ? `${card.color}:${card.symbol}` : 'back'" :aria-label="label">
-    <span v-if="shown" class="oval"><span class="sign">{{ sign }}</span></span>
+  <span class="color-card" :class="[{ small, mini, selected, playable, dim, shown }, shown ? `c-${card.color}` : 'c-back']" :data-color-card="shown ? `${card.color}:${card.symbol}` : 'back'" :aria-label="label">
+    <template v-if="shown">
+      <span class="index top" aria-hidden="true">{{ sign }}</span>
+      <span class="oval">
+        <span v-if="drawn.length" class="minis" :class="`n${drawn.length}`" aria-hidden="true">
+          <span v-for="(color, index) in drawn" :key="index" class="minicard" :class="`m-${color}`" :style="{ '--i': index }" />
+        </span>
+        <span v-else class="sign">{{ sign }}</span>
+      </span>
+      <span class="index bottom" aria-hidden="true">{{ sign }}</span>
+    </template>
     <span v-else class="logo">PL</span>
   </span>
 </template>
@@ -32,6 +46,29 @@ const shown = computed(() => props.card.symbol !== null)
   transition: transform 0.15s;
 }
 .small { --w: clamp(1.6rem, min(6.5cqw, 9svh), 2.6rem); }
+.mini { --w: 1.5rem; border-width: 1px; border-radius: 0.2rem; box-shadow: inset 0 0 0 0.1rem #fffdf5; }
+.mini .logo { font-size: 0.4rem; }
+/* The sign small in two corners, as on a real deck; too small to read on the smallest cards. */
+.index { position: absolute; font-size: calc(var(--w) * 0.2); line-height: 1; color: #fffdf5; text-shadow: 0 1px 0 #14120c; }
+.index.top { top: 0.32rem; left: 0.34rem; }
+.index.bottom { right: 0.34rem; bottom: 0.32rem; transform: rotate(180deg); }
+.small .index, .mini .index { display: none; }
+/* A draw card: little cards on each other in the oval, a +4 fanned in all four colours. */
+.minis { position: relative; width: 74%; height: 80%; transform: rotate(20deg); }
+.minicard {
+  position: absolute;
+  width: 52%;
+  height: 68%;
+  border: 1.5px solid #14120c;
+  border-radius: 0.15rem;
+  box-shadow: inset 0 0 0 1.5px #fffdf5;
+}
+.n2 .minicard { left: calc(10% + var(--i) * 32%); top: calc(26% - var(--i) * 20%); }
+.n4 .minicard { width: 44%; height: 58%; left: calc(var(--i) * 18.5%); top: calc(40% - var(--i) * 13%); }
+.m-red { background: #e2262f; }
+.m-yellow { background: #ffc21a; }
+.m-green { background: #1f9d55; }
+.m-blue { background: #1e63d6; }
 .c-red { background: #e2262f; }
 .c-yellow { background: #ffc21a; }
 .c-green { background: #1f9d55; }

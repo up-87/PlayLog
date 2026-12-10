@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import PlayingCard from '../PlayingCard.vue'
 import SeatStrip from '../SeatStrip.vue'
-import type { Card } from '../../engine/card-engine'
+import CardBacks from '../CardBacks.vue'
+import SortButtons from '../SortButtons.vue'
+import { useHandSort } from '../handSort'
+import { SUITS, type Card } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
 
@@ -18,6 +21,11 @@ const { t } = useI18n()
 const view = computed(() => props.match.view as View)
 const you = computed(() => props.match.you)
 const hand = computed(() => (you.value >= 0 ? view.value.hands[you.value] ?? [] : []))
+/** The hand by rank, low to high as the game deals it, or by suit. */
+const sorting = useHandSort('president', () => hand.value, {
+  rank: null,
+  suit: (a: Card, b: Card) => SUITS.indexOf(a.suit!) - SUITS.indexOf(b.suit!) || hand.value.indexOf(a) - hand.value.indexOf(b),
+})
 const myTurn = computed(() => view.value.phase === 'play' && view.value.current === you.value)
 const top = computed(() => view.value.pile[view.value.pile.length - 1])
 const selected = ref<number[]>([])
@@ -61,7 +69,7 @@ const title = (seat: number) => {
       </div>
       <SeatStrip :seats="match.seats" :you="you" :current="view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
         <template #detail="{ seat }">
-          <span class="font-bold">🂠 {{ view.counts[seat] }}</span>
+          <CardBacks :count="view.counts[seat] ?? 0" />
           <span v-if="title(seat)" class="text-[0.65rem] font-black">{{ title(seat) }}</span>
           <span v-if="view.passed[seat]" class="text-[0.65rem] uppercase">{{ t('games.cards.passed') }}</span>
           <span class="text-[0.65rem]">{{ t('games.cards.points', { count: view.scores[seat] }) }}</span>
@@ -82,8 +90,9 @@ const title = (seat: number) => {
         <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
       </div>
       <Button v-if="view.phase === 'roundOver'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextRound') }}</Button>
+      <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
       <section class="hand flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
-        <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!myTurn" @click="toggle(card)">
+        <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="p-0" :disabled="!myTurn" @click="toggle(card)">
           <PlayingCard :card="card" :selected="selected.includes(card.id)" />
         </button>
       </section>

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import { i18n } from '@/i18n'
 import CardHub from '@/games/cards/CardHub.vue'
+import { SHOW_TITLE } from '@/games/registry'
 import TableLayer from '@/games/cards/TableLayer.vue'
 import ModePicker from '@/games/duel/ModePicker.vue'
 import ChatPanel from '@/games/cards/ui/ChatPanel.vue'
@@ -29,8 +30,7 @@ vi.mock('@/games/cards/network/webrtc-hub', async original => ({
   },
 }))
 
-const push = vi.fn()
-vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
+const showTitle = vi.fn()
 
 const record = vi.fn(() => true)
 vi.mock('@/composables/usePlayLog', () => ({ usePlayLog: () => ({ record }) }))
@@ -43,7 +43,7 @@ describe('the table', () => {
     i18n.global.locale.value = 'en'
     localStorage.clear()
     record.mockClear()
-    push.mockClear()
+    showTitle.mockClear()
     vi.useFakeTimers()
   })
   afterEach(() => {
@@ -56,7 +56,7 @@ describe('the table', () => {
 
   /** A card game's page, and the table over it once open (as the app shows it). */
   const open = (game = 'colormatch') => {
-    page = mount(CardHub, { props: { game }, global: { plugins: [i18n] }, attachTo: document.body })
+    page = mount(CardHub, { props: { game }, global: { plugins: [i18n], provide: { [SHOW_TITLE as symbol]: showTitle } }, attachTo: document.body })
     return page
   }
   const table = () => {
@@ -134,14 +134,14 @@ describe('the table', () => {
     expect(layer.find('[data-bot-settings]').exists()).toBe(false)
   })
 
-  it('closes a solo game back to the games', async () => {
+  it('closes a solo game back to its title screen', async () => {
     open()
     const layer = table()
     await layer.get('[data-table-close]').trigger('click')
     expect(tableDoor.open).toBe(false)
     expect(session.role).toBeNull()
     await page!.vm.$nextTick()
-    expect(push).toHaveBeenCalledWith('/')
+    expect(showTitle).toHaveBeenCalled()
   })
 
   it('opens the lobby from the home page only to play together: host or join, no solo', async () => {

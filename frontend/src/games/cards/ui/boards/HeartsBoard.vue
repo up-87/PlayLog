@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import PlayingCard from '../PlayingCard.vue'
 import SeatStrip from '../SeatStrip.vue'
-import type { Card } from '../../engine/card-engine'
+import SortButtons from '../SortButtons.vue'
+import { useHandSort } from '../handSort'
+import { SUITS, type Card } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
 
@@ -18,6 +20,11 @@ const { t } = useI18n()
 const view = computed(() => props.match.view as View)
 const you = computed(() => props.match.you)
 const hand = computed(() => (you.value >= 0 ? view.value.hands[you.value] ?? [] : []))
+/** The hand by suit, as the game deals it, or by rank. */
+const sorting = useHandSort('hearts', () => hand.value, {
+  suit: null,
+  rank: (a: Card, b: Card) => a.rank! - b.rank! || SUITS.indexOf(a.suit!) - SUITS.indexOf(b.suit!),
+})
 const passing = computed(() => view.value.phase === 'pass' && you.value >= 0 && !view.value.passed[you.value])
 const myTurn = computed(() => view.value.phase === 'play' && view.value.current === you.value)
 const selected = ref<number[]>([])
@@ -62,8 +69,9 @@ function tap(card: Card) {
         {{ passing ? t(`games.cards.hearts.pass.${view.direction}`, { count: 3 - selected.length }) : view.phase === 'pass' ? t('games.cards.hearts.waitingPass') : myTurn ? t('games.cards.yourTurn') : view.phase === 'play' ? t('games.cards.turnOf', { name: match.seats[view.current]?.name }) : '' }}
       </p>
       <Button v-if="passing" type="button" class="font-black" :disabled="selected.length !== 3" data-pass-cards @click="act({ type: 'pass', cards: selected }); selected = []">{{ t('games.cards.hearts.passCards') }}</Button>
+      <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
       <section class="flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
-        <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!passing && !(myTurn && view.legal.includes(card.id))" @click="tap(card)">
+        <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="p-0" :disabled="!passing && !(myTurn && view.legal.includes(card.id))" @click="tap(card)">
           <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="myTurn && view.legal.includes(card.id)" :dim="myTurn && !view.legal.includes(card.id)" />
         </button>
       </section>

@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import ActionCardView from '../ActionCardView.vue'
 import SeatStrip from '../SeatStrip.vue'
+import CardBacks from '../CardBacks.vue'
+import DeckStack from '../DeckStack.vue'
 import TargetPicker from '../TargetPicker.vue'
 import type { ActionCard } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
@@ -65,15 +67,16 @@ const positions = computed(() => {
   <div class="board-split grid gap-3" data-bomb-draw>
     <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
     <div class="board-side">
-      <SeatStrip :seats="match.seats" :you="you" :current="view.favor ? view.favor.target : view.defusing ?? view.current" :out="view.alive.map(alive => !alive)" :autopilot="match.autopilot">
+      <SeatStrip others :seats="match.seats" :you="you" :current="view.favor ? view.favor.target : view.defusing ?? view.current" :out="view.alive.map(alive => !alive)" :autopilot="match.autopilot">
         <template #detail="{ seat }">
-          <span class="font-bold">{{ view.alive[seat] ? `🂠 ${view.counts[seat]}` : '💥' }}</span>
+          <CardBacks v-if="view.alive[seat]" kind="action" :count="view.counts[seat] ?? 0" />
+          <span v-else class="font-bold">💥</span>
           <span v-if="seat === view.current && view.turns > 1" class="text-[0.65rem] font-black">{{ t('games.cards.bomb.turns', { count: view.turns }) }}</span>
         </template>
       </SeatStrip>
       <section class="flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#3b1f2b] p-3 text-xs font-bold text-white" data-piles>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-white disabled:opacity-60" :disabled="!myTurn" data-draw @click="act({ type: 'draw' })">
-          <ActionCardView :card="{ id: -1, kind: null, faceUp: false }" />
+          <DeckStack :count="view.deck"><ActionCardView :card="{ id: -1, kind: null, faceUp: false }" /></DeckStack>
           <span>{{ t('games.cards.bomb.deck', { count: view.deck }) }}</span>
           <span class="text-[#ffb3b3]">💣 {{ t('games.cards.bomb.odds', { bombs: view.bombs, percent: view.deck ? Math.round((view.bombs / view.deck) * 100) : 0 }) }}</span>
         </button>

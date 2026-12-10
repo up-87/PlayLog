@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { inject, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { tableDoor } from '../table-door'
+import { SHOW_TITLE } from '../registry'
 import { CARD_GAMES } from './games'
 import type { CardGameId } from './engine/types'
 import { session, soloName, startSolo } from './session'
 
 /**
- * A card game's page: the game is dealt at once, solo against bots, over the whole page
- * (TableLayer). Playing with others goes through the lobby on the home page; a table already
- * shared with other phones is shown as it is. Closing the table leads back to the games.
+ * A card game's page, once its title screen is left: the game is dealt solo against bots, over the
+ * whole page (TableLayer). Playing with others goes through the lobby; a table already shared with
+ * other phones is shown as it is. Closing the table leads back to the title screen.
  */
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ game: string }>()
 const { t } = useI18n()
-const router = useRouter()
+const showTitle = inject(SHOW_TITLE, undefined)
 const { currentUser, isAuthenticated } = useAuth()
 
 function deal() {
@@ -35,7 +35,7 @@ function deal() {
 }
 
 onMounted(deal)
-watch(() => tableDoor.open, open => { if (!open) void router.push('/') })
+watch(() => tableDoor.open, open => { if (!open) showTitle?.() })
 </script>
 
 <template>

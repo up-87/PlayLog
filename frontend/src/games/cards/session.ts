@@ -5,7 +5,7 @@ import { ClientHub, HostHub, type LinkStatus, type PeerLink } from './network/we
 import { closeRoom, fetchOffer, leaveAnswer, openRoom, relayAvailable, renewRoom, takeAnswer, type Room } from './network/relay'
 import { decodeSignal } from './network/sdp'
 import { openTable, tableDoor } from '../table-door'
-import type { CardGameId } from './engine/types'
+import type { CardGameId, Difficulty } from './engine/types'
 import { CARD_GAMES } from './games'
 import { newId } from '../random'
 
@@ -98,6 +98,16 @@ function storedSettings(): Partial<LobbySettings> | undefined {
   } catch {
     return undefined
   }
+}
+
+/** The bots' strength solo, as the title screen chooses it: kept with the table's settings, and applied to a table on. */
+export function soloBotLevel(): Difficulty {
+  const level = storedSettings()?.botLevel
+  return level === 'easy' || level === 'hard' ? level : 'medium'
+}
+export function setSoloBotLevel(level: Difficulty) {
+  remember(STORAGE_SETTINGS, JSON.stringify({ ...storedSettings(), botLevel: level }))
+  if (session.role === 'solo') table?.configure({ botLevel: level })
 }
 
 export function notify(key: string) {

@@ -12,6 +12,8 @@ export const SAVE_STAGE: InjectionKey<{ signedIn: Ref<boolean>; save: (code: str
 
 /** Given by the play page to its game: hides the levels where they mean nothing, e.g. for two players on one device. */
 export const SHOW_LEVELS: InjectionKey<(shown: boolean) => void> = Symbol('showLevels')
+/** Back to the game's title screen, as a game of the card table does when its table is closed. */
+export const SHOW_TITLE: InjectionKey<() => void> = Symbol('showTitle')
 
 /** How hard a game is dealt; every game knows all three. */
 export type Level = 'easy' | 'medium' | 'hard'

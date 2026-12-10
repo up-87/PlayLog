@@ -1,30 +1,36 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ActionCardView from './ActionCardView.vue'
+import ColorCardView from './ColorCardView.vue'
+import PlayingCard from './PlayingCard.vue'
 
-/** How many cards a player holds, as that many little card backs side by side; past [max], a number besides. */
-const props = withDefaults(defineProps<{ count: number; max?: number; kind?: 'color' | 'plain' }>(), { max: 10, kind: 'plain' })
+/**
+ * How many cards a player holds, as that many backs of the game's own deck, fanned across the
+ * seat's box: few lie side by side, many overlap more; past [max], a number besides.
+ */
+const props = withDefaults(defineProps<{ count: number; max?: number; kind?: 'color' | 'plain' | 'action' }>(), { max: 12, kind: 'plain' })
 const { t } = useI18n()
 const shown = computed(() => Math.min(props.count, props.max))
+/** The room the fan takes, and the step from one card to the next, at most the card's width: 1.5rem. */
+const WIDTH = 8
+const CARD = 1.5
+const step = computed(() => (shown.value > 1 ? Math.min(CARD * 0.62, (WIDTH - CARD) / (shown.value - 1)) : CARD))
 </script>
 
 <template>
-  <span class="flex items-center" role="img" :aria-label="t('games.cards.colorMatch.cards', { count })" :data-backs="count">
-    <span v-for="n in shown" :key="n" class="back" :class="kind" aria-hidden="true" />
-    <span v-if="count > max || count === 0" class="ml-1 text-[0.65rem] font-black tabular-nums" aria-hidden="true">{{ count > max ? `+${count - max}` : '0' }}</span>
+  <span class="backs flex items-center pt-0.5" role="img" :aria-label="t('games.cards.colorMatch.cards', { count })" :data-backs="count" :style="{ '--overlap': `${step - CARD}rem` }">
+    <template v-for="n in shown" :key="n">
+      <ColorCardView v-if="kind === 'color'" class="back" :card="{ id: -1, color: null, symbol: null, faceUp: false }" mini aria-hidden="true" />
+      <ActionCardView v-else-if="kind === 'action'" class="back" :card="{ id: -1, kind: null, faceUp: false }" mini aria-hidden="true" />
+      <PlayingCard v-else class="back" :card="{ id: -1, suit: null, rank: null, faceUp: false }" mini aria-hidden="true" />
+    </template>
+    <span v-if="count > max || count === 0" class="ml-1 text-[0.7rem] font-black tabular-nums" aria-hidden="true">{{ count > max ? `+${count - max}` : '0' }}</span>
   </span>
 </template>
 
 <style scoped>
-.back {
-  width: 0.6rem;
-  height: 0.85rem;
-  border: 1px solid #14120c;
-  border-radius: 2px;
-  background: repeating-linear-gradient(45deg, #2a3a8c 0 2px, #3d52b8 2px 4px);
-  box-shadow: 1px 1px 0 rgb(0 0 0 / 0.35);
-}
-.back.color { background: radial-gradient(ellipse at center, #e2262f 0 35%, #14120c 40%); }
-/* A big hand overlaps more, so ten stay narrow. */
-.back + .back { margin-left: -0.25rem; }
+.backs :deep(.back + .back) { margin-left: var(--overlap); }
+/* Each back keeps its own frame; a dark line on its left parts it from the one below. */
+.backs :deep(.back + .back) { filter: drop-shadow(-1px 0 0 rgb(0 0 0 / 0.6)); }
 </style>

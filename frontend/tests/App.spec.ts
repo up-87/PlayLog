@@ -188,7 +188,13 @@ describe('App', () => {
     await wrapper.get('[data-game="codebreaker"]').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.query.seed).toMatch(/^[A-Z2-9]{6}$/))
     expect(router.currentRoute.value.query.level).toBe('medium')
+    // The title screen first: nothing dealt, no clock running, until Play.
+    await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+    expect(wrapper.find('[data-codebreaker]').exists()).toBe(false)
+    expect(wrapper.find('[data-clock]').exists()).toBe(false)
+    await wrapper.get('[data-title-play]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
+    expect(wrapper.find('[data-clock]').exists()).toBe(true)
     wrapper.unmount()
   })
 
@@ -198,6 +204,10 @@ describe('App', () => {
     await router.isReady()
     const wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
     try {
+      // Each level says what it changes on the title screen too.
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      expect(wrapper.get('[data-level-hint]').text()).toBe('5 of 8 colours, which may repeat, 10 rows.')
+      await wrapper.get('[data-title-play]').trigger('click')
       await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
       expect(wrapper.find('[data-help-text]').exists()).toBe(false)
       await wrapper.get('[data-game-help]').trigger('click')
@@ -221,10 +231,12 @@ describe('App', () => {
     await router.isReady()
     const wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
     try {
-      await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
-      // Not begun yet: the level changes at once.
-      await wrapper.get('[data-level="hard"]').trigger('click')
+      // On the title screen the level changes at once, and the title stays.
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      await wrapper.get('[data-title-screen] [data-level="hard"]').trigger('click')
       await vi.waitFor(() => expect(router.currentRoute.value.query.level).toBe('hard'))
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      await wrapper.get('[data-title-play]').trigger('click')
       await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
 
       await wrapper.get('[data-game-area]').trigger('pointerdown')
@@ -239,10 +251,13 @@ describe('App', () => {
       expect(document.body.textContent).not.toContain('Leave this game?')
       expect(router.currentRoute.value.query.level).toBe('hard')
 
+      // Back from a game begun asks too, and leads to the title screen with a new board.
       await wrapper.get('[data-back]').trigger('click')
       await vi.waitFor(() => expect(document.body.textContent).toContain('Leave this game?'))
       button('Leave game').click()
-      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      expect(router.currentRoute.value.path).toBe('/play/codebreaker')
+      expect(router.currentRoute.value.query.seed).not.toBe('K7F3Q2')
     } finally {
       wrapper.unmount()
     }

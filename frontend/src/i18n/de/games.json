@@ -1333,5 +1333,12 @@
       "yourPlace": "Du: Platz {rank} mit {score}."
     },
     "visitorHint": "Steig gleich allein auf. Melde dich an, um Freunde und Unbekannte herauszufordern und bei den besten Aufstiegen dabei zu sein."
+  },
+  "title": {
+    "play": "Spielen",
+    "back": "Zurück zum Titel",
+    "botStrength": "Stärke der Bots",
+    "rules": "Regeln & Bots",
+    "together": "Gemeinsam spielen"
   }
 }
