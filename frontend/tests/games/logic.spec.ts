@@ -414,7 +414,7 @@ describe('Byte Runner 2', () => {
       for (const ledge of course.ledges) expect(WORLD2.ground - ledge.lift - jumpHeight() - RUNNER.height).toBeGreaterThanOrEqual(0)
       expect(Math.max(...course.ledges.map((ledge) => ledge.lift))).toBeLessThanOrEqual(MAX_LIFT)
       for (const ledge of upper) {
-        const below = course.ledges.findLast((other) => other.at < ledge.at)!
+        const below = course.ledges.filter((other) => other.at < ledge.at).reverse()[0]
         expect(below.lift).toBe(ledge.from)
         for (const speed of [SPEEDS[level].start, SPEEDS[level].max]) {
           // Some place on the lower ledge to jump from lands the runner on the higher one.
