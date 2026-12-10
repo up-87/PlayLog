@@ -10,7 +10,7 @@ import { dealCode, judge, RULES as CODE_RULES } from '@/games/codebreaker/logic'
 import { CLUES, conflicts, countSolutions, dealSudoku } from '@/games/sudoku/logic'
 import { dealWord, score, strictViolation } from '@/games/words/logic'
 import { wordsOf } from '@/games/words/wordLists'
-import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, RUNNER, SPEEDS, takeOff, WORLD } from '@/games/runner/logic'
+import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, RUNNER, SPEEDS, takeOff, WORLD, floorUnder } from '@/games/runner/logic'
 
 describe('seeds', () => {
   it('deals the same numbers from the same seed and salt, others from another', () => {
@@ -377,5 +377,40 @@ describe('Bug Swarm patterns', () => {
     expect(swarmPattern(code)).toEqual(pattern)
     expect(formation('hard', 0, pattern)).toHaveLength(4 + 8)
     expect(swarmPattern('K7F3Q2')).toBeUndefined()
+  })
+})
+
+describe('Byte Runner 2', () => {
+  it('lays gaps and ledges that a jump from the mark makes, at every level', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const course = new Course('K7F3Q2', level, true)
+      course.until(30_000)
+      expect(course.holes.length).toBeGreaterThan(5)
+      expect(course.ledges.length).toBeGreaterThan(2)
+      // Jumping at each mark at the slowest the place allows, the runner never ends below the road.
+      const speed = SPEEDS[level].start
+      const air = (2 * JUMP_SPEED) / GRAVITY
+      for (const thing of [...course.holes.filter((hole) => !course.ledges.some((ledge) => ledge.at < hole.at && hole.at < ledge.at + ledge.width)), ...course.ledges.map((ledge) => ({ at: ledge.at, width: 24 }))]) {
+        const start = takeOff(thing, speed)
+        let feet = 0
+        for (let time = 0; time <= air * 3; time += 0.005) {
+          const rising = JUMP_SPEED - GRAVITY * Math.min(time, 10)
+          const next = time === 0 ? 0 : feet + rising * 0.005
+          const floor = floorUnder(course, start + speed * time, feet)
+          feet = next <= floor ? floor : next
+          if (time > 0.05 && next <= floor) break
+        }
+        expect(feet).toBeGreaterThanOrEqual(0)
+      }
+    }
+  })
+
+  it('carries the runner on a ledge it lands on, and drops it into a gap without one', () => {
+    const course = { holes: [{ at: 200, width: 80 }], ledges: [{ at: 400, width: 150, lift: 40 }] }
+    expect(floorUnder(course, 0, 0)).toBe(0)
+    expect(floorUnder(course, 200 - RUNNER.x - 6, 0)).toBe(-Infinity)
+    expect(floorUnder(course, 420 - RUNNER.x, 45)).toBe(40)
+    // From below, the ledge does not carry it.
+    expect(floorUnder(course, 420 - RUNNER.x, 10)).toBe(0)
   })
 })

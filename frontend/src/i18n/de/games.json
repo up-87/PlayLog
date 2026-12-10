@@ -422,5 +422,16 @@
     "yourPlace": "Dein Bestes: {score}, Platz {rank}",
     "noneYet": "Spiel ein Spiel zu Ende, um auf die Liste zu kommen.",
     "hideHint": "Nicht mit Namen erscheinen? Stell es um in den"
+  },
+  "runner2": {
+    "name": "Byte Runner 2",
+    "description": "Der Daten-Highway bricht auf: Spring über Lücken, lauf über Simse.",
+    "guide": {
+      "goal": "Lauf so weit du kannst: Alle 10 Einheiten gibt es einen Punkt, jede Münze 20 mehr. Ein Sturz in eine Lücke oder ein Zusammenstoß mit einer Datenbank oder einem Bug beendet den Lauf.",
+      "how": "Leertaste, ↑ oder Tippen springt. Über eine Lücke springst du; über einer zu breiten liegt ein Sims: Spring hinauf und lauf darauf weiter. Von unten springst du durch einen Sims hindurch. ↓ oder unten Halten duckt, auf Mittel und Schwer.",
+      "easy": "Langsam, ohne Bugs, und Markierungen zeigen, wo du springen musst.",
+      "medium": "Schneller, mit Bugs zum Überspringen oder Ducken.",
+      "hard": "Von Anfang an am schnellsten, und es wird am stärksten schneller."
+    }
   }
 }

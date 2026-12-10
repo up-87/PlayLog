@@ -53,6 +53,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'sudoku', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
   { id: 'words', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
   { id: 'runner', icon: '🏃', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
+  { id: 'runner2', icon: '🛣️', seeded: true, highScores: true, load: () => import('./runner/Runner2.vue') },
   { id: 'bits', icon: '💾', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },
   { id: 'jam', icon: '🚦', seeded: true, editor: true, load: () => import('./jam/PacketJam.vue') },
   { id: 'push', icon: '🕳️', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
