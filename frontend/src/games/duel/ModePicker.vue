@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { inject } from 'vue'
+import { inject, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SHOW_LEVELS, type Level } from '../registry'
 import { openTable } from '../table-door'
-import type { Mode } from './duel'
+import { rememberedMode, rememberMode, type Mode } from './duel'
 
 /** Before a game of two: against the computer, at the level's strength, two players on this device, or on two phones at the table. */
-defineProps<{ level: Level; game: string }>()
+const props = defineProps<{ level: Level; game: string }>()
 const emit = defineEmits<{ choose: [mode: Mode] }>()
 const { t } = useI18n()
 const showLevels = inject(SHOW_LEVELS, undefined)
@@ -14,8 +14,15 @@ const showLevels = inject(SHOW_LEVELS, undefined)
 /** Two on one device play without levels: the page hides them until the next game. */
 function choose(mode: Mode) {
   showLevels?.(mode === 'computer')
+  rememberMode(props.game, mode)
   emit('choose', mode)
 }
+
+// The next match plays as the last did; the switch in the game asks again (ModeSwitch).
+onMounted(() => {
+  const remembered = rememberedMode(props.game)
+  if (remembered) choose(remembered)
+})
 </script>
 
 <template>

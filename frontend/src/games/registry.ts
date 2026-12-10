@@ -46,30 +46,56 @@ export type GameInfo = {
   highScores?: boolean
   /** Played at the table (alone with bots, or with phones paired): no level, seed or new game of its own; the table logs each game. */
   table?: boolean
+  /** What kind of game it is, for the menu's groups: a puzzle, an action game, a board game of two or a card game. */
+  kind: GameKind
   /** The game's component: a module (an import) or the component itself. */
   load: () => Promise<{ default: Component } | Component>
 }
 
+export type GameKind = 'puzzle' | 'action' | 'board' | 'cards'
+export const KINDS: readonly GameKind[] = ['puzzle', 'action', 'board', 'cards']
+
+/** How many play a game: alone, two (on one device or two phones), or a group at the card table. */
+export type Players = 'solo' | 'two' | 'group'
+export const playersOf = (game: GameInfo): Players => (game.kind === 'board' ? 'two' : game.kind === 'cards' ? 'group' : 'solo')
+
+/** When each game was last opened on this device, for the menu's "recently played". */
+const PLAYED_KEY = 'playlog.lastPlayed'
+export function lastPlayed(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(PLAYED_KEY) ?? '{}') as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+export function notePlayed(id: string) {
+  try {
+    localStorage.setItem(PLAYED_KEY, JSON.stringify({ ...lastPlayed(), [id]: Date.now() }))
+  } catch {
+    // Then it is not among the recent ones.
+  }
+}
+
 /** The games, in the menu's order; their names and descriptions are in games.json under their id. */
 export const GAMES: readonly GameInfo[] = [
-  { id: 'codebreaker', icon: '🔐', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
-  { id: 'sudoku', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
-  { id: 'words', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
-  { id: 'runner', icon: '🏃', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
-  { id: 'runner2', icon: '🛣️', seeded: true, highScores: true, load: () => import('./runner/Runner2.vue') },
-  { id: 'bits', icon: '💾', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },
-  { id: 'jam', icon: '🚦', seeded: true, editor: true, load: () => import('./jam/PacketJam.vue') },
-  { id: 'push', icon: '🕳️', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
-  { id: 'breaker', icon: '🧱', seeded: true, editor: true, highScores: true, load: () => import('./breaker/ByteBreaker.vue') },
-  { id: 'swarm', icon: '👾', seeded: true, editor: true, highScores: true, load: () => import('./swarm/BugSwarm.vue') },
-  { id: 'four', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
-  { id: 'fleet', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
-  { id: 'chess', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },
-  { id: 'ttt', icon: '❌', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
+  { id: 'codebreaker', kind: 'puzzle', icon: '🔐', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
+  { id: 'sudoku', kind: 'puzzle', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
+  { id: 'words', kind: 'puzzle', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
+  { id: 'runner', kind: 'action', icon: '🏃', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
+  { id: 'runner2', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./runner/Runner2.vue') },
+  { id: 'bits', kind: 'puzzle', icon: '💾', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },
+  { id: 'jam', kind: 'puzzle', icon: '🚦', seeded: true, editor: true, load: () => import('./jam/PacketJam.vue') },
+  { id: 'push', kind: 'puzzle', icon: '🕳️', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
+  { id: 'breaker', kind: 'action', icon: '🧱', seeded: true, editor: true, highScores: true, load: () => import('./breaker/ByteBreaker.vue') },
+  { id: 'swarm', kind: 'action', icon: '👾', seeded: true, editor: true, highScores: true, load: () => import('./swarm/BugSwarm.vue') },
+  { id: 'four', kind: 'board', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
+  { id: 'fleet', kind: 'board', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
+  { id: 'chess', kind: 'board', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },
+  { id: 'ttt', kind: 'board', icon: '❌', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'],
-  ] as const).map(([id, icon]): GameInfo => ({ id, icon, seeded: false, table: true, load: () => cardTable(id) })),
+  ] as const).map(([id, icon]): GameInfo => ({ id, kind: 'cards', icon, seeded: false, table: true, load: () => cardTable(id) })),
 ]
 
 /**

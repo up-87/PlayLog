@@ -4,15 +4,15 @@ let welcomed: string | undefined
 </script>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '../composables/useAuth'
 import { Banner } from '../components/ui/banner'
-import { GAMES } from '../games/registry'
+import { GAMES, KINDS, lastPlayed, playersOf, type GameInfo } from '../games/registry'
 import { openTable } from '../games/table-door'
 import { usePlayLog } from '../composables/usePlayLog'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { apiFetch } = useAuth()
 const { pending } = usePlayLog()
 const props = defineProps<{
@@ -27,6 +27,44 @@ const showWelcome = ref(!!props.username && welcomed !== props.username)
 /** What the administrator should still see to: the legal notice and switching on emails. */
 type InstallationStatus = { legalNoticeComplete: boolean; mailEnabled: boolean }
 const installation = ref<InstallationStatus>()
+
+/**
+ * How the games are grouped: by kind, by how many play, the recently played first, or A to Z.
+ * The choice is kept on this device.
+ */
+const GROUPINGS = ['kind', 'players', 'recent', 'name'] as const
+type Grouping = (typeof GROUPINGS)[number]
+const GROUPING_KEY = 'playlog.menu.grouping'
+function storedGrouping(): Grouping {
+  try {
+    const stored = localStorage.getItem(GROUPING_KEY)
+    return (GROUPINGS as readonly string[]).includes(stored ?? '') ? (stored as Grouping) : 'kind'
+  } catch {
+    return 'kind'
+  }
+}
+const grouping = ref<Grouping>(storedGrouping())
+watch(grouping, value => { try { localStorage.setItem(GROUPING_KEY, value) } catch { /* Then for this visit. */ } })
+
+const nameOf = (game: GameInfo) => t(`games.${game.id}.name`)
+/** The groups to show, each with its title (none when the games are one list) and its games. */
+const groups = computed<{ key: string; title?: string; games: GameInfo[] }[]>(() => {
+  if (grouping.value === 'kind') return KINDS.map(kind => ({ key: kind, title: t(`games.menu.kinds.${kind}`), games: GAMES.filter(game => game.kind === kind) }))
+  if (grouping.value === 'players') {
+    return (['solo', 'two', 'group'] as const).map(players => ({ key: players, title: t(`games.menu.players.${players}`), games: GAMES.filter(game => playersOf(game) === players) }))
+  }
+  if (grouping.value === 'recent') {
+    const played = lastPlayed()
+    const recent = GAMES.filter(game => played[game.id]).sort((a, b) => played[b.id]! - played[a.id]!)
+    const rest = GAMES.filter(game => !played[game.id])
+    return [
+      { key: 'recent', title: t('games.menu.recentTitle'), games: recent },
+      { key: 'rest', title: recent.length ? t('games.menu.notYet') : undefined, games: rest },
+    ].filter(group => group.games.length)
+  }
+  const collator = new Intl.Collator(locale.value)
+  return [{ key: 'all', games: [...GAMES].sort((a, b) => collator.compare(nameOf(a), nameOf(b))) }]
+})
 
 function dismissWelcome() {
   welcomed = props.username
@@ -79,8 +117,25 @@ onBeforeUnmount(() => { welcomed = props.username })
         <span class="text-sm">{{ t('games.cards.lobbyEntryHint') }}</span>
       </span>
     </button>
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+      <span class="font-bold">{{ t('games.menu.groupBy') }}</span>
+      <div class="flex flex-wrap border border-border" role="group" :aria-label="t('games.menu.groupBy')">
+        <button
+          v-for="option in GROUPINGS"
+          :key="option"
+          type="button"
+          class="h-8 px-2.5 font-bold"
+          :class="option === grouping ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'"
+          :aria-pressed="option === grouping"
+          :data-grouping="option"
+          @click="grouping = option"
+        >{{ t(`games.menu.by.${option}`) }}</button>
+      </div>
+    </div>
+    <section v-for="group in groups" :key="group.key" class="mb-8" :data-group="group.key">
+    <h3 v-if="group.title" class="mt-0 mb-3 text-lg font-black">{{ group.title }} <span class="text-sm font-bold text-muted-foreground">{{ group.games.length }}</span></h3>
     <ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3" data-games>
-      <li v-for="game in GAMES" :key="game.id">
+      <li v-for="game in group.games" :key="game.id">
         <a
           :href="`/play/${game.id}`"
           class="flex h-full gap-4 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5 hover:border-primary"
@@ -94,6 +149,7 @@ onBeforeUnmount(() => { welcomed = props.username })
         </a>
       </li>
     </ul>
+    </section>
     <p class="mt-6 text-sm text-muted-foreground">{{ t('games.offlineHint') }}</p>
   </main>
 </template>
