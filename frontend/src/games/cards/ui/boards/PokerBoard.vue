@@ -74,7 +74,7 @@ const label = computed(() => (props.match.game === 'draw' ? ({ bet1: t('games.ca
 
     <section class="grid justify-items-center gap-2 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-table-felt>
       <span class="border-2 border-white/70 px-3 py-0.5 font-black" data-pot>{{ t('games.cards.poker.potAmount', { amount: view.betting.pot.toLocaleString() }) }}</span>
-      <TransitionGroup v-if="view.community" name="deal" tag="div" class="flex min-h-[calc(clamp(2.4rem,11cqw,4.4rem)*1.4)] flex-wrap justify-center gap-1">
+      <TransitionGroup v-if="view.community" name="deal" tag="div" class="flex min-h-[calc(clamp(2.4rem,min(11cqw,14svh),4.4rem)*1.4)] flex-wrap justify-center gap-1">
         <PlayingCard v-for="card in view.community" :key="card.id" :card="card" />
       </TransitionGroup>
     </section>

@@ -12,5 +12,5 @@ export function openTable(game = '') {
   tableDoor.open = true
 }
 
-/** Whether the address carries an invite (#offer=…) or a player's answer (#answer=…) for the table. */
-export const hasTableLink = () => /^#(offer|answer)=./.test(window.location.hash)
+/** Whether the address carries an invite (#offer=… or #room=…) or a player's answer (#answer=…) for the table. */
+export const hasTableLink = () => /^#(offer|answer|room)=./.test(window.location.hash)

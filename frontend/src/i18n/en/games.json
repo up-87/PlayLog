@@ -868,7 +868,9 @@
         "waiting": "Waiting for the host to take your answer …",
         "connected": "Connected! Joining …",
         "lost": "Connection lost – trying to reach the host …",
-        "closed": "Connection closed"
+        "closed": "Connection closed",
+        "queued": "Another player is joining – you are next …",
+        "waitingRoom": "Connecting to the host …"
       },
       "inviteTitle": "Join my card table",
       "answerTitle": "My answer to your card table",
@@ -892,7 +894,7 @@
       "invited": "You've been invited to a card table.",
       "joinTable": "Join the table",
       "readOffer": "Read the host's invite",
-      "roomCode": "Or enter a room code",
+      "roomCode": "Room code from the host",
       "joinRoom": "Join",
       "invitePlayers": "Invite players",
       "hideInvite": "Hide the invite",
@@ -901,7 +903,7 @@
       "readAnswer": "Read answer",
       "thenReadAnswer": "Then read the player's answer",
       "preparing": "Preparing the invite …",
-      "roomOpen": "Room code – players enter it to join:",
+      "roomOpen": "Room code – players type it, or scan the QR code:",
       "useRoom": "Use a room code (online)",
       "answerSent": "Answer passed to your table in the other tab.",
       "answerTaken": "The table took the answer. You can close this tab.",
@@ -918,8 +920,12 @@
         "camera": "The camera is not available. Paste the code instead.",
         "microphone": "The microphone is not available.",
         "sound": "The sound could not be played.",
-        "offline": "Not connected to the host."
-      }
+        "offline": "Not connected to the host.",
+        "versionClient": "This phone runs another version of PlayLog than the host. Reload PlayLog on both phones, then pair again.",
+        "versionHost": "A phone with another version of PlayLog tried to join. Reload PlayLog on both phones, then pair again."
+      },
+      "roomHint": "The four letters on the host's phone – you join as soon as you type the fourth.",
+      "offlineWay": "No internet? Swap codes phone to phone"
     },
     "errors": {
       "notYourTurn": "It is not your turn.",
@@ -1138,5 +1144,7 @@
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."
     }
-  }
+  },
+  "fullscreen": "Full screen",
+  "fullscreenExit": "Leave full screen"
 }

@@ -3,6 +3,8 @@
 @import "@up-87/loglib/tailwind.css";
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+/* A phone held sideways: little height, so games take the whole screen and leave out what they can. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 32rem));
 
 /* Flat and sharp: no rounded corners, no soft shadows. A fresh yellow on warm off-white and charcoal;
    on light ground yellow text cannot be read, so text and links in the primary colour use a deep

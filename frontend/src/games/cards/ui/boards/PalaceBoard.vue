@@ -66,7 +66,7 @@ function play() {
       <span class="grid justify-items-center gap-1"><PlayingCard :card="{ id: -1, suit: null, rank: null, faceUp: false }" />{{ t('games.cards.palace.deck', { count: view.deck }) }}</span>
       <span class="grid justify-items-center gap-1">
         <PlayingCard v-if="top" :card="top" />
-        <span v-else class="grid h-[calc(clamp(2.4rem,11cqw,4.4rem)*1.4)] w-[clamp(2.4rem,11cqw,4.4rem)] place-items-center border-2 border-dashed border-white/60">∅</span>
+        <span v-else class="grid h-[calc(clamp(2.4rem,min(11cqw,14svh),4.4rem)*1.4)] w-[clamp(2.4rem,min(11cqw,14svh),4.4rem)] place-items-center border-2 border-dashed border-white/60">∅</span>
         {{ t('games.cards.palace.pile', { count: view.pile.length }) }}
         <span v-if="top?.rank === 7 && view.rules.sevenLower" class="font-black">⬇ {{ t('games.cards.palace.sevenOrLower') }}</span>
       </span>

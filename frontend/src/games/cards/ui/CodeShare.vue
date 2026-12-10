@@ -7,8 +7,11 @@ import { qrImage } from '../network/qr'
 import { playChirps } from '../network/chirp'
 import { notify } from '../session'
 
-/** Shows a pairing code every way there is: as a QR code, a link to share, text to copy, or chirps to play. */
-const props = defineProps<{ code: string; kind: 'offer' | 'answer' }>()
+/**
+ * Shows a pairing code every way there is: as a QR code, a link to share, text to copy, or chirps to
+ * play. A room code needs only the first two: it is short enough to read out.
+ */
+const props = defineProps<{ code: string; kind: 'offer' | 'answer' | 'room' }>()
 const { t } = useI18n()
 type Way = 'qr' | 'link' | 'text' | 'sound'
 const way = ref<Way>('qr')
@@ -26,7 +29,7 @@ watch(link, async value => {
 }, { immediate: true })
 
 async function share() {
-  const title = t(props.kind === 'offer' ? 'games.cards.pair.inviteTitle' : 'games.cards.pair.answerTitle')
+  const title = t(props.kind !== 'answer' ? 'games.cards.pair.inviteTitle' : 'games.cards.pair.answerTitle')
   if (navigator.share) {
     try {
       await navigator.share({ title, url: link.value })
@@ -64,7 +67,7 @@ async function play() {
   playing.value = ''
 }
 
-const WAYS: Way[] = ['qr', 'link', 'text', 'sound']
+const WAYS = computed<Way[]>(() => props.kind === 'room' ? ['qr', 'link'] : ['qr', 'link', 'text', 'sound'])
 </script>
 
 <template>

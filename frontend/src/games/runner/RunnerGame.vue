@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
-import { COIN_POINTS, COIN_SIZE, collects, Course, DATABASE_WIDTH, FALL_DEPTH, floorUnder, GRAVITY, hits, JUMP_SPEED, LEDGE_HEIGHT, RUNNER, SPEEDS, takeOff, WORLD } from './logic'
+import { COIN_POINTS, COIN_SIZE, collects, Course, DATABASE_WIDTH, FALL_DEPTH, floorUnder, GRAVITY, hits, JUMP_SPEED, LEDGE_HEIGHT, RUNNER, SPEEDS, takeOff, worldOf } from './logic'
 
 /** [terrain]: Runner 2, whose road has gaps and ledges. */
 const props = defineProps<GameProps & { terrain?: boolean }>()
@@ -11,10 +11,15 @@ const { t } = useI18n()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const frameBox = ref<HTMLDivElement | null>(null)
+const WORLD = worldOf(!!props.terrain)
+/** The most of the course in sight on a wide screen, and the least ahead on a wide one. */
+const MAX_VIEW = 900
+const WIDE_VIEW = 440
 /**
- * What of the world is in sight: its full height, and as much of its width as the screen's shape
- * allows, so a phone shows the runner large rather than the whole width small. The course is the
- * same everywhere; a narrow screen sees less of it ahead.
+ * What of the world is in sight: its full height, as large as the room below the bar allows, and
+ * as much of its width as the screen's shape then gives. A wide screen sees at least [WIDE_VIEW]
+ * units; a phone upright shows the runner large and sees less ahead; a phone held sideways fills
+ * its height. The course is the same everywhere.
  */
 let viewWidth = WORLD.width
 let scale = 1
@@ -23,10 +28,12 @@ let resizer: ResizeObserver | undefined
 function fit() {
   const box = frameBox.value
   if (!box || !canvas.value) return
-  const width = box.clientWidth
-  const height = Math.round(Math.min(220, Math.max(160, width / 3.2)))
-  scale = height / WORLD.height
-  viewWidth = Math.min(WORLD.width, width / scale)
+  // The frame's border, 1 pixel on each side.
+  const width = box.clientWidth - 2
+  const room = Math.max(150, box.clientHeight - 2)
+  scale = Math.min(room / WORLD.height, Math.max(width / WIDE_VIEW, Math.min(1.05, width / 340)))
+  const height = Math.round(WORLD.height * scale)
+  viewWidth = Math.min(MAX_VIEW, width / scale)
   const ratio = window.devicePixelRatio || 1
   canvas.value.width = Math.round(width * ratio)
   canvas.value.height = Math.round(height * ratio)
@@ -44,6 +51,8 @@ let speed = speeds.start
 let feet = 0
 let rising = 0
 let ducking = false
+/** Ducking on what carries it: only then is the runner low. */
+const low = () => ducking && grounded
 /** Whether something carries the runner, and how high that is (the road 0, a ledge its lift). */
 let grounded = true
 let floor = 0
@@ -95,13 +104,13 @@ function tick(now: number) {
   }
   step += speed * seconds
   course.coins.forEach((coin, index) => {
-    if (taken.has(index) || coin.at - distance > RUNNER.x + RUNNER.width || !collects(coin, distance, feet, ducking)) return
+    if (taken.has(index) || coin.at - distance > RUNNER.x + RUNNER.width || !collects(coin, distance, feet, low())) return
     taken.add(index)
     coins.value++
   })
   score.value = Math.floor(distance / 10) + coins.value * COIN_POINTS
-  const obstacles = course.until(distance + WORLD.width + 100)
-  if (feet < -FALL_DEPTH || obstacles.some(obstacle => hits(obstacle, distance, feet, ducking))) {
+  const obstacles = course.until(distance + viewWidth + 100)
+  if (feet < -FALL_DEPTH || obstacles.some(obstacle => hits(obstacle, distance, feet, low()))) {
     state.value = 'over'
     draw()
     emit('finished', { outcome: 'DONE', score: score.value })
@@ -183,6 +192,7 @@ function paint(context: CanvasRenderingContext2D) {
     const x = obstacle.at - distance
     if (x > viewWidth || x + obstacle.width < 0) continue
     if (obstacle.kind === 'block') drawDatabases(context, x, obstacle.width, obstacle.height, palette)
+    else if (obstacle.kind === 'wall') drawFirewall(context, x, obstacle.width, WORLD.ground - obstacle.lift, palette)
     else drawBug(context, x, WORLD.ground - obstacle.lift - obstacle.height, palette)
   }
   drawRunner(context, palette)
@@ -202,7 +212,7 @@ function drawHighway(context: CanvasRenderingContext2D, palette: Palette) {
   const far = distance * 0.15
   for (let column = Math.floor(far / 34); column * 34 - far < viewWidth; column++) {
     if (hash(column) < 0.5) continue
-    sprite(context, DIGITS[hash(column * 7) < 0.5 ? 0 : 1], column * 34 - far, 16 + snap(hash(column * 13) * 64), { o: palette.ink })
+    sprite(context, DIGITS[hash(column * 7) < 0.5 ? 0 : 1], column * 34 - far, 16 + snap(hash(column * 13) * (WORLD.ground - 66)), { o: palette.ink })
   }
   context.globalAlpha = 1
   const road = { o: palette.ink }
@@ -213,7 +223,7 @@ function drawHighway(context: CanvasRenderingContext2D, palette: Palette) {
   context.globalAlpha = 0.3
   for (let x = -(shift % 8); x < viewWidth; x += 8) {
     const place = (x + shift) / 8
-    if (hash(place) < 0.3) context.fillRect(x, WORLD.ground + 4 + snap(hash(place * 3) * 12), PX, PX)
+    if (hash(place) < 0.3) context.fillRect(x, WORLD.ground + 4 + snap(hash(place * 3) * 22), PX, PX)
   }
   context.globalAlpha = 0.55
   for (let x = -(shift % 40); x < viewWidth; x += 40) sprite(context, ['oooooo'], x, WORLD.ground + 10, road)
@@ -261,22 +271,23 @@ const ARROW = ['..a..', '.aaa.', 'aa.aa']
 function drawJumpMarks(context: CanvasRenderingContext2D, accent: string) {
   const runnerMiddle = RUNNER.x + RUNNER.width / 2
   // Over the stacks and the gaps, and onto the ledges just past their start.
-  const jumps = [
+  const jumps: { at: number; width: number; from?: number }[] = [
     ...course.obstacles.filter((obstacle) => obstacle.kind === 'block'),
     ...course.holes.filter((hole) => !course.ledges.some((ledge) => ledge.at < hole.at && hole.at < ledge.at + ledge.width)),
-    ...course.ledges.map((ledge) => ({ at: ledge.at, width: 24, height: 0 })),
+    ...course.ledges.map((ledge) => ({ at: ledge.at, width: 24, height: 0, from: ledge.from })),
   ]
   for (const obstacle of jumps) {
+    const base = WORLD.ground - (obstacle.from ?? 0)
     const mark = takeOff(obstacle, speed) - distance + runnerMiddle
     if (mark > viewWidth + 20 || obstacle.at + obstacle.width - distance < 0) continue
     context.globalAlpha = mark < runnerMiddle - 6 ? 0.25 : 0.9
-    sprite(context, ARROW, mark - 5, WORLD.ground + 4, { a: accent })
+    sprite(context, ARROW, mark - 5, base + (base === WORLD.ground ? 4 : LEDGE_HEIGHT + 2), { a: accent })
     context.globalAlpha *= 0.45
     context.fillStyle = accent
     const air = (2 * JUMP_SPEED) / GRAVITY
     for (let time = 0.04; time < air; time += 0.045) {
       const lift = JUMP_SPEED * time - (GRAVITY * time * time) / 2
-      context.fillRect(snap(mark + speed * time), snap(WORLD.ground - lift), PX, PX)
+      context.fillRect(snap(mark + speed * time), snap(base - lift), PX, PX)
     }
   }
   context.globalAlpha = 1
@@ -314,6 +325,34 @@ function drawDatabases(context: CanvasRenderingContext2D, left: number, width: n
   if (!databases.has(pixels)) databases.set(pixels, databaseRows(pixels))
   for (let x = left; x < left + width - 1; x += DATABASE_WIDTH) {
     sprite(context, databases.get(pixels)!, x, WORLD.ground - pixels * PX, { o: palette.ink, a: palette.accent, b: DATABASE_BODY })
+  }
+}
+
+/**
+ * A firewall hanging over the road, its lower edge at [bottom]: a band of red bricks in dark
+ * mortar, flames licking down from it, on cables from the top of the picture.
+ */
+function drawFirewall(context: CanvasRenderingContext2D, left: number, width: number, bottom: number, palette: Palette) {
+  const x = snap(left)
+  const w = snap(width)
+  const base = snap(bottom)
+  const band = 20
+  context.fillStyle = palette.ink
+  context.globalAlpha = 0.5
+  for (let cable = x + 8; cable < x + w - 4; cable += 32) context.fillRect(cable, 0, PX, base - band)
+  context.globalAlpha = 1
+  context.fillRect(x, base - band, w, band)
+  context.fillStyle = palette.danger
+  for (let row = 0; row < 4; row++) {
+    const y = base - band + PX + row * 4
+    for (let brick = x + PX + (row % 2 ? 4 : 0); brick < x + w - PX; brick += 8) {
+      context.fillRect(brick, y, Math.min(6, x + w - PX - brick), 2)
+    }
+  }
+  // Flames flicker along the edge, as the road moves.
+  context.fillStyle = palette.accent
+  for (let flame = x + 2; flame < x + w - 2; flame += 6) {
+    if (hash(flame + Math.floor(step / 10) * 31) < 0.55) context.fillRect(flame, base, PX, PX)
   }
 }
 
@@ -371,7 +410,7 @@ const LOW_LEGS = ['..o.o...o.o..', '.oo.oo.oo.oo.']
 
 function drawRunner(context: CanvasRenderingContext2D, palette: Palette) {
   const colors = { o: palette.ink, a: palette.accent, h: 'rgb(255 255 255 / 0.55)', e: palette.ink }
-  const low = ducking && feet === 0
+  const isLow = low()
   // A shadow on what carries it, smaller the higher the jump; none over a gap.
   const under = Number.isFinite(floor) ? floor : floorUnder(course, distance, feet)
   if (Number.isFinite(under)) {
@@ -381,8 +420,8 @@ function drawRunner(context: CanvasRenderingContext2D, palette: Palette) {
     context.fillRect(snap(RUNNER.x + (RUNNER.width - shadow) / 2), WORLD.ground - under - PX, shadow, PX)
     context.globalAlpha = 1
   }
-  if (low) {
-    sprite(context, [...BODY_LOW, ...LOW_LEGS], RUNNER.x - PX, WORLD.ground - RUNNER.duckHeight, colors)
+  if (isLow) {
+    sprite(context, [...BODY_LOW, ...LOW_LEGS], RUNNER.x - PX, WORLD.ground - feet - RUNNER.duckHeight, colors)
     return
   }
   const running = state.value === 'running'
@@ -406,7 +445,7 @@ function onKey(event: KeyboardEvent) {
   event.preventDefault()
 }
 
-/** On a touch screen: a tap jumps; held on the lower half, the runner ducks where the level lets it. */
+/** On a touch screen: a tap jumps; held on the lower part, the runner ducks where the level lets it. */
 function onPointer(event: PointerEvent) {
   const box = canvas.value!.getBoundingClientRect()
   if (event.type === 'pointerdown' && speeds.duck && event.clientY > box.top + box.height * 0.6 && state.value === 'running') ducking = true
@@ -417,7 +456,7 @@ function onPointer(event: PointerEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('keyup', onKey)
-  course.until(WORLD.width + 100)
+  course.until(MAX_VIEW + 100)
   resizer = new ResizeObserver(fit)
   if (frameBox.value) resizer.observe(frameBox.value)
   fit()
@@ -431,22 +470,25 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="grid gap-3" data-runner>
+  <!-- The frame takes the room the page leaves, and the picture fits in it (see fit). -->
+  <div class="flex h-full flex-col gap-2" data-runner>
     <div class="flex items-baseline justify-between text-sm">
       <span class="text-muted-foreground">{{ speeds.duck ? t('games.runner.controls') : t('games.runner.controlsEasy') }}</span>
       <span class="ml-auto font-mono text-sm font-bold text-muted-foreground tabular-nums" :aria-label="t('games.runner.coins')" data-coins>◉ {{ coins }}</span>
       <span class="ml-3 font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(5, '0') }}</span>
     </div>
-    <div ref="frameBox" class="relative border border-border bg-card">
-      <canvas
-        ref="canvas"
-        class="block w-full touch-none select-none"
-        :aria-label="t(terrain ? 'games.runner2.name' : 'games.runner.name')"
-        @pointerdown.prevent="onPointer"
-        @pointerup="onPointer"
-        @pointercancel="onPointer"
-      />
-      <p v-if="state === 'ready'" class="pointer-events-none absolute inset-0 m-0 grid place-items-center text-lg font-bold" data-ready>{{ t('games.runner.start') }}</p>
+    <div ref="frameBox" class="grid min-h-[150px] flex-1 content-center">
+      <div class="relative border border-border bg-card">
+        <canvas
+          ref="canvas"
+          class="block w-full touch-none select-none"
+          :aria-label="t(terrain ? 'games.runner2.name' : 'games.runner.name')"
+          @pointerdown.prevent="onPointer"
+          @pointerup="onPointer"
+          @pointercancel="onPointer"
+        />
+        <p v-if="state === 'ready'" class="pointer-events-none absolute inset-0 m-0 grid place-items-center text-lg font-bold" data-ready>{{ t('games.runner.start') }}</p>
+      </div>
     </div>
   </div>
 </template>

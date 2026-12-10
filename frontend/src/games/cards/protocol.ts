@@ -55,9 +55,12 @@ export type Snapshot = {
 /** A line of the chat: who wrote it (player id and name), what, and when (ms since 1970). */
 export type ChatLine = { seq: number; from: string; name: string; text: string; at: number }
 
-/** From a player's phone to the host. */
+/**
+ * From a player's phone to the host. [version] is the version of the games' code (__TABLE_VERSION__):
+ * phones with different ones do not play together. Phones from before it send none.
+ */
 export type ClientMessage =
-  | { type: 'HELLO'; id: string; name: string }
+  | { type: 'HELLO'; id: string; name: string; version?: string }
   | { type: 'ACTION'; action: unknown }
   | { type: 'CHAT'; text: string }
   | { type: 'PING' }
@@ -67,8 +70,10 @@ export type ClientMessage =
 
 /** From the host to a player's phone. */
 export type HostMessage =
-  | { type: 'SNAPSHOT'; snapshot: Snapshot }
+  | { type: 'SNAPSHOT'; snapshot: Snapshot; version?: string }
   | { type: 'ERROR'; key: string }
+  /** The host does not seat this phone: it runs other games' code. */
+  | { type: 'REFUSED'; key: string }
   | { type: 'PING' }
   | { type: 'PONG' }
   | { type: 'BYE' }

@@ -18,7 +18,7 @@ const shown = computed(() => props.card.symbol !== null)
 
 <style scoped>
 .color-card {
-  --w: clamp(2.5rem, 11.5cqw, 4.5rem);
+  --w: clamp(2.5rem, min(11.5cqw, 14svh), 4.5rem);
   position: relative;
   display: inline-grid;
   place-items: center;
@@ -31,7 +31,7 @@ const shown = computed(() => props.card.symbol !== null)
   font-weight: 900;
   transition: transform 0.15s;
 }
-.small { --w: clamp(1.6rem, 6.5cqw, 2.6rem); }
+.small { --w: clamp(1.6rem, min(6.5cqw, 9svh), 2.6rem); }
 .c-red { background: #e2262f; }
 .c-yellow { background: #ffc21a; }
 .c-green { background: #1f9d55; }

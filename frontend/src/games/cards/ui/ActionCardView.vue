@@ -25,7 +25,7 @@ const look = computed(() => (props.card.kind ? LOOKS[props.card.kind] : undefine
 
 <style scoped>
 .action-card {
-  --w: clamp(2.6rem, 12cqw, 4.6rem);
+  --w: clamp(2.6rem, min(12cqw, 15svh), 4.6rem);
   display: inline-grid;
   grid-template-rows: 1fr auto;
   place-items: center;
@@ -40,7 +40,7 @@ const look = computed(() => (props.card.kind ? LOOKS[props.card.kind] : undefine
   flex-shrink: 0;
   transition: transform 0.15s;
 }
-.small { --w: clamp(1.7rem, 7cqw, 2.8rem); }
+.small { --w: clamp(1.7rem, min(7cqw, 9svh), 2.8rem); }
 .icon { font-size: calc(var(--w) * 0.42); line-height: 1; }
 .name { font-size: calc(var(--w) * 0.15); font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; background: #14120c; padding: 0 0.2rem; border-radius: 0.2rem; }
 .small .name { display: none; }

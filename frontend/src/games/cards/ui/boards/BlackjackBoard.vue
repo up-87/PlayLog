@@ -41,7 +41,7 @@ const MOVES = ['hit', 'stand', 'double', 'split', 'surrender'] as const
     </div>
     <section class="grid justify-items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-dealer>
       <span class="text-sm font-black">{{ t('games.cards.dealer') }} · {{ view.dealerTotal }}</span>
-      <TransitionGroup name="deal" tag="div" class="flex min-h-[calc(clamp(2.4rem,11cqw,4.4rem)*1.4)] flex-wrap justify-center gap-1">
+      <TransitionGroup name="deal" tag="div" class="flex min-h-[calc(clamp(2.4rem,min(11cqw,14svh),4.4rem)*1.4)] flex-wrap justify-center gap-1">
         <PlayingCard v-for="(card, index) in view.dealer" :key="index" :card="card" />
       </TransitionGroup>
     </section>

@@ -15,7 +15,7 @@ import { CARD_GAMES } from './games'
  */
 
 export type Role = 'solo' | 'host' | 'client'
-export type JoinStatus = 'idle' | 'answering' | 'waiting' | 'connected' | 'lost' | 'closed'
+export type JoinStatus = 'idle' | 'answering' | 'queued' | 'waiting' | 'connected' | 'lost' | 'closed'
 
 export const session = reactive({
   role: null as Role | null,
@@ -28,9 +28,13 @@ export const session = reactive({
   relay: false,
   /** The player's answer to show the host. */
   answer: '',
+  /** The answer went to the host through a room: nothing to show, only to wait. */
+  viaRoom: false,
   join: 'idle' as JoinStatus,
   /** An offer from an invite link, waiting for the player's name. */
   invitedWith: '',
+  /** A room code from an invite link, waiting for the player's name. */
+  invitedRoom: '',
   /** A player whose connection was lost reads the host's new invite to come back to its seat. */
   rejoining: false,
   /** A text key to show once, e.g. why a code was refused. */
@@ -42,6 +46,8 @@ const STORAGE_ID = 'playlog.cards.playerId'
 const STORAGE_NAME = 'playlog.cards.name'
 const STORAGE_SETTINGS = 'playlog.cards.settings'
 const CHANNEL = 'playlog-cards'
+/** The version of the games' code: a host seats only phones with the same, and a player plays only with such a host. */
+export const TABLE_VERSION = __TABLE_VERSION__
 
 let table: TableHost | null = null
 let hostHub: HostHub | null = null
@@ -110,7 +116,7 @@ function hostTable(name: string, solo: boolean, game?: string) {
       if (member === me.id) {
         session.snapshot = structuredClone(snapshot)
         remember(STORAGE_SETTINGS, JSON.stringify(snapshot.settings))
-      } else links.get(member)?.send({ type: 'SNAPSHOT', snapshot })
+      } else links.get(member)?.send({ type: 'SNAPSHOT', snapshot, version: TABLE_VERSION })
     },
     refuse: (member, key) => {
       if (member === me.id) notify(key)
@@ -140,8 +146,13 @@ export function startHost(name: string, game?: string) {
   hostHub = new HostHub()
   hostHub.onLink = link => welcome(link)
   void keepAwake()
-  void refreshInvite()
-  void relayAvailable().then(online => { session.relay = online })
+  const hub = hostHub
+  // Online, a room opens at once: players then need only its four letters, or its QR code or link.
+  void Promise.all([refreshInvite(), relayAvailable()]).then(([, online]) => {
+    if (hostHub !== hub) return
+    session.relay = online
+    if (online) void openRoomCode()
+  })
 }
 
 /** A player's link opened: it says who it is, then plays. */
@@ -151,12 +162,18 @@ function welcome(link: PeerLink) {
     if (!table) return
     switch (message.type) {
       case 'HELLO': {
+        if (message.version !== TABLE_VERSION) {
+          // Another version of the games: it would misread the table. A phone from before versions knows only goodbyes.
+          link.send(message.version ? { type: 'REFUSED', key: 'cards.pair.errors.versionClient' } : { type: 'BYE' })
+          notify('cards.pair.errors.versionHost')
+          setTimeout(() => link.close(), 500)
+          return
+        }
         member = message.id
         const previous = links.get(member)
         if (previous && previous !== link) previous.close()
         links.set(member, link)
         table.join(member, message.name)
-        void refreshInvite()
         break
       }
       case 'ACTION':
@@ -166,7 +183,7 @@ function welcome(link: PeerLink) {
         if (member) table.say(member, message.text)
         break
       case 'REQUEST_SYNC':
-        if (member) link.send({ type: 'SNAPSHOT', snapshot: table.snapshot(member) })
+        if (member) link.send({ type: 'SNAPSHOT', snapshot: table.snapshot(member), version: TABLE_VERSION })
         break
       case 'LEAVE':
         if (member) {
@@ -206,12 +223,14 @@ export async function acceptAnswer(input: string): Promise<boolean> {
   }
   const problem = await hostHub.acceptAnswer(input)
   if (problem) notify(problem)
+  // The answered invite is used up: the next player gets a new one at once.
+  else void refreshInvite()
   return !problem
 }
 
 /** Opens a room code for the open invite, and waits there for answers. */
 export async function openRoomCode() {
-  if (!hostHub || !session.invite) return
+  if (!hostHub || !session.invite || session.room) return
   try {
     session.room = (await openRoom(session.invite)) ?? null
   } catch {
@@ -232,7 +251,7 @@ export async function openRoomCode() {
 // ---- Joining ----
 
 /** A player answers the host's offer (a code or an invite link); the answer then goes back to the host. */
-export async function answerOffer(name: string, input: string): Promise<string | undefined> {
+export async function answerOffer(name: string, input: string, viaRoom = false): Promise<string | undefined> {
   if (!decodeSignal(input) || decodeSignal(input)?.kind !== 'offer') {
     notify('cards.pair.errors.notAnOffer')
     return undefined
@@ -242,6 +261,7 @@ export async function answerOffer(name: string, input: string): Promise<string |
   tableDoor.open = true
   session.rejoining = false
   session.role = 'client'
+  session.viaRoom = viaRoom
   session.name = cleanName(name)
   remember(STORAGE_NAME, session.name)
   session.join = 'answering'
@@ -259,12 +279,19 @@ export async function answerOffer(name: string, input: string): Promise<string |
   link.onStatus = status => {
     if (status === 'open') {
       session.join = 'connected'
-      link.send({ type: 'HELLO', id: playerId(), name: session.name })
+      link.send({ type: 'HELLO', id: playerId(), name: session.name, version: TABLE_VERSION })
     } else session.join = status === 'lost' ? 'lost' : status === 'closed' ? 'closed' : session.join
   }
   link.onMessage = message => {
-    if (message.type === 'SNAPSHOT') session.snapshot = message.snapshot
-    else if (message.type === 'ERROR') notify(message.key)
+    if (message.type === 'SNAPSHOT' && message.version !== TABLE_VERSION) {
+      // A host from before versions seats anyone: this phone leaves by itself.
+      leave()
+      notify('cards.pair.errors.versionClient')
+    } else if (message.type === 'SNAPSHOT') session.snapshot = message.snapshot
+    else if (message.type === 'REFUSED') {
+      leave()
+      notify(message.key)
+    } else if (message.type === 'ERROR') notify(message.key)
     else if (message.type === 'BYE') {
       notify('cards.pair.hostLeft')
       leave()
@@ -273,27 +300,45 @@ export async function answerOffer(name: string, input: string): Promise<string |
   return result.code
 }
 
-/** Joins by a room code: the offer comes from the room and the answer goes back there. */
+const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+/** How long a player waits in a room while others join first. */
+const ROOM_PATIENCE = 30000
+
+/**
+ * Joins by a room code: the offer comes from the room and the answer goes back there. When
+ * another player answered the same offer first, it waits for the host's next one and tries again.
+ */
 export async function joinRoom(name: string, code: string): Promise<boolean> {
   const room = code.trim().toUpperCase()
-  let offer: { offer: string; version: number } | undefined
-  try {
-    offer = await fetchOffer(room)
-  } catch {
-    notify('cards.pair.errors.relayDown')
-    return false
+  const until = Date.now() + ROOM_PATIENCE
+  let taken = -1
+  while (Date.now() < until) {
+    let offer: { offer: string; version: number } | undefined
+    try {
+      offer = await fetchOffer(room)
+    } catch {
+      notify('cards.pair.errors.relayDown')
+      return false
+    }
+    if (!offer) {
+      notify('cards.pair.errors.noRoom')
+      return false
+    }
+    if (offer.version === taken) {
+      await pause(1500)
+      // The player gave up waiting.
+      if (session.join !== 'queued') return false
+      continue
+    }
+    const answer = await answerOffer(name, offer.offer, true)
+    if (!answer) return false
+    if (await leaveAnswer(room, offer.version, answer)) return true
+    taken = offer.version
+    session.join = 'queued'
   }
-  if (!offer) {
-    notify('cards.pair.errors.noRoom')
-    return false
-  }
-  const answer = await answerOffer(name, offer.offer)
-  if (!answer) return false
-  if (!(await leaveAnswer(room, offer.version, answer))) {
-    notify('cards.pair.errors.roomBusy')
-    return false
-  }
-  return true
+  leave()
+  notify('cards.pair.errors.roomBusy')
+  return false
 }
 
 // ---- Playing ----
@@ -352,13 +397,14 @@ export function leave() {
   clientHub = null
   void wakeLock?.release().catch(() => undefined)
   wakeLock = null
-  Object.assign(session, { role: null, snapshot: null, invite: '', room: null, answer: '', join: 'idle', rejoining: false })
+  Object.assign(session, { role: null, snapshot: null, invite: '', room: null, relay: false, answer: '', viaRoom: false, join: 'idle', rejoining: false })
 }
 
 /** Leaves the table and closes it, back to the page under it. */
 export function close() {
   leave()
   session.invitedWith = ''
+  session.invitedRoom = ''
   tableDoor.open = false
 }
 
@@ -378,10 +424,16 @@ async function keepAwake() {
  * An answer opened in another tab is handed to the tab that hosts, over a broadcast channel.
  */
 export function readLink() {
-  const match = /^#(offer|answer)=(.+)$/.exec(window.location.hash)
+  const match = /^#(offer|answer|room)=(.+)$/.exec(window.location.hash)
   if (!match) return
   history.replaceState(history.state, '', window.location.pathname + window.location.search)
   const [, kind, code] = match
+  if (kind === 'room') {
+    if (session.role === 'client' && session.join !== 'idle') return
+    session.invitedRoom = code!.toUpperCase()
+    tableDoor.open = true
+    return
+  }
   if (kind === 'offer') {
     if (session.role === 'client' && session.join !== 'idle') return
     session.invitedWith = code!
