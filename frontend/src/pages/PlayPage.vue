@@ -220,6 +220,7 @@ function playCode() {
 
 const resultText = computed(() => {
   if (!result.value) return ''
+  if (result.value.text) return result.value.text
   const name = props.game
   if (result.value.outcome === 'WON') return result.value.score !== undefined ? t(`games.${name}.wonIn`, { count: result.value.score }, result.value.score) : t('games.won')
   if (result.value.outcome === 'LOST') return t('games.lost')

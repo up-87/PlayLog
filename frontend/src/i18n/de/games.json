@@ -254,5 +254,68 @@
     "play": "Spielen",
     "clear": "Leeren",
     "back": "Zurück"
+  },
+  "duel": {
+    "howToPlay": "Wie willst du spielen?",
+    "computer": "Gegen den Computer",
+    "computerHint": "Er spielt so stark wie der Schwierigkeitsgrad oben: {level}.",
+    "local": "Zu zweit, an diesem Gerät",
+    "localHint": "Abwechselnd an diesem Gerät; die Farbe zeigt, wer am Zug ist.",
+    "yourMove": "Du bist am Zug",
+    "thinking": "Der Computer überlegt …",
+    "playerMove": "{player}: du bist am Zug",
+    "player1": "Spieler 1",
+    "player2": "Spieler 2",
+    "wins": "{player} gewinnt!",
+    "draw": "Unentschieden.",
+    "youWon": "Du hast gewonnen!",
+    "computerWon": "Der Computer hat gewonnen."
+  },
+  "four": {
+    "name": "Vier in einer Reihe",
+    "description": "Werft abwechselnd Chips ein; vier in einer Linie gewinnen. Gegen den Computer oder zu zweit.",
+    "board": "Das Spielfeld",
+    "column": "Spalte {column}",
+    "controls": "Tippe eine Spalte an, um dort einen Chip einzuwerfen; Tasten 1–7.",
+    "guide": {
+      "goal": "Bring vier deiner Chips in eine Linie, waagrecht, senkrecht oder schräg, bevor es die andere Seite schafft.",
+      "how": "Tippe eine Spalte an: Dein Chip fällt auf den untersten freien Platz. Ihr zieht abwechselnd; Leiste und Hintergrund zeigen, wer dran ist. Spiel gegen den Computer oder zu zweit an diesem Gerät.",
+      "easy": "Der Computer schaut zwei Züge voraus und spielt oft unachtsam.",
+      "medium": "Er schaut vier Züge voraus und patzt selten.",
+      "hard": "Er schaut acht Züge voraus und patzt nie."
+    }
+  },
+  "fleet": {
+    "name": "Schiffe versenken",
+    "description": "Versteck deine Flotte, dann finde und versenke die andere, Schuss um Schuss.",
+    "you": "Du",
+    "computer": "Der Computer",
+    "place": "Stell deine Flotte auf",
+    "placeFor": "{player}: stell deine Flotte auf",
+    "placeHint": "Tippe ein Schiff an, um es zu wählen, nochmal, um es zu drehen, und aufs Wasser, um es dorthin zu setzen. Schiffe dürfen sich nicht berühren.",
+    "shuffle": "Mischen",
+    "turn": "Drehen",
+    "ready": "Fertig",
+    "aim": "Dein Schuss: tippe ins gegnerische Meer",
+    "aimFor": "{player}: dein Schuss",
+    "miss": "Wasser.",
+    "hit": "Treffer!",
+    "sunk": "Treffer, versenkt: ein Schiff der Länge {size}!",
+    "computerShot": "Der Computer: {result}",
+    "theirShips": "Ihre Schiffe",
+    "theirSea": "Ihr Meer",
+    "yourSea": "Dein Meer",
+    "yourFleet": "Deine Flotte",
+    "pass": "Weiter an {player}",
+    "handoverTitle": "{player} ist dran",
+    "handoverHint": "Gib das Gerät an {player}, ohne hinzuschauen.",
+    "handoverTap": "Tippen, wenn du es hast",
+    "guide": {
+      "goal": "Versenke alle fünf Schiffe der anderen Seite, bevor sie deine versenkt.",
+      "how": "Stell zuerst deine Flotte auf: Längen 5, 4, 3, 3 und 2, ohne Berührung. Dann schießt ihr abwechselnd, indem ihr ins gegnerische Meer tippt: Ein Punkt ist Wasser, ein rotes Kreuz ein Treffer; ist ein Schiff versenkt, wird auch das Wasser drumherum markiert. Zu zweit an einem Gerät bleibt der Bildschirm zwischen den Zügen verdeckt, bis der nächste tippt.",
+      "easy": "Der Computer schießt zufällig und verliert ein getroffenes Schiff oft aus den Augen.",
+      "medium": "Er sucht im Schachbrettmuster und verfolgt jeden Treffer entlang seiner Linie.",
+      "hard": "Er wägt ab, wie deine Schiffe noch liegen können, und schießt dorthin, wo sie am wahrscheinlichsten sind."
+    }
   }
 }

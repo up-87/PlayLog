@@ -1,3 +1,4 @@
+import { COLS as FOUR_COLS, computerMove, emptyBoard as fourEmpty, landing as fourLanding, winner as fourWinner } from '@/games/four/logic'
 import { advance, BALL, bounce, layoutCode, layoutOf, PADDLE_Y, RULES as BREAKER_RULES, wall } from '@/games/breaker/logic'
 import { beat, firewalls, formation, march } from '@/games/swarm/logic'
 import { EXIT_ROW, layoutCode as jamCode, layoutOf as jamLayout, MOVES, movesOf, occupancy, out, puzzle, reach, shift, solve } from '@/games/jam/logic'
@@ -320,5 +321,30 @@ describe('Boards of ones own', () => {
     expect(pushLayout(code)).toEqual(room)
     expect(pushRoom(code, 'hard')).toEqual({ room, best: fewestPushes(room) })
     expect(pushLayout('K7F3Q2')).toBeUndefined()
+  })
+})
+
+describe('Four in a Row', () => {
+  const put = (moves: number[]) => {
+    const board = fourEmpty()
+    moves.forEach((col, index) => { board[fourLanding(board, col) * FOUR_COLS + col] = (index % 2) + 1 })
+    return board
+  }
+
+  it('drops chips to the lowest free place and finds four in a line', () => {
+    const board = put([0, 1, 0, 1, 0, 1])
+    expect(fourLanding(board, 0)).toBe(2)
+    expect(fourWinner(board)).toBeUndefined()
+    expect(fourWinner(put([0, 1, 0, 1, 0, 1, 0]))).toMatchObject({ player: 1 })
+    expect(fourWinner(put([0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3]))?.player).toBe(1)
+  })
+
+  it('takes a win and blocks one at medium and hard', () => {
+    const random = new Random('K7F3Q2', 'four')
+    // Player 2 has three in the bottom row: player 1 blocks them; given the move, player 2 completes them.
+    expect(computerMove(put([0, 4, 0, 5, 1, 6]), 1, 'hard', random)).toBe(3)
+    expect(computerMove(put([0, 4, 0, 5, 1, 6, 6]), 2, 'hard', random)).toBe(3)
+    // Player 1 threatens three in column 0: player 2 blocks.
+    expect(computerMove(put([0, 3, 0, 4, 0]), 2, 'medium', random)).toBe(0)
   })
 })

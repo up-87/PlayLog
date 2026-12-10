@@ -7,11 +7,11 @@ export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol('playCode'
 export type Level = 'easy' | 'medium' | 'hard'
 export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard']
 
-/** How a game ended: won, lost, DONE for a game played for its score alone (the runner), ABANDONED when left before its end. */
+/** How a game ended (with [GameResult.text] to show instead of the usual words, e.g. who of two players won): won, lost, DONE for a game played for its score alone (the runner), ABANDONED when left before its end. */
 export type Outcome = 'WON' | 'LOST' | 'DONE' | 'ABANDONED'
 
 /** What a game tells when it is over: how it ended, and its score where it keeps one (e.g. the runner's distance). */
-export type GameResult = { outcome: Exclude<Outcome, 'ABANDONED'>; score?: number }
+export type GameResult = { outcome: Exclude<Outcome, 'ABANDONED'>; score?: number; text?: string }
 
 /**
  * A game's component takes the seed and the level it is dealt with and emits `finished` once. It
@@ -44,6 +44,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'push', icon: '🕳️', seeded: true, load: () => import('./push/PortPush.vue') },
   { id: 'breaker', icon: '🧱', seeded: true, load: () => import('./breaker/ByteBreaker.vue') },
   { id: 'swarm', icon: '👾', seeded: true, load: () => import('./swarm/BugSwarm.vue') },
+  { id: 'four', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
+  { id: 'fleet', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
 ]
 
 export function gameById(id: string): GameInfo | undefined {

@@ -254,5 +254,68 @@
     "play": "Play it",
     "clear": "Clear",
     "back": "Back"
+  },
+  "duel": {
+    "howToPlay": "How do you want to play?",
+    "computer": "Against the computer",
+    "computerHint": "It plays as strong as the level above: {level}.",
+    "local": "Two players, this device",
+    "localHint": "Take turns on this device; the colour shows whose move it is.",
+    "yourMove": "Your move",
+    "thinking": "The computer is thinking…",
+    "playerMove": "{player}: your move",
+    "player1": "Player 1",
+    "player2": "Player 2",
+    "wins": "{player} wins!",
+    "draw": "A draw.",
+    "youWon": "You won!",
+    "computerWon": "The computer won."
+  },
+  "four": {
+    "name": "Four in a Row",
+    "description": "Drop chips in turn; four in a line wins. Against the computer or a friend.",
+    "board": "The board",
+    "column": "Column {column}",
+    "controls": "Tap a column to drop a chip there; keys 1–7.",
+    "guide": {
+      "goal": "Get four of your chips in a line, across, down or diagonal, before the other side does.",
+      "how": "Tap a column: your chip falls to its lowest free place. Take turns; the banner and the background show whose move it is. Play against the computer, or with two on this device.",
+      "easy": "The computer looks two moves ahead and often plays carelessly.",
+      "medium": "It looks four moves ahead and rarely slips.",
+      "hard": "It looks eight moves ahead and never slips."
+    }
+  },
+  "fleet": {
+    "name": "Sea Battle",
+    "description": "Hide your fleet, then find and sink the other one, shot by shot.",
+    "you": "You",
+    "computer": "The computer",
+    "place": "Place your fleet",
+    "placeFor": "{player}: place your fleet",
+    "placeHint": "Tap a ship to pick it, tap it again to turn it, tap the water to move it there. Ships may not touch.",
+    "shuffle": "Shuffle",
+    "turn": "Turn",
+    "ready": "Ready",
+    "aim": "Your shot: tap their sea",
+    "aimFor": "{player}: your shot",
+    "miss": "Water.",
+    "hit": "Hit!",
+    "sunk": "Hit and sunk: a ship of {size}!",
+    "computerShot": "The computer: {result}",
+    "theirShips": "Their ships",
+    "theirSea": "Their sea",
+    "yourSea": "Your sea",
+    "yourFleet": "Your fleet",
+    "pass": "Pass to {player}",
+    "handoverTitle": "{player}'s turn",
+    "handoverHint": "Give the device to {player} without looking.",
+    "handoverTap": "Tap when you have it",
+    "guide": {
+      "goal": "Sink all five ships of the other side before they sink yours.",
+      "how": "First place your fleet: 5, 4, 3, 3 and 2 long, not touching. Then shoot in turn by tapping their sea: a dot is water, a red cross a hit; once a ship is sunk, the water round it is marked too. With two on one device, the screen is covered between turns until the next player taps it.",
+      "easy": "The computer shoots at random and often loses track of a ship it hit.",
+      "medium": "It hunts on a checkerboard and follows every hit along its line.",
+      "hard": "It weighs every way your ships could still lie and shoots where they most likely are."
+    }
   }
 }
