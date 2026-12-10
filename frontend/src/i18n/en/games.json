@@ -431,10 +431,10 @@
   },
   "runner2": {
     "name": "Byte Runner 2",
-    "description": "The data highway breaks up: jump the gaps, run along the ledges.",
+    "description": "The data highway breaks up: jump the gaps, run along the ledges, up and down the hills.",
     "guide": {
       "goal": "Run as far as you can: every 10 units is a point, every coin 20 more. Falling into a gap or running into a database or bug ends the run.",
-      "how": "Space, ↑ or a tap jumps. A gap is jumped; a gap too wide has a ledge over it: jump onto the ledge and run along it. From below, you jump through a ledge. ↓ or holding low ducks, on medium and hard.",
+      "how": "Space, ↑ or a tap jumps. A gap is jumped; a gap too wide has a ledge over it: jump onto the ledge and run along it. From below, you jump through a ledge. Hills you simply run up and down. ↓ or holding low ducks, on medium and hard.",
       "easy": "Slow, no bugs, and marks show where to jump.",
       "medium": "Faster, with bugs to jump or duck.",
       "hard": "Fastest from the start, and it speeds up most."

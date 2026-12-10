@@ -35,6 +35,13 @@ export const COIN_SIZE = 10
  */
 export type Hole = { at: number; width: number }
 export type Ledge = { at: number; width: number; lift: number; from: number }
+/**
+ * A hill on Runner 2's road: a slope [rise] long up to [lift] above the road, a flat top [top] long,
+ * and a slope [fall] long back down. The runner runs up and down it without jumping.
+ */
+export type Hill = { at: number; rise: number; top: number; fall: number; lift: number }
+/** The steepest a hill's slope gets: so much does the road rise or fall per unit run. */
+export const MAX_SLOPE = 0.4
 /** How far above the floor a firewall hangs: a ducking runner passes under it, a standing one does not. */
 export const WALL_CLEARANCE = 27
 /** How thick a ledge is drawn; only its top carries the runner, from below it is passed through. */
@@ -57,6 +64,7 @@ export class Course {
   readonly coins: Coin[] = []
   readonly holes: Hole[] = []
   readonly ledges: Ledge[] = []
+  readonly hills: Hill[] = []
 
   private level: Level
   private terrain: boolean
@@ -75,7 +83,7 @@ export class Course {
       // Gaps grow with the distance, as the speed does, so every gap can still be jumped.
       const speed = Math.min(SPEEDS[this.level].max, SPEEDS[this.level].start + this.next / 60)
       let end = this.next
-      if (this.terrain && this.next > 1200 && this.random.next() < 0.4) {
+      if (this.terrain && this.next > 1200 && this.random.next() < 0.5) {
         end = this.layTerrain(this.next, speed)
       } else {
         const obstacle = this.make(this.next)
@@ -93,15 +101,18 @@ export class Course {
    */
   private layTerrain(at: number, speed: number): number {
     const air = (2 * JUMP_SPEED) / GRAVITY
-    const roll = this.random.next()
-    if (roll < 0.36) {
+    // Where the runner cannot duck, the firewalls' share goes to the others.
+    const duck = SPEEDS[this.level].duck
+    const roll = this.random.next() * (duck ? 1 : 0.78)
+    if (roll < 0.28) {
       const width = Math.min(this.random.between(40, 90), Math.floor(speed * air - 36))
       const hole = { at, width }
       this.holes.push(hole)
       if (this.coinRandom.next() < 0.4) this.layArc(hole, speed)
       return at + width
     }
-    if (roll < 0.66 && SPEEDS[this.level].duck) return this.layWall(at)
+    if (duck && roll < 0.5) return this.layWall(at)
+    if (roll < (duck ? 0.72 : 0.47)) return this.layHill(at, speed)
     return this.layClimb(at, speed)
   }
 
@@ -129,6 +140,30 @@ export class Course {
     return x
   }
 
+  /**
+   * A hill: up a slope, along its top, down again. On a long top now and then a stack of databases
+   * to jump, coins in an arc over it; else now and then coins along the slopes and the top.
+   */
+  private layHill(at: number, speed: number): number {
+    const lift = this.random.between(24, 56)
+    const rise = Math.ceil(lift / MAX_SLOPE) + this.random.between(0, 60)
+    const top = this.random.between(110, 260)
+    const fall = Math.ceil(lift / MAX_SLOPE) + this.random.between(0, 60)
+    const hill = { at, rise, top, fall, lift }
+    this.hills.push(hill)
+    if (top >= 180 && this.random.next() < 0.5) {
+      const width = DATABASE_WIDTH * this.random.between(1, 2)
+      const block: Obstacle = { at: at + rise + Math.round((top - width) / 2), width, height: this.random.between(24, 34), lift, kind: 'block' }
+      this.obstacles.push(block)
+      if (this.coinRandom.next() < 0.4) this.layArc(block, speed, lift)
+    } else if (this.coinRandom.next() < 0.5) {
+      for (let coin = at + 20; coin < at + rise + top + fall - 20; coin += 22) {
+        this.coins.push({ at: coin, lift: Math.round(roadAt([hill], coin + COIN_SIZE / 2)) + 12 })
+      }
+    }
+    return at + rise + top + fall
+  }
+
   /** A firewall hanging low over the road, to run under ducking; coins low under it now and then. */
   private layWall(at: number): number {
     const width = this.random.between(70, 150)
@@ -139,14 +174,14 @@ export class Course {
     return at + width
   }
 
-  /** Coins along the arc of the jump over [thing]. */
-  private layArc(thing: { at: number; width: number }, speed: number) {
+  /** Coins along the arc of the jump over [thing], from a road [base] high. */
+  private layArc(thing: { at: number; width: number }, speed: number, base = 0) {
     const start = takeOff(thing, speed)
     const air = (2 * JUMP_SPEED) / GRAVITY
     for (let coin = 1; coin <= 5; coin++) {
       const time = (air * coin) / 6
       const feet = JUMP_SPEED * time - (GRAVITY * time * time) / 2
-      this.coins.push({ at: Math.round(start + speed * time + RUNNER.x + RUNNER.width / 2 - COIN_SIZE / 2), lift: Math.round(feet + RUNNER.height / 2) })
+      this.coins.push({ at: Math.round(start + speed * time + RUNNER.x + RUNNER.width / 2 - COIN_SIZE / 2), lift: Math.round(base + feet + RUNNER.height / 2) })
     }
   }
 
@@ -219,17 +254,41 @@ export function hits(obstacle: Obstacle, distance: number, feet: number, low: bo
   return runnerBottom < obstacleTop - 2 && runnerTop > obstacleBottom + 2
 }
 
+/** How high the road is at [x]: 0, or up a hill's slope, on its top, down its slope. */
+export function roadAt(hills: readonly Hill[], x: number): number {
+  for (const hill of hills) {
+    const into = x - hill.at
+    if (into <= 0 || into >= hill.rise + hill.top + hill.fall) continue
+    if (into < hill.rise) return (hill.lift * into) / hill.rise
+    if (into <= hill.rise + hill.top) return hill.lift
+    return (hill.lift * (hill.rise + hill.top + hill.fall - into)) / hill.fall
+  }
+  return 0
+}
+
 /**
  * What carries the runner at [distance], its feet [before] high a moment ago: the highest ledge top
- * under it that it was not below, else the road, unless its feet are all over a gap; there nothing
- * (-Infinity), and it falls.
+ * under it that it was not below, else the road (up a hill as high as it is under the runner's
+ * middle), unless its feet are all over a gap; there nothing (-Infinity), and it falls.
  */
-export function floorUnder(course: { holes: readonly Hole[]; ledges: readonly Ledge[] }, distance: number, before: number): number {
+export function floorUnder(course: { holes: readonly Hole[]; ledges: readonly Ledge[]; hills?: readonly Hill[] }, distance: number, before: number): number {
   const left = distance + RUNNER.x + 6
   const right = distance + RUNNER.x + RUNNER.width - 6
-  let floor = before >= 0 && !course.holes.some((hole) => left >= hole.at && right <= hole.at + hole.width) ? 0 : -Infinity
+  const road = course.hills ? roadAt(course.hills, distance + RUNNER.x + RUNNER.width / 2) : 0
+  let floor = before >= 0 && !course.holes.some((hole) => left >= hole.at && right <= hole.at + hole.width) ? road : -Infinity
   for (const ledge of course.ledges) {
     if (right > ledge.at && left < ledge.at + ledge.width && ledge.lift <= before + 0.5 && ledge.lift > floor) floor = ledge.lift
   }
   return floor
+}
+
+/**
+ * Where the runner's feet are after a step, [feet] high where [floor] carries it: running down a
+ * slope, the runner that stood a moment ago ([wasGrounded]) and is not jumping ([rising] ≤ 0) keeps
+ * to the road rather than leaping off it, as long as the road drops no more than a slope does in
+ * [run] units. Off a ledge's end it falls.
+ */
+export function keepToSlope(feet: number, floor: number, wasGrounded: boolean, rising: number, run: number): number {
+  if (!wasGrounded || rising > 0 || !Number.isFinite(floor) || feet <= floor) return feet
+  return feet - floor <= run * MAX_SLOPE + 1 ? floor : feet
 }

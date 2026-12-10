@@ -10,7 +10,7 @@ import { dealCode, judge, RULES as CODE_RULES } from '@/games/codebreaker/logic'
 import { CLUES, conflicts, countSolutions, dealSudoku } from '@/games/sudoku/logic'
 import { dealWord, score, strictViolation } from '@/games/words/logic'
 import { wordsOf } from '@/games/words/wordLists'
-import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, MAX_LIFT, RUNNER, SPEEDS, takeOff, WORLD, WORLD2, floorUnder } from '@/games/runner/logic'
+import { collects, COIN_SIZE, Course, GRAVITY, hits, JUMP_SPEED, jumpHeight, MAX_LIFT, RUNNER, SPEEDS, takeOff, WORLD, WORLD2, floorUnder, keepToSlope, MAX_SLOPE, roadAt } from '@/games/runner/logic'
 
 describe('seeds', () => {
   it('deals the same numbers from the same seed and salt, others from another', () => {
@@ -456,5 +456,55 @@ describe('Byte Runner 2', () => {
     expect(floorUnder(course, 420 - RUNNER.x, 45)).toBe(40)
     // From below, the ledge does not carry it.
     expect(floorUnder(course, 420 - RUNNER.x, 10)).toBe(0)
+  })
+
+  it('raises hills no steeper than a slope, with stacks only on their tops', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const course = new Course('K7F3Q2', level, true)
+      const obstacles = course.until(40_000)
+      expect(course.hills.length).toBeGreaterThan(1)
+      for (const hill of course.hills) {
+        expect(hill.lift / hill.rise).toBeLessThanOrEqual(MAX_SLOPE)
+        expect(hill.lift / hill.fall).toBeLessThanOrEqual(MAX_SLOPE)
+        expect(WORLD2.ground - hill.lift - 34 - jumpHeight() - RUNNER.height).toBeGreaterThanOrEqual(0)
+        // Nothing else of the road lies on a hill.
+        const end = hill.at + hill.rise + hill.top + hill.fall
+        expect(course.holes.some((hole) => hole.at < end && hole.at + hole.width > hill.at)).toBe(false)
+        expect(course.ledges.some((ledge) => ledge.at < end && ledge.at + ledge.width > hill.at)).toBe(false)
+      }
+      for (const obstacle of obstacles.filter((obstacle) => obstacle.lift > 0 && obstacle.kind === 'block')) {
+        const hill = course.hills.find((hill) => hill.at + hill.rise <= obstacle.at && obstacle.at + obstacle.width <= hill.at + hill.rise + hill.top)
+        expect(hill?.lift).toBe(obstacle.lift)
+      }
+    }
+  })
+
+  it('runs the runner up a hill and down again on the road, without leaving it', () => {
+    const hill = { at: 300, rise: 100, top: 120, fall: 100, lift: 40 }
+    expect([roadAt([hill], 300), roadAt([hill], 350), roadAt([hill], 450), roadAt([hill], 570), roadAt([hill], 700)]).toEqual([0, 20, 40, 20, 0])
+    const course = { holes: [], ledges: [], hills: [hill] }
+    for (const speed of [SPEEDS.easy.start, SPEEDS.hard.max]) {
+      let feet = 0
+      let rising = 0
+      let grounded = true
+      for (let distance = 0; distance < 800; distance += speed / 60) {
+        rising -= GRAVITY / 60
+        const before = feet
+        feet += rising / 60
+        const floor = floorUnder(course, distance, before)
+        feet = keepToSlope(feet, floor, grounded, rising, speed / 60)
+        grounded = feet <= floor
+        if (grounded) {
+          feet = floor
+          rising = 0
+        }
+        expect(grounded, `at ${distance}, speed ${speed}`).toBe(true)
+        expect(feet).toBeCloseTo(roadAt([hill], distance + RUNNER.x + RUNNER.width / 2))
+      }
+    }
+    // Off a ledge's end, it falls rather than snapping down.
+    expect(keepToSlope(40, 0, true, -10, 12)).toBe(40)
+    // Jumping, it leaves the slope.
+    expect(keepToSlope(25, 20, true, 300, 12)).toBe(25)
   })
 })

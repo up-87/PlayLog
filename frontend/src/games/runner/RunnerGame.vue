@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
-import { COIN_POINTS, COIN_SIZE, collects, Course, DATABASE_WIDTH, FALL_DEPTH, floorUnder, GRAVITY, hits, JUMP_SPEED, LEDGE_HEIGHT, RUNNER, SPEEDS, takeOff, worldOf } from './logic'
+import { COIN_POINTS, COIN_SIZE, collects, Course, DATABASE_WIDTH, FALL_DEPTH, floorUnder, GRAVITY, hits, JUMP_SPEED, keepToSlope, LEDGE_HEIGHT, roadAt, RUNNER, SPEEDS, takeOff, worldOf } from './logic'
 
 /** [terrain]: Runner 2, whose road has gaps and ledges. */
 const props = defineProps<GameProps & { terrain?: boolean }>()
@@ -97,6 +97,7 @@ function tick(now: number) {
   const before = feet
   feet += rising * seconds
   floor = floorUnder(course, distance, before)
+  feet = keepToSlope(feet, floor, grounded, rising, speed * seconds)
   grounded = feet <= floor
   if (grounded) {
     feet = floor
@@ -191,7 +192,7 @@ function paint(context: CanvasRenderingContext2D) {
   for (const obstacle of course.obstacles) {
     const x = obstacle.at - distance
     if (x > viewWidth || x + obstacle.width < 0) continue
-    if (obstacle.kind === 'block') drawDatabases(context, x, obstacle.width, obstacle.height, palette)
+    if (obstacle.kind === 'block') drawDatabases(context, x, obstacle.width, obstacle.height, WORLD.ground - obstacle.lift, palette)
     else if (obstacle.kind === 'wall') drawFirewall(context, x, obstacle.width, WORLD.ground - obstacle.lift, palette)
     else drawBug(context, x, WORLD.ground - obstacle.lift - obstacle.height, palette)
   }
@@ -238,6 +239,7 @@ function drawHighway(context: CanvasRenderingContext2D, palette: Palette) {
  * pixel shelf of the app's colour with lights along it.
  */
 function drawTerrain(context: CanvasRenderingContext2D, palette: Palette) {
+  for (const hill of course.hills) drawHill(context, hill, palette)
   for (const hole of course.holes) {
     const x = snap(hole.at - distance)
     const width = snap(hole.width)
@@ -266,13 +268,44 @@ function drawTerrain(context: CanvasRenderingContext2D, palette: Palette) {
   }
 }
 
+/**
+ * A hill: the road raised on a mound of data, in steps of whole pixels. Its edge in the road's ink,
+ * the mound below it shaded, with grit and lane marks moving along as on the road.
+ */
+function drawHill(context: CanvasRenderingContext2D, hill: (typeof course.hills)[number], palette: Palette) {
+  const start = snap(hill.at - distance)
+  const end = snap(hill.at + hill.rise + hill.top + hill.fall - distance)
+  if (start > viewWidth || end < 0) return
+  const shift = snap(distance)
+  for (let x = Math.max(start, -(shift % PX)); x < Math.min(end, viewWidth); x += PX) {
+    const place = x + shift
+    const surface = WORLD.ground - snap(roadAt([hill], place + PX / 2))
+    if (surface >= WORLD.ground) continue
+    context.fillStyle = palette.card
+    context.fillRect(x, surface, PX, WORLD.ground - surface + PX)
+    context.fillStyle = palette.ink
+    context.globalAlpha = 0.12
+    context.fillRect(x, surface + PX, PX, WORLD.ground - surface)
+    context.globalAlpha = 0.3
+    if (place % 8 === 0 && hash(place / 8) < 0.35 && WORLD.ground - surface > 16) context.fillRect(x, surface + 14 + snap(hash(place / 8 + 0.5) * (WORLD.ground - surface - 16)), PX, PX)
+    context.globalAlpha = 0.55
+    if (place % 40 < 12 && WORLD.ground - surface > 12) context.fillRect(x, surface + 10, PX, PX)
+    context.globalAlpha = 1
+    context.fillRect(x, surface, PX, PX)
+    // Where the slope steps, the edge is drawn down to the next step: one line, no stairs of dots.
+    const next = WORLD.ground - snap(roadAt([hill], place + PX + PX / 2))
+    if (next > surface + PX) context.fillRect(x, surface, PX, next - surface)
+    if (next < surface - PX) context.fillRect(x, next, PX, surface - next)
+  }
+}
+
 /** A pixel arrow on the road where to jump, on easy, and the jump's arc in dots. Passed ones fade. */
 const ARROW = ['..a..', '.aaa.', 'aa.aa']
 function drawJumpMarks(context: CanvasRenderingContext2D, accent: string) {
   const runnerMiddle = RUNNER.x + RUNNER.width / 2
   // Over the stacks and the gaps, and onto the ledges just past their start.
-  const jumps: { at: number; width: number; from?: number }[] = [
-    ...course.obstacles.filter((obstacle) => obstacle.kind === 'block'),
+  const jumps: { at: number; width: number; from?: number; road?: boolean }[] = [
+    ...course.obstacles.filter((obstacle) => obstacle.kind === 'block').map((block) => ({ at: block.at, width: block.width, from: block.lift, road: true })),
     ...course.holes.filter((hole) => !course.ledges.some((ledge) => ledge.at < hole.at && hole.at < ledge.at + ledge.width)),
     ...course.ledges.map((ledge) => ({ at: ledge.at, width: 24, height: 0, from: ledge.from })),
   ]
@@ -281,7 +314,7 @@ function drawJumpMarks(context: CanvasRenderingContext2D, accent: string) {
     const mark = takeOff(obstacle, speed) - distance + runnerMiddle
     if (mark > viewWidth + 20 || obstacle.at + obstacle.width - distance < 0) continue
     context.globalAlpha = mark < runnerMiddle - 6 ? 0.25 : 0.9
-    sprite(context, ARROW, mark - 5, base + (base === WORLD.ground ? 4 : LEDGE_HEIGHT + 2), { a: accent })
+    sprite(context, ARROW, mark - 5, base + (base === WORLD.ground || obstacle.road ? 4 : LEDGE_HEIGHT + 2), { a: accent })
     context.globalAlpha *= 0.45
     context.fillStyle = accent
     const air = (2 * JUMP_SPEED) / GRAVITY
@@ -320,11 +353,11 @@ function databaseRows(pixels: number): string[] {
 }
 const DATABASE_BODY = '#56657a'
 const databases = new Map<number, string[]>()
-function drawDatabases(context: CanvasRenderingContext2D, left: number, width: number, height: number, palette: Palette) {
+function drawDatabases(context: CanvasRenderingContext2D, left: number, width: number, height: number, bottom: number, palette: Palette) {
   const pixels = Math.round(height / PX)
   if (!databases.has(pixels)) databases.set(pixels, databaseRows(pixels))
   for (let x = left; x < left + width - 1; x += DATABASE_WIDTH) {
-    sprite(context, databases.get(pixels)!, x, WORLD.ground - pixels * PX, { o: palette.ink, a: palette.accent, b: DATABASE_BODY })
+    sprite(context, databases.get(pixels)!, x, bottom - pixels * PX, { o: palette.ink, a: palette.accent, b: DATABASE_BODY })
   }
 }
 
@@ -387,17 +420,20 @@ const BODY = [
 ]
 /** When the run is over: the eye shut. */
 const BODY_OVER = BODY.map((row, index) => index === 5 ? 'oahaaaaaaaao' : index === 6 ? 'oaaaaaaooaao' : row)
-/** Ducking: low and wide, antenna flat, 9 rows of body. */
+/**
+ * Ducking: squashed low and wide, 15 pixels with the antenna blown back behind it, the eye narrowed
+ * to a slit under a frowning brow, the mouth's L flattened. 9 rows, and 2 of scuttling legs.
+ */
 const BODY_LOW = [
-  '..oooooooooaa',
-  '.oaaaaaaaaao.',
-  'oahaaaaaeeaao',
-  'oaaaaaaaeeaao',
-  'oaaaaaeaaaaao',
-  'oaaaaaeeeaaao',
-  'oaaaaaaaaaaao',
-  '.oaaaaaaaaao.',
-  '..ooooooooo..',
+  'aaooo..........',
+  '....ooooooooo..',
+  '...oaaaaaaaaao.',
+  '..oahhaaaaoooao',
+  '..oahaaaaaaeeao',
+  '..oaaaaaaaaaaao',
+  '..oaaaaaaeaaaao',
+  '..oaaaaaaeeeaao',
+  '...ooooooooooo.',
 ]
 /** The legs, 6 rows: four steps of a run, the jump's tucked legs, standing. */
 const STRIDE = ['...o....o...', '..o......o..', '.o.......o..', '.o........o.', 'oo........oo', '............']
@@ -406,7 +442,14 @@ const mirror = (rows: string[]) => rows.map((row) => [...row].reverse().join('')
 const RUN = [STRIDE, PASS, mirror(STRIDE), mirror(PASS)]
 const TUCK = ['...o....o...', '..oo...oo...', '..o....o....', '............', '............', '............']
 const STAND = ['...o....o...', '...o....o...', '...o....o...', '...o....o...', '...oo...oo..', '............']
-const LOW_LEGS = ['..o.o...o.o..', '.oo.oo.oo.oo.']
+const LOW_LEGS = [
+  ['....o..o..o..o.', '...o..o..o..o..'],
+  ['....o..o..o..o.', '.....o..o..o..o'],
+]
+/** The streaks of air behind the ducking runner, flickering as it scuttles. */
+const STREAKS = [['oooo..', '......', '..oooo', '......', 'ooo...'], ['..oooo', '......', 'ooo...', '......', '.oooo.']]
+/** A drop of sweat, while a firewall hangs right above. */
+const DROP = ['.d.', 'ddd', 'ddd']
 
 function drawRunner(context: CanvasRenderingContext2D, palette: Palette) {
   const colors = { o: palette.ink, a: palette.accent, h: 'rgb(255 255 255 / 0.55)', e: palette.ink }
@@ -421,7 +464,16 @@ function drawRunner(context: CanvasRenderingContext2D, palette: Palette) {
     context.globalAlpha = 1
   }
   if (isLow) {
-    sprite(context, [...BODY_LOW, ...LOW_LEGS], RUNNER.x - PX, WORLD.ground - feet - RUNNER.duckHeight, colors)
+    const top = WORLD.ground - feet - RUNNER.duckHeight
+    const scuttle = state.value === 'running' ? Math.floor(step / 10) % 2 : 0
+    sprite(context, [...BODY_LOW, ...LOW_LEGS[scuttle]!], RUNNER.x - 3 * PX, top, colors)
+    if (state.value === 'running') {
+      context.globalAlpha = 0.35
+      sprite(context, STREAKS[scuttle]!, RUNNER.x - 7 * PX - 12, top + 4 * PX, { o: palette.ink })
+      context.globalAlpha = 1
+    }
+    const wall = course.obstacles.some((obstacle) => obstacle.kind === 'wall' && obstacle.at - distance < RUNNER.x + RUNNER.width && obstacle.at + obstacle.width - distance > RUNNER.x)
+    if (wall) sprite(context, DROP, RUNNER.x + RUNNER.width + PX, top + 2 * PX + (Math.floor(step / 14) % 3) * PX, { d: '#6cc6ff' })
     return
   }
   const running = state.value === 'running'
