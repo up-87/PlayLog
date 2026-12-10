@@ -103,7 +103,7 @@ const walls = computed(() => room.value ? room.value.walls.flatMap((wall, cell) 
   <div class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 6.5rem))" data-push>
     <div class="flex items-center gap-2 text-sm">
       <span class="mr-auto text-muted-foreground">{{ t('games.push.goal') }}</span>
-      <span v-if="dealt" class="font-mono font-bold whitespace-nowrap tabular-nums" data-pushes>{{ t('games.push.pushes', { count: pushes, best: dealt.best }) }}</span>
+      <span v-if="dealt" class="font-mono font-bold whitespace-nowrap tabular-nums" data-pushes>{{ t('games.push.pushes', { count: pushes, best: dealt.best }, pushes) }}</span>
     </div>
     <div
       v-if="room"
@@ -121,14 +121,14 @@ const walls = computed(() => room.value ? room.value.walls.flatMap((wall, cell) 
       <div class="push-cell grid place-items-center" :style="place(room.port)" data-port>
         <span class="push-port" :class="{ 'push-port-done': done }" />
       </div>
-      <div v-for="(box, index) in room.boxes" :key="`b${index}`" class="push-cell push-move p-[6%]" :style="place(box)" data-box>
-        <span class="push-box grid size-full place-items-center" />
+      <div v-for="(box, index) in room.boxes" :key="`b${index}`" class="push-cell push-move" :style="place(box)" data-box>
+        <span class="push-box absolute inset-[6%]" />
       </div>
-      <div class="push-cell push-move grid place-items-center p-[14%]" :class="{ 'push-sinking': done }" :style="place(room.ball)" data-ball>
-        <span class="push-ball size-full" />
+      <div class="push-cell push-move" :class="{ 'push-sinking': done }" :style="place(room.ball)" data-ball>
+        <span class="push-ball absolute inset-[16%]" />
       </div>
-      <div class="push-cell push-move p-[10%]" :style="place(room.player)" data-player>
-        <svg viewBox="0 0 12 12" class="size-full" :class="{ '-scale-x-100': facing === 'left' }" shape-rendering="crispEdges" aria-hidden="true">
+      <div class="push-cell push-move" :style="place(room.player)" data-player>
+        <svg viewBox="0 0 12 12" class="absolute inset-[12%] size-[76%]" :class="{ '-scale-x-100': facing === 'left' }" shape-rendering="crispEdges" aria-hidden="true">
           <rect x="0.5" y="0.5" width="11" height="11" class="fill-primary stroke-foreground" stroke-width="1" />
           <rect x="7" y="3" width="2" height="2" class="fill-foreground" />
           <rect x="5" y="5" width="1" height="4" class="fill-foreground" />

@@ -1,3 +1,5 @@
+import { advance, BALL, bounce, layoutCode, layoutOf, PADDLE_Y, RULES as BREAKER_RULES, wall } from '@/games/breaker/logic'
+import { beat, firewalls, formation, march } from '@/games/swarm/logic'
 import { EXIT_ROW, MOVES, movesOf, occupancy, out, puzzle, reach, shift, solve } from '@/games/jam/logic'
 import { fewestPushes, move, room as pushRoom, ROOMS, solved } from '@/games/push/logic'
 import { canMove, caption, label, randomFor, RULES as BIT_RULES, slide, spawn } from '@/games/bits/logic'
@@ -225,5 +227,71 @@ describe('Port Push', () => {
       expect(best).toBeGreaterThanOrEqual(ROOMS[level].pushes[0])
       expect(pushRoom('K7F3Q2', level)).toEqual({ room, best })
     }
+  })
+})
+
+describe('Byte Breaker', () => {
+  it('builds its rows from bytes of the seed, a brick for every 1', () => {
+    const { bytes, bricks } = wall('K7F3Q2', 'medium')
+    expect(bytes).toHaveLength(BREAKER_RULES.medium.rows)
+    expect(bricks).toHaveLength(bytes.reduce((sum, byte) => sum + byte.toString(2).split('1').length - 1, 0))
+    expect(wall('K7F3Q2', 'medium')).toEqual({ bytes, bricks })
+    expect(wall('K7F3Q2', 'easy').bricks.every((brick) => brick.hits === 1)).toBe(true)
+  })
+
+  it('bounces off the walls and the paddle, flatter towards its edge, and loses the ball below', () => {
+    const offWall = advance({ x: 158, y: 100, vx: 60, vy: 0 }, 0.1, 80, 30, [])
+    expect(offWall.ball.vx).toBeLessThan(0)
+    const middle = bounce({ x: 80 - BALL / 2, y: PADDLE_Y, vx: 0, vy: 100 }, 80, 30)
+    expect(middle.vy).toBeCloseTo(-100)
+    const edge = bounce({ x: 94, y: PADDLE_Y, vx: 0, vy: 100 }, 80, 30)
+    expect(edge.vx).toBeGreaterThan(50)
+    expect(advance({ x: 10, y: 198, vx: 0, vy: 100 }, 0.1, 80, 30, []).lost).toBe(true)
+  })
+
+  it('clears a brick it hits and turns back', () => {
+    const brick = { row: 0, col: 0, x: 50, y: 50, hits: 1 }
+    const moved = advance({ x: 55, y: 60, vx: 0, vy: -100 }, 0.1, 80, 30, [brick])
+    expect(moved.hit).toEqual([brick])
+    expect(brick.hits).toBe(0)
+    expect(moved.ball.vy).toBeGreaterThan(0)
+  })
+})
+
+describe('Bug Swarm', () => {
+  it('marches the swarm aside, and at the edge a row down and back', () => {
+    const bugs = formation('easy', 0)
+    expect(bugs).toHaveLength(24)
+    const x = bugs[0]!.x
+    expect(march(bugs, 1)).toBe(1)
+    expect(bugs[0]!.x).toBe(x + 2)
+    let direction: 1 | -1 = 1
+    let beats = 0
+    while (direction === 1 && beats++ < 100) direction = march(bugs, direction)
+    expect(direction).toBe(-1)
+    expect(bugs[0]!.y).toBe(formation('easy', 0)[0]!.y + 4)
+    expect(Math.max(...bugs.map((bug) => bug.x + 9))).toBeLessThanOrEqual(157)
+  })
+
+  it('beats faster as the swarm thins, and starts each wave lower', () => {
+    expect(beat('medium', 4, 32)).toBeLessThan(beat('medium', 32, 32))
+    expect(formation('hard', 2)[0]!.y).toBeGreaterThan(formation('hard', 0)[0]!.y)
+    expect(firewalls().length).toBeGreaterThan(60)
+  })
+})
+
+describe('Byte Breaker walls of ones own', () => {
+  it('makes a wall a 14-character code and plays it back, fewer bricks on easier levels', () => {
+    const bytes = [0b10100101, 0xff, 0, 0b00011000]
+    const code = layoutCode(bytes)
+    expect(code).toMatch(/^X[A-Z2-9]{13}$/)
+    expect(normalizeSeed(code)).toBe(code)
+    expect(layoutOf(code)).toEqual(bytes)
+    expect(wall(code, 'hard').bricks).toHaveLength(4 + 8 + 2)
+    expect(wall(code, 'hard').bricks.every((brick) => brick.hits === 1)).toBe(true)
+    expect(layoutOf('K7F3Q2')).toBeUndefined()
+    const count = (level: 'easy' | 'medium' | 'hard') => wall('K7F3Q2', level).bricks.length
+    expect(count('easy')).toBeLessThan(count('medium'))
+    expect(count('medium')).toBeLessThan(count('hard'))
   })
 })

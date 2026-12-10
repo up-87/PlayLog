@@ -112,7 +112,7 @@ const SHADES = ['#3a4250', '#4b5566', '#2f4a6b', '#55606e', '#36536f', '#45505e'
   <div class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 6.5rem))" data-jam>
     <div class="flex items-center gap-2 text-sm">
       <span class="mr-auto text-muted-foreground">{{ t('games.jam.goal') }}</span>
-      <span class="font-mono font-bold whitespace-nowrap tabular-nums" data-moves>{{ t('games.jam.moves', { count: moves, best: dealt.best }) }}</span>
+      <span class="font-mono font-bold whitespace-nowrap tabular-nums" data-moves>{{ t('games.jam.moves', { count: moves, best: dealt.best }, moves) }}</span>
     </div>
     <div class="relative pr-[calc(100%/6*0.3)]">
       <div

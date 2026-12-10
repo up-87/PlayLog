@@ -153,7 +153,7 @@
     "name": "Paketstau",
     "description": "Schieb die Blöcke aus dem Weg und bring das Paket durch den Port hinaus.",
     "goal": "Bring das Paket ▶ durch den Port hinaus.",
-    "moves": "{count} Züge · bestens {best}",
+    "moves": "{count} Zug · bestens {best} | {count} Züge · bestens {best}",
     "board": "Das Spielfeld",
     "packet": "Das Paket",
     "block": "Block in Zeile {row}, Spalte {column}",
@@ -172,7 +172,7 @@
     "name": "Port-Schieber",
     "description": "Schieb die Kugel in den Port; die Kisten im Weg musst du verrücken.",
     "goal": "Schieb die Kugel in den Port.",
-    "pushes": "{count} Schübe · bestens {best}",
+    "pushes": "{count} Schub · bestens {best} | {count} Schübe · bestens {best}",
     "board": "Der Raum",
     "building": "Der Raum wird gebaut …",
     "restart": "Neu anfangen",
@@ -188,5 +188,43 @@
   },
   "howToPlay": "So wird gespielt",
   "levelsTitle": "Schwierigkeitsgrade",
-  "close": "Schließen"
+  "close": "Schließen",
+  "breaker": {
+    "name": "Byte-Brecher",
+    "description": "Lass den Ball abprallen und zerbrich die Bytes: Jede 1 ist ein Stein.",
+    "start": "Tippen oder Leertaste zum Abschlagen",
+    "lives": "noch {count} Ball | noch {count} Bälle",
+    "bricksLeft": "{count} / {total} Steine",
+    "wonIn": "Geräumt mit {count} Punkt! | Geräumt mit {count} Punkten!",
+    "guide": {
+      "goal": "Zerbrich jeden Stein mit dem Ball, bevor deine drei Bälle weg sind.",
+      "how": "Beweg den Schläger mit dem Finger, der Maus oder ← → (A D). Tippen oder Leertaste schlägt ab. Wo der Ball den Schläger trifft, bestimmt seinen Winkel: Die Ränder schicken ihn flach. Jede Reihe ist ein Byte, ihre Einsen sind Steine; höhere Reihen bringen mehr Punkte, und mit jedem Stein wird der Ball schneller. ✎ baut eine eigene Mauer: Mit ihrem Code spielt man sie überall.",
+      "easy": "4 lockere Reihen, ein breiter Schläger, ein langsamer Ball.",
+      "medium": "6 Reihen, ein schmalerer Schläger, ein schnellerer Ball, einige gepanzerte Steine, die zwei Treffer brauchen.",
+      "hard": "8 dichte Reihen, ein schmaler Schläger, der schnellste Ball, mehr gepanzerte Steine."
+    },
+    "edit": "Eigene Mauer bauen",
+    "editHint": "Tippe, um einen Stein zu setzen oder wegzunehmen. Jede Reihe ist ein Byte; mit ihrem Code spielt man diese Mauer überall, auf jedem Schwierigkeitsgrad.",
+    "brick": "Stein, Reihe {row}, Spalte {column}",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "playWall": "Diese Mauer spielen",
+    "clear": "Leeren",
+    "back": "Zurück"
+  },
+  "swarm": {
+    "name": "Bug-Schwarm",
+    "description": "Wellen von Bugs marschieren auf deine Daten zu: Schieß sie ab, bevor sie landen.",
+    "start": "Tippen oder Leertaste zum Starten",
+    "lives": "noch {count} Leben | noch {count} Leben",
+    "wave": "Welle {wave}/{waves}",
+    "wonIn": "Schwarm erledigt mit {count} Punkt! | Schwarm erledigt mit {count} Punkten!",
+    "guide": {
+      "goal": "Schieß jeden Bug jeder Welle ab, bevor sie landen oder ihre Bomben deine drei Leben kosten.",
+      "how": "Halten und ziehen bewegt dich, oder ← → (A D); das Byte schießt von selbst, immer ein Schuss zugleich. Schüsse halten auch Bomben auf. Die gelben Firewalls schützen dich und bröckeln bei jedem Treffer, von beiden Seiten. Bugs der obersten Reihe bringen am meisten; der Schwarm wird schneller, je weniger er sind.",
+      "easy": "2 Wellen zu 3 Reihen, langsam, wenige Bomben.",
+      "medium": "3 Wellen zu 4 Reihen, schneller, mehr Bomben.",
+      "hard": "4 Wellen zu 5 Reihen, am schnellsten, viele schnelle Bomben."
+    }
+  }
 }

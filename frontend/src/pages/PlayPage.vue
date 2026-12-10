@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, provide, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
-import { gameById, isLevel, LEVELS, type GameResult, type Level } from '../games/registry'
+import { gameById, isLevel, LEVELS, PLAY_CODE, type GameResult, type Level } from '../games/registry'
 import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -145,6 +145,11 @@ const removeGuard = router.beforeEach((to) => {
   return false
 })
 
+provide(PLAY_CODE, (code: string) => {
+  leaving = true
+  open({ seed: code })
+})
+
 function confirmLeave() {
   const target = pendingLeave.value
   pendingLeave.value = undefined
@@ -229,7 +234,7 @@ const resultText = computed(() => {
   </main>
   <!-- The game as a panel over the page: on a phone the whole screen, larger screens see the page dimmed around it. -->
   <div v-else class="fixed inset-0 z-30 flex bg-background/70 backdrop-blur-sm sm:p-4" data-play-page>
-    <section class="mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)]" :aria-label="t(`games.${info.id}.name`)">
+    <section class="relative mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)]" :aria-label="t(`games.${info.id}.name`)">
       <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2">
         <a href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" :title="t('games.backToGames')" data-back>←</a>
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
@@ -283,7 +288,7 @@ const resultText = computed(() => {
           </form>
         </details>
       </div>
-      <div v-if="helpOpen" id="game-help" class="relative z-30 mx-3 mb-2 grid max-h-[60%] gap-2 overflow-y-auto border-2 border-primary bg-card p-4 text-sm shadow-[4px_4px_0_var(--hard-shadow)]" data-help-text>
+      <div v-if="helpOpen" id="game-help" class="absolute inset-x-3 top-14 z-30 grid max-h-[75%] gap-2 overflow-y-auto border-2 border-primary bg-card p-4 text-sm shadow-[4px_4px_0_var(--hard-shadow)]" data-help-text>
         <div class="flex items-start gap-2">
           <strong class="mr-auto text-base">{{ t('games.howToPlay') }}</strong>
           <button type="button" class="-mt-1 -mr-1 px-1 text-lg leading-none font-black text-muted-foreground hover:text-foreground" :aria-label="t('games.close')" @click="helpOpen = false">×</button>

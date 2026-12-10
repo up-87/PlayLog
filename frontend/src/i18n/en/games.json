@@ -153,7 +153,7 @@
     "name": "Packet Jam",
     "description": "Slide the blocks out of the way and get the packet out through the port.",
     "goal": "Get the packet ▶ out through the port.",
-    "moves": "{count} moves · best {best}",
+    "moves": "{count} move · best {best} | {count} moves · best {best}",
     "board": "The board",
     "packet": "The packet",
     "block": "Block at row {row}, column {column}",
@@ -172,7 +172,7 @@
     "name": "Port Push",
     "description": "Push the ball into the port; move the boxes in its way.",
     "goal": "Push the ball into the port.",
-    "pushes": "{count} pushes · best {best}",
+    "pushes": "{count} push · best {best} | {count} pushes · best {best}",
     "board": "The room",
     "building": "Building the room…",
     "restart": "Restart",
@@ -188,5 +188,43 @@
   },
   "howToPlay": "How to play",
   "levelsTitle": "Levels",
-  "close": "Close"
+  "close": "Close",
+  "breaker": {
+    "name": "Byte Breaker",
+    "description": "Bounce the ball and break the bytes: every 1 is a brick.",
+    "start": "Tap or press space to launch",
+    "lives": "{count} ball left | {count} balls left",
+    "bricksLeft": "{count} / {total} bricks",
+    "wonIn": "Cleared with {count} point! | Cleared with {count} points!",
+    "guide": {
+      "goal": "Break every brick with the ball before your three balls are gone.",
+      "how": "Move the paddle with your finger, the mouse, or ← → (A D). Tap or press space to launch. Where the ball meets the paddle sets its angle: the edges send it flat. Each row is a byte, its 1s are bricks; higher rows score more, and the ball gets faster with every brick. ✎ lays a wall of your own: its code plays it anywhere.",
+      "easy": "4 sparse rows, a wide paddle, a slow ball.",
+      "medium": "6 rows, a narrower paddle, a faster ball, some armoured bricks that take two hits.",
+      "hard": "8 dense rows, a narrow paddle, the fastest ball, more armoured bricks."
+    },
+    "edit": "Lay your own wall",
+    "editHint": "Tap to lay or take away a brick. Each row is a byte; its code plays this wall anywhere, on any level.",
+    "brick": "Brick, row {row}, column {column}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "playWall": "Play this wall",
+    "clear": "Clear",
+    "back": "Back"
+  },
+  "swarm": {
+    "name": "Bug Swarm",
+    "description": "Waves of bugs march down on your data: shoot them before they land.",
+    "start": "Tap or press space to start",
+    "lives": "{count} life left | {count} lives left",
+    "wave": "Wave {wave}/{waves}",
+    "wonIn": "Swarm cleared with {count} point! | Swarm cleared with {count} points!",
+    "guide": {
+      "goal": "Shoot every bug of every wave before they land or their bombs take your three lives.",
+      "how": "Hold and drag to move, or use ← → (A D); the byte fires by itself, one shot at a time. Shots also stop bombs. The yellow firewalls shelter you, and wear away with every hit, from either side. Top-row bugs are worth most; the swarm gets faster as it thins.",
+      "easy": "2 waves of 3 rows, slow, few bombs.",
+      "medium": "3 waves of 4 rows, faster, more bombs.",
+      "hard": "4 waves of 5 rows, fastest, many quick bombs."
+    }
+  }
 }

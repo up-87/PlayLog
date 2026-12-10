@@ -1,0 +1,76 @@
+import { onBeforeUnmount, onMounted, type Ref } from 'vue'
+
+/** Draws [rows] of pixels with its top left at [left], [top]; a letter is a colour, a dot is nothing. */
+export function sprite(context: CanvasRenderingContext2D, rows: readonly string[], left: number, top: number, colors: Record<string, string>) {
+  left = Math.round(left)
+  top = Math.round(top)
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const color = colors[row[x]!]
+      if (!color) continue
+      context.fillStyle = color
+      context.fillRect(left + x, top + y, 1, 1)
+    }
+  })
+}
+
+/** A colour of the app's theme, as CSS has it now. */
+export function themeColor(name: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888'
+}
+
+/**
+ * A screen of [width] × [height] pixels for a pixel game: [paint] draws on a canvas that size, shown
+ * enlarged without smoothing, as large as the game's panel lets it be with [reserve] CSS pixels left
+ * for what is around it.
+ */
+export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: number, height: number, reserve: number, paint: (context: CanvasRenderingContext2D) => void) {
+  const buffer = document.createElement('canvas')
+  buffer.width = width
+  buffer.height = height
+  let observer: ResizeObserver | undefined
+
+  function fit() {
+    const element = canvas.value
+    if (!element?.parentElement) return
+    const area = element.closest<HTMLElement>('[data-game-area]')
+    const room = Math.max(120, (area?.clientHeight || window.innerHeight * 0.7) - reserve)
+    let scale = Math.min(element.parentElement.clientWidth / width, room / height)
+    if (scale >= 2) scale = Math.floor(scale * 2) / 2
+    const ratio = window.devicePixelRatio || 1
+    element.style.width = `${Math.floor(width * scale)}px`
+    element.style.height = `${Math.floor(height * scale)}px`
+    element.width = Math.round(width * scale * ratio)
+    element.height = Math.round(height * scale * ratio)
+    draw()
+  }
+
+  function draw() {
+    const element = canvas.value
+    const context = buffer.getContext('2d')
+    const screen = element?.getContext('2d')
+    if (!context || !screen) return
+    paint(context)
+    screen.imageSmoothingEnabled = false
+    screen.clearRect(0, 0, element!.width, element!.height)
+    screen.drawImage(buffer, 0, 0, element!.width, element!.height)
+  }
+
+  /** Where on the screen, in its pixels, a pointer is. */
+  function toScreen(clientX: number, clientY: number) {
+    const box = canvas.value!.getBoundingClientRect()
+    return { x: ((clientX - box.left) / box.width) * width, y: ((clientY - box.top) / box.height) * height }
+  }
+
+  onMounted(() => {
+    observer = new ResizeObserver(fit)
+    const element = canvas.value!
+    observer.observe(element.parentElement!)
+    const area = element.closest('[data-game-area]')
+    if (area) observer.observe(area)
+    fit()
+  })
+  onBeforeUnmount(() => observer?.disconnect())
+
+  return { draw, toScreen, fit }
+}

@@ -1,0 +1,248 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { sprite, themeColor, usePixelScreen } from '../pixels'
+import { Random } from '../random'
+import type { GameProps, GameResult } from '../registry'
+import { beat, BUG, firewalls, formation, LANDING, LIVES, march, overlaps, PLAYER, RULES, SCREEN, WALL, worth } from './logic'
+
+const props = defineProps<GameProps>()
+const emit = defineEmits<{ finished: [result: GameResult] }>()
+const { t } = useI18n()
+
+const rules = RULES[props.level]
+const random = new Random(props.seed, `swarm|${props.level}`)
+const canvas = ref<HTMLCanvasElement | null>(null)
+const state = ref<'ready' | 'playing' | 'over'>('ready')
+const score = ref(0)
+const lives = ref(LIVES)
+const wave = ref(0)
+
+let bugs = formation(props.level, 0)
+let walls = firewalls()
+let direction: 1 | -1 = 1
+let sinceBeat = 0
+let step = 0
+let player = SCREEN.width / 2
+let target: number | undefined
+let shot: { x: number; y: number } | undefined
+let bombs: { x: number; y: number }[] = []
+let bursts: { x: number; y: number; life: number }[] = []
+/** After a hit the byte blinks and cannot be hit again for a moment. */
+let shielded = 0
+let pause = 0
+let frame = 0
+let last = 0
+const held = { left: false, right: false }
+
+function start() {
+  if (state.value !== 'ready') return
+  state.value = 'playing'
+  last = performance.now()
+  frame = requestAnimationFrame(tick)
+}
+
+function tick(now: number) {
+  const seconds = Math.min((now - last) / 1000, 0.04)
+  last = now
+  if (pause > 0) {
+    pause -= seconds
+    screen.draw()
+    frame = requestAnimationFrame(tick)
+    return
+  }
+  // The byte: towards the finger, or with the keys.
+  const speed = 95 * seconds
+  if (target !== undefined) player += Math.max(-speed * 1.6, Math.min(speed * 1.6, target - player))
+  else if (held.left !== held.right) player += held.right ? speed : -speed
+  player = Math.max(PLAYER.width / 2 + 2, Math.min(SCREEN.width - PLAYER.width / 2 - 2, player))
+  shielded = Math.max(0, shielded - seconds)
+
+  // It fires by itself, one shot at a time.
+  if (!shot) shot = { x: Math.round(player), y: PLAYER.y - 4 }
+  shot.y -= 190 * seconds
+  if (shot.y < 0) shot = undefined
+
+  const alive = bugs.filter((bug) => bug.alive)
+  sinceBeat += seconds
+  if (sinceBeat >= beat(props.level, alive.length, bugs.length)) {
+    sinceBeat = 0
+    step++
+    direction = march(bugs, direction)
+    // Bugs walking into a firewall wear it away.
+    walls = walls.filter((cell) => !alive.some((bug) => overlaps(bug.x, bug.y, BUG.width, BUG.height, cell.x, cell.y, WALL.cell, WALL.cell)))
+  }
+  // Bombs from the lowest bug of a column.
+  if (random.next() < rules.bombs * seconds && alive.length) {
+    const columns = new Map<number, (typeof alive)[number]>()
+    for (const bug of alive) {
+      const column = Math.round(bug.x)
+      if (!columns.has(column) || columns.get(column)!.y < bug.y) columns.set(column, bug)
+    }
+    const from = random.pick([...columns.values()])
+    bombs.push({ x: from.x + 4, y: from.y + BUG.height })
+  }
+  for (const bomb of bombs) bomb.y += rules.bombSpeed * seconds
+
+  if (shot) {
+    const hitBug = alive.find((bug) => overlaps(shot!.x, shot!.y, 1, 4, bug.x, bug.y, BUG.width, BUG.height))
+    const hitWall = walls.find((cell) => overlaps(shot!.x, shot!.y, 1, 4, cell.x, cell.y, WALL.cell, WALL.cell))
+    const hitBomb = bombs.find((bomb) => overlaps(shot!.x - 1, shot!.y, 3, 4, bomb.x - 1, bomb.y, 3, 5))
+    if (hitBug) {
+      hitBug.alive = false
+      score.value += worth(hitBug)
+      bursts.push({ x: hitBug.x, y: hitBug.y, life: 0.25 })
+      shot = undefined
+    } else if (hitWall) {
+      walls = walls.filter((cell) => cell !== hitWall)
+      shot = undefined
+    } else if (hitBomb) {
+      bombs = bombs.filter((bomb) => bomb !== hitBomb)
+      bursts.push({ x: hitBomb.x - 4, y: hitBomb.y - 1, life: 0.2 })
+      shot = undefined
+    }
+  }
+  bombs = bombs.filter((bomb) => {
+    const wallCell = walls.find((cell) => overlaps(bomb.x - 1, bomb.y, 3, 5, cell.x, cell.y, WALL.cell, WALL.cell))
+    if (wallCell) {
+      walls = walls.filter((cell) => cell !== wallCell)
+      return false
+    }
+    if (!shielded && overlaps(bomb.x - 1, bomb.y, 3, 5, player - PLAYER.width / 2, PLAYER.y, PLAYER.width, PLAYER.height)) {
+      lives.value--
+      shielded = 1.4
+      bursts.push({ x: player - 4, y: PLAYER.y, life: 0.35 })
+      return false
+    }
+    return bomb.y < SCREEN.height
+  })
+  bursts = bursts.filter((burst) => (burst.life -= seconds) > 0)
+
+  if (!lives.value || alive.some((bug) => bug.alive && bug.y + BUG.height >= LANDING)) return end('LOST')
+  if (bugs.every((bug) => !bug.alive)) {
+    if (wave.value + 1 >= rules.waves) return end('WON')
+    wave.value++
+    bugs = formation(props.level, wave.value)
+    direction = 1
+    bombs = []
+    pause = 0.8
+  }
+  screen.draw()
+  frame = requestAnimationFrame(tick)
+}
+
+function end(outcome: 'WON' | 'LOST') {
+  state.value = 'over'
+  screen.draw()
+  emit('finished', { outcome, score: score.value })
+}
+
+/** Three kinds of bug, two steps of their legs each; the byte with its L mouth. */
+const BUGS = [
+  [['..o...o..', '...ooo...', '..ooooo..', '.oo.o.oo.', 'ooooooooo', '.o.....o.', 'o.......o'], ['..o...o..', '...ooo...', '..ooooo..', '.oo.o.oo.', 'ooooooooo', '..o...o..', '.o.....o.']],
+  [['.o.....o.', '..ooooo..', '.ooooooo.', 'oo.ooo.oo', 'ooooooooo', 'o.o...o.o', '...o.o...'], ['.o.....o.', 'o.ooooo.o', 'ooooooooo', 'oo.ooo.oo', '.ooooooo.', '..o...o..', '.o.....o.']],
+  [['...ooo...', '.ooooooo.', 'ooooooooo', 'o..ooo..o', 'ooooooooo', '..o...o..', '.o.o.o.o.'], ['...ooo...', '.ooooooo.', 'ooooooooo', 'o..ooo..o', 'ooooooooo', '.o.o.o.o.', 'o.......o']],
+]
+const BUG_COLORS = ['#ef2d3b', '#9b3cf0', '#1fbf4a']
+const BYTE = ['....a....', '.ooooooo.', 'oaaaaaaao', 'oaaaaeaao', 'oaaeaaaao', 'oaaeeeaao', 'oaaaaaaao', '.ooooooo.']
+const BOMB = [['o..', '.o.', '..o', '.o.', 'o..'], ['..o', '.o.', 'o..', '.o.', '..o']]
+const BURST = ['o.o.o', '.o.o.', 'oo.oo', '.o.o.', 'o.o.o']
+
+function paint(context: CanvasRenderingContext2D) {
+  const ink = themeColor('--foreground')
+  const accent = themeColor('--primary')
+  context.fillStyle = themeColor('--card')
+  context.fillRect(0, 0, SCREEN.width, SCREEN.height)
+  // A faint grid, as of a screen of data.
+  context.globalAlpha = 0.06
+  context.fillStyle = ink
+  for (let y = 8; y < SCREEN.height; y += 16) context.fillRect(0, y, SCREEN.width, 1)
+  context.globalAlpha = 0.35
+  context.fillRect(0, LANDING + PLAYER.height + 2, SCREEN.width, 1)
+  context.globalAlpha = 1
+  for (const bug of bugs) {
+    if (bug.alive) sprite(context, BUGS[bug.kind]![step % 2]!, bug.x, bug.y, { o: BUG_COLORS[bug.kind]! })
+  }
+  context.fillStyle = accent
+  for (const cell of walls) context.fillRect(cell.x, cell.y, WALL.cell, WALL.cell)
+  context.fillStyle = 'rgb(0 0 0 / 0.25)'
+  for (const cell of walls) context.fillRect(cell.x, cell.y + 1, WALL.cell, 1)
+  for (const bomb of bombs) sprite(context, BOMB[Math.floor(bomb.y / 4) % 2]!, bomb.x - 1, bomb.y, { o: themeColor('--destructive') })
+  if (shot) {
+    context.fillStyle = accent
+    context.fillRect(shot.x, Math.round(shot.y), 1, 4)
+  }
+  for (const burst of bursts) sprite(context, BURST, burst.x + 2, burst.y + 1, { o: ink })
+  if (state.value !== 'over' || lives.value > 0) {
+    if (!shielded || Math.floor(shielded * 10) % 2) sprite(context, BYTE, player - PLAYER.width / 2, PLAYER.y, { o: ink, a: accent, e: ink })
+  }
+  if (pause > 0) {
+    context.fillStyle = accent
+    context.font = 'bold 10px ui-monospace, monospace'
+    context.textAlign = 'center'
+    context.fillText(`WAVE ${wave.value + 1}/${rules.waves}`, SCREEN.width / 2, 100)
+  }
+}
+
+const screen = usePixelScreen(canvas, SCREEN.width, SCREEN.height, 72, paint)
+
+function onPointer(event: PointerEvent) {
+  if (state.value === 'over') return
+  if (event.type === 'pointerup' || event.type === 'pointercancel') {
+    target = undefined
+    return
+  }
+  if (event.type === 'pointermove' && !event.buttons && event.pointerType !== 'mouse') return
+  target = screen.toScreen(event.clientX, event.clientY).x
+  if (event.type === 'pointerdown') start()
+}
+
+const KEYS: Record<string, 'left' | 'right'> = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' }
+function onKey(event: KeyboardEvent) {
+  if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey) return
+  const side = KEYS[event.key]
+  if (side) {
+    event.preventDefault()
+    held[side] = event.type === 'keydown'
+    target = undefined
+    if (event.type === 'keydown') start()
+  } else if (event.key === ' ' && event.type === 'keydown') {
+    event.preventDefault()
+    start()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('keyup', onKey)
+})
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keyup', onKey)
+})
+</script>
+
+<template>
+  <div class="grid justify-items-center gap-2" data-swarm>
+    <div class="flex w-full items-baseline gap-3 text-sm">
+      <span class="mr-auto font-mono tracking-widest" :aria-label="t('games.swarm.lives', { count: lives })" data-lives>
+        <span v-for="life in LIVES" :key="life" :class="life <= lives ? 'text-primary' : 'text-muted-foreground/40'">■</span>
+      </span>
+      <span class="font-mono text-xs text-muted-foreground" data-wave>{{ t('games.swarm.wave', { wave: wave + 1, waves: rules.waves }) }}</span>
+      <span class="font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(4, '0') }}</span>
+    </div>
+    <div class="relative grid w-full place-items-center">
+      <canvas
+        ref="canvas"
+        class="block touch-none border-2 border-foreground/80 select-none shadow-[4px_4px_0_var(--hard-shadow)]"
+        :aria-label="t('games.swarm.name')"
+        @pointerdown.prevent="onPointer"
+        @pointermove="onPointer"
+        @pointerup="onPointer"
+        @pointercancel="onPointer"
+      />
+      <p v-if="state === 'ready'" class="pointer-events-none absolute bottom-[30%] m-0 bg-card/80 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.swarm.start') }}</p>
+    </div>
+  </div>
+</template>
