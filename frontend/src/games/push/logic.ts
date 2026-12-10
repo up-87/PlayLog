@@ -1,0 +1,218 @@
+import { Random } from '../random'
+import type { Level } from '../registry'
+
+/**
+ * Port Push: in a walled room the player pushes the ball, one cell a push, into the port. Boxes
+ * stand in the way and can be pushed too, one at a time and never into the port; nothing can be
+ * pulled. Every room dealt needs a box moved: with the boxes fixed, the ball would not get there.
+ */
+export type Room = { width: number; height: number; walls: boolean[]; port: number; ball: number; boxes: number[]; player: number }
+export type Direction = 'up' | 'down' | 'left' | 'right'
+
+export const ROOMS: Record<Level, { width: number; height: number; walls: [number, number]; boxes: [number, number]; pushes: [number, number] }> = {
+  easy: { width: 7, height: 7, walls: [0, 2], boxes: [2, 2], pushes: [3, 8] },
+  medium: { width: 8, height: 8, walls: [1, 4], boxes: [2, 3], pushes: [6, 11] },
+  hard: { width: 8, height: 8, walls: [2, 5], boxes: [3, 3], pushes: [11, 40] },
+}
+
+export function step(room: Room, cell: number, direction: Direction): number {
+  return cell + { up: -room.width, down: room.width, left: -1, right: 1 }[direction]
+}
+
+/** What one step of the player does: nothing, a walk, or a push of the ball or a box. */
+export function move(room: Room, direction: Direction): { room: Room; pushed?: 'ball' | number } | undefined {
+  const to = step(room, room.player, direction)
+  if (room.walls[to] || to === room.port) return undefined
+  const box = room.boxes.indexOf(to)
+  if (to !== room.ball && box < 0) return { room: { ...room, player: to } }
+  const beyond = step(room, to, direction)
+  if (room.walls[beyond] || beyond === room.ball || room.boxes.includes(beyond)) return undefined
+  if (to === room.ball) return { room: { ...room, player: to, ball: beyond }, pushed: 'ball' }
+  if (beyond === room.port) return undefined
+  return { room: { ...room, player: to, boxes: room.boxes.map((at, index) => index === box ? beyond : at) }, pushed: box }
+}
+
+export const solved = (room: Room) => room.ball === room.port
+
+
+/** The cells the player can walk to from [from] without pushing anything, marked 1 in [into]. */
+function walkable(room: Room, blocked: Uint8Array, from: number, into: Uint8Array): number {
+  into.fill(0)
+  into[from] = 1
+  const queue = [from]
+  let lowest = from
+  const offsets = [-room.width, room.width, -1, 1]
+  while (queue.length) {
+    const cell = queue.pop()!
+    for (const offset of offsets) {
+      const next = cell + offset
+      if (into[next] || blocked[next]) continue
+      into[next] = 1
+      if (next < lowest) lowest = next
+      queue.push(next)
+    }
+  }
+  return lowest
+}
+
+/** What stops the player: walls, the port, the ball and the boxes. */
+function blockedBy(room: Room, ball: number, boxes: readonly number[]): Uint8Array {
+  const blocked = new Uint8Array(room.walls.length)
+  room.walls.forEach((wall, cell) => { if (wall) blocked[cell] = 1 })
+  blocked[room.port] = 1
+  if (ball !== room.port) blocked[ball] = 1
+  for (const box of boxes) blocked[box] = 1
+  return blocked
+}
+
+const key = (ball: number, boxes: readonly number[], player: number) => `${ball}|${[...boxes].sort((a, b) => a - b).join(',')}|${player}`
+
+/**
+ * The fewest pushes that bring the ball into the port, or undefined. With [fixedBoxes] the boxes
+ * cannot be moved, as if they were walls.
+ */
+export function fewestPushes(room: Room, fixedBoxes = false, limit = 60_000): number | undefined {
+  const offsets = [-room.width, room.width, -1, 1]
+  const reach = new Uint8Array(room.walls.length)
+  const scratch = new Uint8Array(room.walls.length)
+  type State = { ball: number; boxes: number[]; player: number }
+  const seen = new Set<string>()
+  let frontier: State[] = [{ ball: room.ball, boxes: room.boxes, player: room.player }]
+  seen.add(key(room.ball, room.boxes, walkable(room, blockedBy(room, room.ball, room.boxes), room.player, reach)))
+  for (let pushes = 1; frontier.length; pushes++) {
+    const next: State[] = []
+    for (const state of frontier) {
+      const blocked = blockedBy(room, state.ball, state.boxes)
+      walkable(room, blocked, state.player, reach)
+      const pieces = fixedBoxes ? [-1] : [-1, ...state.boxes.keys()]
+      for (const piece of pieces) {
+        const at = piece < 0 ? state.ball : state.boxes[piece]!
+        for (const offset of offsets) {
+          const beyond = at + offset
+          if (!reach[at - offset]) continue
+          if (beyond === room.port) {
+            if (piece < 0) return pushes
+            continue
+          }
+          if (blocked[beyond]) continue
+          const ball = piece < 0 ? beyond : state.ball
+          const boxes = piece < 0 ? state.boxes : state.boxes.map((cell, index) => index === piece ? beyond : cell)
+          const id = key(ball, boxes, walkable(room, blockedBy(room, ball, boxes), at, scratch))
+          if (seen.has(id)) continue
+          seen.add(id)
+          next.push({ ball, boxes, player: at })
+          if (seen.size > limit) return undefined
+        }
+      }
+    }
+    frontier = next
+  }
+  return undefined
+}
+
+/** A room's walls, port and boxes, with the ball already in the port. */
+export function layout(random: Random, level: Level): Room {
+  const rules = ROOMS[level]
+  const { width, height } = rules
+  const walls = [...Array(width * height).keys()].map((cell) => {
+    const row = Math.floor(cell / width)
+    const col = cell % width
+    return row === 0 || col === 0 || row === height - 1 || col === width - 1
+  })
+  const inside = () => (1 + random.int(height - 2)) * width + 1 + random.int(width - 2)
+  for (let wall = random.between(...rules.walls); wall > 0; wall--) walls[inside()] = true
+  const taken = new Set<number>()
+  const place = () => {
+    for (;;) {
+      const cell = inside()
+      if (!walls[cell] && !taken.has(cell)) {
+        taken.add(cell)
+        return cell
+      }
+    }
+  }
+  const port = place()
+  const boxes = [...Array(random.between(...rules.boxes))].map(place)
+  return { width, height, walls, port, ball: port, boxes, player: place() }
+}
+
+/**
+ * Works back from [solved], the ball in the port: pulls the ball and the boxes about, as far as
+ * [limit] positions, and keeps the positions farthest back, as many pulls back as pushes forward.
+ */
+function farthest(solved: Room, limit: number): { room: Room; pushes: number }[] {
+  const { width } = solved
+  const offsets = [-width, width, -1, 1]
+  const reach = new Uint8Array(solved.walls.length)
+  const scratch = new Uint8Array(solved.walls.length)
+  type State = { ball: number; boxes: number[]; player: number }
+  const seen = new Set<string>()
+  let frontier: State[] = []
+  // The last push came from a cell beside the port, the player one further.
+  for (const offset of offsets) {
+    const from = solved.port - offset
+    const player = from - offset
+    if ([from, player].some((cell) => solved.walls[cell] || solved.boxes.includes(cell))) continue
+    const blocked = blockedBy(solved, from, solved.boxes)
+    const state = { ball: from, boxes: solved.boxes, player }
+    const id = key(from, solved.boxes, walkable(solved, blocked, player, reach))
+    if (!seen.has(id)) {
+      seen.add(id)
+      frontier.push(state)
+    }
+  }
+  let depth = 1
+  let last: { state: State; depth: number }[] = frontier.map((state) => ({ state, depth }))
+  while (frontier.length && seen.size < limit) {
+    const next: State[] = []
+    for (const state of frontier) {
+      const blocked = blockedBy(solved, state.ball, state.boxes)
+      walkable(solved, blocked, state.player, reach)
+      for (let piece = -1; piece < state.boxes.length; piece++) {
+        const at = piece < 0 ? state.ball : state.boxes[piece]!
+        for (const offset of offsets) {
+          // A pull: the player beside the piece steps back, and the piece follows into its place.
+          const stand = at + offset
+          const back = stand + offset
+          if (!reach[stand] || blocked[back]) continue
+          const ball = piece < 0 ? stand : state.ball
+          const boxes = piece < 0 ? state.boxes : state.boxes.map((cell, index) => index === piece ? stand : cell)
+          const id = key(ball, boxes, walkable(solved, blockedBy(solved, ball, boxes), back, scratch))
+          if (seen.has(id)) continue
+          seen.add(id)
+          next.push({ ball, boxes, player: back })
+        }
+      }
+    }
+    if (!next.length) break
+    depth++
+    frontier = next
+    last = next.map((state) => ({ state, depth }))
+  }
+  return last.map(({ state, depth }) => ({ room: { ...solved, ball: state.ball, boxes: state.boxes, player: state.player }, pushes: depth }))
+}
+
+/**
+ * The room for [seed] and [level], with the fewest pushes it takes: from rooms worked back from a
+ * solved one, one far away that needs a box moved. Working back from one placement of the boxes
+ * overstates the pushes where another would do, so the fewest are counted forward, for a few
+ * candidates each layout.
+ */
+export function room(seed: string, level: Level): { room: Room; best: number } {
+  const random = new Random(seed, `push|${level}`)
+  const [min, max] = ROOMS[level].pushes
+  let fallback: { room: Room; best: number } | undefined
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const candidates = random.shuffle(farthest(layout(random, level), 20_000)).slice(0, 3)
+    for (const candidate of candidates) {
+      if (candidate.pushes < min || fewestPushes(candidate.room, true) !== undefined) continue
+      const pushes = fewestPushes(candidate.room, false, 20_000)
+      if (pushes === undefined) continue
+      const found = { room: candidate.room, best: pushes }
+      if (pushes >= min && pushes <= max) return found
+      if (!fallback || pushes > fallback.best) fallback = found
+    }
+  }
+  // Not met in 40 layouts (no seed tried in the tests): the farthest found, or else the easiest kind.
+  return fallback ?? room(seed + '+', level === 'hard' ? 'medium' : 'easy')
+}

@@ -95,14 +95,6 @@ describe('Code Breaker', () => {
     expect(wrapper.find('[data-solved]').exists()).toBe(false)
   })
 
-  it('explains the game behind the help button', async () => {
-    wrapper = play()
-    expect(wrapper.find('[data-help-text]').exists()).toBe(false)
-    await wrapper.get('[data-help]').trigger('click')
-    expect(wrapper.get('[data-help-text]').text()).toContain('A ring: one colour is in the code, but in another place.')
-    expect(wrapper.get('[data-help]').attributes('aria-expanded')).toBe('true')
-  })
-
   it('plays by keys too: numbers, arrows, backspace and enter', async () => {
     wrapper = play()
     const key = (name: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key: name }))

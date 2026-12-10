@@ -1,4 +1,7 @@
-import type { Component } from 'vue'
+import type { Component, InjectionKey } from 'vue'
+
+/** Given by the play page to its game: plays [seed] at once, e.g. a code the game made, without asking to leave. */
+export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol('playCode')
 
 /** How hard a game is dealt; every game knows all three. */
 export type Level = 'easy' | 'medium' | 'hard'
@@ -36,6 +39,11 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'sudoku', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
   { id: 'words', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
   { id: 'runner', icon: '🏃', seeded: true, load: () => import('./runner/RunnerGame.vue') },
+  { id: 'bits', icon: '💾', seeded: true, load: () => import('./bits/BitMerge.vue') },
+  { id: 'jam', icon: '🚦', seeded: true, load: () => import('./jam/PacketJam.vue') },
+  { id: 'push', icon: '🕳️', seeded: true, load: () => import('./push/PortPush.vue') },
+  { id: 'breaker', icon: '🧱', seeded: true, load: () => import('./breaker/ByteBreaker.vue') },
+  { id: 'swarm', icon: '👾', seeded: true, load: () => import('./swarm/BugSwarm.vue') },
 ]
 
 export function gameById(id: string): GameInfo | undefined {

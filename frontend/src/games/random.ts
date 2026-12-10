@@ -4,7 +4,7 @@
  * typed (no 0/O, 1/I/L), e.g. K7F3Q2.
  */
 
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const SEED_LENGTH = 6
 
 /** A new seed, from the browser's own randomness. */

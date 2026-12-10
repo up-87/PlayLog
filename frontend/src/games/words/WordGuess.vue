@@ -90,11 +90,11 @@ const COLORS: Record<LetterState, string> = {
 }
 /** The rows still empty below the one being typed. */
 const emptyRows = computed(() => Math.max(0, rules.tries - rows.value.length - (over.value ? 0 : 1)))
-const tile = 'grid size-11 place-items-center border-2 text-2xl font-black sm:size-14'
+const tile = 'wg-tile grid place-items-center border-2 font-black'
 </script>
 
 <template>
-  <div class="mx-auto grid max-w-md justify-items-center gap-4" data-words>
+  <div class="mx-auto grid max-w-md justify-items-center gap-3" :style="{ '--tries': rules.tries }" data-words>
     <p class="m-0 justify-self-start text-sm text-muted-foreground">{{ t('games.words.rules', { tries: rules.tries }) }}<template v-if="rules.strict"> {{ t('games.words.strict') }}</template></p>
     <div class="grid gap-1.5" data-board>
       <div v-for="(row, index) in rows" :key="index" class="flex gap-1.5" data-row>
@@ -117,22 +117,30 @@ const tile = 'grid size-11 place-items-center border-2 text-2xl font-black sm:si
     <p v-if="over?.outcome === 'LOST'" class="m-0 text-lg" data-answer>{{ t('games.words.answer') }} <strong>{{ answer }}</strong></p>
     <div v-if="!over" class="grid w-full gap-1.5" role="group" :aria-label="t('games.words.keyboard')">
       <div v-for="(line, index) in KEYBOARD" :key="line" class="flex justify-center gap-1">
-        <button v-if="index === 2" type="button" class="h-12 border border-border bg-card px-2 text-xs font-bold" @click="submit">{{ t('games.words.enter') }}</button>
+        <button v-if="index === 2" type="button" class="wg-key border border-border bg-card px-2 text-xs font-bold" @click="submit">{{ t('games.words.enter') }}</button>
         <button
           v-for="letter in line"
           :key="letter"
           type="button"
-          :class="['h-12 min-w-0 flex-1 border text-sm font-bold', keys.get(letter) ? COLORS[keys.get(letter)!] : 'border-border bg-card']"
+          :class="['wg-key min-w-0 flex-1 border text-sm font-bold', keys.get(letter) ? COLORS[keys.get(letter)!] : 'border-border bg-card']"
           :data-key="letter"
           @click="type(letter)"
         >{{ letter }}</button>
-        <button v-if="index === 2" type="button" class="h-12 border border-border bg-card px-2 text-sm font-bold" :aria-label="t('games.words.erase')" @click="erase">⌫</button>
+        <button v-if="index === 2" type="button" class="wg-key border border-border bg-card px-2 text-sm font-bold" :aria-label="t('games.words.erase')" @click="erase">⌫</button>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* Tiles and keys as large as the panel lets the board and the keyboard be at once. */
+.wg-tile {
+  --size: clamp(2rem, min(calc((100cqw - 1.5rem) / 5), calc((100cqh - 14rem) / var(--tries) - 0.375rem)), 3.5rem);
+  width: var(--size);
+  height: var(--size);
+  font-size: calc(var(--size) * 0.5);
+}
+.wg-key { height: clamp(2.5rem, 6.5cqh, 3rem); }
 /* A letter typed pops in; the field it goes next to blinks; a row that cannot be sent shakes. */
 .wg-typed { animation: wg-pop 0.12s ease-out; }
 .wg-next { animation: wg-blink 1.1s ease-in-out infinite; }

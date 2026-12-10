@@ -16,14 +16,34 @@ const notes = ref<Set<number>[]>(Array.from({ length: 81 }, () => new Set()))
 const selected = ref<number>(puzzle.indexOf(0))
 const noting = ref(false)
 const solved = ref(false)
-/** Whether numbers that clash with another in their row, column or box show in red; kept on this device. */
-const CONFLICTS_KEY = 'playlog.sudoku.conflicts'
-const showConflicts = ref(localStorage.getItem(CONFLICTS_KEY) !== 'off')
-function toggleConflicts() {
-  showConflicts.value = !showConflicts.value
-  localStorage.setItem(CONFLICTS_KEY, showConflicts.value ? 'on' : 'off')
+/**
+ * What the grid marks, kept on this device: numbers that clash with another in their row, column or
+ * box; the cells with the number selected; and the row, column and box of the selected cell.
+ */
+type Settings = { clashes: boolean; same: boolean; peers: boolean }
+const SETTINGS_KEY = 'playlog.sudoku.settings'
+const SETTINGS: readonly (keyof Settings)[] = ['clashes', 'same', 'peers']
+const settings = ref<Settings>(readSettings())
+const settingsOpen = ref(false)
+
+function readSettings(): Settings {
+  const all: Settings = { clashes: true, same: true, peers: true }
+  try {
+    return { ...all, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<Settings> }
+  } catch {
+    return all
+  }
 }
-const clashing = computed(() => showConflicts.value ? conflicts(grid.value) : new Set<number>())
+
+function toggle(setting: keyof Settings) {
+  settings.value = { ...settings.value, [setting]: !settings.value[setting] }
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings.value))
+  } catch {
+    // Then it holds for this game only.
+  }
+}
+const clashing = computed(() => settings.value.clashes ? conflicts(grid.value) : new Set<number>())
 /** How often each number is placed, to grey out those done. */
 const placed = computed(() => {
   const counts = Array(10).fill(0)
@@ -98,8 +118,8 @@ function pad(value: number) {
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-const sameValue = (cell: number) => grid.value[cell] !== 0 && grid.value[cell] === grid.value[selected.value]
-const related = (cell: number) => selected.value >= 0 && PEERS[selected.value]!.includes(cell)
+const sameValue = (cell: number) => settings.value.same && grid.value[cell] !== 0 && grid.value[cell] === grid.value[selected.value]
+const related = (cell: number) => settings.value.peers && selected.value >= 0 && PEERS[selected.value]!.includes(cell)
 
 function cellClass(cell: number) {
   const row = Math.floor(cell / 9)
@@ -115,7 +135,7 @@ function cellClass(cell: number) {
 </script>
 
 <template>
-  <div class="mx-auto grid max-w-md gap-4" data-sudoku>
+  <div class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 7rem))" data-sudoku>
     <div class="grid grid-cols-9 border-2 border-foreground/70" role="grid" :aria-label="t('games.sudoku.name')">
       <button
         v-for="(value, cell) in grid"
@@ -138,7 +158,7 @@ function cellClass(cell: number) {
         v-for="value in 9"
         :key="value"
         type="button"
-        class="h-12 border bg-card font-black transition select-none hover:border-primary disabled:opacity-30"
+        class="h-11 border bg-card font-black transition select-none hover:border-primary disabled:opacity-30"
         :class="noting ? 'border-primary text-sm text-muted-foreground' : 'border-border text-xl'"
         :disabled="solved || placed[value] >= 9"
         :data-number="value"
@@ -153,8 +173,25 @@ function cellClass(cell: number) {
     <div class="flex flex-wrap gap-2">
       <Button type="button" :variant="noting ? 'default' : 'outline'" :aria-pressed="noting" :disabled="solved" data-notes @click="noting = !noting">✎ {{ t('games.sudoku.notes') }}</Button>
       <Button type="button" variant="outline" :disabled="solved" @click="enter(0)">{{ t('games.sudoku.erase') }}</Button>
-      <Button type="button" class="ml-auto" :variant="showConflicts ? 'default' : 'outline'" :aria-pressed="showConflicts" data-conflicts @click="toggleConflicts">{{ t('games.sudoku.conflicts') }}</Button>
+      <div class="relative ml-auto">
+        <Button type="button" variant="outline" :aria-expanded="settingsOpen" aria-controls="sudoku-settings" :aria-label="t('games.sudoku.settings')" data-settings @click="settingsOpen = !settingsOpen">⚙</Button>
+        <div v-if="settingsOpen" id="sudoku-settings" class="absolute right-0 bottom-full z-20 mb-2 grid w-72 gap-1 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-settings-menu>
+          <strong class="mb-1 text-sm">{{ t('games.sudoku.settings') }}</strong>
+          <label v-for="setting in SETTINGS" :key="setting" class="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm">
+            {{ t(`games.sudoku.show.${setting}`) }}
+            <button
+              type="button"
+              role="switch"
+              class="relative h-6 w-11 shrink-0 border-2 border-foreground/70 transition"
+              :class="settings[setting] ? 'bg-primary' : 'bg-muted'"
+              :aria-checked="settings[setting]"
+              :data-setting="setting"
+              @click="toggle(setting)"
+            ><span class="absolute top-0.5 size-4 bg-foreground transition-all" :class="settings[setting] ? 'left-[1.4rem]' : 'left-0.5'" /></button>
+          </label>
+          <p class="m-0 mt-1 border-t border-border pt-2 text-xs text-muted-foreground">{{ t('games.sudoku.notesHint') }}</p>
+        </div>
+      </div>
     </div>
-    <p class="m-0 text-xs text-muted-foreground">{{ t('games.sudoku.notesHint') }}</p>
   </div>
 </template>

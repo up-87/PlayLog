@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, provide, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
-import { gameById, isLevel, LEVELS, type GameResult, type Level } from '../games/registry'
+import { gameById, isLevel, LEVELS, PLAY_CODE, type GameResult, type Level } from '../games/registry'
 import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -92,15 +92,13 @@ function onInput() {
   lastInput = Date.now()
 }
 
-/** The result, brought into view once a game ends: below a long board or a keyboard it would be out of sight. */
-const resultPanel = ref<HTMLElement>()
-async function finished(outcome: GameResult) {
+/** The game's help: its goal, how it is played, and what each level changes. */
+const helpOpen = ref(false)
+
+function finished(outcome: GameResult) {
   tick()
   result.value = outcome
   log(outcome)
-  await nextTick()
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  resultPanel.value?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
 }
 
 function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: number }) {
@@ -147,6 +145,11 @@ const removeGuard = router.beforeEach((to) => {
   return false
 })
 
+provide(PLAY_CODE, (code: string) => {
+  leaving = true
+  open({ seed: code })
+})
+
 function confirmLeave() {
   const target = pendingLeave.value
   pendingLeave.value = undefined
@@ -162,6 +165,8 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 }
 
 onMounted(() => {
+  // The game is a panel over the page, which does not scroll behind it.
+  document.documentElement.classList.add('play-open')
   timer = window.setInterval(tick, 1000)
   window.addEventListener('keydown', onGameKey, true)
   window.addEventListener('beforeunload', onBeforeUnload)
@@ -170,6 +175,7 @@ onMounted(() => {
   window.addEventListener('pagehide', leave)
 })
 onBeforeUnmount(() => {
+  document.documentElement.classList.remove('play-open')
   removeGuard()
   window.removeEventListener('keydown', onGameKey, true)
   window.removeEventListener('beforeunload', onBeforeUnload)
@@ -222,24 +228,35 @@ const resultText = computed(() => {
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl px-4 py-6 sm:px-6" data-play-page>
-    <template v-if="!info">
-      <h1 class="text-2xl font-black">{{ t('games.unknown') }}</h1>
-      <a href="/" class="font-bold text-primary underline">{{ t('games.backToGames') }}</a>
-    </template>
-    <template v-else>
-      <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <a href="/" class="text-sm font-bold text-muted-foreground hover:text-foreground" data-back>← {{ t('games.backToGames') }}</a>
-        <h1 class="m-0 mr-auto text-2xl font-black">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
+  <main v-if="!info" class="mx-auto max-w-3xl px-4 py-6 sm:px-6" data-play-page>
+    <h1 class="text-2xl font-black">{{ t('games.unknown') }}</h1>
+    <a href="/" class="font-bold text-primary underline">{{ t('games.backToGames') }}</a>
+  </main>
+  <!-- The game as a panel over the page: on a phone the whole screen, larger screens see the page dimmed around it. -->
+  <div v-else class="fixed inset-0 z-30 flex bg-background/70 backdrop-blur-sm sm:p-4" data-play-page>
+    <section class="relative mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)]" :aria-label="t(`games.${info.id}.name`)">
+      <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2">
+        <a href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" :title="t('games.backToGames')" data-back>←</a>
+        <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
         <span class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
-      </div>
-      <div class="mb-6 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="grid size-9 shrink-0 place-items-center border-2 text-base font-black hover:border-primary hover:text-primary"
+          :class="helpOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/70'"
+          :aria-label="t('games.howToPlay')"
+          :aria-expanded="helpOpen"
+          aria-controls="game-help"
+          data-game-help
+          @click="helpOpen = !helpOpen"
+        >?</button>
+      </header>
+      <div class="flex flex-wrap items-center gap-2 px-3 py-2">
         <div class="flex border border-border" role="group" :aria-label="t('games.level')">
           <button
             v-for="option in LEVELS"
             :key="option"
             type="button"
-            class="h-9 px-3 text-sm font-bold"
+            class="h-8 px-2.5 text-sm font-bold"
             :class="option === level ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'"
             :aria-pressed="option === level"
             :data-level="option"
@@ -251,7 +268,7 @@ const resultText = computed(() => {
             v-for="option in info.languages"
             :key="option"
             type="button"
-            class="h-9 px-3 text-sm font-bold"
+            class="h-8 px-2.5 text-sm font-bold"
             :class="option === language ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'"
             :aria-pressed="option === language"
             :title="languageName(option)"
@@ -271,22 +288,27 @@ const resultText = computed(() => {
           </form>
         </details>
       </div>
-
-      <div data-game-area @pointerdown="started = true">
-        <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
+      <div v-if="helpOpen" id="game-help" class="absolute inset-x-3 top-14 z-30 grid max-h-[75%] gap-2 overflow-y-auto border-2 border-primary bg-card p-4 text-sm shadow-[4px_4px_0_var(--hard-shadow)]" data-help-text>
+        <div class="flex items-start gap-2">
+          <strong class="mr-auto text-base">{{ t('games.howToPlay') }}</strong>
+          <button type="button" class="-mt-1 -mr-1 px-1 text-lg leading-none font-black text-muted-foreground hover:text-foreground" :aria-label="t('games.close')" @click="helpOpen = false">×</button>
+        </div>
+        <p class="m-0 font-bold">{{ t(`games.${info.id}.guide.goal`) }}</p>
+        <p v-for="line in t(`games.${info.id}.guide.how`).split('\n')" :key="line" class="m-0">{{ line }}</p>
+        <strong class="mt-1">{{ t('games.levelsTitle') }}</strong>
+        <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <template v-for="option in LEVELS" :key="option">
+            <dt class="font-bold" :class="option === level ? 'text-primary' : ''">{{ t(`games.levels.${option}`) }}</dt>
+            <dd class="m-0" :data-help-level="option">{{ t(`games.${info.id}.guide.${option}`) }}</dd>
+          </template>
+        </dl>
       </div>
-      <ConfirmDialog
-        v-if="pendingLeave"
-        :title="t('games.leaveTitle')"
-        :description="t('games.leaveDescription')"
-        :confirm-label="t('games.leaveConfirm')"
-        :cancel-label="t('games.keepPlaying')"
-        @confirm="confirmLeave"
-        @cancel="pendingLeave = undefined"
-      />
-
-      <section v-if="result" ref="resultPanel" class="mt-6 scroll-mb-4 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
-        <p class="m-0 text-xl font-black">{{ resultText }}</p>
+      <!-- The game takes the room left, and sizes itself to it (container units); only what does not fit scrolls, here alone. -->
+      <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="started = true">
+        <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
+        <Transition name="result">
+          <section v-if="result" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
+            <p class="m-0 text-xl font-black">{{ resultText }}</p>
         <p class="m-0 text-sm text-muted-foreground">
           {{ t('games.playedFor', { time: formatDuration(seconds) }) }}
           <template v-if="logged"> · {{ t('games.logged') }}</template>
@@ -296,7 +318,27 @@ const resultText = computed(() => {
           <Button type="button" data-play-again @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
           <Button v-if="info.seeded" type="button" variant="outline" @click="share">{{ t('games.challenge') }}</Button>
         </div>
-      </section>
-    </template>
-  </main>
+          </section>
+        </Transition>
+      </div>
+    </section>
+    <ConfirmDialog
+      v-if="pendingLeave"
+      :title="t('games.leaveTitle')"
+      :description="t('games.leaveDescription')"
+      :confirm-label="t('games.leaveConfirm')"
+      :cancel-label="t('games.keepPlaying')"
+      @confirm="confirmLeave"
+      @cancel="pendingLeave = undefined"
+    />
+  </div>
 </template>
+
+<style scoped>
+.game-area { container-type: size; }
+.result-enter-active { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1), opacity 0.3s; }
+.result-enter-from { transform: translateY(100%); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .result-enter-active { transition: none; }
+}
+</style>

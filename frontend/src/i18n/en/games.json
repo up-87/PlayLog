@@ -58,15 +58,13 @@
     "wonIn": "Cracked in one try! | Cracked in {count} tries!",
     "field": "Field {number}",
     "clear": "Clear field",
-    "help": "How to play",
-    "helpTitle": "How to play Code Breaker",
-    "helpGoal": "A code of {pegs} colours is hidden, chosen from {colors}. Find it in {tries} tries.",
-    "helpSet": "Tap a field of your row, then a colour; tap a field again to empty it. When the row is full, confirm it with the arrow.",
-    "helpExact": "A filled dot: one colour is right and in the right place.",
-    "helpNear": "A ring: one colour is in the code, but in another place.",
-    "helpOrder": "The dots do not say which colour they mean: work it out from row to row.",
-    "helpRepeats": "A colour may appear more than once.",
-    "helpKeys": "Keys: 1–{last} choose a colour, ← → a field, Backspace empties, Enter confirms."
+    "guide": {
+      "goal": "Find the hidden colour code in as few rows as you can.",
+      "how": "Tap a field of your row, then a colour; tap a field again to empty it. Confirm a full row with the arrow.\nA filled square: one colour is right and in the right place. A hollow square: one colour is in the code, but elsewhere. They do not say which colour they mean.\nKeys: numbers choose a colour, ← → a field, Backspace empties, Enter confirms.",
+      "easy": "4 of 6 colours, each at most once, 12 rows.",
+      "medium": "4 of 6 colours, which may repeat, 10 rows.",
+      "hard": "5 of 8 colours, which may repeat, 10 rows."
+    }
   },
   "sudoku": {
     "name": "Sudoku",
@@ -75,8 +73,20 @@
     "numbers": "Numbers",
     "notes": "Notes",
     "erase": "Erase",
-    "conflicts": "Show clashes",
-    "notesHint": "Notes: switch to ✎ Notes, or hold a number (Shift + number on a keyboard) to note it in the cell; again removes it."
+    "notesHint": "Notes: switch to ✎ Notes, or hold a number (Shift + number on a keyboard) to note it in the cell; again removes it.",
+    "settings": "Settings",
+    "show": {
+      "clashes": "Mark clashes in red",
+      "same": "Highlight the same numbers",
+      "peers": "Highlight row, column and box"
+    },
+    "guide": {
+      "goal": "Fill the grid so every row, column and 3 × 3 box holds 1 to 9 once.",
+      "how": "Tap a cell, then a number. Switch to ✎ Notes, or hold a number, to note candidates. ⚙ sets what is highlighted.",
+      "easy": "40 numbers given.",
+      "medium": "32 numbers given.",
+      "hard": "26 numbers given."
+    }
   },
   "words": {
     "name": "Word Guess",
@@ -93,17 +103,128 @@
     "keyboard": "Keyboard",
     "enter": "Enter",
     "erase": "Delete letter",
-    "wonIn": "Found in one guess! | Found in {count} guesses!"
+    "wonIn": "Found in one guess! | Found in {count} guesses!",
+    "guide": {
+      "goal": "Guess the five-letter word.",
+      "how": "Green: right letter, right place. Yellow: in the word, elsewhere. Grey: not in it.",
+      "easy": "7 tries.",
+      "medium": "6 tries.",
+      "hard": "6 tries, and every guess must keep what the earlier ones found."
+    }
   },
   "runner": {
-    "name": "Runner",
-    "description": "Run as far as you can: jump the blocks, duck the drones.",
+    "name": "Byte Runner",
+    "description": "Run the data highway: jump the databases, duck the bugs.",
     "controls": "Space or tap to jump, ↓ or hold low to duck",
-    "start": "Press space or tap to start"
+    "start": "Press space or tap to start",
+    "controlsEasy": "Space or tap to jump",
+    "coins": "Coins collected",
+    "guide": {
+      "goal": "Run as far as you can on the data highway; coins add to the score.",
+      "how": "Jump with space or a tap. Where there are bugs, duck with ↓ or by holding the lower part.",
+      "easy": "Slower, only databases to jump, and marks on the road show where to jump.",
+      "medium": "Faster; bugs fly in from a while on, to jump or to duck under.",
+      "hard": "Fastest, and getting faster sooner."
+    }
   },
   "wordLanguage": "Language of the words",
   "leaveTitle": "Leave this game?",
   "leaveDescription": "It is not finished yet. Leaving ends it, and the moves so far are lost.",
   "leaveConfirm": "Leave game",
-  "keepPlaying": "Keep playing"
+  "keepPlaying": "Keep playing",
+  "bits": {
+    "name": "Bit Merge",
+    "description": "Slide blocks of bits together: two of a size make one twice as big, up to 2K.",
+    "rules": "All blocks slide at once; two of a size merge. Reach {target}.",
+    "controls": "Swipe on the board, or use the arrow keys or WASD.",
+    "score": "Score",
+    "best": "Best",
+    "board": "Board of bit blocks",
+    "wonIn": "Target reached with {count} point! | Target reached with {count} points!",
+    "guide": {
+      "goal": "Merge blocks of bits until one reaches the target size.",
+      "how": "Swipe or use the arrow keys: all blocks slide that way, and two of a size that meet merge into one twice as big. After each move a new block appears.",
+      "easy": "Reach 1K.",
+      "medium": "Reach 2K.",
+      "hard": "Reach 2K; new blocks come as 4 more often, so small merges are rarer."
+    }
+  },
+  "jam": {
+    "name": "Packet Jam",
+    "description": "Slide the blocks out of the way and get the packet out through the port.",
+    "goal": "Get the packet ▶ out through the port.",
+    "moves": "{count} move · best {best} | {count} moves · best {best}",
+    "board": "The board",
+    "packet": "The packet",
+    "block": "Block at row {row}, column {column}",
+    "restart": "Restart",
+    "controls": "Drag a block along its length, or pick it and use the arrow keys.",
+    "wonIn": "Out in {count} move! | Out in {count} moves!",
+    "guide": {
+      "goal": "Get the packet out through the port on the right.",
+      "how": "Blocks slide only along their length. Drag one, or pick it and use the arrow keys. Moves of one block in a row count as one.",
+      "easy": "Out in 3 to 6 moves at best.",
+      "medium": "7 to 11 moves at best.",
+      "hard": "12 moves or more at best."
+    }
+  },
+  "push": {
+    "name": "Port Push",
+    "description": "Push the ball into the port; move the boxes in its way.",
+    "goal": "Push the ball into the port.",
+    "pushes": "{count} push · best {best} | {count} pushes · best {best}",
+    "board": "The room",
+    "building": "Building the room…",
+    "restart": "Restart",
+    "controls": "Arrow keys or WASD, swipe or tap beside you. Z undoes.",
+    "wonIn": "In with {count} push! | In with {count} pushes!",
+    "guide": {
+      "goal": "Push the ball into the port.",
+      "how": "You can only push, one thing at a time, and never pull. Boxes stand in the way and never fit the port. Undo takes a step back.",
+      "easy": "A small room, two boxes, a few pushes.",
+      "medium": "A larger room, more walls, 6 to 11 pushes.",
+      "hard": "Three boxes, more walls, 11 pushes or more."
+    }
+  },
+  "howToPlay": "How to play",
+  "levelsTitle": "Levels",
+  "close": "Close",
+  "breaker": {
+    "name": "Byte Breaker",
+    "description": "Bounce the ball and break the bytes: every 1 is a brick.",
+    "start": "Tap or press space to launch",
+    "lives": "{count} ball left | {count} balls left",
+    "bricksLeft": "{count} / {total} bricks",
+    "wonIn": "Cleared with {count} point! | Cleared with {count} points!",
+    "guide": {
+      "goal": "Break every brick with the ball before your three balls are gone.",
+      "how": "Move the paddle with your finger, the mouse, or ← → (A D). Tap or press space to launch. Where the ball meets the paddle sets its angle: the edges send it flat. Each row is a byte, its 1s are bricks; higher rows score more, and the ball gets faster with every brick. ✎ lays a wall of your own: its code plays it anywhere.",
+      "easy": "4 sparse rows, a wide paddle, a slow ball.",
+      "medium": "6 rows, a narrower paddle, a faster ball, some armoured bricks that take two hits.",
+      "hard": "8 dense rows, a narrow paddle, the fastest ball, more armoured bricks."
+    },
+    "edit": "Lay your own wall",
+    "editHint": "Tap to lay or take away a brick. Each row is a byte; its code plays this wall anywhere, on any level.",
+    "brick": "Brick, row {row}, column {column}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "playWall": "Play this wall",
+    "clear": "Clear",
+    "back": "Back"
+  },
+  "swarm": {
+    "name": "Bug Swarm",
+    "description": "Waves of bugs march down on your data: shoot them before they land.",
+    "start": "Tap or press space to start",
+    "lives": "{count} life left | {count} lives left",
+    "wave": "Wave {wave}/{waves}",
+    "wonIn": "Swarm cleared with {count} point! | Swarm cleared with {count} points!",
+    "guide": {
+      "goal": "Shoot every bug of every wave before they land or their bombs take your three lives.",
+      "how": "Hold and drag to move, or use ← → (A D); the byte fires by itself, one shot at a time. Shots also stop bombs. The yellow firewalls shelter you, and wear away with every hit, from either side. Top-row bugs are worth most; the swarm gets faster as it thins.",
+      "easy": "2 waves of 3 rows, slow, few bombs.",
+      "medium": "3 waves of 4 rows, faster, more bombs.",
+      "hard": "4 waves of 5 rows, fastest, many quick bombs."
+    }
+  }
 }
