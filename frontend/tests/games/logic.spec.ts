@@ -1,7 +1,7 @@
 import { advance, BALL, bounce, layoutCode, layoutOf, PADDLE_Y, RULES as BREAKER_RULES, wall } from '@/games/breaker/logic'
 import { beat, firewalls, formation, march } from '@/games/swarm/logic'
-import { EXIT_ROW, MOVES, movesOf, occupancy, out, puzzle, reach, shift, solve } from '@/games/jam/logic'
-import { fewestPushes, move, room as pushRoom, ROOMS, solved } from '@/games/push/logic'
+import { EXIT_ROW, layoutCode as jamCode, layoutOf as jamLayout, MOVES, movesOf, occupancy, out, puzzle, reach, shift, solve } from '@/games/jam/logic'
+import { emptyRoom, fewestPushes, layoutCode as pushCode, layoutOf as pushLayout, move, room as pushRoom, ROOMS, solved } from '@/games/push/logic'
 import { canMove, caption, label, randomFor, RULES as BIT_RULES, slide, spawn } from '@/games/bits/logic'
 import { newSeed, normalizeSeed, Random } from '@/games/random'
 import { dealCode, judge, RULES as CODE_RULES } from '@/games/codebreaker/logic'
@@ -293,5 +293,32 @@ describe('Byte Breaker walls of ones own', () => {
     const count = (level: 'easy' | 'medium' | 'hard') => wall('K7F3Q2', level).bricks.length
     expect(count('easy')).toBeLessThan(count('medium'))
     expect(count('medium')).toBeLessThan(count('hard'))
+  })
+})
+
+describe('Boards of ones own', () => {
+  it('writes any Packet Jam board as a 16-character code and reads it back', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const { blocks, best } = puzzle('K7F3Q2', level)
+      const code = jamCode(blocks)
+      expect(normalizeSeed(code)).toBe(code)
+      expect(jamLayout(code)!.map(({ row, col, length, across }) => [row, col, length, across]).sort())
+        .toEqual(blocks.map(({ row, col, length, across }) => [row, col, length, across]).sort())
+      expect(puzzle(code, 'easy').best).toBe(best)
+    }
+    expect(jamLayout(jamCode([{ id: 0, row: 2, col: 0, length: 2, across: true }]))).toHaveLength(1)
+    expect(jamLayout('K7F3Q2')).toBeUndefined()
+  })
+
+  it('writes any Port Push room of the editor as a code and reads it back, with its fewest pushes', () => {
+    const room = { ...emptyRoom() }
+    room.walls = [...room.walls]
+    room.walls[3 * 8 + 4] = true
+    room.boxes = [3 * 8 + 3, 4 * 8 + 5]
+    const code = pushCode(room)
+    expect(normalizeSeed(code)).toBe(code)
+    expect(pushLayout(code)).toEqual(room)
+    expect(pushRoom(code, 'hard')).toEqual({ room, best: fewestPushes(room) })
+    expect(pushLayout('K7F3Q2')).toBeUndefined()
   })
 })

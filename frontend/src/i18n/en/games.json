@@ -162,11 +162,18 @@
     "wonIn": "Out in {count} move! | Out in {count} moves!",
     "guide": {
       "goal": "Get the packet out through the port on the right.",
-      "how": "Blocks slide only along their length. Drag one, or pick it and use the arrow keys. Moves of one block in a row count as one.",
+      "how": "Blocks slide only along their length. Drag one, or pick it and use the arrow keys. Moves of one block in a row count as one. ✎ builds a board of your own: its code plays it anywhere.",
       "easy": "Out in 3 to 6 moves at best.",
       "medium": "7 to 11 moves at best.",
       "hard": "12 moves or more at best."
-    }
+    },
+    "editHint": "Pick a block, then tap where it starts; tap a block to take it away. The packet stays at the left.",
+    "shapes": "Blocks",
+    "across": "Across, {length} long",
+    "down": "Down, {length} long",
+    "cell": "Row {row}, column {column}",
+    "wayOut": "Out in {count} move at best | Out in {count} moves at best",
+    "noWayOut": "No way out yet"
   },
   "push": {
     "name": "Port Push",
@@ -180,11 +187,24 @@
     "wonIn": "In with {count} push! | In with {count} pushes!",
     "guide": {
       "goal": "Push the ball into the port.",
-      "how": "You can only push, one thing at a time, and never pull. Boxes stand in the way and never fit the port. Undo takes a step back.",
+      "how": "You can only push, one thing at a time, and never pull. Boxes stand in the way and never fit the port. Undo takes a step back. ✎ builds a room of your own: its code plays it anywhere.",
       "easy": "A small room, two boxes, a few pushes.",
       "medium": "A larger room, more walls, 6 to 11 pushes.",
       "hard": "Three boxes, more walls, 11 pushes or more."
-    }
+    },
+    "editHint": "Pick a piece, then tap where it goes. Port, ball and you are there once each.",
+    "tools": "Pieces",
+    "tool": {
+      "wall": "Wall",
+      "box": "Box",
+      "floor": "Floor",
+      "ball": "Ball",
+      "port": "Port",
+      "player": "You"
+    },
+    "counting": "Counting the pushes…",
+    "noWayIn": "No way into the port",
+    "wayIn": "In with {count} push at best | In with {count} pushes at best"
   },
   "howToPlay": "How to play",
   "levelsTitle": "Levels",
@@ -226,5 +246,13 @@
       "medium": "3 waves of 4 rows, faster, more bombs.",
       "hard": "4 waves of 5 rows, fastest, many quick bombs."
     }
+  },
+  "editor": {
+    "build": "Build your own",
+    "copy": "Copy",
+    "copied": "Copied",
+    "play": "Play it",
+    "clear": "Clear",
+    "back": "Back"
   }
 }

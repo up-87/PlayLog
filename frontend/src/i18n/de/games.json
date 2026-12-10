@@ -162,11 +162,18 @@
     "wonIn": "Draußen in {count} Zug! | Draußen in {count} Zügen!",
     "guide": {
       "goal": "Bring das Paket durch den Port rechts hinaus.",
-      "how": "Blöcke rutschen nur entlang ihrer Länge. Zieh einen, oder wähl ihn und nimm die Pfeiltasten. Züge desselben Blocks hintereinander zählen als einer.",
+      "how": "Blöcke rutschen nur entlang ihrer Länge. Zieh einen, oder wähl ihn und nimm die Pfeiltasten. Züge desselben Blocks hintereinander zählen als einer. ✎ baut ein eigenes Spielfeld: Mit seinem Code spielt man es überall.",
       "easy": "Bestenfalls 3 bis 6 Züge.",
       "medium": "Bestenfalls 7 bis 11 Züge.",
       "hard": "Bestenfalls 12 Züge oder mehr."
-    }
+    },
+    "editHint": "Wähl einen Block und tippe, wo er anfängt; ein Tippen auf einen Block nimmt ihn weg. Das Paket bleibt links.",
+    "shapes": "Blöcke",
+    "across": "Quer, {length} lang",
+    "down": "Hochkant, {length} lang",
+    "cell": "Zeile {row}, Spalte {column}",
+    "wayOut": "Bestenfalls in {count} Zug draußen | Bestenfalls in {count} Zügen draußen",
+    "noWayOut": "Noch kein Weg hinaus"
   },
   "push": {
     "name": "Port-Schieber",
@@ -180,11 +187,24 @@
     "wonIn": "Drin mit {count} Schub! | Drin mit {count} Schüben!",
     "guide": {
       "goal": "Schieb die Kugel in den Port.",
-      "how": "Du kannst nur schieben, immer nur eins, und nie ziehen. Kisten stehen im Weg und passen nie in den Port. Zurück nimmt einen Schritt zurück.",
+      "how": "Du kannst nur schieben, immer nur eins, und nie ziehen. Kisten stehen im Weg und passen nie in den Port. Zurück nimmt einen Schritt zurück. ✎ baut einen eigenen Raum: Mit seinem Code spielt man ihn überall.",
       "easy": "Ein kleiner Raum, zwei Kisten, wenige Schübe.",
       "medium": "Ein größerer Raum, mehr Wände, 6 bis 11 Schübe.",
       "hard": "Drei Kisten, mehr Wände, 11 Schübe oder mehr."
-    }
+    },
+    "editHint": "Wähl ein Teil und tippe, wohin es kommt. Port, Kugel und du sind je einmal da.",
+    "tools": "Teile",
+    "tool": {
+      "wall": "Wand",
+      "box": "Kiste",
+      "floor": "Boden",
+      "ball": "Kugel",
+      "port": "Port",
+      "player": "Du"
+    },
+    "counting": "Die Schübe werden gezählt …",
+    "noWayIn": "Kein Weg in den Port",
+    "wayIn": "Bestenfalls mit {count} Schub drin | Bestenfalls mit {count} Schüben drin"
   },
   "howToPlay": "So wird gespielt",
   "levelsTitle": "Schwierigkeitsgrade",
@@ -226,5 +246,13 @@
       "medium": "3 Wellen zu 4 Reihen, schneller, mehr Bomben.",
       "hard": "4 Wellen zu 5 Reihen, am schnellsten, viele schnelle Bomben."
     }
+  },
+  "editor": {
+    "build": "Selbst bauen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "play": "Spielen",
+    "clear": "Leeren",
+    "back": "Zurück"
   }
 }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EditorBar from '../EditorBar.vue'
 import type { GameProps, GameResult } from '../registry'
-import { move, room as dealRoom, solved, type Direction, type Room } from './logic'
+import { EDITOR_SIZE, emptyRoom, fewestPushes, layoutCode, move, room as dealRoom, solved, type Direction, type Room } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -47,7 +48,69 @@ const KEYS: Record<string, Direction> = {
   w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right',
 }
 
+/**
+ * The editor: an 8 × 8 room, laid by picking what to put and tapping where. The port, the ball and
+ * the player are always there once and move where tapped. It starts from the room dealt where that
+ * is as large.
+ */
+type Tool = 'wall' | 'box' | 'floor' | 'ball' | 'port' | 'player'
+const TOOLS: Tool[] = ['wall', 'box', 'floor', 'ball', 'port', 'player']
+const editing = ref(false)
+const draft = ref<Room>(emptyRoom())
+const tool = ref<Tool>('wall')
+const draftBest = ref<number | null>()
+let counting: number | undefined
+const draftCode = computed(() => layoutCode(draft.value))
+const verdict = computed(() => draftBest.value === undefined ? t('games.push.counting') : draftBest.value === null ? t('games.push.noWayIn') : t('games.push.wayIn', { count: draftBest.value }, draftBest.value))
+watch(draft, () => {
+  draftBest.value = undefined
+  window.clearTimeout(counting)
+  counting = window.setTimeout(() => { draftBest.value = fewestPushes(draft.value) ?? null }, 150)
+})
+
+function startEditing() {
+  const dealtRoom = dealt.value?.room
+  draft.value = dealtRoom && dealtRoom.width === EDITOR_SIZE && dealtRoom.height === EDITOR_SIZE ? { ...dealtRoom, walls: [...dealtRoom.walls], boxes: [...dealtRoom.boxes] } : emptyRoom()
+  editing.value = true
+}
+
+function inside(cell: number) {
+  const row = Math.floor(cell / EDITOR_SIZE)
+  const col = cell % EDITOR_SIZE
+  return row > 0 && col > 0 && row < EDITOR_SIZE - 1 && col < EDITOR_SIZE - 1
+}
+
+function tapCell(cell: number) {
+  if (!inside(cell)) return
+  const room = draft.value
+  const special = [room.port, room.ball, room.player].includes(cell)
+  const walls = [...room.walls]
+  const boxes = room.boxes.filter((box) => box !== cell)
+  const piece = tool.value
+  if (piece === 'ball' || piece === 'port' || piece === 'player') {
+    if (special) return
+    walls[cell] = false
+    draft.value = { ...room, walls, boxes, [piece]: cell }
+    return
+  }
+  if (special) return
+  walls[cell] = piece === 'wall'
+  if (piece === 'box') boxes.push(cell)
+  draft.value = { ...room, walls, boxes }
+}
+
+function editCell(cell: number) {
+  const room = draft.value
+  if (cell === room.port) return 'port'
+  if (cell === room.ball) return 'ball'
+  if (cell === room.player) return 'player'
+  if (room.walls[cell]) return 'wall'
+  if (room.boxes.includes(cell)) return 'box'
+  return 'floor'
+}
+
 function onKey(event: KeyboardEvent) {
+  if (editing.value) return
   if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey) return
   if ((event.key === 'z' || event.key === 'Backspace') && history.value.length) {
     event.preventDefault()
@@ -100,7 +163,38 @@ const walls = computed(() => room.value ? room.value.walls.flatMap((wall, cell) 
 </script>
 
 <template>
-  <div class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 6.5rem))" data-push>
+  <div v-if="editing" class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 11rem))" data-push-editor>
+    <p class="m-0 text-sm text-muted-foreground">{{ t('games.push.editHint') }}</p>
+    <div class="grid grid-cols-6 gap-1" role="group" :aria-label="t('games.push.tools')">
+      <button
+        v-for="option in TOOLS"
+        :key="option"
+        type="button"
+        class="grid h-11 place-items-center border-2 text-[10px] font-bold"
+        :class="option === tool ? 'border-primary bg-primary/20' : 'border-foreground/40'"
+        :aria-pressed="option === tool"
+        :data-tool="option"
+        @click="tool = option"
+      >
+        <span class="relative size-5"><span class="push-icon absolute inset-0" :class="`push-icon-${option}`" /></span>
+        {{ t(`games.push.tool.${option}`) }}
+      </button>
+    </div>
+    <div class="push-board relative grid aspect-square w-full border-2 border-foreground/80 select-none" :style="{ '--w': EDITOR_SIZE, '--h': EDITOR_SIZE, gridTemplateColumns: `repeat(${EDITOR_SIZE}, 1fr)` }" data-edit-board>
+      <button
+        v-for="cell in EDITOR_SIZE * EDITOR_SIZE"
+        :key="cell"
+        type="button"
+        class="relative min-h-0"
+        :class="inside(cell - 1) ? 'hover:bg-primary/10' : 'cursor-default'"
+        :data-edit-cell="cell - 1"
+        :aria-label="t(`games.push.tool.${editCell(cell - 1)}`)"
+        @click="tapCell(cell - 1)"
+      ><span class="push-icon absolute" :class="[`push-icon-${editCell(cell - 1)}`, editCell(cell - 1) === 'wall' ? 'inset-0' : 'inset-[10%]']" /></button>
+    </div>
+    <EditorBar :code="draftCode" :verdict="verdict" :playable="!!draftBest" @clear="draft = emptyRoom()" @back="editing = false" />
+  </div>
+  <div v-else class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 6.5rem))" data-push>
     <div class="flex items-center gap-2 text-sm">
       <span class="mr-auto text-muted-foreground">{{ t('games.push.goal') }}</span>
       <span v-if="dealt" class="font-mono font-bold whitespace-nowrap tabular-nums" data-pushes>{{ t('games.push.pushes', { count: pushes, best: dealt.best }, pushes) }}</span>
@@ -140,6 +234,7 @@ const walls = computed(() => room.value ? room.value.walls.flatMap((wall, cell) 
     <div class="flex items-center gap-2">
       <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40" :disabled="!steps || done" data-undo @click="undo">↶ {{ t('games.undo') }}</button>
       <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40" :disabled="!steps || done" data-restart @click="restart">⟲ {{ t('games.push.restart') }}</button>
+      <button v-if="!steps && !done && dealt" type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap hover:border-primary hover:text-primary" data-edit-board-open @click="startEditing">✎ {{ t('games.editor.build') }}</button>
       <span class="ml-auto text-right text-xs text-muted-foreground">{{ t('games.push.controls') }}</span>
     </div>
   </div>
@@ -183,6 +278,13 @@ const walls = computed(() => room.value ? room.value.walls.flatMap((wall, cell) 
   box-shadow: 2px 2px 0 rgb(0 0 0 / 0.45);
 }
 .push-sinking .push-ball { animation: push-sink 420ms 110ms ease-in forwards; }
+/* The editor's pieces, as in the game. */
+.push-icon-wall { background: repeating-linear-gradient(0deg, transparent 0 22%, rgb(255 255 255 / 0.08) 22% 28%), #2b323d; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5); }
+.push-icon-box { background: #4b5566; border: 2px solid rgb(0 0 0 / 0.6); }
+.push-icon-ball { border-radius: 50%; background: var(--primary); border: 2px solid rgb(0 0 0 / 0.65); }
+.push-icon-port { background: #0b0f14; border: 3px solid var(--primary); }
+.push-icon-player { background: var(--primary); border: 2px solid var(--foreground); }
+.push-icon-floor { border: 1px dashed color-mix(in srgb, var(--foreground) 25%, transparent); }
 @keyframes push-sink { to { transform: scale(0.2); opacity: 0; } }
 @keyframes push-flash { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 50%, transparent); } }
 @media (prefers-reduced-motion: reduce) {
