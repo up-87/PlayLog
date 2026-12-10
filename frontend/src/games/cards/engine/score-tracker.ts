@@ -24,7 +24,8 @@ export class ScoreTracker {
       for (const tally of [entry, byGame]) {
         tally.played++
         if (won) tally.wins++
-        else tally.losses++
+        // A draw is neither.
+        else if (end.losers.includes(seat.id)) tally.losses++
       }
       entry.rebuys += end.rebuys?.[seat.id] ?? 0
     }

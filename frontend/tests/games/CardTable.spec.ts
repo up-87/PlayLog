@@ -1,0 +1,173 @@
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref } from 'vue'
+import { i18n } from '@/i18n'
+import CardHub from '@/games/cards/CardHub.vue'
+import TableLayer from '@/games/cards/TableLayer.vue'
+import ModePicker from '@/games/duel/ModePicker.vue'
+import { close, host, session } from '@/games/cards/session'
+import { tableDoor } from '@/games/table-door'
+import { GAMES } from '@/games/registry'
+import type { CmState } from '@/games/cards/games/color-match'
+
+// Room codes need the server; without it the offline ways remain.
+vi.mock('@/games/cards/network/relay', async original => ({ ...(await original<object>()), relayAvailable: () => Promise.resolve(false) }))
+
+vi.mock('@/composables/useAuth', () => ({
+  useAuth: () => ({ currentUser: ref('alice'), isAuthenticated: computed(() => true) }),
+}))
+
+const record = vi.fn(() => true)
+vi.mock('@/composables/usePlayLog', () => ({ usePlayLog: () => ({ record }) }))
+
+describe('the table', () => {
+  let page: VueWrapper | undefined
+  let layer: VueWrapper | undefined
+
+  beforeEach(() => {
+    i18n.global.locale.value = 'en'
+    localStorage.clear()
+    record.mockClear()
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    page?.unmount()
+    layer?.unmount()
+    page = layer = undefined
+    close()
+    vi.useRealTimers()
+  })
+
+  /** A card game's page, and the table over it once open (as the app shows it). */
+  const open = (game = 'colormatch') => {
+    page = mount(CardHub, { props: { game }, global: { plugins: [i18n] }, attachTo: document.body })
+    return page
+  }
+  const table = () => {
+    expect(tableDoor.open).toBe(true)
+    layer ??= mount(TableLayer, { global: { plugins: [i18n] }, attachTo: document.body })
+    return layer
+  }
+
+  it('lists each card game in the menu on its own', () => {
+    const ids = GAMES.map(game => game.id)
+    expect(ids).toEqual(expect.arrayContaining(['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw']))
+    expect(ids).not.toContain('cards')
+    expect(GAMES.filter(game => game.table)).toHaveLength(9)
+  })
+
+  it('offers the account’s name as the player’s name, and opens the table over the whole page with the page’s game', async () => {
+    open('hearts')
+    const name = page!.get<HTMLInputElement>('[data-player-name]')
+    expect(name.element.value).toBe('alice')
+    await name.setValue('Ally')
+    await page!.get('[data-start="solo"]').trigger('click')
+    const layer = table()
+    await layer.vm.$nextTick()
+    expect(layer.get('[data-table-layer]').classes()).toContain('fixed')
+    expect(session.snapshot?.members[0]!.name).toBe('Ally')
+    expect(session.snapshot?.settings.game).toBe('hearts')
+    expect(layer.get('[data-pick="hearts"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('shows the setup guide with its exact words before hosting or joining', () => {
+    open()
+    const guide = page!.get('[data-setup-guide]').text()
+    expect(guide).toContain('How to Connect Phones (Setup Guide)')
+    expect(guide).toContain('One player turns on their phone\'s Personal Hotspot (cellular data can stay OFF).')
+    expect(guide).toContain('Host shows QR -> Player scans -> Player shows reply QR -> Host scans back.')
+  })
+
+  it('opens the table from a game of two, to play it on two phones', async () => {
+    const picker = mount(ModePicker, { props: { level: 'medium', game: 'chess' }, global: { plugins: [i18n] } })
+    await picker.get('[data-mode="phones"]').trigger('click')
+    picker.unmount()
+    const layer = table()
+    expect(layer.find('[data-card-start]').exists()).toBe(true)
+    expect(layer.text()).toContain('Chess')
+    await layer.get('[data-start="solo"]').trigger('click')
+    expect(session.snapshot?.settings.game).toBe('chess')
+  })
+
+  it('lists the games that fit the people at the table, the others behind a link, and marks where bots fill seats', async () => {
+    open()
+    await page!.get('[data-start="solo"]').trigger('click')
+    const layer = table()
+    host()!.join('ann', 'Ann')
+    host()!.join('bea', 'Bea')
+    await layer.vm.$nextTick()
+    // Three people: the games of two are not offered.
+    expect(layer.find('[data-pick="chess"]').exists()).toBe(false)
+    expect(layer.get('[data-unfit-toggle]').text()).toBe("Games that don't work with your current number of players (4)")
+    expect(layer.find('[data-unfit]').exists()).toBe(false)
+    await layer.get('[data-unfit-toggle]').trigger('click')
+    expect(layer.findAll('[data-unfit-game]').map(each => each.attributes('data-unfit-game'))).toEqual(['four', 'chess', 'fleet', 'ttt'])
+    // Hearts needs four: a bot takes the empty seat.
+    expect(layer.get('[data-pick="hearts"] [data-bot-seats]').text()).toBe('🤖 +1')
+    expect(layer.find('[data-pick="colormatch"] [data-bot-seats]').exists()).toBe(false)
+    await layer.get('[data-pick="hearts"]').trigger('click')
+    expect(layer.get('[data-bot-note]').text()).toContain('Bots take the empty seats (1).')
+  })
+
+  it('plays Color Match against bots, with the LAST CARD! button, and logs the game when it ends', async () => {
+    open()
+    await page!.get('[data-start="solo"]').trigger('click')
+    const layer = table()
+    await layer.vm.$nextTick()
+    await layer.get('[data-start-game]').trigger('click')
+    await vi.dynamicImportSettled()
+    await vi.waitFor(() => expect(layer.find('[data-color-match]').exists()).toBe(true))
+    expect(layer.findAll('[data-my-hand] [data-hand-card]')).toHaveLength(7)
+    expect(layer.findAll('[data-seat]')).toHaveLength(4)
+
+    // Down to two cards, the player may call the last card.
+    const state = host()!.match!.state as CmState
+    state.hands[0] = state.hands[0]!.slice(0, 2)
+    host()!.broadcast()
+    await layer.vm.$nextTick()
+    await layer.get('[data-last-card]').trigger('click')
+    expect(state.called[0]).toBe(true)
+
+    host()!.endMatch()
+    await layer.vm.$nextTick()
+    expect(layer.get('[data-summary]').text()).toContain('Color Match is over')
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ game: 'colormatch', level: 'medium' }))
+  })
+
+  it('pauses when a phone is lost: the host continues with a bot, or shows a new invite to reconnect', async () => {
+    open('ttt')
+    await page!.get('[data-start="solo"]').trigger('click')
+    const layer = table()
+    host()!.join('ann', 'Ann')
+    host()!.start()
+    await vi.dynamicImportSettled()
+    await layer.vm.$nextTick()
+    expect(host()!.match!.seats.map(seat => seat.id)).toEqual([session.snapshot!.host, 'ann'])
+    expect(layer.find('[data-paused]').exists()).toBe(false)
+
+    host()!.lost('ann')
+    await layer.vm.$nextTick()
+    const paused = layer.get('[data-paused]')
+    expect(paused.text()).toContain('Game paused')
+    expect(paused.text()).toContain('Ann lost the connection.')
+    await paused.get('[data-reconnect]').trigger('click')
+    expect(layer.find('[data-paused] [data-host-invite]').exists()).toBe(true)
+
+    await layer.get('[data-bot-for]').trigger('click')
+    expect(layer.find('[data-paused]').exists()).toBe(false)
+    expect(host()!.match!.paused).toEqual([])
+  })
+
+  it('leaves the table from the lobby, and the page shows again', async () => {
+    open()
+    await page!.get('[data-start="solo"]').trigger('click')
+    const layer = table()
+    await layer.vm.$nextTick()
+    await layer.get('[data-disconnect]').trigger('click')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Leave the table?'))
+    const confirm = [...document.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Leave the table')
+    confirm!.click()
+    expect(tableDoor.open).toBe(false)
+    expect(session.role).toBeNull()
+  })
+})

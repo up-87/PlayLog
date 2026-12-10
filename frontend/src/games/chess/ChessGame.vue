@@ -167,7 +167,7 @@ const squareName = (square: number) => 'abcdefgh'[square % 8]! + (8 - Math.floor
 </script>
 
 <template>
-  <ModePicker v-if="!mode" :level="level" @choose="chooseMode" />
+  <ModePicker v-if="!mode" :level="level" game="chess" @choose="chooseMode" />
   <div v-else-if="mode === 'computer' && !yours" class="mx-auto grid w-full max-w-sm gap-3 py-4" data-color-picker>
     <strong>{{ t('games.chess.pickColor') }}</strong>
     <div class="grid grid-cols-2 gap-2">

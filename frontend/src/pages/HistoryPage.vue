@@ -3,7 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '../composables/useAuth'
 import { usePlayLog } from '../composables/usePlayLog'
-import { CARD_TABLE_GAMES, gameById, type Outcome } from '../games/registry'
+import { gameById, type Outcome } from '../games/registry'
 import { formatDuration, formatTotal } from '../lib/playTime'
 import { formatDate } from '../lib/dateFormat'
 import LoadingWave from '../components/ui/LoadingWave.vue'
@@ -38,11 +38,11 @@ onMounted(load)
 // Games sent from the device's queue meanwhile show at once.
 watch(version, () => { void load() })
 
-const name = (game: string) => (gameById(game) || CARD_TABLE_GAMES[game] ? t(`games.${game}.name`) : game)
-const icon = (game: string) => gameById(game)?.icon ?? CARD_TABLE_GAMES[game] ?? '🎲'
-/** A game again: by its seed, or at the card table for its games, which are dealt anew each time. */
-const replay = (session: { game: string; level: string; seed: string; language?: string | null }) => (CARD_TABLE_GAMES[session.game]
-  ? '/play/cards'
+const name = (game: string) => (gameById(game) ? t(`games.${game}.name`) : game)
+const icon = (game: string) => gameById(game)?.icon ?? '🎲'
+/** A game again: by its seed, or at the table for its games, which are dealt anew each time. */
+const replay = (session: { game: string; level: string; seed: string; language?: string | null }) => (gameById(session.game)?.table
+  ? `/play/${session.game}`
   : `/play/${session.game}?level=${session.level}&seed=${session.seed}${session.language ? `&lang=${session.language}` : ''}`)
 </script>
 

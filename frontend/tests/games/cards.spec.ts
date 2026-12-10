@@ -8,6 +8,9 @@ import { CARD_GAME_IDS, defaultOptions, type CardGame, type Difficulty, type Sea
 import { colorMatch, type CmState } from '@/games/cards/games/color-match'
 import { decodeSignal, encodeSignal, minifySdp, expandSdp } from '@/games/cards/network/sdp'
 import { Random } from '@/games/random'
+import { TableHost } from '@/games/cards/table'
+import type { Snapshot } from '@/games/cards/protocol'
+import { chess, ttt, type ChessState, type GridState } from '@/games/cards/games/duels'
 
 const card = (text: string): Card => {
   const rank = { T: 10, J: 11, Q: 12, K: 13, A: 14 }[text[0]!] ?? Number(text[0])
@@ -94,7 +97,8 @@ describe('the card engine', () => {
 })
 
 describe('every card game', () => {
-  it.each(CARD_GAME_IDS)('%s plays to its end with bots alone, at every level', id => {
+  // Chess at its full strength thinks for seconds a move: it is played apart, below.
+  it.each(CARD_GAME_IDS.filter(id => id !== 'chess'))('%s plays to its end with bots alone, at every level', id => {
     const game = CARD_GAMES[id]
     const [min, max] = game.players
     for (const [count, level] of [[min, 'easy'], [Math.min(max, 4), 'medium'], [max, 'hard']] as const) {
@@ -210,5 +214,89 @@ describe('signalling codes', () => {
     expect(decodeSignal(`https://example.test/play/cards#answer=${code}`)?.kind).toBe('answer')
     expect(decodeSignal('hello')).toBeUndefined()
     expect(standardDeck().length).toBe(52)
+  })
+})
+
+describe('the games of two at the table', () => {
+  it('plays chess by its rules, the computer on both sides, and ends a game cut short as a draw', () => {
+    const { state, end } = playOut(chess, 2, 'K7F3Q2', 'easy', {}, 24)
+    const chessState = state as ChessState
+    expect(chessState.seen).toBeDefined()
+    expect(chessState.position.board.filter(Boolean).length).toBeLessThanOrEqual(32)
+    if (!chessState.over) expect(end).toEqual({ winners: [], losers: [], ranking: ['p0', 'p1'] })
+  })
+
+  it('refuses a move out of turn or onto a taken cell, and scores three in a row', () => {
+    const state = ttt.setup(seats(2), {}, { rng: new Random('x'), now: 0 }) as GridState
+    const first = state.first
+    const second = 1 - first
+    expect(ttt.act(state, second, { move: 0 }, new Random('x'), 0)).toBe('cards.errors.notYourTurn')
+    for (const [seat, move] of [[first, 0], [second, 3], [first, 1], [second, 4]] as const) expect(ttt.act(state, seat, { move }, new Random('x'), 0)).toBeUndefined()
+    expect(ttt.act(state, first, { move: 3 }, new Random('x'), 0)).toBe('cards.errors.notAllowed')
+    ttt.act(state, first, { move: 2 }, new Random('x'), 0)
+    expect(ttt.ended(state)).toEqual({ winners: [`p${first}`], losers: [`p${second}`], ranking: [`p${first}`, `p${second}`] })
+  })
+})
+
+describe('the table', () => {
+  const make = () => {
+    const sent = new Map<string, Snapshot>()
+    const table = new TableHost({
+      host: { id: 'host', name: 'Hana', bot: false, connected: true },
+      solo: false,
+      publish: (member, snapshot) => sent.set(member, snapshot),
+      refuse: () => undefined,
+      rng: new Random('table'),
+    })
+    return { table, sent }
+  }
+
+  it('seats bots in the seats a game needs, and only as many as it takes', () => {
+    const { table } = make()
+    table.join('ann', 'Ann')
+    table.configure({ game: 'hearts' })
+    expect(table.canStart()).toBeUndefined()
+    table.start()
+    expect(table.match!.seats.map(seat => seat.bot)).toEqual([false, false, true, true])
+    table.endMatch()
+    table.configure({ game: 'ttt' })
+    table.start()
+    expect(table.match!.seats.map(seat => seat.id)).toEqual(['host', 'ann'])
+    table.endMatch()
+    table.join('bea', 'Bea')
+    table.configure({ game: 'chess' })
+    expect(table.canStart()).toBe('cards.errors.tooMany')
+  })
+
+  it('pauses the game when a phone is lost, until the host lets a bot play or the phone is back', () => {
+    vi.useFakeTimers()
+    try {
+      const { table, sent } = make()
+      table.join('ann', 'Ann')
+      table.configure({ game: 'ttt' })
+      table.start()
+      table.lost('ann')
+      expect(sent.get('host')!.match!.paused).toEqual([{ id: 'ann', name: 'Ann' }])
+      const state = table.match!.state as GridState
+      const refused: string[] = []
+      ;(table as unknown as { refuse: (member: string, key: string) => void }).refuse = (_, key) => refused.push(key)
+      table.act('host', { move: 4 })
+      expect(refused).toEqual(['cards.errors.paused'])
+      // Back on its own: the game goes on, Ann in her seat.
+      table.join('ann', 'Ann')
+      expect(sent.get('host')!.match!.paused).toEqual([])
+      // Lost again, the host lets a bot play for her: it moves in her turn.
+      table.lost('ann')
+      table.botFor('ann')
+      expect(sent.get('host')!.match!.paused).toEqual([])
+      expect(sent.get('host')!.match!.autopilot).toEqual([table.match!.seats.findIndex(seat => seat.id === 'ann')])
+      const annSeat = table.match!.seats.findIndex(seat => seat.id === 'ann')
+      if (state.turn !== annSeat) table.act('host', { move: 4 })
+      const filled = state.board.filter(Boolean).length
+      vi.advanceTimersByTime(3000)
+      expect(state.board.filter(Boolean).length).toBe(filled + 1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

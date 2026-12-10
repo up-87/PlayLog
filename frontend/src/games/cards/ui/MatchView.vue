@@ -3,11 +3,12 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import HostInvite from './HostInvite.vue'
 import ScoreboardDrawer from './ScoreboardDrawer.vue'
 import { CARD_GAMES } from '../games'
 import type { CardGameId, TableEvent } from '../engine/types'
 import type { Snapshot } from '../protocol'
-import { host } from '../session'
+import { host, rejoin, session } from '../session'
 import { describeEvent } from './describe'
 
 /** A game on: whose turn it is and how long it has, what just happened, the board, and the host's way to end it. */
@@ -16,6 +17,13 @@ const { t } = useI18n()
 const match = computed(() => props.snapshot.match!)
 const isHost = computed(() => props.snapshot.you === props.snapshot.host)
 const confirmEnd = ref(false)
+const hostName = computed(() => props.snapshot.members.find(member => member.id === props.snapshot.host)?.name ?? '')
+/** The player the host pairs anew, while the game waits for it. */
+const reconnecting = ref('')
+watch(() => match.value.paused.map(player => player.id).join(), () => {
+  if (!match.value.paused.some(player => player.id === reconnecting.value)) reconnecting.value = ''
+})
+const reconnectName = computed(() => match.value.paused.find(player => player.id === reconnecting.value)?.name ?? '')
 
 const BOARDS: Record<CardGameId, ReturnType<typeof defineAsyncComponent>> = {
   blackjack: defineAsyncComponent(() => import('./boards/BlackjackBoard.vue')),
@@ -27,6 +35,10 @@ const BOARDS: Record<CardGameId, ReturnType<typeof defineAsyncComponent>> = {
   palace: defineAsyncComponent(() => import('./boards/PalaceBoard.vue')),
   hearts: defineAsyncComponent(() => import('./boards/HeartsBoard.vue')),
   bombdraw: defineAsyncComponent(() => import('./boards/BombBoard.vue')),
+  four: defineAsyncComponent(() => import('./boards/FourBoard.vue')),
+  chess: defineAsyncComponent(() => import('./boards/ChessBoard.vue')),
+  fleet: defineAsyncComponent(() => import('./boards/FleetBoard.vue')),
+  ttt: defineAsyncComponent(() => import('./boards/TttBoard.vue')),
 }
 
 // ---- The clock of a turn that runs out ----
@@ -74,7 +86,32 @@ watch(() => match.value.events, (events: TableEvent[]) => {
       </TransitionGroup>
     </div>
 
+    <p v-if="session.role === 'client' && session.join === 'lost'" class="m-0 flex flex-wrap items-center gap-2 border-2 border-destructive bg-card p-2 text-sm font-bold" role="alert" data-lost>
+      ⚠️ {{ t('games.cards.pause.youLost') }}
+      <Button type="button" size="sm" class="ml-auto" data-rejoin-start @click="rejoin">📡 {{ t('games.cards.pause.reconnectMe') }}</Button>
+    </p>
+
     <component :is="BOARDS[match.game]" :match="match" />
+
+    <!-- A phone lost its connection: the game waits until the host lets a bot play, or pairs the phone anew. -->
+    <div v-if="match.paused.length" class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/60 p-4" data-paused>
+      <section class="grid w-full max-w-md gap-3 border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="alertdialog" aria-modal="true" :aria-label="t('games.cards.pause.title')">
+        <strong class="text-lg font-black">⏸ {{ t('games.cards.pause.title') }}</strong>
+        <div v-for="player in match.paused" :key="player.id" class="grid gap-2 border-t border-border pt-2" :data-paused-player="player.id">
+          <p class="m-0 font-bold">📡 {{ t('games.cards.pause.lost', { name: player.name }) }}</p>
+          <div v-if="isHost" class="grid gap-2 sm:grid-cols-2">
+            <Button type="button" data-bot-for @click="host()?.botFor(player.id)">🤖 {{ t('games.cards.pause.botPlays') }}</Button>
+            <Button type="button" variant="outline" :aria-pressed="reconnecting === player.id" data-reconnect @click="reconnecting = reconnecting === player.id ? '' : player.id">📡 {{ t('games.cards.pause.reconnect') }}</Button>
+          </div>
+        </div>
+        <template v-if="isHost && reconnecting">
+          <p class="m-0 text-sm">{{ t('games.cards.pause.reconnectHint', { name: reconnectName }) }}</p>
+          <HostInvite />
+        </template>
+        <p v-if="!isHost" class="m-0 text-sm text-muted-foreground" role="status">⏳ {{ t('games.cards.pause.waitHost', { name: hostName }) }}</p>
+        <Button v-if="isHost" type="button" variant="outline" size="sm" class="justify-self-start" @click="confirmEnd = true">{{ t('games.cards.endMatch') }}</Button>
+      </section>
+    </div>
 
     <ScoreboardDrawer :scores="snapshot.scores" :balances="snapshot.balances" :can-reset="false" />
 

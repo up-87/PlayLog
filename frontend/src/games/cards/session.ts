@@ -4,6 +4,9 @@ import { cleanName, TableHost } from './table'
 import { ClientHub, HostHub, type LinkStatus, type PeerLink } from './network/webrtc-hub'
 import { closeRoom, fetchOffer, leaveAnswer, openRoom, relayAvailable, renewRoom, takeAnswer, type Room } from './network/relay'
 import { decodeSignal } from './network/sdp'
+import { openTable, tableDoor } from '../table-door'
+import type { CardGameId } from './engine/types'
+import { CARD_GAMES } from './games'
 
 /**
  * The card table session of this tab. It lives outside the page, so the table and its connections
@@ -28,6 +31,8 @@ export const session = reactive({
   join: 'idle' as JoinStatus,
   /** An offer from an invite link, waiting for the player's name. */
   invitedWith: '',
+  /** A player whose connection was lost reads the host's new invite to come back to its seat. */
+  rejoining: false,
   /** A text key to show once, e.g. why a code was refused. */
   notice: '',
   noticeSeq: 0,
@@ -92,14 +97,14 @@ export function notify(key: string) {
 
 // ---- Starting ----
 
-function hostTable(name: string, solo: boolean) {
+function hostTable(name: string, solo: boolean, game?: string) {
   const me = { id: playerId(), name: cleanName(name), bot: false, connected: true }
   session.name = me.name
   remember(STORAGE_NAME, me.name)
   table = new TableHost({
     host: me,
     solo,
-    settings: storedSettings(),
+    settings: { ...storedSettings(), ...(game && game in CARD_GAMES ? { game: game as CardGameId } : {}) },
     publish: (member, snapshot) => {
       if (member === me.id) {
         session.snapshot = structuredClone(snapshot)
@@ -115,20 +120,22 @@ function hostTable(name: string, solo: boolean) {
 }
 
 /** Solo: this phone and the computer's bots, no connection needed. */
-export function startSolo(name: string) {
+export function startSolo(name: string, game?: string) {
   leave()
+  openTable(game)
   session.role = 'solo'
-  const host = hostTable(name, true)
+  const host = hostTable(name, true, game)
   host.addBot()
   host.addBot()
   host.addBot()
 }
 
 /** Hosting: the lobby opens at once, with an invite for the first player. */
-export function startHost(name: string) {
+export function startHost(name: string, game?: string) {
   leave()
+  openTable(game)
   session.role = 'host'
-  hostTable(name, false)
+  hostTable(name, false, game)
   hostHub = new HostHub()
   hostHub.onLink = link => welcome(link)
   void keepAwake()
@@ -226,7 +233,10 @@ export async function answerOffer(name: string, input: string): Promise<string |
     notify('cards.pair.errors.notAnOffer')
     return undefined
   }
-  leave()
+  if (session.rejoining) quietly()
+  else leave()
+  openTable()
+  session.rejoining = false
   session.role = 'client'
   session.name = cleanName(name)
   remember(STORAGE_NAME, session.name)
@@ -295,6 +305,20 @@ export function host(): TableHost | null {
   return session.role === 'client' ? null : table
 }
 
+/**
+ * A player whose connection is lost reads the host's new invite and so comes back to its seat:
+ * the old connection goes without a goodbye, which would give the seat to a bot.
+ */
+export function rejoin() {
+  quietly()
+  Object.assign(session, { role: null, snapshot: null, answer: '', join: 'idle', rejoining: true })
+}
+
+function quietly() {
+  clientHub?.close()
+  clientHub = null
+}
+
 /** Leaves the table: the host sends everyone away, a player says goodbye; this tab forgets the session. */
 export function leave() {
   if (session.role === 'client') {
@@ -317,7 +341,14 @@ export function leave() {
   clientHub = null
   void wakeLock?.release().catch(() => undefined)
   wakeLock = null
-  Object.assign(session, { role: null, snapshot: null, invite: '', room: null, answer: '', join: 'idle' })
+  Object.assign(session, { role: null, snapshot: null, invite: '', room: null, answer: '', join: 'idle', rejoining: false })
+}
+
+/** Leaves the table and closes it, back to the page under it. */
+export function close() {
+  leave()
+  session.invitedWith = ''
+  tableDoor.open = false
 }
 
 async function keepAwake() {
@@ -343,6 +374,7 @@ export function readLink() {
   if (kind === 'offer') {
     if (session.role === 'client' && session.join !== 'idle') return
     session.invitedWith = code!
+    openTable()
     return
   }
   if (session.role === 'host') {

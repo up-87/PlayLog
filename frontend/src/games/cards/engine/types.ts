@@ -2,7 +2,8 @@ import type { Level } from '../../registry'
 import type { Rng } from './card-engine'
 
 /** The games of the card table; each is logged under its id (see games.json). */
-export const CARD_GAME_IDS = ['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw'] as const
+/** The games of the table, in the lobby's order: the card games, then the games of two that take turns. */
+export const CARD_GAME_IDS = ['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'four', 'chess', 'fleet', 'ttt'] as const
 export type CardGameId = (typeof CARD_GAME_IDS)[number]
 
 export type Difficulty = Level
@@ -61,7 +62,8 @@ export interface CardGame<S extends BaseState = BaseState, A = unknown> {
   view(state: S, seat: number): unknown
   /** The seats whose move the game waits for, including those that may act out of turn now. */
   waiting(state: S): number[]
-  bot(state: S, seat: number, difficulty: Difficulty, rng: Rng): A | undefined
+  /** The computer's move for [seat]; a game that thinks long (Chess) may answer later. */
+  bot(state: S, seat: number, difficulty: Difficulty, rng: Rng): A | undefined | Promise<A | undefined>
   ended(state: S): GameEnd | undefined
   /** Ends the game where it stands, as the host asks. */
   finish(state: S): GameEnd

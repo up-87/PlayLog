@@ -17,6 +17,8 @@ type Match = {
   seats: Seat[]
   state: BaseState
   startedAt: number
+  /** Players whose phone lost its connection: the game waits until the host decides. */
+  paused: string[]
 }
 
 /**
@@ -39,6 +41,8 @@ export class TableHost {
   private readonly publish: (member: string, snapshot: Snapshot) => void
   private readonly refuse: (member: string, key: string) => void
   private readonly rng: Rng
+  /** Players the host let a bot play for while their phone is away. */
+  private readonly stand = new Set<string>()
 
   constructor(parts: {
     host: Member
@@ -66,25 +70,51 @@ export class TableHost {
     if (existing) Object.assign(existing, { name: clean, connected: true })
     else this.members.push({ id, name: clean, bot: false, connected: true })
     this.scores.rename(id, clean)
+    // Back in its seat: the game goes on, and the bot standing in steps aside.
+    this.stand.delete(id)
+    if (this.match) this.match.paused = this.match.paused.filter(each => each !== id)
     this.changed()
   }
 
-  /** A phone lost its connection: in a game the computer plays its seat until it is back. */
+  /** A phone lost its connection: a game on waits for it until the host lets a bot play or it comes back. */
   lost(id: string) {
     const member = this.members.find(each => each.id === id)
-    if (!member) return
+    if (!member || !member.connected) return
     member.connected = false
+    const match = this.match
+    if (match && this.seated(id) && !this.stand.has(id) && !match.paused.includes(id)) {
+      match.paused.push(id)
+      this.bots?.stop()
+      clearTimeout(this.clock)
+    }
     this.changed()
   }
 
-  /** A phone left for good; its seat stays in a game on, played by the computer. */
+  /** A phone left for good; its seat stays in a game on, played by the computer without asking. */
   left(id: string) {
-    const playing = this.match?.seats.some(seat => seat.id === id)
-    if (playing) this.lost(id)
-    else {
+    if (this.seated(id)) {
+      this.stand.add(id)
+      if (this.match) this.match.paused = this.match.paused.filter(each => each !== id)
+      const member = this.members.find(each => each.id === id)
+      if (member) member.connected = false
+      this.changed()
+    } else {
       this.members = this.members.filter(member => member.id !== id)
       this.changed()
     }
+  }
+
+  /** The host lets a bot play for [id] while its phone is away; the game goes on. */
+  botFor(id: string) {
+    const match = this.match
+    if (!match?.paused.includes(id)) return
+    this.stand.add(id)
+    match.paused = match.paused.filter(each => each !== id)
+    this.changed()
+  }
+
+  private seated(id: string) {
+    return !!this.match?.seats.some(seat => seat.id === id)
   }
 
   addBot() {
@@ -131,13 +161,21 @@ export class TableHost {
     this.changed()
   }
 
-  /** Whether the members fit the chosen game: the key of the reason when not. */
+  /** Whether the people at the table fit the chosen game (bots take the empty seats): the key of the reason when not. */
   canStart(): string | undefined {
-    const [min, max] = CARD_GAMES[this.settings.game].players
-    const count = this.members.length
-    if (count < min) return 'cards.errors.tooFew'
-    if (count > max) return 'cards.errors.tooMany'
-    return undefined
+    const [, max] = CARD_GAMES[this.settings.game].players
+    return this.members.filter(member => !member.bot).length > max ? 'cards.errors.tooMany' : undefined
+  }
+
+  /** Who plays [game]: everyone, then the bots in their order as far as there are seats, bots added up to what it needs. */
+  private seatsFor(game: CardGame): Seat[] {
+    const [min, max] = game.players
+    const humans = this.members.filter(member => !member.bot).length
+    while (this.members.length < min) this.addBot()
+    let bots = Math.max(0, Math.min(max, Math.max(min, this.members.length)) - humans)
+    return this.members
+      .filter(member => !member.bot || bots-- > 0)
+      .map(member => ({ id: member.id, name: member.name, bot: member.bot }))
   }
 
   // ---- The game ----
@@ -146,12 +184,13 @@ export class TableHost {
     const problem = this.canStart()
     if (problem || this.match) return problem ?? 'cards.errors.notNow'
     const game = CARD_GAMES[this.settings.game]
-    const seats: Seat[] = this.members.map(member => ({ id: member.id, name: member.name, bot: member.bot }))
+    const seats = this.seatsFor(game)
     const tokens = game.gambling ? this.tokens.stacksFor(seats, this.settings.tokens) : undefined
     const options = checkedOptions(game.options, this.settings.options[game.id])
     const now = Date.now()
     const state = game.setup(seats, options, { rng: this.rng, tokens, now })
-    this.match = { id: crypto.randomUUID(), game, seats, state, startedAt: now }
+    this.stand.clear()
+    this.match = { id: crypto.randomUUID(), game, seats, state, startedAt: now, paused: [] }
     this.bots = new AIBotRunner({
       game,
       state: () => this.match?.state,
@@ -175,6 +214,7 @@ export class TableHost {
   act(member: string, action: unknown) {
     const seat = this.match?.seats.findIndex(each => each.id === member) ?? -1
     if (!this.match || seat < 0) return this.refuse(member, 'cards.errors.notPlaying')
+    if (this.match.paused.length) return this.refuse(member, 'cards.errors.paused')
     this.apply(seat, action, member)
   }
 
@@ -198,9 +238,9 @@ export class TableHost {
     const seatInfo = this.match?.seats[seat]
     if (!seatInfo) return undefined
     if (seatInfo.bot) return this.settings.botLevel
-    // A phone that lost its connection is played for until it is back.
+    // A phone away, once the host let a bot stand in, is played for until it is back.
     const member = this.members.find(each => each.id === seatInfo.id)
-    return !member || !member.connected ? 'medium' : undefined
+    return (!member || !member.connected) && this.stand.has(seatInfo.id) ? 'medium' : undefined
   }
 
   private conclude(end: ReturnType<CardGame['finish']>) {
@@ -224,8 +264,11 @@ export class TableHost {
     if (match) {
       const end = match.game.ended(match.state)
       if (end) return this.conclude(end)
-      this.bots?.poke()
-      this.schedule()
+      // Paused, nobody moves and no clock runs.
+      if (!match.paused.length) {
+        this.bots?.poke()
+        this.schedule()
+      }
     }
     this.broadcast()
   }
@@ -263,6 +306,7 @@ export class TableHost {
         startedAt: match.startedAt,
         deadline: due ? { seat: due.seat, at: due.deadline } : null,
         autopilot: match.seats.map((_, seat) => seat).filter(seat => !match.seats[seat]!.bot && this.botLevel(seat) !== undefined),
+        paused: match.paused.map(id => ({ id, name: this.members.find(each => each.id === id)?.name ?? '' })),
       }
     }
     return {

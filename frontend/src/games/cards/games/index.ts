@@ -9,9 +9,10 @@ import { president } from './president'
 import { palace } from './palace'
 import { hearts } from './hearts'
 import { bombDraw } from './bomb-draw'
+import { chess, fleet, four, ttt } from './duels'
 
-/** The games of the card table, in the order the lobby shows them: the gambling ones first. */
+/** The games of the table, in the order the lobby shows them: the gambling ones first, the games of two last. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const CARD_GAMES: Record<CardGameId, CardGame<any, any>> = {
-  blackjack, holdem, draw, brag, colormatch: colorMatch, president, palace, hearts, bombdraw: bombDraw,
+  blackjack, holdem, draw, brag, colormatch: colorMatch, president, palace, hearts, bombdraw: bombDraw, four, chess, fleet, ttt,
 }

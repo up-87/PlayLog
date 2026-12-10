@@ -28,6 +28,8 @@ export type MatchView = {
   deadline: { seat: number; at: number } | null
   /** Seats played by the computer for a phone that lost its connection. */
   autopilot: number[]
+  /** Players whose phone lost its connection: the game waits until the host lets a bot play or they are back. */
+  paused: { id: string; name: string }[]
 }
 
 /** How the last game ended, for the summary in the lobby. */

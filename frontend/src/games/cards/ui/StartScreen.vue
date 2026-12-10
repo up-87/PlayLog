@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/useAuth'
@@ -13,6 +13,7 @@ import { ROOM_CODE, relayAvailable } from '../network/relay'
  * Before the table: the player's name (the account's name when signed in, changeable), then solo
  * play against bots, hosting a table, or joining one, by an invite link, a code or a room code.
  */
+const props = defineProps<{ game?: string }>()
 const { t } = useI18n()
 const { currentUser, isAuthenticated } = useAuth()
 
@@ -29,7 +30,9 @@ function defaultName(): string {
 
 const name = ref(defaultName())
 const placeholder = computed(() => t('games.cards.namePlaceholder'))
-const joining = ref(!!session.invitedWith)
+const joining = ref(!!session.invitedWith || session.rejoining)
+// An invite link opened meanwhile, or a lost connection to mend, goes straight to joining.
+watch(() => !!session.invitedWith || session.rejoining, invited => { if (invited) joining.value = true })
 const room = ref('')
 const relay = ref(false)
 const busy = ref(false)
@@ -74,11 +77,11 @@ async function enterRoom() {
     </template>
 
     <template v-else-if="!joining">
-      <button type="button" class="mode" data-start="solo" @click="startSolo(chosenName())">
+      <button type="button" class="mode" data-start="solo" @click="startSolo(chosenName(), props.game)">
         <span class="text-lg font-black">🤖 {{ t('games.cards.solo') }}</span>
         <span class="text-sm text-muted-foreground">{{ t('games.cards.soloHint') }}</span>
       </button>
-      <button type="button" class="mode" data-start="host" @click="startHost(chosenName())">
+      <button type="button" class="mode" data-start="host" @click="startHost(chosenName(), props.game)">
         <span class="text-lg font-black">📡 {{ t('games.cards.host') }}</span>
         <span class="text-sm text-muted-foreground">{{ t('games.cards.hostHint') }}</span>
       </button>
@@ -90,6 +93,7 @@ async function enterRoom() {
     </template>
 
     <template v-else>
+      <p v-if="session.rejoining" class="m-0 border-2 border-destructive bg-card p-3 text-sm font-bold" data-rejoin>📡 {{ t('games.cards.pause.rejoinHint') }}</p>
       <section v-if="session.invitedWith" class="grid gap-3 border-2 border-primary bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-invited>
         <strong class="text-base">🎉 {{ t('games.cards.pair.invited') }}</strong>
         <Button type="button" :disabled="busy" data-accept-invite @click="answer(session.invitedWith)">{{ t('games.cards.pair.joinTable') }}</Button>
@@ -105,7 +109,7 @@ async function enterRoom() {
           </div>
         </form>
       </section>
-      <Button type="button" variant="outline" @click="joining = false; session.invitedWith = ''">{{ t('games.cards.back') }}</Button>
+      <Button type="button" variant="outline" @click="joining = false; session.invitedWith = ''; session.rejoining = false">{{ t('games.cards.back') }}</Button>
       <SetupGuide />
     </template>
   </div>

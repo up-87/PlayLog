@@ -8,7 +8,7 @@ import HighScoresPanel from '../games/HighScoresPanel.vue'
 import StagesPanel from '../games/StagesPanel.vue'
 import { json } from '../games/stages'
 import { useAuth } from '../composables/useAuth'
-import { gameById, HUB_BUSY, isLevel, LEVELS, LOG_GAME, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, type GameResult, type Level, type LoggedGame, type ResultAction } from '../games/registry'
+import { gameById, isLevel, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, type GameResult, type Level, type ResultAction } from '../games/registry'
 import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -141,7 +141,7 @@ function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: nu
 
 /** A game left before its end is logged as given up, if it was played for a while at all; a game of games logs its own. */
 function leave() {
-  if (info?.hub || result.value || seconds.value < 10) return
+  if (info?.table || result.value || seconds.value < 10) return
   tick()
   log({ outcome: 'ABANDONED' })
 }
@@ -149,23 +149,7 @@ function leave() {
 // ---- Leaving a game begun: another level, language, game or page asks first; closing the tab too. ----
 /** Whether the player made a move in this game: a tap in it, or a key it takes. */
 const started = ref(false)
-const unfinished = () => !info?.hub && started.value && !result.value
-/** Whether a game of games has something on that closing the tab would end, e.g. a table shared with other phones. */
-const hubBusy = ref(false)
-provide(HUB_BUSY, (busy: boolean) => { hubBusy.value = busy })
-
-/** A game of games logs each game played in it under that game's own id. */
-provide(LOG_GAME, (game: LoggedGame) => playLog.record({
-  id: crypto.randomUUID(),
-  game: game.game,
-  level: game.level,
-  seed: newSeed(),
-  startedAt: game.startedAt.toISOString(),
-  endedAt: game.endedAt.toISOString(),
-  seconds: Math.min(86_400, Math.max(0, Math.round((game.endedAt.getTime() - game.startedAt.getTime()) / 1000))),
-  outcome: game.outcome,
-  score: game.score,
-}))
+const unfinished = () => !info?.table && started.value && !result.value
 /** The address waiting for the player's answer, while the question is open. */
 const pendingLeave = ref<string>()
 let leaving = false
@@ -210,7 +194,7 @@ function confirmLeave() {
 }
 
 function onBeforeUnload(event: BeforeUnloadEvent) {
-  if (!unfinished() && !hubBusy.value) return
+  if (!unfinished()) return
   event.preventDefault()
   event.returnValue = ''
 }
@@ -324,7 +308,7 @@ const resultText = computed(() => {
           @click="toggle('help')"
         >?</button>
       </header>
-      <div v-if="!info.hub" class="flex flex-wrap items-center gap-2 px-3 py-2">
+      <div v-if="!info.table" class="flex flex-wrap items-center gap-2 px-3 py-2">
         <div v-if="levelsShown" class="flex border border-border" role="group" :aria-label="t('games.level')">
           <button
             v-for="option in LEVELS"

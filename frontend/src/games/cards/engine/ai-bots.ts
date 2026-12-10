@@ -60,14 +60,24 @@ export class AIBotRunner<S extends BaseState, A> {
       const [low, high] = THINKING_MS
       const delay = (low + this.rng.next() * (high - low)) * SPEED_FACTOR[this.speed()]
       const revision = this.revision()
-      this.planned = { seat, revision }
-      this.timer = setTimeout(() => {
-        this.planned = undefined
-        this.timer = undefined
-        // The table may have moved on meanwhile; then the bot thinks again.
-        if (this.state() !== state || this.revision() !== revision) return this.poke()
-        this.apply(seat, action)
-      }, delay)
+      const planned = { seat, revision }
+      this.planned = planned
+      const play = (chosen: A | undefined, wait: number) => {
+        // Stopped, or another plan made meanwhile.
+        if (this.planned !== planned) return
+        this.timer = setTimeout(() => {
+          this.planned = undefined
+          this.timer = undefined
+          // The table may have moved on meanwhile; then the bot thinks again.
+          if (this.state() !== state || this.revision() !== revision) return this.poke()
+          if (chosen !== undefined) this.apply(seat, chosen)
+        }, wait)
+      }
+      if (action instanceof Promise) {
+        // Thinking long counts as the pause.
+        const begun = Date.now()
+        void action.then(chosen => play(chosen, Math.max(0, delay - (Date.now() - begun))), () => play(undefined, 0))
+      } else play(action, delay)
       return
     }
   }
