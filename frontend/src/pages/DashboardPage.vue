@@ -117,6 +117,19 @@ onBeforeUnmount(() => { welcomed = props.username })
         <span class="text-sm">{{ t('games.cards.lobbyEntryHint') }}</span>
       </span>
     </button>
+    <!-- Quiz Fight: duels by turns, so for those signed in. -->
+    <a
+      v-if="username && !managing"
+      href="/quiz"
+      class="mb-4 flex w-full gap-4 border-2 border-foreground bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5 hover:border-primary"
+      data-quiz-open
+    >
+      <span class="text-4xl leading-none" aria-hidden="true">⚔️</span>
+      <span class="grid gap-1">
+        <strong class="text-lg font-black">{{ t('games.quiz.tile') }}</strong>
+        <span class="text-sm text-muted-foreground">{{ t('games.quiz.tileHint') }}</span>
+      </span>
+    </a>
     <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
       <span class="font-bold">{{ t('games.menu.groupBy') }}</span>
       <div class="flex flex-wrap border border-border" role="group" :aria-label="t('games.menu.groupBy')">

@@ -59,5 +59,51 @@
     "",
     "PlayLog hat neue Nutzungsbedingungen, die ab dem {date} gelten. Du musst nichts tun; du kannst sie hier lesen:",
     "{link}"
+  ],
+
+  "mail.quizTurn.subject": "Du bist dran bei Quiz Fight gegen {opponent}",
+  "mail.quizTurn.text": [
+    "Hallo {username},",
+    "",
+    "du bist bei Quiz Fight gegen {opponent} dran:",
+    "{link}",
+    "",
+    "Du kannst diese E-Mails bei Quiz Fight abschalten."
+  ],
+  "mail.quizResult.won.subject": "Du hast bei Quiz Fight gegen {opponent} gewonnen",
+  "mail.quizResult.won.text": [
+    "Hallo {username},",
+    "",
+    "du hast bei Quiz Fight gegen {opponent} gewonnen. So lief es:",
+    "{link}",
+    "",
+    "Du kannst diese E-Mails bei Quiz Fight abschalten."
+  ],
+  "mail.quizResult.lost.subject": "{opponent} hat bei Quiz Fight gegen dich gewonnen",
+  "mail.quizResult.lost.text": [
+    "Hallo {username},",
+    "",
+    "{opponent} hat bei Quiz Fight gegen dich gewonnen. So lief es – oder fordere eine Revanche:",
+    "{link}",
+    "",
+    "Du kannst diese E-Mails bei Quiz Fight abschalten."
+  ],
+  "mail.quizResult.draw.subject": "Unentschieden bei Quiz Fight gegen {opponent}",
+  "mail.quizResult.draw.text": [
+    "Hallo {username},",
+    "",
+    "deine Runde Quiz Fight gegen {opponent} endete unentschieden. So lief es:",
+    "{link}",
+    "",
+    "Du kannst diese E-Mails bei Quiz Fight abschalten."
+  ],
+  "mail.quizResult.declined.subject": "{opponent} hat deine Herausforderung bei Quiz Fight nicht angenommen",
+  "mail.quizResult.declined.text": [
+    "Hallo {username},",
+    "",
+    "{opponent} hat deine Herausforderung bei Quiz Fight nicht angenommen. Fordere jemand anderen heraus oder spiel gegen Unbekannte:",
+    "{link}",
+    "",
+    "Du kannst diese E-Mails bei Quiz Fight abschalten."
   ]
 }

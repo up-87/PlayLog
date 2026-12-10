@@ -53,6 +53,7 @@ private val NOT_SHOWN_TO_USERS = setOf(
     "The email with a new confirmation code could not be sent.",
     "A confirmation email could not be sent.",
     "Set the administrator password and email address from playlog.setup.",
+    "Bundled question {0}/{1} needs four answers.",
     "Delivering to {} failed.",
     "Taking event {} ({}) from {} failed.",
     "{} refuses the events ({}); are the key and the clocks the same in both? {} events wait.",

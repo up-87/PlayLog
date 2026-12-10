@@ -31,6 +31,9 @@ export const router = createRouter({
     { path: '/admin', name: 'admin', component: RouteTarget },
     // A game, e.g. /play/sudoku?level=hard&seed=K7F3Q2: the seed deals the same game to whoever opens the link.
     { path: '/play/:game', name: 'play', component: RouteTarget },
+    // Quiz Fight: the duels, and one of them.
+    { path: '/quiz', name: 'quiz', component: RouteTarget },
+    { path: '/quiz/:id', name: 'quiz-duel', component: RouteTarget },
     // What an account played.
     { path: '/history', name: 'history', component: RouteTarget },
     { path: '/help', name: 'help', component: RouteTarget },
