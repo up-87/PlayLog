@@ -1,7 +1,7 @@
 import type { Random } from '../random'
 import type { Level } from '../registry'
 
-/** Tic Tac Toe: three in a row on a 3 × 3 board. Cells hold 0, or 1 (X, who starts) or 2 (O). */
+/** Tic Tac Toe: three in a row on a 3 × 3 board. Cells hold 0, or 1 (X) or 2 (O); either may start. */
 export const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]] as const
 
 export function winner(board: readonly number[]): { player: number; cells: readonly number[] } | undefined {

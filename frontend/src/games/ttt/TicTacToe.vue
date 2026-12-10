@@ -13,10 +13,10 @@ const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 const random = new Random(props.seed, `ttt|${props.level}`)
 
-/** X (player 0) starts; against the computer you are X. */
+/** Against the computer you are X (player 0); who starts is drawn. */
 const mode = ref<Mode>()
 const board = ref<number[]>(new Array(9).fill(0))
-const turn = ref<Player>(0)
+const turn = ref<Player>(random.next() < 0.5 ? 0 : 1)
 const won = ref<{ player: number; cells: readonly number[] }>()
 const over = ref(false)
 const thinking = ref(false)
@@ -46,6 +46,11 @@ function mark(cell: number) {
     return
   }
   turn.value = other(turn.value)
+  computerTurn()
+}
+
+/** Against the computer, on its turn: it moves after a moment. */
+function computerTurn() {
   if (mode.value === 'computer' && turn.value === 1) {
     thinking.value = true
     timer = window.setTimeout(() => {
@@ -55,13 +60,18 @@ function mark(cell: number) {
   }
 }
 
+function choose(chosen: Mode) {
+  mode.value = chosen
+  computerTurn()
+}
+
 function tap(cell: number) {
   if (!thinking.value && (mode.value === 'local' || turn.value === 0)) mark(cell)
 }
 </script>
 
 <template>
-  <ModePicker v-if="!mode" :level="level" game="ttt" @choose="mode = $event" />
+  <ModePicker v-if="!mode" :level="level" game="ttt" @choose="choose" />
   <div
     v-else
     class="mx-auto grid w-full gap-3 p-2 transition-colors duration-300"
@@ -70,12 +80,12 @@ function tap(cell: number) {
     data-ttt
   >
     <TurnBanner :player="over ? undefined : turn" :text="banner" />
-    <div class="ttt-board grid aspect-square w-full grid-cols-3 gap-2 border-2 border-foreground/80 bg-foreground/80 p-2 select-none" role="grid" :aria-label="t('games.ttt.board')">
+    <div class="ttt-board grid aspect-square w-full grid-cols-3 grid-rows-3 gap-2 border-2 border-foreground/80 bg-foreground/80 p-2 select-none" role="grid" :aria-label="t('games.ttt.board')">
       <button
         v-for="(value, cell) in board"
         :key="cell"
         type="button"
-        class="relative grid place-items-center bg-card"
+        class="relative min-h-0 min-w-0 bg-card"
         :class="{ 'ttt-won': won?.cells.includes(cell) }"
         :disabled="over || !!value || thinking || (mode === 'computer' && turn === 1)"
         :aria-label="value ? name((value - 1) as Player) : t('games.ttt.cell', { cell: cell + 1 })"
@@ -83,10 +93,10 @@ function tap(cell: number) {
         :data-mark="value || undefined"
         @click="tap(cell)"
       >
-        <svg v-if="value === 1" viewBox="0 0 10 10" class="ttt-mark size-[70%]" shape-rendering="crispEdges" aria-hidden="true">
+        <svg v-if="value === 1" viewBox="0 0 10 10" class="ttt-mark absolute inset-[15%] size-[70%]" shape-rendering="crispEdges" aria-hidden="true">
           <path d="M0 0h2v1h1v1h1v1h2v-1h1v-1h1v-1h2v2h-1v1h-1v1h-1v2h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-2v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-2h-1v-1h-1v-1h-1z" :fill="PLAYER_COLORS[0]" stroke="#14120c" stroke-width="0.5" />
         </svg>
-        <svg v-else-if="value === 2" viewBox="0 0 10 10" class="ttt-mark size-[70%]" shape-rendering="crispEdges" aria-hidden="true">
+        <svg v-else-if="value === 2" viewBox="0 0 10 10" class="ttt-mark absolute inset-[15%] size-[70%]" shape-rendering="crispEdges" aria-hidden="true">
           <path d="M3 0h4v1h2v2h1v4h-1v2h-2v1h-4v-1h-2v-2h-1v-4h1v-2h2zM4 3v1h-1v2h1v1h2v-1h1v-2h-1v-1z" fill-rule="evenodd" :fill="PLAYER_COLORS[1]" stroke="#14120c" stroke-width="0.5" />
         </svg>
       </button>
