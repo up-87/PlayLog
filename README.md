@@ -600,6 +600,9 @@ playlog.federation:
     - name: PlaceLog
       url: http://placelog-backend:9081
       public-url: https://placelog.example.com
+    - name: MoneyLog
+      url: http://moneylog-backend:9082
+      public-url: https://moneylog.example.com
 ```
 
 Then start each stack with the extra file:
