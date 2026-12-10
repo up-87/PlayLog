@@ -292,9 +292,7 @@
     "computer": "Der Computer",
     "place": "Stell deine Flotte auf",
     "placeFor": "{player}: stell deine Flotte auf",
-    "placeHint": "Tippe ein Schiff an, um es zu wählen, nochmal, um es zu drehen, und aufs Wasser, um es dorthin zu setzen. Schiffe dürfen sich nicht berühren.",
-    "shuffle": "Mischen",
-    "turn": "Drehen",
+    "placeHint": "Zieh deine Schiffe aus dem Hafen aufs Meer, oder tippe eins an und dann, wo es anfangen soll. Ein platziertes Schiff drehst du durch Antippen; zieh es vom Meer, um es zurückzunehmen. Schiffe dürfen sich nicht berühren.",
     "ready": "Fertig",
     "aim": "Dein Schuss: tippe ins gegnerische Meer",
     "aimFor": "{player}: dein Schuss",
@@ -316,6 +314,12 @@
       "easy": "Der Computer schießt zufällig und verliert ein getroffenes Schiff oft aus den Augen.",
       "medium": "Er sucht im Schachbrettmuster und verfolgt jeden Treffer entlang seiner Linie.",
       "hard": "Er wägt ab, wie deine Schiffe noch liegen können, und schießt dorthin, wo sie am wahrscheinlichsten sind."
-    }
+    },
+    "allPlaced": "Alle Schiffe sind auf See.",
+    "dockShip": "Schiff der Länge {size}",
+    "across": "Waagrecht",
+    "down": "Senkrecht",
+    "fill": "Zufällig auffüllen",
+    "clear": "Leeren"
   }
 }

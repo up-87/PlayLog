@@ -56,15 +56,28 @@ function jump() {
 }
 
 function start() {
+  if (state.value !== 'ready') return
   state.value = 'running'
   last = performance.now()
-  frame = requestAnimationFrame(tick)
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(safeTick)
+}
+
+/** A frame that fails to draw (e.g. while the panel has no size yet) does not stop the run. */
+function safeTick(now: number) {
+  try {
+    tick(now)
+  } catch (error) {
+    console.error(error)
+    if (state.value === 'running') frame = requestAnimationFrame(safeTick)
+  }
 }
 
 function tick(now: number) {
   // A long pause, e.g. a tab in the background, does not leap the runner ahead.
-  const seconds = Math.min((now - last) / 1000, 0.05)
-  last = now
+  // A frame's time can lie just before the start: never a step back.
+  const seconds = Math.max(0, Math.min((now - last) / 1000, 0.05))
+  last = Math.max(last, now)
   speed = Math.min(speeds.max, speed + speeds.gain * seconds)
   distance += speed * seconds
   rising -= (ducking && feet > 0 ? GRAVITY * 2.5 : GRAVITY) * seconds
@@ -85,7 +98,7 @@ function tick(now: number) {
     return
   }
   draw()
-  frame = requestAnimationFrame(tick)
+  frame = requestAnimationFrame(safeTick)
 }
 
 function color(name: string) {
@@ -126,6 +139,7 @@ function draw() {
   const screen = canvas.value?.getContext('2d')
   if (!screen) return
   const pixelsWide = Math.ceil(viewWidth / PX)
+  if (pixelsWide < 1) return
   if (buffer.width !== pixelsWide) {
     buffer.width = pixelsWide
     buffer.height = WORLD.height / PX
@@ -331,7 +345,7 @@ function drawRunner(context: CanvasRenderingContext2D, palette: Palette) {
 function onKey(event: KeyboardEvent) {
   if (event.target instanceof HTMLInputElement) return
   if ([' ', 'ArrowUp', 'w'].includes(event.key)) {
-    if (!event.repeat) jump()
+    if (event.type === 'keydown' && !event.repeat) jump()
   } else if (['ArrowDown', 's'].includes(event.key) && speeds.duck) {
     ducking = event.type === 'keydown'
   } else {

@@ -3,6 +3,9 @@ import type { Component, InjectionKey } from 'vue'
 /** Given by the play page to its game: plays [seed] at once, e.g. a code the game made, without asking to leave. */
 export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol('playCode')
 
+/** Given by the play page to its game: hides the levels where they mean nothing, e.g. for two players on one device. */
+export const SHOW_LEVELS: InjectionKey<(shown: boolean) => void> = Symbol('showLevels')
+
 /** How hard a game is dealt; every game knows all three. */
 export type Level = 'easy' | 'medium' | 'hard'
 export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard']

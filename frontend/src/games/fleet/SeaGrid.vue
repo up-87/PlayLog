@@ -3,12 +3,12 @@ import { computed } from 'vue'
 import { SIZE, shipCells, type Mark, type Ship } from './logic'
 
 /** A sea: the ships where they may be seen, the marks of the shots at it; tappable where [active]. */
-const props = defineProps<{ marks?: readonly Mark[]; fleet?: readonly Ship[]; active?: boolean; selected?: number; last?: number; label: string }>()
-const emit = defineEmits<{ cell: [cell: number] }>()
+const props = defineProps<{ marks?: readonly Mark[]; fleet?: readonly (Ship | null)[]; active?: boolean; selected?: number; last?: number; label: string; preview?: { cells: number[]; ok: boolean } }>()
+const emit = defineEmits<{ cell: [cell: number]; grab: [cell: number, event: PointerEvent] }>()
 
 const ships = computed(() => {
   const at = new Map<number, number>()
-  props.fleet?.forEach((ship, index) => shipCells(ship).forEach((cell) => at.set(cell, index)))
+  props.fleet?.forEach((ship, index) => ship && shipCells(ship).forEach((cell) => at.set(cell, index)))
   return at
 })
 </script>
@@ -24,12 +24,15 @@ const ships = computed(() => {
         'sea-ship': ships.has(cell),
         'sea-selected': selected !== undefined && ships.get(cell) === selected,
         'sea-last': cell === last,
+        'sea-preview': preview?.cells.includes(cell) && preview.ok,
+        'sea-preview-bad': preview?.cells.includes(cell) && !preview.ok,
       }"
       :disabled="!active"
       :data-cell="cell"
       :data-mark="marks?.[cell] ?? 'unknown'"
       :data-ship="ships.has(cell) ? ships.get(cell) : undefined"
       @click="emit('cell', cell)"
+      @pointerdown="ships.has(cell) && emit('grab', cell, $event)"
     >
       <span v-if="marks?.[cell] === 'miss'" class="sea-miss absolute inset-[38%] bg-foreground/45" />
       <span v-else-if="marks?.[cell] === 'hit'" class="sea-hit absolute inset-[12%] grid place-items-center bg-destructive text-[0.6rem] leading-none font-black text-white">✕</span>
@@ -52,6 +55,8 @@ const ships = computed(() => {
 .sea-active .sea-cell[data-mark='unknown'] { cursor: crosshair; }
 .sea-ship::before { content: ''; position: absolute; inset: 8%; background: #8a97a8; border: 2px solid rgb(0 0 0 / 0.55); }
 .sea-selected::before { background: var(--primary); }
+.sea-preview::after { content: ''; position: absolute; inset: 8%; background: color-mix(in srgb, #1fbf4a 70%, transparent); border: 2px dashed #fff; }
+.sea-preview-bad::after { content: ''; position: absolute; inset: 8%; background: color-mix(in srgb, #ef2d3b 60%, transparent); border: 2px dashed #fff; }
 .sea-last { outline: 2px solid var(--foreground); outline-offset: -2px; }
 .sea-hit, .sea-miss, .sea-sunk { animation: sea-splash 260ms ease-out; }
 @keyframes sea-splash { from { transform: scale(1.8); opacity: 0; } }

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
-import { gameById, isLevel, LEVELS, PLAY_CODE, type GameResult, type Level } from '../games/registry'
+import { gameById, isLevel, LEVELS, PLAY_CODE, SHOW_LEVELS, type GameResult, type Level } from '../games/registry'
 import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -145,6 +145,10 @@ const removeGuard = router.beforeEach((to) => {
   return false
 })
 
+/** Whether the levels show: a game of two on one device hides them. */
+const levelsShown = ref(true)
+provide(SHOW_LEVELS, (shown: boolean) => { levelsShown.value = shown })
+
 provide(PLAY_CODE, (code: string) => {
   leaving = true
   open({ seed: code })
@@ -252,7 +256,7 @@ const resultText = computed(() => {
         >?</button>
       </header>
       <div class="flex flex-wrap items-center gap-2 px-3 py-2">
-        <div class="flex border border-border" role="group" :aria-label="t('games.level')">
+        <div v-if="levelsShown" class="flex border border-border" role="group" :aria-label="t('games.level')">
           <button
             v-for="option in LEVELS"
             :key="option"

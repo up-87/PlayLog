@@ -6,7 +6,7 @@ import ModePicker from '../duel/ModePicker.vue'
 import TurnBanner from '../duel/TurnBanner.vue'
 import { Random } from '../random'
 import type { GameProps, GameResult } from '../registry'
-import { afloat, allSunk, computerShot, fits, freshMarks, randomFleet, shipCells, shoot, SIZE, type Mark, type Ship } from './logic'
+import { afloat, allSunk, computerShot, FLEET, fits, freshMarks, randomFleet, shipCells, shoot, SIZE, type Mark, type Ship } from './logic'
 import SeaGrid from './SeaGrid.vue'
 
 const props = defineProps<GameProps>()
@@ -41,45 +41,164 @@ function choose(chosen: Mode) {
   mode.value = chosen
 }
 
-// Placing: tap a ship to pick it, again to turn it; tap water to move the picked ship there.
-function tapPlacing(cell: number) {
-  const fleet = fleets.value[turn.value]
-  const index = fleet.findIndex((ship) => shipCells(ship).includes(cell))
-  if (index >= 0) {
-    if (index === selected.value) turnShip()
-    else selected.value = index
+/**
+ * Placing: the ships wait in a dock below the sea. Drag one onto the sea, or tap it and then the
+ * cell it should start at; tap a placed ship to turn it, drag it to move it or off the sea to take
+ * it back. The direction ships are laid in can be switched; what is left can be filled at random.
+ */
+const draft = ref<(Ship | null)[]>(FLEET.map(() => null))
+const across = ref(true)
+const placeBoard = ref<HTMLElement>()
+const allPlaced = computed(() => draft.value.every(Boolean))
+
+function fitsDraft(ship: Ship, index: number) {
+  return fits(draft.value.filter((other, i): other is Ship => !!other && i !== index), ship)
+}
+
+function setDraft(index: number, ship: Ship | null) {
+  draft.value = draft.value.map((other, i) => i === index ? ship : other)
+}
+
+/** Where ship [index] goes with its part [part] on [cell]: clamped into the sea where it would stick out. */
+function placement(index: number, cell: number, part: number, inAcross: boolean): Ship {
+  const size = FLEET[index]!
+  let row = Math.floor(cell / SIZE) - (inAcross ? 0 : part)
+  let col = (cell % SIZE) - (inAcross ? part : 0)
+  row = Math.max(0, Math.min(row, inAcross ? SIZE - 1 : SIZE - size))
+  col = Math.max(0, Math.min(col, inAcross ? SIZE - size : SIZE - 1))
+  return { size, row, col, across: inAcross }
+}
+
+type Drag = { index: number; part: number; fromSea: boolean; pointer: number; x: number; y: number; moved: boolean; cell?: number }
+const drag = ref<Drag>()
+const preview = computed(() => {
+  const current = drag.value
+  if (!current?.moved || current.cell === undefined) return undefined
+  const ship = placement(current.index, current.cell, current.part, draft.value[current.index]?.across ?? across.value)
+  return { cells: shipCells(ship), ok: fitsDraft(ship, current.index), ship }
+})
+
+function cellAt(x: number, y: number): number | undefined {
+  const box = placeBoard.value?.getBoundingClientRect()
+  if (!box || x < box.left || y < box.top || x >= box.right || y >= box.bottom) return undefined
+  const col = Math.min(SIZE - 1, Math.floor(((x - box.left) / box.width) * SIZE))
+  const row = Math.min(SIZE - 1, Math.floor(((y - box.top) / box.height) * SIZE))
+  return row * SIZE + col
+}
+
+function grabFromDock(index: number, event: PointerEvent) {
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const part = Math.min(FLEET[index]! - 1, Math.floor(((event.clientX - box.left) / box.width) * FLEET[index]!))
+  beginDrag({ index, part, fromSea: false, pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false })
+}
+
+function grabFromSea(cell: number, event: PointerEvent) {
+  const index = draft.value.findIndex((ship) => ship && shipCells(ship).includes(cell))
+  if (index < 0) return
+  beginDrag({ index, part: shipCells(draft.value[index]!).indexOf(cell), fromSea: true, pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false })
+}
+
+function beginDrag(started: Drag) {
+  drag.value = started
+  window.addEventListener('pointermove', dragMove)
+  window.addEventListener('pointerup', dragEnd)
+  window.addEventListener('pointercancel', dragEnd)
+}
+
+function dragMove(event: PointerEvent) {
+  const current = drag.value
+  if (!current || event.pointerId !== current.pointer) return
+  if (!current.moved && Math.hypot(event.clientX - current.x, event.clientY - current.y) < 8) return
+  event.preventDefault()
+  drag.value = { ...current, moved: true, cell: cellAt(event.clientX, event.clientY) }
+}
+
+function dragEnd(event: PointerEvent) {
+  const current = drag.value
+  if (!current || event.pointerId !== current.pointer) return
+  window.removeEventListener('pointermove', dragMove)
+  window.removeEventListener('pointerup', dragEnd)
+  window.removeEventListener('pointercancel', dragEnd)
+  const shown = preview.value
+  drag.value = undefined
+  if (!current.moved) {
+    // A tap: on a placed ship it turns it, in the dock it picks the ship for a tap on the sea.
+    if (current.fromSea) turnShip(current.index)
+    else selected.value = selected.value === current.index ? undefined : current.index
     return
   }
-  if (selected.value === undefined) return
-  const ship = fleet[selected.value]!
-  const moved = { ...ship, row: Math.floor(cell / SIZE), col: cell % SIZE }
-  // Where it would stick out, it is moved back in.
-  if (moved.across) moved.col = Math.min(moved.col, SIZE - ship.size)
-  else moved.row = Math.min(moved.row, SIZE - ship.size)
-  if (fits(fleet, moved, selected.value)) setShip(selected.value, moved)
+  if (shown?.ok) {
+    setDraft(current.index, shown.ship)
+    selected.value = undefined
+  } else if (current.cell === undefined && current.fromSea) {
+    setDraft(current.index, null)
+  }
 }
 
-function turnShip() {
-  if (selected.value === undefined) return
-  const ship = fleets.value[turn.value][selected.value]!
-  const turned = { ...ship, across: !ship.across }
-  if (turned.across) turned.col = Math.min(turned.col, SIZE - ship.size)
-  else turned.row = Math.min(turned.row, SIZE - ship.size)
-  if (fits(fleets.value[turn.value], turned, selected.value)) setShip(selected.value, turned)
+onBeforeUnmount(() => {
+  window.removeEventListener('pointermove', dragMove)
+  window.removeEventListener('pointerup', dragEnd)
+  window.removeEventListener('pointercancel', dragEnd)
+})
+
+/** A tap on the water with a ship picked in the dock: the ship starts there. */
+function tapPlacing(cell: number) {
+  if (selected.value === undefined || draft.value.some((ship) => ship && shipCells(ship).includes(cell))) return
+  const ship = placement(selected.value, cell, 0, across.value)
+  if (!fitsDraft(ship, selected.value)) return
+  setDraft(selected.value, ship)
+  selected.value = draft.value.findIndex((other) => !other)
+  if (selected.value < 0) selected.value = undefined
 }
 
-function setShip(index: number, ship: Ship) {
-  const fleet = fleets.value[turn.value].map((s, i) => i === index ? ship : s)
-  fleets.value = turn.value === 0 ? [fleet, fleets.value[1]] : [fleets.value[0], fleet]
+/** Turns a placed ship about its first cell, else about its middle, where it fits. */
+function turnShip(index: number) {
+  const ship = draft.value[index]!
+  const middle = Math.floor(ship.size / 2)
+  for (const part of [0, middle]) {
+    const turned = placement(index, shipCells(ship)[part]!, part, !ship.across)
+    if (fitsDraft(turned, index)) return setDraft(index, turned)
+  }
 }
 
-function shuffle() {
-  const fleet = randomFleet(random)
-  fleets.value = turn.value === 0 ? [fleet, fleets.value[1]] : [fleets.value[0], fleet]
+/** The ships still in the dock, laid at random where they fit; if they cannot be, the whole fleet anew. */
+function fillRandom() {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const next = [...draft.value]
+    let ok = true
+    for (let index = 0; index < next.length && ok; index++) {
+      if (next[index]) continue
+      ok = false
+      for (let tries = 0; tries < 200; tries++) {
+        const size = FLEET[index]!
+        const inAcross = random.next() < 0.5
+        const ship = { size, across: inAcross, row: random.int(inAcross ? SIZE : SIZE - size + 1), col: random.int(inAcross ? SIZE - size + 1 : SIZE) }
+        if (fits(next.filter((other): other is Ship => !!other), ship)) {
+          next[index] = ship
+          ok = true
+          break
+        }
+      }
+    }
+    if (ok) {
+      draft.value = next
+      selected.value = undefined
+      return
+    }
+  }
+  draft.value = randomFleet(random)
+}
+
+function clearDraft() {
+  draft.value = FLEET.map(() => null)
   selected.value = undefined
 }
 
 function placed() {
+  if (!allPlaced.value) return
+  const fleet = draft.value as Ship[]
+  fleets.value = turn.value === 0 ? [fleet, fleets.value[1]] : [fleets.value[0], fleet]
+  draft.value = FLEET.map(() => null)
   selected.value = undefined
   if (mode.value === 'computer') {
     phase.value = 'battle'
@@ -183,11 +302,30 @@ const remaining = computed(() => fleets.value[other(shooter.value)].map((ship) =
 
     <template v-else-if="phase === 'place'">
       <p class="m-0 text-xs text-muted-foreground">{{ t('games.fleet.placeHint') }}</p>
-      <SeaGrid :fleet="fleets[turn]" :selected="selected" active :label="t('games.fleet.yourSea')" @cell="tapPlacing" />
+      <div ref="placeBoard" class="touch-none" data-place-board>
+        <SeaGrid :fleet="draft" :selected="drag?.index ?? selected" :preview="preview" :active="selected !== undefined" :label="t('games.fleet.yourSea')" @cell="tapPlacing" @grab="grabFromSea" />
+      </div>
+      <div class="flex flex-wrap items-center gap-2 border-2 border-dashed border-foreground/30 p-2" data-dock>
+        <span v-if="allPlaced" class="text-xs text-muted-foreground">{{ t('games.fleet.allPlaced') }}</span>
+        <template v-for="(ship, index) in draft" :key="index">
+          <button
+            v-if="!ship"
+            type="button"
+            class="flex h-7 touch-none gap-px border-2 p-px"
+            :class="selected === index ? 'border-primary' : 'border-transparent'"
+            :style="{ opacity: drag?.index === index && drag.moved ? 0.3 : 1 }"
+            :aria-label="t('games.fleet.dockShip', { size: FLEET[index] })"
+            :aria-pressed="selected === index"
+            :data-dock-ship="index"
+            @pointerdown.prevent="grabFromDock(index, $event)"
+          ><span v-for="part in FLEET[index]" :key="part" class="h-full w-5 border border-black/50 bg-[#8a97a8]" /></button>
+        </template>
+      </div>
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold" data-shuffle @click="shuffle">⟲ {{ t('games.fleet.shuffle') }}</button>
-        <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold disabled:opacity-40" :disabled="selected === undefined" data-turn-ship @click="turnShip">↻ {{ t('games.fleet.turn') }}</button>
-        <button type="button" class="ml-auto h-9 border-2 border-foreground/80 bg-primary px-4 text-sm font-bold text-primary-foreground" data-ready @click="placed">{{ t('games.fleet.ready') }} ▶</button>
+        <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold" :aria-pressed="!across" data-direction @click="across = !across">{{ across ? '↔ ' + t('games.fleet.across') : '↕ ' + t('games.fleet.down') }}</button>
+        <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold disabled:opacity-40" :disabled="allPlaced" data-random @click="fillRandom">🎲 {{ t('games.fleet.fill') }}</button>
+        <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold" @click="clearDraft">{{ t('games.fleet.clear') }}</button>
+        <button type="button" class="ml-auto h-9 border-2 border-foreground/80 bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-40" :disabled="!allPlaced" data-ready @click="placed">{{ t('games.fleet.ready') }} ▶</button>
       </div>
     </template>
 

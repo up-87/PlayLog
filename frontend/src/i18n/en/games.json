@@ -292,9 +292,7 @@
     "computer": "The computer",
     "place": "Place your fleet",
     "placeFor": "{player}: place your fleet",
-    "placeHint": "Tap a ship to pick it, tap it again to turn it, tap the water to move it there. Ships may not touch.",
-    "shuffle": "Shuffle",
-    "turn": "Turn",
+    "placeHint": "Drag your ships from the dock onto the sea, or tap one and then where it should start. Tap a placed ship to turn it; drag it off the sea to take it back. Ships may not touch.",
     "ready": "Ready",
     "aim": "Your shot: tap their sea",
     "aimFor": "{player}: your shot",
@@ -316,6 +314,12 @@
       "easy": "The computer shoots at random and often loses track of a ship it hit.",
       "medium": "It hunts on a checkerboard and follows every hit along its line.",
       "hard": "It weighs every way your ships could still lie and shoots where they most likely are."
-    }
+    },
+    "allPlaced": "All ships are at sea.",
+    "dockShip": "Ship of {size}",
+    "across": "Across",
+    "down": "Down",
+    "fill": "Fill at random",
+    "clear": "Clear"
   }
 }
