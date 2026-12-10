@@ -1188,7 +1188,7 @@
   "quiz": {
     "name": "Quiz Fight",
     "tile": "Quiz Fight",
-    "tileHint": "Duel a friend or a stranger: two rounds of five timed questions, a rating like in chess.",
+    "tileHint": "Duel a friend or a stranger in two timed rounds, rated like chess – or climb alone through ever harder questions.",
     "intro": "Two rounds of five questions, 20 seconds each. You choose the first round's category, your opponent the second's; each of you sees the other's answers once you answered too.",
     "newDuel": "New duel",
     "againstStranger": "Play a stranger",
@@ -1210,6 +1210,7 @@
     "duelsPlayed": "no duels yet | one duel | {count} duels",
     "tabs": {
       "duels": "Duels",
+      "climb": "Solo",
       "history": "History",
       "ranking": "Ranking",
       "questions": "Questions"
@@ -1294,6 +1295,25 @@
       "retire": "Retire",
       "restore": "Ask again",
       "edit": "Correct"
+    },
+    "climb": {
+      "title": "The climb",
+      "intro": "Alone against the questions: before each one, pick one of two categories. Every right answer leads to a harder question – harder by how many players got it wrong. The first wrong answer, or the clock running out, ends the run.",
+      "start": "Start climbing",
+      "best": "Best: {best}",
+      "step": "Question {number}",
+      "choose": "Which category next?",
+      "harder": "The next one is harder.",
+      "onwards": "Onwards",
+      "fell": "Fallen!",
+      "exhausted": "You answered every question!",
+      "result": "No question right. | One question right. | {score} questions right.",
+      "newBest": "Your best yet!",
+      "again": "Climb again",
+      "leave": "Done",
+      "bestTitle": "Best climbs",
+      "noBest": "Nobody has climbed yet.",
+      "yourPlace": "You: rank {rank} with {score}."
     }
   }
 }

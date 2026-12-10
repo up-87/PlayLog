@@ -8,20 +8,21 @@ import LoadingWave from '../components/ui/LoadingWave.vue'
 import { useAuth } from '../composables/useAuth'
 import DuelList from '../games/quiz/DuelList.vue'
 import QuizDuel from '../games/quiz/QuizDuel.vue'
+import QuizClimb from '../games/quiz/QuizClimb.vue'
 import QuizQuestions from '../games/quiz/QuizQuestions.vue'
 import type { Page } from '../games/stages'
 import { json, type Duel, type Profile, type Ranking } from '../games/quiz/quiz'
 
 /**
  * Quiz Fight: duels of two legs, five timed questions each, against someone named or a stranger
- * of about the same rating. The duels running and ended, the ranking, and the questions.
+ * of about the same rating, or alone on the climb. The duels running and ended, the ranking, and the questions.
  */
 const props = defineProps<{ duelId?: string }>()
 const { t, locale } = useI18n()
 const { apiFetch, currentUser } = useAuth()
 const router = useRouter()
 
-const TABS = ['duels', 'history', 'ranking', 'questions'] as const
+const TABS = ['duels', 'climb', 'history', 'ranking', 'questions'] as const
 type Tab = (typeof TABS)[number]
 const tab = ref<Tab>('duels')
 
@@ -228,6 +229,8 @@ watch(() => props.duelId, id => { if (!id) void load() })
         </p>
         <p v-if="ranking && !ranking.top.length" class="m-0 text-sm text-muted-foreground">{{ t('games.quiz.noRanking') }}</p>
       </section>
+
+      <QuizClimb v-else-if="profile && tab === 'climb'" :languages="profile.languages" />
 
       <QuizQuestions v-else-if="profile && tab === 'questions'" :languages="profile.languages" />
     </template>

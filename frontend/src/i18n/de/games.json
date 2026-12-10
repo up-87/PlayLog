@@ -1188,7 +1188,7 @@
   "quiz": {
     "name": "Quiz Fight",
     "tile": "Quiz Fight",
-    "tileHint": "Fordere Freunde oder Unbekannte heraus: zwei Runden mit je fünf Fragen auf Zeit, gewertet wie im Schach.",
+    "tileHint": "Fordere Freunde oder Unbekannte zu zwei Runden auf Zeit heraus, gewertet wie im Schach – oder steig allein durch immer schwerere Fragen auf.",
     "intro": "Zwei Runden mit je fünf Fragen, 20 Sekunden pro Frage. Du wählst die Kategorie der ersten Runde, dein Gegenüber die der zweiten; die Antworten des anderen siehst du, sobald du selbst geantwortet hast.",
     "newDuel": "Neues Duell",
     "againstStranger": "Gegen Unbekannte spielen",
@@ -1210,6 +1210,7 @@
     "duelsPlayed": "noch kein Duell | ein Duell | {count} Duelle",
     "tabs": {
       "duels": "Duelle",
+      "climb": "Solo",
       "history": "Verlauf",
       "ranking": "Rangliste",
       "questions": "Fragen"
@@ -1294,6 +1295,25 @@
       "retire": "Ausmustern",
       "restore": "Wieder stellen",
       "edit": "Korrigieren"
+    },
+    "climb": {
+      "title": "Der Aufstieg",
+      "intro": "Allein gegen die Fragen: Vor jeder wählst du eine von zwei Kategorien. Jede richtige Antwort führt zu einer schwereren Frage – schwerer danach, wie viele Spieler sie falsch beantwortet haben. Die erste falsche Antwort oder die abgelaufene Zeit beendet den Lauf.",
+      "start": "Aufstieg beginnen",
+      "best": "Bestes: {best}",
+      "step": "Frage {number}",
+      "choose": "Welche Kategorie als Nächstes?",
+      "harder": "Die nächste wird schwerer.",
+      "onwards": "Weiter",
+      "fell": "Abgestürzt!",
+      "exhausted": "Du hast alle Fragen beantwortet!",
+      "result": "Keine Frage richtig. | Eine Frage richtig. | {score} Fragen richtig.",
+      "newBest": "Dein bester Lauf!",
+      "again": "Nochmal",
+      "leave": "Fertig",
+      "bestTitle": "Beste Aufstiege",
+      "noBest": "Noch ist niemand aufgestiegen.",
+      "yourPlace": "Du: Platz {rank} mit {score}."
     }
   }
 }
