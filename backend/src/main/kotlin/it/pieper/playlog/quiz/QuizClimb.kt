@@ -14,6 +14,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
@@ -61,23 +62,29 @@ data class ClimbEntry(val rank: Int, val username: String, val score: Int, val m
 data class ClimbBest(val language: String, val top: List<ClimbEntry>, val mine: ClimbEntry?)
 
 /**
- * The climb: Quiz Fight alone. Before each question the player picks one of two categories; the
+ * The climb: Quiz Fight alone, for visitors too. A visitor's run belongs to no account: its id,
+ * which only they were given, is what they hold it by; it never counts among the best. Before each question the player picks one of two categories; the
  * further the run gets, the harder the question, by how often it was answered right. The first
  * wrong answer ends it. A run never asks a question twice, and prefers what the player has not had.
  */
 @Service
 class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, private val bank: QuizBank) {
+    /** The languages that can be played, for visitors as well. */
+    fun languages() = bank.languages()
+
     private val random = Random.Default
 
-    /** Starts a run in [language]; one still running ends as it stands. */
+    /** Starts a run in [language]; one the account still has running ends as it stands. A visitor's ([userId] none) belongs to no account. */
     @Transactional
-    fun start(userId: UUID, language: String): ClimbView {
-        userStore.requiredUser(userId)
+    fun start(userId: UUID?, language: String): ClimbView {
+        userId?.let { userStore.requiredUser(it) }
         val code = language.trim().lowercase()
         require(code in bank.languages()) { "There are no questions in this language yet." }
-        dsl.update(QUIZ_RUNS).set(QUIZ_RUNS.STATUS, OVER).set(QUIZ_RUNS.ENDED_AT, now())
-            .where(QUIZ_RUNS.USER_ID.eq(userId), QUIZ_RUNS.STATUS.eq(RUNNING))
-            .execute()
+        if (userId != null) {
+            dsl.update(QUIZ_RUNS).set(QUIZ_RUNS.STATUS, OVER).set(QUIZ_RUNS.ENDED_AT, now())
+                .where(QUIZ_RUNS.USER_ID.eq(userId), QUIZ_RUNS.STATUS.eq(RUNNING))
+                .execute()
+        }
         val id = UUID.randomUUID()
         dsl.insertInto(QUIZ_RUNS)
             .set(QUIZ_RUNS.ID, id)
@@ -98,14 +105,14 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
     }
 
     @Transactional
-    fun run(userId: UUID, runId: UUID): ClimbView {
+    fun run(userId: UUID?, runId: UUID): ClimbView {
         locked(userId, runId)
         return view(userId, runId)
     }
 
     /** Takes [categoryId], one of the two offered, and shows its question; the clock starts now. */
     @Transactional
-    fun choose(userId: UUID, runId: UUID, categoryId: UUID): ClimbView {
+    fun choose(userId: UUID?, runId: UUID, categoryId: UUID): ClimbView {
         val run = locked(userId, runId)
         if (run.status != RUNNING) throw ResponseStatusException(HttpStatus.CONFLICT, "This run is over.")
         if (open(runId) != null) return view(userId, runId)
@@ -126,7 +133,7 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
     }
 
     @Transactional
-    fun answer(userId: UUID, runId: UUID, request: ClimbAnswerRequest): ClimbReveal {
+    fun answer(userId: UUID?, runId: UUID, request: ClimbAnswerRequest): ClimbReveal {
         val run = locked(userId, runId)
         val shown = open(runId)
         if (run.status != RUNNING || shown == null || shown.step!!.toInt() != request.step) {
@@ -160,7 +167,7 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
 
     /** The best runs in [language], each player's best once, of those who show their scores; and the reader's. */
     @Transactional(readOnly = true)
-    fun best(userId: UUID, language: String, limit: Int): ClimbBest {
+    fun best(userId: UUID?, language: String, limit: Int): ClimbBest {
         val best = DSL.max(QUIZ_RUNS.SCORE).`as`("best")
         val rows = dsl.select(QUIZ_RUNS.USER_ID, USERS.USERNAME, USERS.SCORES_PUBLIC, best)
             .from(QUIZ_RUNS).join(USERS).on(USERS.ID.eq(QUIZ_RUNS.USER_ID))
@@ -208,7 +215,7 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
      * answered right falls from 90 % towards 20 % as the run climbs. What the player had before, in
      * a run or a duel, comes last; a question answered rarely counts as middling.
      */
-    private fun pick(userId: UUID, runId: UUID, categoryId: UUID, score: Int): UUID? {
+    private fun pick(userId: UUID?, runId: UUID, categoryId: UUID, score: Int): UUID? {
         val asked = askedIn(runId)
         val candidates = dsl.select(QUIZ_QUESTIONS.ID, QUIZ_QUESTIONS.ASKED, QUIZ_QUESTIONS.ANSWERED_RIGHT).from(QUIZ_QUESTIONS)
             .where(active(categoryId)).fetch()
@@ -223,7 +230,8 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
         }?.get(QUIZ_QUESTIONS.ID)
     }
 
-    private fun seenBefore(userId: UUID, questions: List<UUID>): Set<UUID> {
+    private fun seenBefore(userId: UUID?, questions: List<UUID>): Set<UUID> {
+        if (userId == null) return emptySet()
         val inRuns = dsl.selectDistinct(QUIZ_RUN_ANSWERS.QUESTION_ID).from(QUIZ_RUN_ANSWERS)
             .join(QUIZ_RUNS).on(QUIZ_RUNS.ID.eq(QUIZ_RUN_ANSWERS.RUN_ID))
             .where(QUIZ_RUNS.USER_ID.eq(userId), QUIZ_RUN_ANSWERS.QUESTION_ID.`in`(questions))
@@ -239,11 +247,11 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
     private fun open(runId: UUID) =
         dsl.selectFrom(QUIZ_RUN_ANSWERS).where(QUIZ_RUN_ANSWERS.RUN_ID.eq(runId), QUIZ_RUN_ANSWERS.ANSWERED_AT.isNull).fetchOne()
 
-    private fun locked(userId: UUID, runId: UUID): QuizRunsRecord =
-        dsl.selectFrom(QUIZ_RUNS).where(QUIZ_RUNS.ID.eq(runId), QUIZ_RUNS.USER_ID.eq(userId)).forUpdate().fetchOne()
+    private fun locked(userId: UUID?, runId: UUID): QuizRunsRecord =
+        dsl.selectFrom(QUIZ_RUNS).where(QUIZ_RUNS.ID.eq(runId), userId?.let { QUIZ_RUNS.USER_ID.eq(it) } ?: QUIZ_RUNS.USER_ID.isNull).forUpdate().fetchOne()
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Run was not found.")
 
-    private fun view(userId: UUID, runId: UUID): ClimbView {
+    private fun view(userId: UUID?, runId: UUID): ClimbView {
         val run = dsl.selectFrom(QUIZ_RUNS).where(QUIZ_RUNS.ID.eq(runId)).fetchSingle()
         val ids = run.offered!!.split(',').filter { it.isNotEmpty() }.map(UUID::fromString)
         val categories = if (ids.isEmpty()) emptyMap() else dsl.selectFrom(QUIZ_CATEGORIES).where(QUIZ_CATEGORIES.ID.`in`(ids)).fetch().associateBy { it.id }
@@ -258,7 +266,7 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
                 QuizDuels.SECONDS, (QuizDuels.SECONDS * 1000L - elapsed).coerceAtLeast(0),
             )
         }
-        val best = dsl.select(DSL.max(QUIZ_RUNS.SCORE)).from(QUIZ_RUNS)
+        val best = if (userId == null) 0 else dsl.select(DSL.max(QUIZ_RUNS.SCORE)).from(QUIZ_RUNS)
             .where(QUIZ_RUNS.USER_ID.eq(userId), QUIZ_RUNS.LANGUAGE.eq(run.language), QUIZ_RUNS.STATUS.eq(OVER), QUIZ_RUNS.ID.ne(runId))
             .fetchOne(0, Int::class.java) ?: 0
         val over = run.status == OVER
@@ -267,9 +275,17 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
         return ClimbView(run.id!!, run.language!!, run.score!!, over, offered, question, best, exhausted)
     }
 
+    /** Visitors' runs go after a day. */
+    @Scheduled(initialDelayString = "PT5M", fixedDelayString = "PT1H")
+    @Transactional
+    fun forgetVisitors() {
+        dsl.deleteFrom(QUIZ_RUNS).where(QUIZ_RUNS.USER_ID.isNull, QUIZ_RUNS.CREATED_AT.lt(now().minus(VISITOR_RUNS_KEPT))).execute()
+    }
+
     private fun now() = OffsetDateTime.now(ZoneOffset.UTC)
 
     companion object {
+        val VISITOR_RUNS_KEPT: Duration = Duration.ofDays(1)
         const val RUNNING = "RUNNING"
         const val OVER = "OVER"
         const val OFFERED = 2
@@ -285,26 +301,30 @@ class QuizClimb(private val dsl: DSLContext, private val userStore: UserStore, p
     }
 }
 
+/** Under /public: visitors climb as well; a signed-in player's token still names the account. */
 @RestController
-@RequestMapping("/api/quiz/climb")
+@RequestMapping("/public/quiz")
 class QuizClimbController(private val climb: QuizClimb) {
-    @PostMapping
-    fun start(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: StartClimbRequest) = climb.start(jwt.userId(), request.language)
+    @GetMapping("/languages")
+    fun languages() = climb.languages()
 
-    /** The run still going, or nothing. */
-    @GetMapping("/current")
-    fun current(@AuthenticationPrincipal jwt: Jwt): ResponseEntity<ClimbView> =
-        climb.current(jwt.userId())?.let { ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
+    @PostMapping("/climb")
+    fun start(@AuthenticationPrincipal jwt: Jwt?, @RequestBody request: StartClimbRequest) = climb.start(jwt?.userId(), request.language)
 
-    @GetMapping("/best")
-    fun best(@AuthenticationPrincipal jwt: Jwt, @RequestParam language: String, @RequestParam(defaultValue = "10") limit: Int) = climb.best(jwt.userId(), language, limit)
+    /** The account's run still going, or nothing; a visitor keeps the id of theirs. */
+    @GetMapping("/climb/current")
+    fun current(@AuthenticationPrincipal jwt: Jwt?): ResponseEntity<ClimbView> =
+        jwt?.let { climb.current(it.userId()) }?.let { ResponseEntity.ok(it) } ?: ResponseEntity.noContent().build()
 
-    @GetMapping("/{id}")
-    fun run(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID) = climb.run(jwt.userId(), id)
+    @GetMapping("/climb/best")
+    fun best(@AuthenticationPrincipal jwt: Jwt?, @RequestParam language: String, @RequestParam(defaultValue = "10") limit: Int) = climb.best(jwt?.userId(), language, limit)
 
-    @PostMapping("/{id}/category")
-    fun choose(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: ClimbChoiceRequest) = climb.choose(jwt.userId(), id, request.categoryId)
+    @GetMapping("/climb/{id}")
+    fun run(@AuthenticationPrincipal jwt: Jwt?, @PathVariable id: UUID) = climb.run(jwt?.userId(), id)
 
-    @PostMapping("/{id}/answer")
-    fun answer(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: ClimbAnswerRequest) = climb.answer(jwt.userId(), id, request)
+    @PostMapping("/climb/{id}/category")
+    fun choose(@AuthenticationPrincipal jwt: Jwt?, @PathVariable id: UUID, @RequestBody request: ClimbChoiceRequest) = climb.choose(jwt?.userId(), id, request.categoryId)
+
+    @PostMapping("/climb/{id}/answer")
+    fun answer(@AuthenticationPrincipal jwt: Jwt?, @PathVariable id: UUID, @RequestBody request: ClimbAnswerRequest) = climb.answer(jwt?.userId(), id, request)
 }

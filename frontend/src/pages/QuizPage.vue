@@ -17,14 +17,15 @@ import { json, type Duel, type Profile, type Ranking } from '../games/quiz/quiz'
  * Quiz Fight: duels of two legs, five timed questions each, against someone named or a stranger
  * of about the same rating, or alone on the climb. The duels running and ended, the ranking, and the questions.
  */
-const props = defineProps<{ duelId?: string }>()
+/** [visitor]: not signed in, so only the climb, which needs no account. */
+const props = defineProps<{ duelId?: string; visitor?: boolean }>()
 const { t, locale } = useI18n()
 const { apiFetch, currentUser } = useAuth()
 const router = useRouter()
 
 const TABS = ['duels', 'climb', 'history', 'ranking', 'questions'] as const
 type Tab = (typeof TABS)[number]
-const tab = ref<Tab>('duels')
+const tab = ref<Tab>(props.visitor ? 'climb' : 'duels')
 
 const profile = ref<Profile>()
 const duels = ref<Duel[]>([])
@@ -106,6 +107,7 @@ watch(tab, chosen => {
 // While the list is open, whose turn it is is looked up now and then.
 let refresh: number | undefined
 onMounted(() => {
+  if (props.visitor) return
   void load()
   refresh = window.setInterval(() => { if (!props.duelId && tab.value === 'duels') void load() }, 30_000)
 })
@@ -128,7 +130,12 @@ watch(() => props.duelId, id => { if (!id) void load() })
     </div>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
 
-    <QuizDuel v-if="duelId" :duel-id="duelId" :username="currentUser" @changed="load" />
+    <template v-if="visitor">
+      <p class="m-0 border-2 border-foreground bg-primary p-3 text-sm font-bold text-primary-foreground" data-visitor-quiz>{{ t('games.quiz.visitorHint') }}</p>
+      <QuizClimb />
+    </template>
+
+    <QuizDuel v-else-if="duelId" :duel-id="duelId" :username="currentUser" @changed="load" />
 
     <template v-else>
       <div class="flex flex-wrap border-2 border-foreground/80" role="tablist">
@@ -145,7 +152,7 @@ watch(() => props.duelId, id => { if (!id) void load() })
         >{{ t(`games.quiz.tabs.${name}`) }}</button>
       </div>
 
-      <div v-if="!profile && !error" class="grid place-items-center py-10"><LoadingWave :label="t('loading')" /></div>
+      <div v-if="!profile && !error && tab !== 'climb'" class="grid place-items-center py-10"><LoadingWave :label="t('loading')" /></div>
 
       <template v-else-if="profile && tab === 'duels'">
         <section class="grid gap-3 border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" data-new-duel>
@@ -230,7 +237,7 @@ watch(() => props.duelId, id => { if (!id) void load() })
         <p v-if="ranking && !ranking.top.length" class="m-0 text-sm text-muted-foreground">{{ t('games.quiz.noRanking') }}</p>
       </section>
 
-      <QuizClimb v-else-if="profile && tab === 'climb'" :languages="profile.languages" />
+      <QuizClimb v-else-if="tab === 'climb'" />
 
       <QuizQuestions v-else-if="profile && tab === 'questions'" :languages="profile.languages" />
     </template>

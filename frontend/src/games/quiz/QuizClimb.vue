@@ -3,18 +3,38 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '../../composables/useAuth'
+import { readResponse } from '../../lib/httpResponse'
 import QuizCard from './QuizCard.vue'
 import { json, type Climb, type ClimbBest, type ClimbReveal } from './quiz'
 
 /**
  * The climb: Quiz Fight alone. Before each question one of two categories is picked; each right
- * answer leads to a harder question, the first wrong one ends the run.
+ * answer leads to a harder question, the first wrong one ends the run. Visitors climb too: their
+ * run is held by its id, kept on this device, and does not count among the best.
  */
-const props = defineProps<{ languages: string[] }>()
 const { t, locale } = useI18n()
-const { apiFetch } = useAuth()
+const { apiFetch, isAuthenticated } = useAuth()
 
-const language = ref(props.languages.includes(locale.value) ? locale.value : props.languages[0] ?? locale.value)
+const languages = ref<string[]>([])
+const language = ref(locale.value)
+const VISITOR_RUN = 'playlog.quiz.climb'
+
+/** The climb's paths are public: with an account its token goes along, a visitor sends none. */
+async function climbFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  if (isAuthenticated.value) return apiFetch<T>(`/public/quiz${path}`, init)
+  const response = await fetch(`/public/quiz${path}`, { ...init, credentials: 'omit' })
+  return readResponse(response, t('requestFailed')) as Promise<T>
+}
+
+function remember(id?: string) {
+  if (isAuthenticated.value) return
+  try {
+    if (id) localStorage.setItem(VISITOR_RUN, id)
+    else localStorage.removeItem(VISITOR_RUN)
+  } catch {
+    // Then a reload starts afresh.
+  }
+}
 const run = ref<Climb>()
 const reveal = ref<ClimbReveal>()
 const best = ref<ClimbBest>()
@@ -41,21 +61,22 @@ async function request<T>(action: () => Promise<T>): Promise<T | undefined> {
 }
 
 async function loadBest() {
-  best.value = await request(() => apiFetch<ClimbBest>(`/api/quiz/climb/best?language=${language.value}&limit=10`))
+  best.value = await request(() => climbFetch<ClimbBest>(`/climb/best?language=${language.value}&limit=10`))
 }
 
 async function start() {
-  const started = await request(() => apiFetch<Climb>('/api/quiz/climb', { method: 'POST', ...json({ language: language.value }) }))
+  const started = await request(() => climbFetch<Climb>('/climb', { method: 'POST', ...json({ language: language.value }) }))
   if (started) {
     run.value = started
     reveal.value = undefined
+    remember(started.id)
   }
 }
 
 async function choose(categoryId: string) {
   if (!run.value) return
   const id = run.value.id
-  const shown = await request(() => apiFetch<Climb>(`/api/quiz/climb/${id}/category`, { method: 'POST', ...json({ categoryId }) }))
+  const shown = await request(() => climbFetch<Climb>(`/climb/${id}/category`, { method: 'POST', ...json({ categoryId }) }))
   if (shown) {
     run.value = shown
     reveal.value = undefined
@@ -65,10 +86,13 @@ async function choose(categoryId: string) {
 async function answer(choice: number | null) {
   const current = run.value
   if (!current?.question) return
-  const result = await request(() => apiFetch<ClimbReveal>(`/api/quiz/climb/${current.id}/answer`, { method: 'POST', ...json({ step: current.question!.slot, choice }) }))
+  const result = await request(() => climbFetch<ClimbReveal>(`/climb/${current.id}/answer`, { method: 'POST', ...json({ step: current.question!.slot, choice }) }))
   if (result) {
     reveal.value = result
-    if (result.run.over) void loadBest()
+    if (result.run.over) {
+      remember()
+      void loadBest()
+    }
   }
 }
 
@@ -84,8 +108,27 @@ function leave() {
   reveal.value = undefined
 }
 
+/** The run still going: the account's, or the one this device started as a visitor. */
+async function resume(): Promise<Climb | undefined> {
+  if (isAuthenticated.value) return climbFetch<Climb | undefined>('/climb/current')
+  let id: string | null = null
+  try { id = localStorage.getItem(VISITOR_RUN) } catch { /* Nothing kept. */ }
+  if (!id) return undefined
+  try {
+    const kept = await climbFetch<Climb>(`/climb/${id}`)
+    if (!kept.over) return kept
+  } catch {
+    // Cleared meanwhile.
+  }
+  remember()
+  return undefined
+}
+
 onMounted(async () => {
-  const current = await request(() => apiFetch<Climb | undefined>('/api/quiz/climb/current'))
+  const known = await request(() => climbFetch<string[]>('/languages'))
+  languages.value = known ?? []
+  if (!languages.value.includes(language.value)) language.value = languages.value[0] ?? language.value
+  const current = await request(resume)
   if (current?.id) {
     run.value = current
     language.value = current.language
