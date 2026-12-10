@@ -9,6 +9,7 @@ import { newId, newSeed } from '../random'
 import { tableDoor } from '../table-door'
 import LobbyPanel from './ui/LobbyPanel.vue'
 import MatchView from './ui/MatchView.vue'
+import BotSettings from './ui/BotSettings.vue'
 import ScoreboardDrawer from './ui/ScoreboardDrawer.vue'
 import StartScreen from './ui/StartScreen.vue'
 import { CARD_GAMES } from './games'
@@ -37,6 +38,7 @@ const range = computed(() => (soloGame.value ? botRange(soloGame.value) : [0, 0]
 const bots = computed(() => snapshot.value?.members.filter(member => member.bot).length ?? 0)
 /** A change that would drop a game the player has already played in waits for a yes. */
 const pending = ref<number | null>(null)
+const botsOpen = ref(false)
 function changeBots(count: number) {
   if (!soloGame.value || count < range.value[0] || count > range.value[1]) return
   ask(count)
@@ -103,19 +105,17 @@ watch(() => session.snapshot?.last, last => {
 <template>
   <div class="table-layer fixed inset-0 z-[55] overflow-y-auto overscroll-contain bg-background text-foreground" role="dialog" aria-modal="true" :aria-label="title" data-table-layer>
     <!-- At least as tall as the screen, the game in the room left; held sideways or in full screen, the table uses the whole width. -->
-    <div class="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-2 px-3 pt-2 pb-2 short:max-w-4xl short:gap-1 short:pt-1 short:pb-1" :class="fullscreen ? 'max-w-4xl' : ''">
+    <div class="relative mx-auto flex min-h-full w-full max-w-2xl flex-col gap-2 px-3 pt-2 pb-2 short:max-w-4xl short:gap-1 short:pt-1 short:pb-1" :class="fullscreen ? 'max-w-4xl' : ''">
       <header class="flex items-center gap-1.5 border-b-2 border-foreground/80 pb-1.5 short:pb-1">
         <span class="text-2xl leading-none" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>
-        <div v-if="soloGame && range[0] < range[1]" class="flex h-9 items-center border-2 border-foreground/70" role="group" :aria-label="t('games.cards.botCount')" :title="t('games.cards.botCount')" data-bot-count>
-          <button type="button" class="h-full px-2 font-black disabled:opacity-30" :disabled="bots <= range[0]" :aria-label="t('games.cards.fewerBots')" data-bots-down @click="changeBots(bots - 1)">−</button>
-          <span class="px-0.5 text-sm font-black tabular-nums" data-bots>🤖{{ bots }}</span>
-          <button type="button" class="h-full px-2 font-black disabled:opacity-30" :disabled="bots >= range[1]" :aria-label="t('games.cards.moreBots')" data-bots-up @click="changeBots(bots + 1)">+</button>
-        </div>
+        <button v-if="soloGame" type="button" class="flex h-9 shrink-0 items-center gap-1 border-2 px-2 text-sm font-black tabular-nums hover:border-primary" :class="botsOpen ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/70'" :aria-expanded="botsOpen" :aria-label="t('games.cards.botSettings')" :title="t('games.cards.botSettings')" data-bot-count @click="botsOpen = !botsOpen">🤖 <span data-bots-shown>{{ bots }}</span> <span class="text-[0.6rem]" aria-hidden="true">▼</span></button>
         <button v-if="solo && snapshot?.match" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.cards.dealAgain')" :title="t('games.cards.dealAgain')" data-deal-again @click="ask(-1)">↻</button>
         <FullscreenButton />
         <button v-if="!session.role || solo" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.close')" data-table-close @click="close">×</button>
       </header>
+      <!-- The bots' settings open over the table, under the top bar. -->
+      <BotSettings v-if="soloGame && botsOpen && snapshot" class="absolute inset-x-3 top-12 z-40 sm:left-auto sm:w-96 short:top-11" :snapshot="snapshot" @count="changeBots" @close="botsOpen = false" />
       <p v-if="notice" class="sticky top-0 z-30 m-0 border-2 border-foreground bg-card px-3 py-2 text-sm font-bold shadow-[3px_3px_0_var(--hard-shadow)]" role="alert" data-notice>{{ notice }}</p>
       <MatchView v-if="snapshot?.match" :key="snapshot.match.startedAt" class="min-h-0 flex-1" :snapshot="snapshot" />
       <!-- Solo, between games: how the last ended, and the next deal. -->

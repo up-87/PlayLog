@@ -50,23 +50,22 @@ function play() {
 </script>
 
 <template>
-  <div class="grid gap-3" data-palace>
-    <SeatStrip :seats="match.seats" :you="you" :current="view.phase === 'swap' ? match.seats.map((_, seat) => seat).filter(seat => !view.ready[seat]) : view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
+  <div class="flex flex-col gap-2 short:gap-1" data-palace>
+    <SeatStrip others :seats="match.seats" :you="you" :current="view.phase === 'swap' ? match.seats.map((_, seat) => seat).filter(seat => !view.ready[seat]) : view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
       <template #detail="{ seat }">
         <template v-if="seat !== you">
-          <span class="font-bold">✋ {{ view.counts[seat] }}</span>
-          <span class="flex gap-0.5"><PlayingCard v-for="card in view.up[seat]" :key="card.id" :card="card" small /></span>
-          <span class="text-[0.65rem]">{{ t('games.cards.palace.faceDown', { count: view.down[seat]?.length ?? 0 }) }}</span>
+          <span class="font-bold">✋ {{ view.counts[seat] }} <span class="font-normal" :title="t('games.cards.palace.faceDown', { count: view.down[seat]?.length ?? 0 })">· ▢ {{ view.down[seat]?.length ?? 0 }}</span></span>
+          <span class="hand flex"><PlayingCard v-for="card in view.up[seat]" :key="card.id" :card="card" small /></span>
         </template>
         <span v-if="view.finished.includes(seat)" class="text-[0.65rem] font-black">#{{ view.finished.indexOf(seat) + 1 }}</span>
       </template>
     </SeatStrip>
 
-    <section class="flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-xs font-bold text-white" data-pile>
+    <section class="flex min-h-0 flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-2 text-xs font-bold text-white" data-pile>
       <span class="grid justify-items-center gap-1"><PlayingCard :card="{ id: -1, suit: null, rank: null, faceUp: false }" />{{ t('games.cards.palace.deck', { count: view.deck }) }}</span>
       <span class="grid justify-items-center gap-1">
         <PlayingCard v-if="top" :card="top" />
-        <span v-else class="grid h-[calc(clamp(2.4rem,min(11cqw,14svh),4.4rem)*1.4)] w-[clamp(2.4rem,min(11cqw,14svh),4.4rem)] place-items-center border-2 border-dashed border-white/60">∅</span>
+        <span v-else class="grid h-[var(--card-h)] w-[var(--card-w)] place-items-center border-2 border-dashed border-white/60">∅</span>
         {{ t('games.cards.palace.pile', { count: view.pile.length }) }}
         <span v-if="top?.rank === 7 && view.rules.sevenLower" class="font-black">⬇ {{ t('games.cards.palace.sevenOrLower') }}</span>
       </span>
@@ -83,18 +82,21 @@ function play() {
       <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
     </div>
 
-    <section class="grid justify-items-center gap-2" data-my-table>
-      <div class="flex gap-2">
+    <!-- Face down and face up side by side, the hand under them. -->
+    <section class="grid justify-items-center gap-1" data-my-table>
+      <div class="flex items-end gap-3">
+      <div v-if="down.length" class="flex gap-1">
         <span v-for="(card, index) in down" :key="`d${index}`" class="relative">
           <button type="button" class="p-0" :disabled="!myTurn || view.source !== 'down'" :data-down="index" @click="act({ type: 'flip', index })"><PlayingCard :card="card" small /></button>
         </span>
       </div>
-      <div class="flex gap-2">
+      <div class="flex gap-1">
         <button v-for="card in up" :key="card.id" type="button" class="p-0" :data-up="card.id" @click="choose(card, 'up')">
           <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="view.phase === 'swap' && swapping !== null" />
         </button>
       </div>
-      <div class="flex flex-wrap justify-center gap-1 pt-2">
+      </div>
+      <div class="flex flex-wrap justify-center gap-1 pt-1">
         <button v-for="card in hand" :key="card.id" type="button" class="p-0" :data-hand="card.id" @click="choose(card, 'hand')">
           <PlayingCard :card="card" :selected="selected.includes(card.id) || swapping === card.id" />
         </button>
@@ -102,3 +104,14 @@ function play() {
     </section>
   </div>
 </template>
+
+<style scoped>
+/* Three rows of cards and the pile must fit one screen: the cards take their size from its height. */
+[data-palace] {
+  --card-w: clamp(2.2rem, min(14vw, 8svh), 4.4rem);
+  --card-h: calc(var(--card-w) * 1.4);
+}
+[data-palace] :deep(.playing-card) { --w: var(--card-w); }
+[data-palace] :deep(.playing-card.small) { --w: clamp(1.3rem, min(6vw, 5svh), 2.2rem); }
+.hand > :deep(.playing-card + .playing-card) { margin-left: calc(var(--w) * -0.3); }
+</style>

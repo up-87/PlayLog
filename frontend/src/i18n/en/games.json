@@ -965,7 +965,8 @@
     },
     "events": {
       "fold": "{who} folds",
-      "check": "{target} is in check!",
+      "inCheck": "{target} is in check!",
+      "check": "{who} checks",
       "call": "{who} calls {amount}",
       "raise": "{who} raises to {amount}",
       "allIn": "{who} is all in ({amount})",
@@ -1055,7 +1056,10 @@
     "dealAgain": "Deal anew",
     "dealAgainTitle": "Deal anew?",
     "dealAgainText": "The game on ends without counting, and a new one is dealt.",
-    "playAgain": "Play again"
+    "playAgain": "Play again",
+    "botCountHint": "{min}–{max}; a new number deals anew.",
+    "botNames": "Names",
+    "botSettings": "Bot settings"
   },
   "blackjack": {
     "name": "Blackjack",

@@ -91,14 +91,18 @@ describe('the table', () => {
     expect(layer.find('[data-card-start]').exists()).toBe(false)
     expect(layer.find('[data-lobby]').exists()).toBe(false)
     expect(layer.find('[data-start-game]').exists()).toBe(false)
-    // Hearts takes four, no more and no fewer: nothing to set.
-    expect(layer.find('[data-bot-count]').exists()).toBe(false)
+    // Hearts takes four, no more and no fewer: the bots' strength and pace, but not their number.
+    await layer.get('[data-bot-count]').trigger('click')
+    expect(layer.find('[data-bot-settings] [data-option="botLevel"]').exists()).toBe(true)
+    expect(layer.find('[data-bots-up]').exists()).toBe(false)
   })
 
   it('sets the number of bots in the header, kept for next time; a game already played in asks first', async () => {
     open()
     const layer = table()
     await layer.vm.$nextTick()
+    expect(layer.find('[data-bot-settings]').exists()).toBe(false)
+    await layer.get('[data-bot-count]').trigger('click')
     expect(layer.get('[data-bots]').text()).toContain('3')
     await layer.get('[data-bots-up]').trigger('click')
     expect(session.snapshot!.match!.seats).toHaveLength(5)
@@ -111,6 +115,23 @@ describe('the table', () => {
     ;[...document.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Deal anew')!.click()
     expect(session.snapshot!.match!.seats).toHaveLength(4)
     expect(record).not.toHaveBeenCalled()
+  })
+
+  it('changes the bots’ strength, pace and names in the game on', async () => {
+    open()
+    const layer = table()
+    await layer.get('[data-bot-count]').trigger('click')
+    const startedAt = session.snapshot!.match!.startedAt
+    await layer.get('[data-option="botLevel"] [data-value="hard"]').trigger('click')
+    await layer.get('[data-option="botSpeed"] [data-value="fast"]').trigger('click')
+    expect(session.snapshot!.settings).toEqual(expect.objectContaining({ botLevel: 'hard', botSpeed: 'fast' }))
+    const bot = session.snapshot!.members.find(member => member.bot)!
+    await layer.get(`[data-bot-name="${bot.id}"]`).setValue('Robo')
+    await layer.get(`[data-bot-name="${bot.id}"]`).trigger('change')
+    expect(session.snapshot!.match!.seats.find(seat => seat.id === bot.id)!.name).toBe('Robo')
+    expect(session.snapshot!.match!.startedAt).toBe(startedAt)
+    await layer.get('[data-bot-settings-close]').trigger('click')
+    expect(layer.find('[data-bot-settings]').exists()).toBe(false)
   })
 
   it('closes a solo game back to the games', async () => {

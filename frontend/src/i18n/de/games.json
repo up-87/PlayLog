@@ -965,7 +965,8 @@
     },
     "events": {
       "fold": "{who} passt",
-      "check": "{target} steht im Schach!",
+      "inCheck": "{target} steht im Schach!",
+      "check": "{who} schiebt",
       "call": "{who} geht mit {amount}",
       "raise": "{who} erhöht auf {amount}",
       "allIn": "{who} geht all-in ({amount})",
@@ -1055,7 +1056,10 @@
     "dealAgain": "Neu geben",
     "dealAgainTitle": "Neu geben?",
     "dealAgainText": "Das laufende Spiel endet, ohne zu zählen, und ein neues wird gegeben.",
-    "playAgain": "Noch mal"
+    "playAgain": "Noch mal",
+    "botCountHint": "{min}–{max}; eine neue Zahl gibt neu.",
+    "botNames": "Namen",
+    "botSettings": "Einstellungen der Bots"
   },
   "blackjack": {
     "name": "Blackjack",

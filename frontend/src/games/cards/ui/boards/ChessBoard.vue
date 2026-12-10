@@ -64,7 +64,7 @@ const takenBottom = computed(() => (flipped.value ? view.value.captured.white : 
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-[min(30rem,calc(100svh-7rem))] gap-2 p-2" data-chess>
+  <div class="mx-auto grid w-full max-w-[min(30rem,calc(100svh-20rem))] gap-2 p-2" data-chess>
     <TurnBanner :player="turnPlayer" :colors="COLORS" :text="banner" />
     <div class="flex min-h-5 items-center gap-1" data-captured-top>
       <svg v-for="(kind, index) in takenTop" :key="index" viewBox="0 0 12 12" class="size-4" shape-rendering="crispEdges" aria-hidden="true">

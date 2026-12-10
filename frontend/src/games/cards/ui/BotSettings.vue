@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { BOT_SPEEDS } from '../engine/ai-bots'
+import type { Snapshot } from '../protocol'
+import { botRange, host } from '../session'
+
+/**
+ * Solo, the bots' settings from the top bar: how many (changing it deals anew), how strong, how
+ * fast, and their names. Strength, pace and names apply to the game on.
+ */
+const props = defineProps<{ snapshot: Snapshot }>()
+const emit = defineEmits<{ count: [count: number]; close: [] }>()
+const { t } = useI18n()
+const range = computed(() => (props.snapshot.settings.game ? botRange(props.snapshot.settings.game) : [0, 0]))
+const bots = computed(() => props.snapshot.members.filter(member => member.bot))
+const rename = (id: string, event: Event) => host()?.rename(id, (event.target as HTMLInputElement).value)
+</script>
+
+<template>
+  <section class="grid gap-3 border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.cards.botsTitle')" data-bot-settings @keydown.esc="emit('close')">
+    <div class="flex items-center gap-2">
+      <strong class="mr-auto text-base">🤖 {{ t('games.cards.botsTitle') }}</strong>
+      <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" :aria-label="t('games.close')" data-bot-settings-close @click="emit('close')">✓</button>
+    </div>
+
+    <div v-if="range[0] < range[1]" class="grid gap-1" data-option="botCount">
+      <span class="text-sm font-bold">{{ t('games.cards.botCount') }}</span>
+      <div class="flex items-center gap-2">
+        <div class="flex h-9 items-center border-2 border-foreground/70" role="group" :aria-label="t('games.cards.botCount')">
+          <button type="button" class="h-full px-3 font-black disabled:opacity-30" :disabled="bots.length <= range[0]" :aria-label="t('games.cards.fewerBots')" data-bots-down @click="emit('count', bots.length - 1)">−</button>
+          <span class="min-w-6 text-center font-black tabular-nums" data-bots>{{ bots.length }}</span>
+          <button type="button" class="h-full px-3 font-black disabled:opacity-30" :disabled="bots.length >= range[1]" :aria-label="t('games.cards.moreBots')" data-bots-up @click="emit('count', bots.length + 1)">+</button>
+        </div>
+        <span class="text-xs text-muted-foreground">{{ t('games.cards.botCountHint', { min: range[0], max: range[1] }) }}</span>
+      </div>
+    </div>
+
+    <div class="grid gap-1" data-option="botLevel">
+      <span class="text-sm font-bold">{{ t('games.cards.botLevel') }}</span>
+      <div class="flex border border-border" role="group">
+        <button v-for="value in (['easy', 'medium', 'hard'] as const)" :key="value" type="button" class="h-9 flex-1 px-2 text-sm font-bold" :class="value === snapshot.settings.botLevel ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'" :aria-pressed="value === snapshot.settings.botLevel" :data-value="value" @click="host()?.configure({ botLevel: value })">{{ t(`games.levels.${value}`) }}</button>
+      </div>
+    </div>
+
+    <div class="grid gap-1" data-option="botSpeed">
+      <span class="text-sm font-bold">{{ t('games.cards.botSpeed') }}</span>
+      <div class="flex border border-border" role="group">
+        <button v-for="value in BOT_SPEEDS" :key="value" type="button" class="h-9 flex-1 px-2 text-sm font-bold" :class="value === snapshot.settings.botSpeed ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'" :aria-pressed="value === snapshot.settings.botSpeed" :data-value="value" @click="host()?.configure({ botSpeed: value })">{{ t(`games.cards.speeds.${value}`) }}</button>
+      </div>
+    </div>
+
+    <div class="grid gap-1" data-option="botNames">
+      <span class="text-sm font-bold">{{ t('games.cards.botNames') }}</span>
+      <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
+        <input v-for="bot in bots" :key="bot.id" :value="bot.name" maxlength="24" class="h-8 min-w-0 border border-input bg-background px-2 text-sm font-bold" :aria-label="t('games.cards.renameBot')" :data-bot-name="bot.id" @change="rename(bot.id, $event)" />
+      </div>
+    </div>
+  </section>
+</template>

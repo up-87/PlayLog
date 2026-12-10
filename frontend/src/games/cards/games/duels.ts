@@ -179,7 +179,7 @@ export const chess: CardGame<ChessState, ChessMove> = {
       won(state, ending.kind === 'mate' ? colorSeat(state, ending.winner) : undefined)
     } else {
       state.turn = 1 - seat
-      if (chessRules.inCheck(state.position)) note(state, 'cards.events.check', { target: state.turn })
+      if (chessRules.inCheck(state.position)) note(state, 'cards.events.inCheck', { target: state.turn })
     }
     return undefined
   },

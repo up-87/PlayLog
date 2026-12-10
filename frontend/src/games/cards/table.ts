@@ -139,6 +139,8 @@ export class TableHost {
     if (!member || (!member.bot && id !== this.host)) return
     member.name = cleanName(name)
     this.scores.rename(id, member.name)
+    // A game on shows the new name at once.
+    for (const seat of [...(this.match?.seats ?? []), ...(this.match?.state.seats ?? [])]) if (seat.id === id) seat.name = member.name
     this.changed()
   }
 

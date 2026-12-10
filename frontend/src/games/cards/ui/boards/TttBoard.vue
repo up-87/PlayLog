@@ -18,7 +18,7 @@ const turnPlayer = computed(() => (view.value.over ? undefined : playerOf(view.v
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-[min(24rem,calc(100svh-8rem))] gap-3 p-2 transition-colors duration-300" :style="{ background: turnPlayer === undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turnPlayer]} 14%, transparent)` }" data-ttt>
+  <div class="mx-auto grid w-full max-w-[min(24rem,calc(100svh-14rem))] gap-3 p-2 transition-colors duration-300" :style="{ background: turnPlayer === undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turnPlayer]} 14%, transparent)` }" data-ttt>
     <TurnBanner :player="turnPlayer" :text="banner" />
     <div class="ttt-board grid aspect-square w-full grid-cols-3 gap-2 border-2 border-foreground/80 bg-foreground/80 p-2 select-none" role="grid" :aria-label="t('games.ttt.board')">
       <button

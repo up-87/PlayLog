@@ -52,7 +52,7 @@ const label = computed(() => (props.match.game === 'draw' ? ({ bet1: t('games.ca
 </script>
 
 <template>
-  <div class="grid gap-3" :data-poker="match.game">
+  <div class="flex flex-col gap-2 short:gap-1" :data-poker="match.game">
     <div class="flex flex-wrap justify-between gap-2 text-xs font-bold text-muted-foreground">
       <span>{{ t('games.cards.poker.handNo', { hand: view.hand }) }} · {{ label }}</span>
       <span>{{ view.ante ? t('games.cards.poker.ante', { ante: view.ante }) : t('games.cards.poker.blinds', { small: view.small, big: view.big }) }} · {{ t(`games.cards.options.holdem.limitValues.${view.betting.limit}`) }}</span>
@@ -64,7 +64,7 @@ const label = computed(() => (props.match.game === 'draw' ? ({ bet1: t('games.ca
         <span v-if="view.betting.allIn[seat]" class="text-[0.65rem] font-black uppercase">{{ t('games.cards.poker.allIn') }}</span>
         <span v-else-if="view.betting.folded[seat] && !view.bank.out[seat] && view.phase !== 'between'" class="text-[0.65rem] uppercase">{{ t('games.cards.poker.folded') }}</span>
         <span v-if="view.changed?.[seat] !== null && view.changed?.[seat] !== undefined" class="text-[0.65rem]">{{ t('games.cards.poker.changed', { count: view.changed[seat] }) }}</span>
-        <span v-if="seat !== you && view.holes[seat]?.length" class="flex gap-0.5">
+        <span v-if="seat !== you && view.holes[seat]?.length" class="flex">
           <PlayingCard v-for="(card, index) in view.holes[seat]" :key="index" :card="card" small :dim="view.betting.folded[seat]" />
         </span>
         <span v-if="view.handNames[seat]" class="text-[0.65rem] font-bold">{{ t(`games.cards.hands.${view.handNames[seat]}`) }}</span>
@@ -72,9 +72,9 @@ const label = computed(() => (props.match.game === 'draw' ? ({ bet1: t('games.ca
       </template>
     </SeatStrip>
 
-    <section class="grid justify-items-center gap-2 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-table-felt>
+    <section class="grid min-h-0 flex-1 content-center justify-items-center gap-2 border-2 border-foreground/40 bg-[#1f6f43] p-2 text-white" data-table-felt>
       <span class="border-2 border-white/70 px-3 py-0.5 font-black" data-pot>{{ t('games.cards.poker.potAmount', { amount: view.betting.pot.toLocaleString() }) }}</span>
-      <TransitionGroup v-if="view.community" name="deal" tag="div" class="flex min-h-[calc(clamp(2.4rem,min(11cqw,14svh),4.4rem)*1.4)] flex-wrap justify-center gap-1">
+      <TransitionGroup v-if="view.community" name="deal" tag="div" class="flex min-h-[calc(clamp(2.4rem,min(11cqw,9.5svh),4.4rem)*1.4)] flex-wrap justify-center gap-1">
         <PlayingCard v-for="card in view.community" :key="card.id" :card="card" />
       </TransitionGroup>
     </section>
@@ -93,21 +93,20 @@ const label = computed(() => (props.match.game === 'draw' ? ({ bet1: t('games.ca
       <Button type="button" class="font-black" data-discard @click="act({ type: 'discard', cards: discards })">{{ discards.length ? t('games.cards.poker.drawCards', { count: discards.length }) : t('games.cards.poker.standPat') }}</Button>
     </div>
 
-    <div v-if="can" class="grid gap-2 border-2 border-foreground/80 bg-card p-2" data-bet-actions>
-      <div class="grid grid-cols-2 gap-1.5">
-        <Button type="button" variant="outline" class="font-black" data-action="fold" @click="act({ type: 'fold' })">{{ t('games.cards.poker.fold') }}</Button>
-        <Button v-if="can.canCheck" type="button" class="font-black" data-action="check" @click="act({ type: 'check' })">{{ t('games.cards.poker.check') }}</Button>
-        <Button v-else type="button" class="font-black" data-action="call" @click="act({ type: 'call' })">{{ t('games.cards.poker.call', { amount: can.toCall }) }}</Button>
-      </div>
-      <template v-if="can.canRaise">
-        <div v-if="presets.length" class="flex gap-1">
-          <button v-for="preset in presets" :key="preset.label" type="button" class="flex-1 border px-1 py-1 text-xs font-bold" @click="raiseTo = preset.to">{{ preset.label }}</button>
-        </div>
-        <input v-if="can.maxTo > can.minTo" v-model.number="raiseTo" type="range" :min="can.minTo" :max="can.maxTo" :step="Math.max(1, Math.round(view.big / 2) || 1)" :aria-label="t('games.cards.poker.raiseTo', { amount: raiseTo })" />
-        <Button type="button" class="font-black" data-action="raise" @click="act({ type: 'raise', to: raiseTo })">
+    <!-- Two rows at most: fold, call or check, raise; then how much. -->
+    <div v-if="can" class="grid gap-1.5" data-bet-actions>
+      <div class="flex gap-1.5">
+        <Button type="button" variant="outline" class="h-11 flex-1 px-1 font-black" data-action="fold" @click="act({ type: 'fold' })">{{ t('games.cards.poker.fold') }}</Button>
+        <Button v-if="can.canCheck" type="button" class="h-11 flex-1 px-1 font-black" data-action="check" @click="act({ type: 'check' })">{{ t('games.cards.poker.check') }}</Button>
+        <Button v-else type="button" class="h-11 flex-1 px-1 font-black" data-action="call" @click="act({ type: 'call' })">{{ t('games.cards.poker.call', { amount: can.toCall }) }}</Button>
+        <Button v-if="can.canRaise" type="button" class="h-11 flex-1 px-1 font-black" data-action="raise" @click="act({ type: 'raise', to: raiseTo })">
           {{ raiseTo >= can.maxTo && view.betting.limit !== 'fixed' ? t('games.cards.poker.allInFor', { amount: raiseTo }) : t(view.betting.highBet ? 'games.cards.poker.raiseTo' : 'games.cards.poker.betAmount', { amount: raiseTo }) }}
         </Button>
-      </template>
+      </div>
+      <div v-if="can.canRaise && (presets.length || can.maxTo > can.minTo)" class="flex items-center gap-1">
+        <button v-for="preset in presets" :key="preset.label" type="button" class="h-8 shrink-0 border px-2 text-xs font-bold" @click="raiseTo = preset.to">{{ preset.label }}</button>
+        <input v-if="can.maxTo > can.minTo" v-model.number="raiseTo" class="min-w-0 flex-1" type="range" :min="can.minTo" :max="can.maxTo" :step="Math.max(1, Math.round(view.big / 2) || 1)" :aria-label="t('games.cards.poker.raiseTo', { amount: raiseTo })" />
+      </div>
     </div>
     <Button v-if="view.phase === 'between'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextHand') }}</Button>
     <BankBar :bank="view.bank" :you="you" :can-leave="view.phase === 'between'" />

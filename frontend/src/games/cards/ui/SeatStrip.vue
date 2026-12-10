@@ -39,3 +39,7 @@ const isCurrent = (current: number | number[] | undefined, seat: number) => (Arr
 .seat { transition: background-color 0.2s, transform 0.2s; }
 .turn { transform: translateY(-2px); box-shadow: 3px 3px 0 var(--hard-shadow); }
 </style>
+<style scoped>
+/* Cards a player holds overlap, so a hand of five stays inside its seat. */
+.seat :deep(.playing-card.small + .playing-card.small) { margin-left: calc(var(--w) * -0.35); }
+</style>
