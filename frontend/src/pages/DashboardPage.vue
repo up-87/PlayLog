@@ -117,9 +117,9 @@ onBeforeUnmount(() => { welcomed = props.username })
         <span class="text-sm">{{ t('games.cards.lobbyEntryHint') }}</span>
       </span>
     </button>
-    <!-- Quiz Fight: duels by turns, so for those signed in. -->
+    <!-- Quiz Fight: duels for those signed in, the climb for everyone. -->
     <a
-      v-if="username && !managing"
+      v-if="!managing"
       href="/quiz"
       class="mb-4 flex w-full gap-4 border-2 border-foreground bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5 hover:border-primary"
       data-quiz-open

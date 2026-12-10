@@ -1314,6 +1314,7 @@
       "bestTitle": "Beste Aufstiege",
       "noBest": "Noch ist niemand aufgestiegen.",
       "yourPlace": "Du: Platz {rank} mit {score}."
-    }
+    },
+    "visitorHint": "Steig gleich allein auf. Melde dich an, um Freunde und Unbekannte herauszufordern und bei den besten Aufstiegen dabei zu sein."
   }
 }

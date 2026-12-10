@@ -1314,6 +1314,7 @@
       "bestTitle": "Best climbs",
       "noBest": "Nobody has climbed yet.",
       "yourPlace": "You: rank {rank} with {score}."
-    }
+    },
+    "visitorHint": "Climb alone right away. Sign in to duel friends and strangers, and to get onto the best climbs."
   }
 }
