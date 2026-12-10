@@ -71,3 +71,20 @@ export const json = (body: unknown): RequestInit => ({ headers: { 'Content-Type'
 
 /** Whose turn it is decides the order of the list: what waits for the reader first. */
 export const waitsForMe = (duel: Duel) => duel.action === 'CHOOSE' || duel.action === 'PLAY'
+
+/** A climb, Quiz Fight alone: the score so far, the two categories to choose from, or the question open. */
+export type Climb = {
+  id: string
+  language: string
+  score: number
+  over: boolean
+  offered: Category[]
+  question?: Question | null
+  /** The best run before this one, in its language. */
+  best: number
+  /** Every question was asked and answered right. */
+  exhausted: boolean
+}
+export type ClimbReveal = { choice?: number | null; correct: number; right: boolean; run: Climb }
+export type ClimbEntry = { rank: number; username: string; score: number; mine: boolean }
+export type ClimbBest = { language: string; top: ClimbEntry[]; mine?: ClimbEntry | null }

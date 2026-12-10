@@ -162,5 +162,7 @@
   "This category exists already.": "Diese Kategorie gibt es schon.",
   "Too many rooms are open.": "Es sind zu viele Räume offen.",
   "No room code is free.": "Gerade ist kein Raumcode frei.",
-  "A pairing code is a short text of letters, digits and -+$.": "Ein Kopplungscode ist ein kurzer Text aus Buchstaben, Ziffern und -+$."
+  "A pairing code is a short text of letters, digits and -+$.": "Ein Kopplungscode ist ein kurzer Text aus Buchstaben, Ziffern und -+$.",
+  "Run was not found.": "Der Lauf wurde nicht gefunden.",
+  "This run is over.": "Dieser Lauf ist vorbei."
 }
