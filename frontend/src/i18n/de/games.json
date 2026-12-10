@@ -241,11 +241,16 @@
     "wonIn": "Schwarm erledigt mit {count} Punkt! | Schwarm erledigt mit {count} Punkten!",
     "guide": {
       "goal": "Schieß jeden Bug jeder Welle ab, bevor sie landen oder ihre Bomben deine drei Leben kosten.",
-      "how": "Halten und ziehen bewegt dich, oder ← → (A D); das Byte schießt von selbst, immer ein Schuss zugleich. Schüsse halten auch Bomben auf. Die gelben Firewalls schützen dich und bröckeln bei jedem Treffer, von beiden Seiten. Bugs der obersten Reihe bringen am meisten; der Schwarm wird schneller, je weniger er sind.",
+      "how": "Halten und ziehen bewegt dich, oder ← → (A D); das Byte schießt von selbst, immer ein Schuss zugleich. Schüsse halten auch Bomben auf. Die gelben Firewalls schützen dich und bröckeln bei jedem Treffer, von beiden Seiten. Bugs der obersten Reihe bringen am meisten; der Schwarm wird schneller, je weniger er sind. ✎ baut einen eigenen Schwarm: Mit seinem Code spielt man ihn überall.",
       "easy": "2 Wellen zu 3 Reihen, langsam, wenige Bomben.",
       "medium": "3 Wellen zu 4 Reihen, schneller, mehr Bomben.",
       "hard": "4 Wellen zu 5 Reihen, am schnellsten, viele schnelle Bomben."
-    }
+    },
+    "editHint": "Tippe einen Platz an, um einen Bug zu setzen oder wegzunehmen; wähl, wie viele Wellen kommen. Mit ihrem Code spielt man diesen Schwarm überall; der Schwierigkeitsgrad bestimmt Tempo und Bomben.",
+    "place": "Reihe {row}, Platz {column}",
+    "wavesLabel": "Wellen",
+    "verdict": "{bugs} Bugs, {waves} Wellen",
+    "noBugs": "Noch keine Bugs"
   },
   "editor": {
     "build": "Selbst bauen",
@@ -253,7 +258,8 @@
     "copied": "Kopiert",
     "play": "Spielen",
     "clear": "Leeren",
-    "back": "Zurück"
+    "back": "Zurück",
+    "editThis": "✎ Dieses Feld bearbeiten"
   },
   "duel": {
     "howToPlay": "Wie willst du spielen?",

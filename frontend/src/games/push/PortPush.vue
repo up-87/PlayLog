@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EditorBar from '../EditorBar.vue'
-import type { GameProps, GameResult } from '../registry'
+import { RESULT_ACTION, type GameProps, type GameResult } from '../registry'
 import { EDITOR_SIZE, emptyRoom, fewestPushes, layoutCode, move, room as dealRoom, solved, type Direction, type Room } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
+/** After the game, the result offers to edit this board. */
+inject(RESULT_ACTION, undefined)?.({ label: t('games.editor.editThis'), run: () => { startEditing() } })
 
 /** The room is worked out once the panel shows: on hard that takes a moment. */
 const dealt = ref<{ room: Room; best: number }>()

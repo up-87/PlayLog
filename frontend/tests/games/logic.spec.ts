@@ -1,7 +1,7 @@
 import { computerMove as tttMove, free as tttFree, winner as tttWinner } from '@/games/ttt/logic'
 import { COLS as FOUR_COLS, computerMove, emptyBoard as fourEmpty, landing as fourLanding, winner as fourWinner } from '@/games/four/logic'
 import { advance, BALL, bounce, layoutCode, layoutOf, PADDLE_Y, RULES as BREAKER_RULES, wall } from '@/games/breaker/logic'
-import { beat, firewalls, formation, march } from '@/games/swarm/logic'
+import { beat, firewalls, formation, march, patternCode as swarmCode, patternOf as swarmPattern } from '@/games/swarm/logic'
 import { EXIT_ROW, layoutCode as jamCode, layoutOf as jamLayout, MOVES, movesOf, occupancy, out, puzzle, reach, shift, solve } from '@/games/jam/logic'
 import { emptyRoom, fewestPushes, layoutCode as pushCode, layoutOf as pushLayout, move, room as pushRoom, ROOMS, solved } from '@/games/push/logic'
 import { canMove, caption, label, randomFor, RULES as BIT_RULES, slide, spawn } from '@/games/bits/logic'
@@ -366,5 +366,16 @@ describe('Tic Tac Toe', () => {
     expect(explore(new Array(9).fill(0))).toBe(true)
     expect(tttMove([1, 1, 0, 2, 0, 0, 2, 0, 0], 2, 'medium', random)).toBe(2)
     expect(tttMove([2, 2, 0, 1, 1, 0, 0, 0, 0], 2, 'medium', random)).toBe(2)
+  })
+})
+
+describe('Bug Swarm patterns', () => {
+  it('writes a swarm of ones own as a code and sends it in every wave', () => {
+    const pattern = { rows: [0b10011001, 0, 0xff], waves: 3 }
+    const code = swarmCode(pattern)
+    expect(normalizeSeed(code)).toBe(code)
+    expect(swarmPattern(code)).toEqual(pattern)
+    expect(formation('hard', 0, pattern)).toHaveLength(4 + 8)
+    expect(swarmPattern('K7F3Q2')).toBeUndefined()
   })
 })

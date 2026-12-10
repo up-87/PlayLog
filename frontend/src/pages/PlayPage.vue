@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
-import { gameById, isLevel, LEVELS, PLAY_CODE, SHOW_LEVELS, type GameResult, type Level } from '../games/registry'
+import { gameById, isLevel, LEVELS, PLAY_CODE, RESULT_ACTION, SHOW_LEVELS, type GameResult, type Level, type ResultAction } from '../games/registry'
 import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -144,6 +144,15 @@ const removeGuard = router.beforeEach((to) => {
   pendingLeave.value = to.fullPath
   return false
 })
+
+/** What else the result offers, as the game says; taking it puts the result away. */
+const resultAction = ref<ResultAction>()
+const resultHidden = ref(false)
+provide(RESULT_ACTION, (action?: ResultAction) => { resultAction.value = action })
+function runResultAction() {
+  resultHidden.value = true
+  resultAction.value?.run()
+}
 
 /** Whether the levels show: a game of two on one device hides them. */
 const levelsShown = ref(true)
@@ -312,7 +321,7 @@ const resultText = computed(() => {
       <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="started = true">
         <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
         <Transition name="result">
-          <section v-if="result" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
+          <section v-if="result && !resultHidden" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
             <p class="m-0 text-xl font-black">{{ resultText }}</p>
         <p class="m-0 text-sm text-muted-foreground">
           {{ t('games.playedFor', { time: formatDuration(seconds) }) }}
@@ -322,6 +331,7 @@ const resultText = computed(() => {
         <div class="flex flex-wrap gap-2">
           <Button type="button" data-play-again @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
           <Button v-if="info.seeded" type="button" variant="outline" @click="share">{{ t('games.challenge') }}</Button>
+          <Button v-if="resultAction" type="button" variant="outline" data-result-action @click="runResultAction">{{ resultAction.label }}</Button>
         </div>
           </section>
         </Transition>

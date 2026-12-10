@@ -241,11 +241,16 @@
     "wonIn": "Swarm cleared with {count} point! | Swarm cleared with {count} points!",
     "guide": {
       "goal": "Shoot every bug of every wave before they land or their bombs take your three lives.",
-      "how": "Hold and drag to move, or use ← → (A D); the byte fires by itself, one shot at a time. Shots also stop bombs. The yellow firewalls shelter you, and wear away with every hit, from either side. Top-row bugs are worth most; the swarm gets faster as it thins.",
+      "how": "Hold and drag to move, or use ← → (A D); the byte fires by itself, one shot at a time. Shots also stop bombs. The yellow firewalls shelter you, and wear away with every hit, from either side. Top-row bugs are worth most; the swarm gets faster as it thins. ✎ builds a swarm of your own: its code plays it anywhere.",
       "easy": "2 waves of 3 rows, slow, few bombs.",
       "medium": "3 waves of 4 rows, faster, more bombs.",
       "hard": "4 waves of 5 rows, fastest, many quick bombs."
-    }
+    },
+    "editHint": "Tap a place to set or take away a bug; choose how many waves come. Its code plays this swarm anywhere; the level sets speed and bombs.",
+    "place": "Row {row}, place {column}",
+    "wavesLabel": "Waves",
+    "verdict": "{bugs} bugs, {waves} waves",
+    "noBugs": "No bugs yet"
   },
   "editor": {
     "build": "Build your own",
@@ -253,7 +258,8 @@
     "copied": "Copied",
     "play": "Play it",
     "clear": "Clear",
-    "back": "Back"
+    "back": "Back",
+    "editThis": "✎ Edit this board"
   },
   "duel": {
     "howToPlay": "How do you want to play?",
