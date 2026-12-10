@@ -1,0 +1,207 @@
+<script setup lang="ts">
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { Button } from '@/components/ui/button'
+import { gameById, isLevel, LEVELS, type GameResult, type Level } from '../games/registry'
+import { newSeed, normalizeSeed } from '../games/random'
+import { usePlayLog } from '../composables/usePlayLog'
+import { useNotice } from '../composables/useNotice'
+import { formatDuration } from '../lib/playTime'
+
+const props = defineProps<{ game: string }>()
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const playLog = usePlayLog()
+const notice = useNotice()
+
+const info = gameById(props.game)
+const seed = normalizeSeed(String(route.query.seed ?? ''))
+const level: Level = isLevel(route.query.level) ? route.query.level : lastLevel()
+const ready = !!info && !!seed && route.query.level === level
+const GameComponent = shallowRef(info && ready ? defineAsyncComponent(info.load) : undefined)
+
+/** The level last chosen for this game on this device, else medium. */
+function lastLevel(): Level {
+  try {
+    const stored = localStorage.getItem(`playlog.level.${props.game}`)
+    return isLevel(stored) ? stored : 'medium'
+  } catch {
+    return 'medium'
+  }
+}
+
+// Every game is dealt by an address with its seed and level, so it can be shared as it is.
+if (info && !ready) void router.replace({ query: { ...route.query, level, seed: seed ?? newSeed() } })
+
+/** Opens [game]'s address with [changes]: another level, another seed. */
+function open(changes: { level?: Level; seed?: string }) {
+  if (changes.level) {
+    try { localStorage.setItem(`playlog.level.${props.game}`, changes.level) } catch { /* Then the next game starts at medium. */ }
+  }
+  void router.push({ query: { level: changes.level ?? level, seed: changes.seed ?? seed } })
+}
+
+// ---- The clock: only time actually played counts, not a tab in the background or a break. ----
+const IDLE_AFTER = 60_000
+const startedAt = new Date()
+const playedMs = ref(0)
+const result = ref<GameResult>()
+const logged = ref<boolean>()
+let lastInput = 0
+let lastTick = Date.now()
+let timer: number | undefined
+
+const playing = () => !result.value && document.visibilityState === 'visible' && Date.now() - lastInput < IDLE_AFTER
+const seconds = computed(() => Math.floor(playedMs.value / 1000))
+
+function tick() {
+  const now = Date.now()
+  if (playing()) playedMs.value += Math.min(now - lastTick, 2000)
+  lastTick = now
+}
+
+function onInput() {
+  // The time since the last input counts again only if it was not a break.
+  lastInput = Date.now()
+}
+
+function finished(outcome: GameResult) {
+  tick()
+  result.value = outcome
+  log(outcome)
+}
+
+function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: number }) {
+  if (!info || !seed || logged.value !== undefined) return
+  logged.value = playLog.record({
+    id: crypto.randomUUID(),
+    game: info.id,
+    level,
+    seed,
+    startedAt: startedAt.toISOString(),
+    endedAt: new Date().toISOString(),
+    seconds: seconds.value,
+    outcome: outcome.outcome,
+    score: outcome.score,
+  })
+}
+
+/** A game left before its end is logged as given up, if it was played for a while at all. */
+function leave() {
+  if (result.value || seconds.value < 10) return
+  tick()
+  log({ outcome: 'ABANDONED' })
+}
+
+onMounted(() => {
+  timer = window.setInterval(tick, 1000)
+  window.addEventListener('keydown', onInput, true)
+  window.addEventListener('pointerdown', onInput, true)
+  window.addEventListener('pagehide', leave)
+})
+onBeforeUnmount(() => {
+  window.clearInterval(timer)
+  window.removeEventListener('keydown', onInput, true)
+  window.removeEventListener('pointerdown', onInput, true)
+  window.removeEventListener('pagehide', leave)
+  leave()
+})
+
+// ---- Sharing ----
+const shareUrl = computed(() => `${window.location.origin}/play/${props.game}?level=${level}&seed=${seed}`)
+const codeInput = ref('')
+const codeError = ref(false)
+
+async function share() {
+  const title = t(`games.${props.game}.name`)
+  const text = result.value?.score !== undefined && result.value.outcome !== 'LOST'
+    ? t('games.shareTextScore', { game: title, score: result.value.score })
+    : t('games.shareText', { game: title })
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text, url: shareUrl.value })
+      return
+    } catch {
+      // Closed without sharing, or not allowed here: the link is copied instead.
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(shareUrl.value)
+    notice.notify(t('games.linkCopied'))
+  } catch {
+    notice.notify(shareUrl.value)
+  }
+}
+
+function playCode() {
+  const entered = normalizeSeed(codeInput.value)
+  codeError.value = !entered
+  if (entered) open({ seed: entered })
+}
+
+const resultText = computed(() => {
+  if (!result.value) return ''
+  const name = props.game
+  if (result.value.outcome === 'WON') return result.value.score !== undefined ? t(`games.${name}.wonIn`, { count: result.value.score }, result.value.score) : t('games.won')
+  if (result.value.outcome === 'LOST') return t('games.lost')
+  return t('games.scored', { score: result.value.score ?? 0 })
+})
+</script>
+
+<template>
+  <main class="mx-auto max-w-3xl px-4 py-6 sm:px-6" data-play-page>
+    <template v-if="!info">
+      <h1 class="text-2xl font-black">{{ t('games.unknown') }}</h1>
+      <a href="/" class="font-bold text-primary underline">{{ t('games.backToGames') }}</a>
+    </template>
+    <template v-else>
+      <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a href="/" class="text-sm font-bold text-muted-foreground hover:text-foreground" data-back>← {{ t('games.backToGames') }}</a>
+        <h1 class="m-0 mr-auto text-2xl font-black">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
+        <span class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
+      </div>
+      <div class="mb-6 flex flex-wrap items-center gap-2">
+        <div class="flex border border-border" role="group" :aria-label="t('games.level')">
+          <button
+            v-for="option in LEVELS"
+            :key="option"
+            type="button"
+            class="h-9 px-3 text-sm font-bold"
+            :class="option === level ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'"
+            :aria-pressed="option === level"
+            :data-level="option"
+            @click="option !== level && open({ level: option })"
+          >{{ t(`games.levels.${option}`) }}</button>
+        </div>
+        <Button type="button" variant="outline" size="sm" data-new-game @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
+        <Button v-if="info.seeded" type="button" variant="outline" size="sm" data-share @click="share">{{ t('games.share') }}</Button>
+        <details v-if="info.seeded" class="relative ml-auto">
+          <summary class="cursor-pointer list-none text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">{{ t('games.code') }} <span class="font-mono font-bold text-foreground" data-seed>{{ seed }}</span></summary>
+          <form class="absolute right-0 z-10 mt-2 grid w-64 gap-2 border border-border bg-card p-3 shadow-xl" @submit.prevent="playCode">
+            <label for="seed-input" class="text-sm font-bold">{{ t('games.enterCode') }}</label>
+            <input id="seed-input" v-model="codeInput" class="h-9 border border-input bg-background px-2 font-mono uppercase" autocomplete="off" spellcheck="false" maxlength="16" />
+            <p v-if="codeError" class="m-0 text-xs text-destructive">{{ t('games.invalidCode') }}</p>
+            <Button type="submit" size="sm">{{ t('games.playCode') }}</Button>
+          </form>
+        </details>
+      </div>
+
+      <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" @finished="finished" />
+
+      <section v-if="result" class="mt-6 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
+        <p class="m-0 text-xl font-black">{{ resultText }}</p>
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('games.playedFor', { time: formatDuration(seconds) }) }}
+          <template v-if="logged"> · {{ t('games.logged') }}</template>
+          <template v-else> · <a href="/" class="underline">{{ t('games.signInToLog') }}</a></template>
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <Button type="button" data-play-again @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
+          <Button v-if="info.seeded" type="button" variant="outline" @click="share">{{ t('games.challenge') }}</Button>
+        </div>
+      </section>
+    </template>
+  </main>
+</template>

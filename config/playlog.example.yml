@@ -1,0 +1,104 @@
+# Copy to config/playlog.yml (ignored by Git) and fill in what you use.
+# Docker Compose mounts this folder read-only to /app/config; the backend reads
+# playlog.yml from there on startup. Restart the backend after changes.
+# Outside Docker, set PLAYLOG_CONFIG_DIR to this folder (default: ./config).
+#
+# The keys are grouped by when they are read; Spring joins the dotted names with the nested ones.
+# Only the database connection is required.
+
+# --- Always read ---------------------------------------------------------------------------------
+
+spring.datasource:
+  # Inside Docker the database host is "postgres". For a backend started outside Docker, override
+  # it with the environment variable SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5435/playlog.
+  url: jdbc:postgresql://postgres:5432/playlog
+  # Must match POSTGRES_USER and POSTGRES_PASSWORD in config/postgres.env.
+  username: playlog
+  password: change-me
+
+# Encrypts the passwords the administrator enters in the settings (the mail server) before the
+# database keeps them, so a copy of the database gives none of them away.
+# 32 random bytes in Base64, e.g. from: openssl rand -base64 32
+# Without it the settings keep no password. Keep a copy of it apart from the database's
+# backups: with another key, the passwords have to be entered again.
+playlog.secrets:
+  key: ""
+
+# The federation: the other Log apps of the same operator (MediaLog, PlaceLog, MoneyLog), with which this
+# PlayLog shares its accounts. Every account exists in all of them, with the same name, address
+# and password (see "Federation" in the README). The backends talk on an internal port in the
+# Docker network "logapps" (docker-compose.peer.yml); that port is never public. Every app has the
+# same key and lists the others. Without a key or members, PlayLog stands alone.
+playlog.federation:
+  # 32 random bytes in Base64, the same in every app, e.g. from: openssl rand -base64 32
+  key: ""
+  # The internal port of this backend, where the members reach it.
+  port: 9083
+  # Signing in once: a sign-in here counts in every member under the same domain, and signing out
+  # signs out of all (see "Federation" in the README). The domain is the one the public addresses of
+  # PlayLog (playlog.mail.link-base-url) and the members share, e.g. example.com for
+  # playlog.example.com and placelog.example.com; name it here where that does not fit.
+  single-sign-on: true
+  cookie-domain: ""
+  members: []
+  # members:
+  #   - name: MediaLog
+  #     url: http://medialog-backend:9080
+  #     public-url: https://medialog.example.com
+  #   - name: PlaceLog
+  #     url: http://placelog-backend:9081
+  #     public-url: https://placelog.example.com
+  #   - name: MoneyLog
+  #     url: http://moneylog-backend:9082
+  #     public-url: https://moneylog.example.com
+
+# --- Read until PlayLog is set up ---------------------------------------------------------------
+
+# The administrator. Left empty, the first visit to PlayLog chooses its password and email address
+# and confirms the address. Set both to set it up on startup instead, e.g. for an automated
+# installation; the address is then taken as confirmed.
+playlog.setup:
+  admin-password: ""
+  admin-email: ""
+
+# --- Read until saved in PlayLog's settings, each part on its own --------------------------------
+# The administrator sets these up in the settings; once a part is saved there, what stands here for
+# it is no longer read. For a setup by hand they can be left out.
+
+# Sending emails: the mail server and the sender. While this is off, nobody can register or reset a
+# password, and the start page warns the administrator and the moderators about it. (Only under the dev
+# profile are the codes shown on screen instead.)
+spring.mail:
+  host: smtp.example.com
+  port: 587
+  username: ""
+  password: ""
+  properties:
+    mail.smtp.auth: true
+    mail.smtp.starttls.enable: true
+playlog.mail:
+  enabled: false
+  from: playlog@example.com
+  # The name mail programs show for the sender; empty for the address alone.
+  from-name: PlayLog noreply
+  # The frontend's address, for the confirmation links.
+  link-base-url: http://localhost:5176
+
+# Who runs this installation, for the legal notice and the privacy policy. Until it is complete,
+# the start page warns the administrator and the moderators about it.
+playlog.legal-notice:
+  # e.g. Erika Mustermann
+  operator-name: ""
+  # One line each for street, town and country, e.g.
+  #   address: |
+  #     Musterweg 1
+  #     12345 Musterstadt
+  #     Deutschland
+  address: ""
+  # e.g. kontakt@example.com
+  contact-email: ""
+  # The hosting provider and the email service provider, each with their address, e.g.
+  # Beispiel Hosting GmbH, Serverstraße 1, 12345 Musterstadt. The latter is needed while emails
+  # are sent.
+  hosting-provider: ""
+  mail-provider: ""

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>PlayLog</title>
+  <!-- The logo's initials in its dark style: PLAY in yellow, LOG in white. -->
+  <rect width="64" height="64" fill="#1b1a17"/>
+  <path d="M7 49V15h13a10 10 0 0 1 0 20h-6v14Zm7-21h5a3 3 0 0 0 0-6h-5Z" fill="#ffd84d" fill-rule="evenodd"/>
+  <path d="M39 15h7v27h11v7H39Z" fill="#ffffff"/>
+</svg>

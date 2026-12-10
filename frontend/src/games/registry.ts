@@ -1,0 +1,44 @@
+import type { Component } from 'vue'
+
+/** How hard a game is dealt; every game knows all three. */
+export type Level = 'easy' | 'medium' | 'hard'
+export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard']
+
+/** How a game ended: won, lost, DONE for a game played for its score alone (the runner), ABANDONED when left before its end. */
+export type Outcome = 'WON' | 'LOST' | 'DONE' | 'ABANDONED'
+
+/** What a game tells when it is over: how it ended, and its score where it keeps one (e.g. the runner's distance). */
+export type GameResult = { outcome: Exclude<Outcome, 'ABANDONED'>; score?: number }
+
+/**
+ * A game's component takes the seed and the level it is dealt with and emits `finished` once. It
+ * draws everything random from `new Random(seed, level)`, so the same seed and level deal the same
+ * game everywhere; it keeps nothing between games and never talks to the server.
+ */
+export type GameProps = { seed: string; level: Level }
+
+export type GameInfo = {
+  /** As it is kept and sent to MediaLog; never renamed. */
+  id: string
+  /** A sign for the menu. */
+  icon: string
+  /** Whether more of it is hidden in a seed than the level: then sharing the seed shares the game. */
+  seeded: boolean
+  load: () => Promise<{ default: Component }>
+}
+
+/** The games, in the menu's order; their names and descriptions are in games.json under their id. */
+export const GAMES: readonly GameInfo[] = [
+  { id: 'codebreaker', icon: '🔐', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
+  { id: 'sudoku', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
+  { id: 'words', icon: '🔤', seeded: true, load: () => import('./words/WordGuess.vue') },
+  { id: 'runner', icon: '🏃', seeded: true, load: () => import('./runner/RunnerGame.vue') },
+]
+
+export function gameById(id: string): GameInfo | undefined {
+  return GAMES.find(game => game.id === id)
+}
+
+export function isLevel(value: unknown): value is Level {
+  return typeof value === 'string' && (LEVELS as readonly string[]).includes(value)
+}
