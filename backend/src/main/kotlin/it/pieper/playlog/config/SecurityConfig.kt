@@ -44,7 +44,9 @@ class SecurityConfig(
         http
             .csrf {
                 it.csrfTokenRepository(csrfRepository)
-                    .ignoringRequestMatchers("/auth/login", "/auth/register", "/auth/login/peer", "/auth/register/peer","/auth/verify-email", "/auth/verify-email/resend", "/auth/confirm-email", "/auth/password-reset", "/auth/password-reset/confirm", "/auth/setup", "/auth/logout")
+                    .ignoringRequestMatchers("/auth/login", "/auth/register", "/auth/login/peer", "/auth/register/peer","/auth/verify-email", "/auth/verify-email/resend", "/auth/confirm-email", "/auth/password-reset", "/auth/password-reset/confirm", "/auth/setup", "/auth/logout",
+                        // The card table's room codes carry no session and change nothing of an account.
+                        "/public/cards/rooms", "/public/cards/rooms/**")
             }
             .cors { }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }

@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
+import PlayingCard from '../PlayingCard.vue'
+import SeatStrip from '../SeatStrip.vue'
+import type { Card } from '../../engine/card-engine'
+import type { MatchView } from '../../protocol'
+import { act } from '../../session'
+
+/** Palace: play from the hand, then the face-up cards, then blind; whoever cannot go picks up the pile. */
+type View = {
+  phase: 'swap' | 'play' | 'over'; hands: Card[][]; counts: number[]; up: Card[][]; down: Card[][]; pile: Card[]; deck: number; burned: number
+  current: number; finished: number[]; ready: boolean[]; source: 'hand' | 'up' | 'down' | 'none'
+  rules: { twoReset: boolean; sevenLower: boolean; tenBurn: boolean }
+}
+const props = defineProps<{ match: MatchView }>()
+const { t } = useI18n()
+const view = computed(() => props.match.view as View)
+const you = computed(() => props.match.you)
+const hand = computed(() => (you.value >= 0 ? view.value.hands[you.value] ?? [] : []))
+const up = computed(() => (you.value >= 0 ? view.value.up[you.value] ?? [] : []))
+const down = computed(() => (you.value >= 0 ? view.value.down[you.value] ?? [] : []))
+const myTurn = computed(() => view.value.phase === 'play' && view.value.current === you.value)
+const top = computed(() => view.value.pile[view.value.pile.length - 1])
+const selected = ref<number[]>([])
+const swapping = ref<number | null>(null)
+watch(() => [view.value.current, view.value.pile.length], () => { selected.value = [] })
+
+function choose(card: Card, row: 'hand' | 'up') {
+  if (view.value.phase === 'swap') {
+    if (view.value.ready[you.value]) return
+    if (row === 'hand') swapping.value = swapping.value === card.id ? null : card.id
+    else if (swapping.value !== null) {
+      act({ type: 'swap', hand: swapping.value, up: card.id })
+      swapping.value = null
+    }
+    return
+  }
+  if (!myTurn.value || view.value.source !== row) return
+  const rank = [...hand.value, ...up.value].find(each => each.id === selected.value[0])?.rank
+  if (selected.value.includes(card.id)) selected.value = selected.value.filter(id => id !== card.id)
+  else selected.value = rank === card.rank ? [...selected.value, card.id] : [card.id]
+}
+
+function play() {
+  act({ type: 'play', cards: selected.value })
+  selected.value = []
+}
+</script>
+
+<template>
+  <div class="grid gap-3" data-palace>
+    <SeatStrip :seats="match.seats" :you="you" :current="view.phase === 'swap' ? match.seats.map((_, seat) => seat).filter(seat => !view.ready[seat]) : view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
+      <template #detail="{ seat }">
+        <template v-if="seat !== you">
+          <span class="font-bold">✋ {{ view.counts[seat] }}</span>
+          <span class="flex gap-0.5"><PlayingCard v-for="card in view.up[seat]" :key="card.id" :card="card" small /></span>
+          <span class="text-[0.65rem]">{{ t('games.cards.palace.faceDown', { count: view.down[seat]?.length ?? 0 }) }}</span>
+        </template>
+        <span v-if="view.finished.includes(seat)" class="text-[0.65rem] font-black">#{{ view.finished.indexOf(seat) + 1 }}</span>
+      </template>
+    </SeatStrip>
+
+    <section class="flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-xs font-bold text-white" data-pile>
+      <span class="grid justify-items-center gap-1"><PlayingCard :card="{ id: -1, suit: null, rank: null, faceUp: false }" />{{ t('games.cards.palace.deck', { count: view.deck }) }}</span>
+      <span class="grid justify-items-center gap-1">
+        <PlayingCard v-if="top" :card="top" />
+        <span v-else class="grid h-[calc(clamp(2.4rem,11cqw,4.4rem)*1.4)] w-[clamp(2.4rem,11cqw,4.4rem)] place-items-center border-2 border-dashed border-white/60">∅</span>
+        {{ t('games.cards.palace.pile', { count: view.pile.length }) }}
+        <span v-if="top?.rank === 7 && view.rules.sevenLower" class="font-black">⬇ {{ t('games.cards.palace.sevenOrLower') }}</span>
+      </span>
+    </section>
+
+    <p class="m-0 text-center text-sm font-black" role="status">
+      {{ view.phase === 'swap' ? t('games.cards.palace.swapHint') : myTurn ? t(`games.cards.palace.from.${view.source}`) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}
+    </p>
+    <div v-if="view.phase === 'swap' && !view.ready[you]" class="grid">
+      <Button type="button" class="font-black" data-ready @click="act({ type: 'ready' })">{{ t('games.cards.palace.ready') }}</Button>
+    </div>
+    <div v-if="myTurn && view.source !== 'down'" class="grid grid-cols-2 gap-1.5">
+      <Button type="button" variant="outline" class="font-black" :disabled="!view.pile.length" data-pick-up @click="act({ type: 'pickUp' })">{{ t('games.cards.palace.pickUp') }}</Button>
+      <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
+    </div>
+
+    <section class="grid justify-items-center gap-2" data-my-table>
+      <div class="flex gap-2">
+        <span v-for="(card, index) in down" :key="`d${index}`" class="relative">
+          <button type="button" class="p-0" :disabled="!myTurn || view.source !== 'down'" :data-down="index" @click="act({ type: 'flip', index })"><PlayingCard :card="card" small /></button>
+        </span>
+      </div>
+      <div class="flex gap-2">
+        <button v-for="card in up" :key="card.id" type="button" class="p-0" :data-up="card.id" @click="choose(card, 'up')">
+          <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="view.phase === 'swap' && swapping !== null" />
+        </button>
+      </div>
+      <div class="flex flex-wrap justify-center gap-1 pt-2">
+        <button v-for="card in hand" :key="card.id" type="button" class="p-0" :data-hand="card.id" @click="choose(card, 'hand')">
+          <PlayingCard :card="card" :selected="selected.includes(card.id) || swapping === card.id" />
+        </button>
+      </div>
+    </section>
+  </div>
+</template>

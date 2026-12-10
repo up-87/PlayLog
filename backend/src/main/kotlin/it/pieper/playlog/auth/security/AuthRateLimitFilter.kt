@@ -43,6 +43,8 @@ class AuthRateLimitFilter : OncePerRequestFilter() {
         "/auth/password-reset/confirm" to Limit(10, Duration.ofHours(1)),
         "/auth/setup" to Limit(10, Duration.ofMinutes(15)),
         "/auth/refresh" to Limit(60, Duration.ofMinutes(15)),
+        // A room code of the card table for each table hosted.
+        "/public/cards/rooms" to Limit(30, Duration.ofMinutes(15)),
     )
 
     // Every page reads several public files, and a household shares an address.

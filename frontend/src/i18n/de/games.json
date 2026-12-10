@@ -433,5 +433,623 @@
       "medium": "Schneller, mit Bugs zum Überspringen oder Ducken.",
       "hard": "Von Anfang an am schnellsten, und es wird am stärksten schneller."
     }
+  },
+  "cards": {
+    "name": "Kartentisch",
+    "description": "Neun Kartenspiele, von Blackjack und Hold'em bis Hearts und Color Match: gegen Bots oder mit den Handys von Freunden, einmal gekoppelt – auch offline.",
+    "guide": {
+      "goal": "Spiel wählen, Regeln einstellen, losspielen: allein gegen Bots oder mit Freunden, deren Handys ihr einmal für den ganzen Abend koppelt.",
+      "how": "Namen eingeben, dann allein spielen, einen Tisch eröffnen oder einem beitreten.\nZum Koppeln zeigt der Gastgeber eine Einladung (QR-Code, Link, Text oder Ton) und liest die Antwort des Spielers zurück.\nNach jedem Spiel geht es zurück in die Lobby; die Wertung behält Siege und Niederlagen, bis ihr die Verbindung trennt.",
+      "easy": "Die Bots spielen locker, machen Fehler und vergessen manchmal, ihre letzte Karte anzusagen.",
+      "medium": "Die Bots spielen vernünftig und bluffen gelegentlich.",
+      "hard": "Die Bots spielen nach Lehrbuch: Grundstrategie, Pot Odds, und sie verpassen kein Erwischen."
+    },
+    "setup": {
+      "summary": "So verbindet ihr Handys (Anleitung)",
+      "title": "Handys verbinden (offline oder online)",
+      "load": "**1. Zuerst die App laden:** Für das Spielen offline muss jeder diese Seite mindestens einmal online geöffnet (oder zum Home-Bildschirm hinzugefügt) haben, damit sie ohne Empfang funktioniert.",
+      "network": "**2. Ins selbe Netz (wenn offline):**",
+      "plane": "**Im Flugzeug, im Zug oder draußen:** Ein Spieler schaltet auf seinem Handy den **persönlichen Hotspot** ein (mobile Daten können AUS bleiben). Alle anderen verbinden sich mit diesem WLAN-Hotspot.",
+      "home": "**Zu Hause oder im Café:** Alle verbinden sich mit demselben WLAN-Router (Internet am Router ist nicht nötig).",
+      "internet": "**Über das Internet:** Kein Hotspot nötig – teilt einfach den Einladungslink oder nutzt online einen Raumcode aus 4 Buchstaben!",
+      "pair": "**3. Namen eingeben und Handys einmal koppeln:**",
+      "name": "**Dein Name:** Gib deinen Spielernamen ein, bevor du einen Tisch eröffnest oder beitrittst, damit dich alle am Tisch und in der Wertung sehen.",
+      "methods": "**Wähle eine beliebige Art des Austauschs:**",
+      "qr": "**QR-Code:** Gastgeber zeigt QR -> Spieler scannt -> Spieler zeigt Antwort-QR -> Gastgeber scannt zurück.",
+      "link": "**Link teilen (AirDrop / Quick Share / Chat):** Tippe auf **Link teilen**, um einen Einladungslink offline per AirDrop/Quick Share oder online per Chat zu senden.",
+      "copy": "**Kopieren und Einfügen / Tonsignal:** Kopiere den Textcode und füge ihn ein, oder nutze das **Tonsignal** in dunklen Räumen oder wenn eine Kamera nicht funktioniert.",
+      "stay": "**Verbunden bleiben:** Sobald alle in der Lobby sind, bleiben eure Handys gekoppelt und behalten Siege und Niederlagen über alle Spiele, bis ihr in der Lobby auf **Trennen** tippt.",
+      "note": "Hinweis: Erlaube **Kamera** (für QR), **Mikrofon** (nur für das Tonsignal) und den Zugriff auf das **lokale Netzwerk** (auf iPhone/iPad), wenn danach gefragt wird, damit sich eure Handys offline verbinden können."
+    },
+    "yourName": "Dein Name",
+    "namePlaceholder": "Spieler 1",
+    "nameHint": "Wird am Tisch und in der Wertung gezeigt.",
+    "solo": "Allein spielen",
+    "soloHint": "Du und Bots auf diesem Handy. Keine Verbindung nötig.",
+    "host": "Tisch eröffnen",
+    "hostHint": "Lade andere Handys per QR-Code, Link, Text, Ton oder Raumcode ein.",
+    "join": "Tisch beitreten",
+    "joinHint": "Scanne, füge ein oder höre die Einladung des Gastgebers.",
+    "back": "Zurück",
+    "soloBadge": "Allein",
+    "hostBadge": "Gastgeber",
+    "joinedBadge": "Am Tisch von {name}",
+    "leaveSolo": "Tisch verlassen",
+    "leaveSoloTitle": "Tisch verlassen?",
+    "leaveSoloText": "Wertung und Guthaben dieser Runde werden gelöscht.",
+    "disconnect": "Verlassen / Trennen",
+    "disconnectTitle": "Verbindung trennen?",
+    "disconnectText": "Du verlässt den Tisch; um zurückzukommen, koppelt ihr erneut.",
+    "disconnectHostText": "Alle Handys werden getrennt und die Wertung wird gelöscht.",
+    "stay": "Bleiben",
+    "summary": "{game} ist vorbei",
+    "won": "gewonnen",
+    "lost": "verloren",
+    "points": "{count} Pkt.",
+    "scoreboard": "Wertung der Runde",
+    "leader": "Vorn: {name} ({wins})",
+    "noScores": "Noch kein Spiel beendet.",
+    "allGames": "Alle",
+    "player": "Spieler",
+    "wins": "S",
+    "losses": "N",
+    "played": "Spiele",
+    "rebuysCount": "Nachkäufe: {count}",
+    "resetScores": "Wertung zurücksetzen",
+    "resetTokens": "Jetons zurücksetzen",
+    "atTable": "Am Tisch: {count}",
+    "addBot": "Bot",
+    "renameBot": "Name des Bots",
+    "removeBot": "{name} entfernen",
+    "hostLabel": "Gastgeber",
+    "you": "du",
+    "offline": "offline",
+    "inviteHint": "Lade unten Spieler ein oder fülle die Plätze mit Bots.",
+    "chooseGame": "Spiel",
+    "playersRange": "{min}–{max}",
+    "needMore": "{count} am Tisch; dieses Spiel braucht {min} bis {max}.",
+    "needFewer": "{count} am Tisch; dieses Spiel erlaubt höchstens {max}.",
+    "fitBots": "Mit Bots anpassen",
+    "start": "{game} starten",
+    "waitingForHost": "Warten, bis {name} ein Spiel startet …",
+    "rulesTitle": "Regeln und Einstellungen: {game}",
+    "on": "An",
+    "off": "Aus",
+    "botsTitle": "Bots",
+    "botLevel": "Stärke der Bots",
+    "botSpeed": "Tempo der Bots",
+    "speeds": {
+      "slow": "Langsam",
+      "normal": "Normal",
+      "fast": "Schnell"
+    },
+    "tokens": {
+      "title": "Jetons",
+      "start": "Start-Jetons",
+      "custom": "Anderer Betrag",
+      "bankroll": "Guthaben",
+      "reset": "Jedes Spiel neu",
+      "carryOver": "Mitnehmen",
+      "rebuys": "Wenn jemand pleite ist",
+      "none": "Ausgeschieden",
+      "unlimited": "Beliebig nachkaufen",
+      "rebuyCount": "{count} Nachkauf | {count} Nachkäufe",
+      "busted": "Keine Jetons mehr!",
+      "rebuyLeft": "Verbleibende Nachkäufe: {count}",
+      "rebuy": "Nachkaufen (+{amount})",
+      "giveUp": "Spiel verlassen",
+      "cashOut": "Auszahlen",
+      "cashedOut": "Mit {amount} ausgezahlt – du schaust zu",
+      "eliminated": "Ausgeschieden – du schaust zu"
+    },
+    "dealer": "Geber",
+    "bot": "Bot",
+    "autopilot": "Verbindung weg: ein Bot spielt",
+    "autopilotHint": "Ein Bot spielt für getrennte Spieler.",
+    "endMatch": "Spiel beenden",
+    "endMatchTitle": "Dieses Spiel beenden?",
+    "endMatchText": "Es zählt als gespielt, gewertet nach dem aktuellen Stand.",
+    "keepPlaying": "Weiterspielen",
+    "yourTurn": "Du bist dran!",
+    "turnOf": "{name} ist dran",
+    "round": "Runde {round}",
+    "roundOf": "Runde {round} von {rounds}",
+    "roundOver": "Runde vorbei",
+    "nextHand": "Nächste Hand",
+    "nextRound": "Nächste Runde",
+    "pass": "Passen",
+    "passed": "gepasst",
+    "playCards": "Spielen ({count})",
+    "cancel": "Abbrechen",
+    "bust": "über 21",
+    "colors": {
+      "red": "Rot",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "blue": "Blau"
+    },
+    "colorSymbols": {
+      "skip": "Aussetzen",
+      "reverse": "Richtungswechsel",
+      "draw2": "+2",
+      "wild": "Farbwahl",
+      "wild4": "Farbwahl +4"
+    },
+    "hands": {
+      "high": "Höchste Karte",
+      "pair": "Paar",
+      "twoPair": "Zwei Paare",
+      "trips": "Drilling",
+      "straight": "Straße",
+      "flush": "Flush",
+      "fullHouse": "Full House",
+      "quads": "Vierling",
+      "straightFlush": "Straight Flush",
+      "run": "Folge",
+      "runningFlush": "Farbfolge",
+      "prial": "Drilling (Prial)"
+    },
+    "bombCards": {
+      "bomb": "Bombe",
+      "defuse": "Entschärfen",
+      "skip": "Aussetzen",
+      "attack": "Angriff",
+      "peek": "Spähen",
+      "shuffle": "Mischen",
+      "favor": "Gefallen",
+      "star": "Stern",
+      "moon": "Mond",
+      "sun": "Sonne",
+      "cloud": "Wolke"
+    },
+    "options": {
+      "blackjack": {
+        "decks": "Decks im Schlitten",
+        "soft17": "Geber bei Soft 17",
+        "soft17Values": {
+          "S17": "Steht",
+          "H17": "Zieht"
+        },
+        "payout": "Blackjack zahlt",
+        "doubleAfterSplit": "Verdoppeln nach Teilen",
+        "surrender": "Aufgeben",
+        "minBet": "Mindesteinsatz",
+        "maxBet": "Höchsteinsatz",
+        "rounds": "Runden",
+        "roundsValues": {
+          "0": "Bis pleite oder Abschied"
+        }
+      },
+      "holdem": {
+        "limit": "Limit",
+        "limitValues": {
+          "nolimit": "No Limit",
+          "potlimit": "Pot Limit",
+          "fixed": "Fixed Limit"
+        },
+        "blinds": "Small / Big Blind",
+        "blindTimer": "Blinds verdoppeln alle",
+        "blindTimerValues": {
+          "0": "Aus",
+          "5": "5 Min.",
+          "10": "10 Min.",
+          "15": "15 Min."
+        },
+        "turnTimer": "Zugzeit",
+        "turnTimerValues": {
+          "0": "Aus",
+          "15": "15 s",
+          "30": "30 s"
+        }
+      },
+      "draw": {
+        "limit": "Limit",
+        "limitValues": {
+          "nolimit": "No Limit",
+          "potlimit": "Pot Limit",
+          "fixed": "Fixed Limit"
+        },
+        "forced": "Pflichteinsätze",
+        "forcedValues": {
+          "ante": "Ante",
+          "blinds": "Blinds"
+        },
+        "stakes": "Ante oder Blinds",
+        "maxDiscard": "Höchstens tauschen",
+        "turnTimer": "Zugzeit",
+        "turnTimerValues": {
+          "0": "Aus",
+          "15": "15 s",
+          "30": "30 s"
+        }
+      },
+      "brag": {
+        "ante": "Ante",
+        "cap": "Pot-Grenze",
+        "capValues": {
+          "20": "20× Ante",
+          "50": "50× Ante",
+          "100": "100× Ante"
+        },
+        "blind": "Blind setzen"
+      },
+      "colormatch": {
+        "handSize": "Karten zu Beginn",
+        "zeroSwap": "0 tauscht Hände (eine letzte 0 verschenkt den Sieg)",
+        "noTwoOnFour": "Keine +2 auf eine +4",
+        "jumpIn": "Mit der gleichen Karte reinwerfen",
+        "stacking": "Ziehkarten stapeln",
+        "stackingValues": {
+          "off": "Aus",
+          "twos": "+2 auf +2",
+          "all": "+2 und +4 auf +4"
+        },
+        "drawUntilPlayable": "Ziehen, bis eine passt",
+        "sevenRotate": "7 reicht alle Hände weiter",
+        "forcePlay": "Gezogene passende Karte muss gespielt werden",
+        "lastCardPenalty": "LETZTE KARTE!-Ansage mit Strafe"
+      },
+      "president": {
+        "rounds": "Runden",
+        "revolution": "Revolution bei Vierling",
+        "twosClear": "2er räumen den Stapel",
+        "equalSkip": "Gleicher Rang lässt aussetzen",
+        "swap": "Getauschte Karten zwischen Runden"
+      },
+      "palace": {
+        "twoReset": "2 setzt den Stapel zurück",
+        "sevenLower": "7: der Nächste spielt niedriger",
+        "tenBurn": "10 verbrennt den Stapel",
+        "fourBurn": "Vier Gleiche verbrennen",
+        "tableSwap": "Vorher mit dem Tisch tauschen"
+      },
+      "hearts": {
+        "target": "Spielende bei",
+        "jackBonus": "Karo-Bube −10",
+        "queenBreaks": "Pik-Dame bricht Herz"
+      },
+      "bombdraw": {
+        "extraDefuses": "Zusätzliche Entschärfer im Stapel",
+        "pairSteal": "Paare stehlen eine Karte",
+        "turnTimer": "Zugzeit",
+        "turnTimerValues": {
+          "0": "Aus",
+          "15": "15 s",
+          "30": "30 s"
+        }
+      }
+    },
+    "blackjack": {
+      "shoe": "{count} Karten im Schlitten",
+      "bet": "Einsatz {amount}",
+      "total": "Summe {total}",
+      "placeBet": "Dein Einsatz ({min}–{max})",
+      "betAmount": "Einsatz",
+      "deal": "{amount} setzen",
+      "waitingBets": "Warten auf die anderen Einsätze …",
+      "moves": {
+        "hit": "Karte",
+        "stand": "Stehen",
+        "double": "Verdoppeln",
+        "split": "Teilen",
+        "surrender": "Aufgeben"
+      },
+      "results": {
+        "blackjack": "Blackjack!",
+        "win": "Gewonnen",
+        "push": "Unentschieden",
+        "lose": "Verloren",
+        "bust": "Überkauft",
+        "surrender": "Aufgegeben"
+      }
+    },
+    "poker": {
+      "handNo": "Hand {hand}",
+      "ante": "Ante {ante}",
+      "blinds": "Blinds {small}/{big}",
+      "bet": "setzt {amount}",
+      "allIn": "All-in",
+      "allInFor": "All-in ({amount})",
+      "folded": "gepasst",
+      "changed": "{count} getauscht",
+      "potAmount": "Pot {amount}",
+      "halfPot": "½ Pot",
+      "pot": "Pot",
+      "fold": "Passen",
+      "check": "Schieben",
+      "call": "Mitgehen {amount}",
+      "raiseTo": "Erhöhen auf {amount}",
+      "betAmount": "{amount} setzen",
+      "chooseDiscards": "Tippe bis zu {max} Karten zum Tauschen an",
+      "drawCards": "{count} tauschen",
+      "standPat": "Alle behalten",
+      "firstRound": "Erste Setzrunde",
+      "drawRound": "Tausch",
+      "secondRound": "Zweite Setzrunde",
+      "streets": {
+        "preflop": "Pre-Flop",
+        "flop": "Flop",
+        "turn": "Turn",
+        "river": "River",
+        "between": "Zwischen den Händen",
+        "over": "Vorbei"
+      }
+    },
+    "brag": {
+      "stakes": "Einsatz {stake} · Grenze {cap}",
+      "seen": "gesehen",
+      "blind": "blind",
+      "look": "Karten ansehen",
+      "raise": "Erhöhen ({amount})",
+      "see": "Sehen ({amount})"
+    },
+    "colorMatch": {
+      "called": "letzte Karte!",
+      "uncalled": "nicht angesagt!",
+      "direction": "Spielrichtung",
+      "draw": "Ziehen",
+      "drawPending": "{count} ziehen",
+      "lastCard": "LETZTE KARTE!",
+      "catch": "{name} ERWISCHT!",
+      "keep": "Behalten",
+      "playDrawn": "Spiele die gezogene Karte oder behalte sie.",
+      "mustPlayDrawn": "Spiele die gezogene Karte.",
+      "stackOrDraw": "Lege eine Ziehkarte drauf oder ziehe {count}.",
+      "jumpInHint": "mit der gleichen Karte darfst du reinwerfen",
+      "chooseColor": "Farbe wählen",
+      "chooseSwap": "Hände tauschen mit …",
+      "cards": "{count} Karten"
+    },
+    "president": {
+      "titles": {
+        "president": "Präsident",
+        "vice": "Vize",
+        "citizen": "Bürger",
+        "viceScum": "Vize-Arschloch",
+        "scum": "Arschloch"
+      },
+      "revolution": "Revolution! Niedrig schlägt hoch",
+      "openPile": "Freier Stapel – spiele irgendeinen Satz",
+      "beat": "Schlage mit {count} höheren oder passe",
+      "lead": "Spiele eine Karte oder einen Satz aus"
+    },
+    "palace": {
+      "faceDown": "{count} verdeckt",
+      "deck": "Stapel {count}",
+      "pile": "Ablage {count}",
+      "sevenOrLower": "7 oder niedriger",
+      "swapHint": "Tippe eine Handkarte, dann eine offene Karte zum Tauschen. Dann bereit.",
+      "ready": "Bereit",
+      "pickUp": "Stapel aufnehmen",
+      "from": {
+        "hand": "Spiele aus der Hand",
+        "up": "Spiele von deinen offenen Karten",
+        "down": "Decke eine verdeckte Karte auf",
+        "none": ""
+      }
+    },
+    "hearts": {
+      "handNo": "Hand {hand} · bis {target}",
+      "broken": "Herz gebrochen",
+      "taken": "+{count} diese Hand",
+      "handScores": "Diese Hand",
+      "pass": {
+        "left": "Noch {count} nach links weitergeben",
+        "right": "Noch {count} nach rechts weitergeben",
+        "across": "Noch {count} gegenüber weitergeben",
+        "hold": "Diese Hand wird nicht getauscht"
+      },
+      "passCards": "Diese drei weitergeben",
+      "waitingPass": "Warten, bis alle weitergegeben haben …"
+    },
+    "bomb": {
+      "turns": "{count} Züge",
+      "deck": "Stapel {count}",
+      "odds": "{bombs} · {percent} %",
+      "discard": "Gespielt",
+      "peekTitle": "Oben auf dem Stapel",
+      "give": "Gib {name} eine Karte deiner Wahl",
+      "hide": "Entschärft! Wohin kommt die Bombe?",
+      "yourTurn": "Spiele Karten, dann ziehe, um den Zug zu beenden",
+      "exploded": "Du bist explodiert – du schaust zu",
+      "drawEnd": "Ziehen",
+      "top": "Ganz oben",
+      "second": "Als zweite",
+      "middle": "In die Mitte",
+      "bottom": "Ganz unten",
+      "random": "Irgendwo",
+      "stealFrom": "Eine Karte stehlen von …",
+      "favorFrom": "Um einen Gefallen bitten …"
+    },
+    "pair": {
+      "ways": {
+        "qr": "QR",
+        "link": "Link",
+        "text": "Code",
+        "sound": "Ton",
+        "scan": "Scannen",
+        "paste": "Einfügen",
+        "listen": "Hören"
+      },
+      "join": {
+        "idle": "Nicht verbunden",
+        "answering": "Antwort wird vorbereitet …",
+        "waiting": "Warten, bis der Gastgeber deine Antwort übernimmt …",
+        "connected": "Verbunden! Beitritt …",
+        "lost": "Verbindung verloren – der Gastgeber wird gesucht …",
+        "closed": "Verbindung beendet"
+      },
+      "inviteTitle": "Komm an meinen Kartentisch",
+      "answerTitle": "Meine Antwort an deinen Kartentisch",
+      "qrAlt": "QR-Code zum Koppeln",
+      "qrHint": "Mit dem anderen Handy scannen, in der App oder mit der Kamera.",
+      "shareLink": "Link teilen (AirDrop / Quick Share / Chat)",
+      "shareHint": "Ohne Teilen-Menü wird der Link kopiert.",
+      "code": "Kopplungscode",
+      "copyCode": "Code kopieren",
+      "copied": "Kopiert.",
+      "playSound": "Tonsignal abspielen",
+      "playingPiece": "Spiele {piece} von {total} …",
+      "soundHint": "Haltet die Handys nah zusammen; das andere tippt zuerst auf Hören.",
+      "scanHint": "Richte die Kamera auf den QR-Code des anderen Handys.",
+      "pasteHere": "Code oder Link hier einfügen",
+      "pasteConnect": "Einfügen und verbinden",
+      "listening": "Höre zu …",
+      "heardPieces": "{have} von {total} gehört …",
+      "listenHint": "Auf Tonsignal hören: das andere Handy spielt jetzt seinen Code.",
+      "answerStep": "Zeige diese Antwort dem Gastgeber",
+      "invited": "Du bist an einen Kartentisch eingeladen.",
+      "joinTable": "Dem Tisch beitreten",
+      "readOffer": "Einladung des Gastgebers lesen",
+      "roomCode": "Oder Raumcode eingeben",
+      "joinRoom": "Beitreten",
+      "invitePlayers": "Spieler einladen",
+      "hideInvite": "Einladung ausblenden",
+      "newInvite": "Neue Einladung",
+      "showInvite": "Einladung zeigen",
+      "readAnswer": "Antwort lesen",
+      "thenReadAnswer": "Dann die Antwort des Spielers lesen",
+      "preparing": "Einladung wird vorbereitet …",
+      "roomOpen": "Raumcode – Spieler geben ihn zum Beitreten ein:",
+      "useRoom": "Raumcode nutzen (online)",
+      "answerSent": "Antwort an deinen Tisch im anderen Tab übergeben.",
+      "answerTaken": "Der Tisch hat die Antwort übernommen. Du kannst diesen Tab schließen.",
+      "hostLeft": "Der Gastgeber hat den Tisch geschlossen.",
+      "errors": {
+        "notAnOffer": "Das ist keine Einladung eines Gastgebers.",
+        "notAnAnswer": "Das ist keine Antwort eines Spielers.",
+        "oldInvite": "Diese Antwort gehört zu einer älteren Einladung. Zeige dem Spieler die aktuelle.",
+        "broken": "Der Code ließ sich nicht verwenden. Versuche eine neue Einladung.",
+        "notHosting": "Öffne Antworten auf dem Handy, das den Tisch hostet.",
+        "relayDown": "Raumcodes sind gerade nicht verfügbar; nutze einen anderen Weg.",
+        "noRoom": "Es gibt keinen Raum mit diesem Code.",
+        "roomBusy": "Ein anderer Spieler war schneller. Versuche den Raumcode noch einmal.",
+        "camera": "Die Kamera ist nicht verfügbar. Füge den Code stattdessen ein.",
+        "microphone": "Das Mikrofon ist nicht verfügbar.",
+        "sound": "Der Ton konnte nicht abgespielt werden.",
+        "offline": "Nicht mit dem Gastgeber verbunden."
+      }
+    },
+    "errors": {
+      "notYourTurn": "Du bist nicht dran.",
+      "notNow": "Nicht jetzt.",
+      "notAllowed": "Das ist nicht erlaubt.",
+      "notYourCard": "Das ist nicht deine Karte.",
+      "cannotPlay": "Diese Karte geht gerade nicht.",
+      "chooseColor": "Wähle eine Farbe.",
+      "chooseTarget": "Wähle einen Spieler.",
+      "alreadyDrew": "Du hast schon gezogen.",
+      "mustPlayDrawn": "Du musst die gezogene Karte spielen.",
+      "nobodyToCatch": "Niemand zu erwischen.",
+      "over": "Das Spiel ist vorbei.",
+      "betRange": "Dieser Einsatz ist nicht erlaubt.",
+      "notEnough": "Nicht genug Jetons.",
+      "finishHand": "Erst die Hand zu Ende spielen.",
+      "mustCall": "Du musst mitgehen, erhöhen oder passen.",
+      "nothingToCall": "Es gibt nichts mitzugehen.",
+      "noRaise": "Erhöhen ist nicht möglich.",
+      "raiseRange": "Diese Erhöhung ist nicht erlaubt.",
+      "noRebuy": "Kein Nachkauf mehr übrig.",
+      "waitingRebuy": "Warten, bis jemand nachkauft oder geht.",
+      "discardRange": "So viele Karten kannst du nicht tauschen.",
+      "seeTwo": "Sehen geht nur, wenn noch zwei spielen.",
+      "mustLead": "Du spielst aus: lege etwas.",
+      "nothingToPickUp": "Der Stapel ist leer.",
+      "passThree": "Gib genau drei Karten weiter.",
+      "tooFew": "Zu wenige Spieler für dieses Spiel.",
+      "tooMany": "Zu viele Spieler für dieses Spiel.",
+      "notPlaying": "Du spielst in diesem Spiel nicht mit."
+    },
+    "events": {
+      "fold": "{who} passt",
+      "check": "{who} schiebt",
+      "call": "{who} geht mit {amount}",
+      "raise": "{who} erhöht auf {amount}",
+      "allIn": "{who} geht all-in ({amount})",
+      "takesPot": "{who} gewinnt den Pot ({amount})",
+      "winsWith": "{who} gewinnt {amount} mit {hand}",
+      "blindsUp": "Blinds steigen: {small}/{big}",
+      "drew": "{who} zieht {count}",
+      "rebuy": "{who} kauft nach",
+      "cashedOut": "{who} lässt sich auszahlen",
+      "eliminated": "{who} scheidet aus",
+      "shuffled": "Neu gemischt",
+      "dealerBlackjack": "Der Geber hat Blackjack",
+      "dealerHas": "Geber: {total}",
+      "doubled": "{who} verdoppelt",
+      "split": "{who} teilt",
+      "looked": "{who} sieht die Karten an",
+      "see": "{who} will sehen",
+      "played": "{who} spielt {card}",
+      "jumpIn": "{who} wirft rein!",
+      "swapped": "{who} tauscht Hände mit {target}",
+      "rotated": "Alle Hände wandern weiter",
+      "skipped": "{target} setzt aus",
+      "reversed": "{who} dreht die Richtung",
+      "drawsPenalty": "{target} zieht {count}",
+      "lastCard": "{who}: LETZTE KARTE!",
+      "caught": "{who} erwischt {target}! +2",
+      "wins": "{who} gewinnt!",
+      "playedSet": "{who} spielt {count}",
+      "pass": "{who} passt",
+      "cleared": "Stapel geräumt – {who} spielt aus",
+      "revolution": "{who} startet eine Revolution!",
+      "finished": "{who} ist raus – Platz {place}",
+      "roundOver": "Runde vorbei – {who} ist Präsident",
+      "swappedCards": "{who} gibt {target} {count}",
+      "burned": "{who} verbrennt den Stapel!",
+      "pickedUp": "{who} nimmt {count} auf",
+      "flippedMiss": "{who} deckt eine Niete auf",
+      "heartsBroken": "{who} bricht Herz",
+      "passed": "Karten weitergegeben",
+      "moon": "{who} schießt den Mond!",
+      "stole": "{who} stiehlt von {target}",
+      "defused": "{who} entschärft eine Bombe!",
+      "exploded": "💥 {who} explodiert!",
+      "gave": "{who} gibt {target} eine Karte",
+      "bomb": {
+        "skip": "{who} setzt aus",
+        "attack": "{who} greift an!",
+        "shuffle": "{who} mischt den Stapel",
+        "peek": "{who} späht",
+        "favor": "{who} bittet {target} um einen Gefallen"
+      }
+    }
+  },
+  "blackjack": {
+    "name": "Blackjack",
+    "description": "Schlage den Geber bis 21, ohne dich zu überkaufen."
+  },
+  "holdem": {
+    "name": "Texas Hold'em",
+    "description": "Zwei eigene Karten, fünf in der Mitte und jede Menge Einsätze."
+  },
+  "draw": {
+    "name": "5-Card Draw",
+    "description": "Fünf Karten, einmal tauschen, zwei Setzrunden."
+  },
+  "brag": {
+    "name": "3-Card Brag",
+    "description": "Schnelles Poker mit drei Karten: blind oder sehend setzen."
+  },
+  "colormatch": {
+    "name": "Color Match",
+    "description": "Farbe oder Zahl bedienen, LETZTE KARTE! rufen und erwischen, wer es vergisst."
+  },
+  "president": {
+    "name": "President",
+    "description": "Werde deine Karten mit höheren Sätzen los; wer zuerst raus ist, wird Präsident."
+  },
+  "palace": {
+    "name": "Palace",
+    "description": "Lege höher auf den Stapel, aus der Hand, offen, dann blind; sei nicht der Letzte."
+  },
+  "hearts": {
+    "name": "Hearts",
+    "description": "Weiche den Herzen und der Pik-Dame aus – oder schieß den Mond."
+  },
+  "bombdraw": {
+    "name": "Bomb Draw",
+    "description": "Zieht, bis jemand eine Bombe erwischt; entschärfen, aussetzen, angreifen, spähen."
   }
 }

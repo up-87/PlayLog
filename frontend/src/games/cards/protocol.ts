@@ -1,0 +1,67 @@
+import type { BotSpeed } from './engine/ai-bots'
+import type { Scoreboard } from './engine/score-tracker'
+import type { TokenSettings } from './engine/token-manager'
+import type { CardGameId, Difficulty, GameEnd, Options, Seat, TableEvent } from './engine/types'
+
+/** Someone at the table: a phone (by its lasting player id) or one of the host's bots. */
+export type Member = { id: string; name: string; bot: boolean; connected: boolean }
+
+/** What the host chooses in the lobby, which every phone sees. */
+export type LobbySettings = {
+  game: CardGameId
+  options: Partial<Record<CardGameId, Options>>
+  tokens: TokenSettings
+  botLevel: Difficulty
+  botSpeed: BotSpeed
+}
+
+/** The game being played, as one phone sees it. */
+export type MatchView = {
+  game: CardGameId
+  seats: Seat[]
+  /** The seat of the phone looking, -1 for none. */
+  you: number
+  view: unknown
+  events: TableEvent[]
+  startedAt: number
+  /** The seat whose clock runs, and until when (ms since 1970). */
+  deadline: { seat: number; at: number } | null
+  /** Seats played by the computer for a phone that lost its connection. */
+  autopilot: number[]
+}
+
+/** How the last game ended, for the summary in the lobby. */
+export type LastResult = { game: CardGameId; seats: Seat[]; end: GameEnd; id: string; startedAt: number; endedAt: number; level: Difficulty }
+
+/** Everything a phone shows: the lobby, the scoreboard, and the game when one is on. */
+export type Snapshot = {
+  you: string
+  host: string
+  solo: boolean
+  members: Member[]
+  settings: LobbySettings
+  scores: Scoreboard
+  balances: Record<string, number>
+  match: MatchView | null
+  last: LastResult | null
+  rev: number
+}
+
+/** From a player's phone to the host. */
+export type ClientMessage =
+  | { type: 'HELLO'; id: string; name: string }
+  | { type: 'ACTION'; action: unknown }
+  | { type: 'PING' }
+  | { type: 'PONG' }
+  | { type: 'REQUEST_SYNC' }
+  | { type: 'LEAVE' }
+
+/** From the host to a player's phone. */
+export type HostMessage =
+  | { type: 'SNAPSHOT'; snapshot: Snapshot }
+  | { type: 'ERROR'; key: string }
+  | { type: 'PING' }
+  | { type: 'PONG' }
+  | { type: 'BYE' }
+
+export type Message = ClientMessage | HostMessage

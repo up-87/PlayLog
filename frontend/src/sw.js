@@ -19,7 +19,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin || API.test(url.pathname)) return
   if (request.mode === 'navigate') {
-    // With a connection the page always comes fresh, so a new release shows at once; without one
+    // An invite link's #offer=… or #answer=… never reaches the cache: the app's page is kept once,
+    // under '/', and the card table reads the fragment from the address itself. With a connection the page always comes fresh, so a new release shows at once; without one
     // the app still opens.
     event.respondWith(fetch(request)
       .then(response => {
