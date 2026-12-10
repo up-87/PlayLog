@@ -49,6 +49,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'swarm', icon: '👾', seeded: true, load: () => import('./swarm/BugSwarm.vue') },
   { id: 'four', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
   { id: 'fleet', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
+  { id: 'chess', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },
 ]
 
 export function gameById(id: string): GameInfo | undefined {

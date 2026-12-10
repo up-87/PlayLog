@@ -321,5 +321,42 @@
     "down": "Down",
     "fill": "Fill at random",
     "clear": "Clear"
+  },
+  "chess": {
+    "name": "Chess",
+    "description": "The classic, against the computer or with two on one device.",
+    "board": "The chessboard",
+    "pickColor": "Which side do you play?",
+    "white": "White",
+    "black": "Black",
+    "toMove": "{side} to move",
+    "check": "check!",
+    "youMated": "Checkmate: you won!",
+    "computerMated": "Checkmate: the computer won.",
+    "mated": "Checkmate: {side} wins!",
+    "promote": "Promote the pawn to",
+    "flip": "Turn board",
+    "turnBoard": "Turn the board to the side to move",
+    "draw": {
+      "stalemate": "Stalemate: a draw.",
+      "material": "Too little left to mate: a draw.",
+      "fifty": "Fifty moves without a capture or pawn move: a draw.",
+      "repetition": "The same position three times: a draw."
+    },
+    "pieces": {
+      "pawn": "Pawn",
+      "knight": "Knight",
+      "bishop": "Bishop",
+      "rook": "Rook",
+      "queen": "Queen",
+      "king": "King"
+    },
+    "guide": {
+      "goal": "Checkmate the other king: attack it so that it cannot escape.",
+      "how": "Tap a piece to see where it may go, then tap where it should. Castling, en passant and promotion work as in the rules; a pawn reaching the far side becomes the piece you choose. With two on one device, the board can turn to the side to move; ⇅ turns it by hand. Stalemate, too little material, fifty moves without a capture or pawn move, and the same position three times are draws.",
+      "easy": "The computer looks one move ahead and judges loosely.",
+      "medium": "It looks two moves ahead, follows captures to the end, and rarely slips.",
+      "hard": "It looks up to four moves ahead."
+    }
   }
 }

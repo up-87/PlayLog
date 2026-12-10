@@ -321,5 +321,42 @@
     "down": "Senkrecht",
     "fill": "Zufällig auffüllen",
     "clear": "Leeren"
+  },
+  "chess": {
+    "name": "Schach",
+    "description": "Der Klassiker, gegen den Computer oder zu zweit an einem Gerät.",
+    "board": "Das Schachbrett",
+    "pickColor": "Welche Seite spielst du?",
+    "white": "Weiß",
+    "black": "Schwarz",
+    "toMove": "{side} am Zug",
+    "check": "Schach!",
+    "youMated": "Schachmatt: Du hast gewonnen!",
+    "computerMated": "Schachmatt: Der Computer hat gewonnen.",
+    "mated": "Schachmatt: {side} gewinnt!",
+    "promote": "Den Bauern umwandeln in",
+    "flip": "Brett drehen",
+    "turnBoard": "Brett zur Seite am Zug drehen",
+    "draw": {
+      "stalemate": "Patt: unentschieden.",
+      "material": "Zu wenig zum Mattsetzen: unentschieden.",
+      "fifty": "Fünfzig Züge ohne Schlagen oder Bauernzug: unentschieden.",
+      "repetition": "Dreimal dieselbe Stellung: unentschieden."
+    },
+    "pieces": {
+      "pawn": "Bauer",
+      "knight": "Springer",
+      "bishop": "Läufer",
+      "rook": "Turm",
+      "queen": "Dame",
+      "king": "König"
+    },
+    "guide": {
+      "goal": "Setz den gegnerischen König matt: Greif ihn so an, dass er nicht entkommen kann.",
+      "how": "Tippe eine Figur an, um zu sehen, wohin sie darf, dann das Zielfeld. Rochade, en passant und Umwandlung gelten wie in den Regeln; ein Bauer auf der letzten Reihe wird zur Figur deiner Wahl. Zu zweit an einem Gerät kann sich das Brett zur Seite am Zug drehen; ⇅ dreht es von Hand. Patt, zu wenig Material, fünfzig Züge ohne Schlagen oder Bauernzug und dreimal dieselbe Stellung sind remis.",
+      "easy": "Der Computer schaut einen Zug voraus und urteilt locker.",
+      "medium": "Er schaut zwei Züge voraus, verfolgt Schlagabtausche bis zum Ende und patzt selten.",
+      "hard": "Er schaut bis zu vier Züge voraus."
+    }
   }
 }
