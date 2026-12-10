@@ -122,5 +122,6 @@
   "A seed has 4 to 16 letters and digits.": "Ein Code hat 4 bis 16 Buchstaben und Ziffern.",
   "A game lasts at most a day.": "Ein Spiel dauert höchstens einen Tag.",
   "A game ends after it starts.": "Ein Spiel endet nach seinem Beginn.",
-  "A game cannot end in the future.": "Ein Spiel kann nicht in der Zukunft enden."
+  "A game cannot end in the future.": "Ein Spiel kann nicht in der Zukunft enden.",
+  "A language is named by its code.": "Eine Sprache wird über ihr Kürzel benannt."
 }

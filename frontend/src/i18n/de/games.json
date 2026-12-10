@@ -6,8 +6,17 @@
   "backToGames": "Alle Spiele",
   "unknown": "Dieses Spiel gibt es nicht.",
   "level": "Stufe",
-  "levels": { "easy": "Leicht", "medium": "Mittel", "hard": "Schwer" },
-  "outcomes": { "WON": "Gewonnen", "LOST": "Verloren", "DONE": "Beendet", "ABANDONED": "Verlassen" },
+  "levels": {
+    "easy": "Leicht",
+    "medium": "Mittel",
+    "hard": "Schwer"
+  },
+  "outcomes": {
+    "WON": "Gewonnen",
+    "LOST": "Verloren",
+    "DONE": "Beendet",
+    "ABANDONED": "Verlassen"
+  },
   "newGame": "Neues Spiel",
   "share": "Teilen",
   "challenge": "Jemanden herausfordern",
@@ -78,5 +87,6 @@
     "description": "Lauf so weit du kannst: Spring über Blöcke, duck dich unter Drohnen.",
     "controls": "Leertaste oder Tippen zum Springen, ↓ oder unten halten zum Ducken",
     "start": "Leertaste drücken oder tippen zum Starten"
-  }
+  },
+  "wordLanguage": "Sprache der Wörter"
 }

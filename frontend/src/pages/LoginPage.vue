@@ -61,7 +61,7 @@ async function submit() {
       aria-live="polite"
     >
         <template v-if="!compact">
-          <div class="mx-auto mb-6 text-lg font-black tracking-[.16em] text-foreground" aria-label="PlayLog"><span class="text-primary">MONEY</span>LOG</div>
+          <div class="mx-auto mb-6 text-lg font-black tracking-[.16em] text-foreground" aria-label="PlayLog"><span class="text-primary">PLAY</span>LOG</div>
           <p class="mb-1.5 text-xs font-extrabold tracking-[.15em] text-primary uppercase">{{ t('tagline') }}</p>
           <h1 class="m-0 text-[clamp(1.8rem,6vw,2.25rem)] leading-tight font-bold tracking-[-.045em] text-foreground">{{ t('welcomeTitle') }}</h1>
           <p class="mt-3 mb-7 text-sm text-muted-foreground">{{ t('welcomeIntro') }}</p>

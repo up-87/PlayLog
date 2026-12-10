@@ -11,6 +11,8 @@ CREATE TABLE play_sessions (
     difficulty VARCHAR(8) NOT NULL,
     -- The seed the game was dealt by: with game and level, it deals the same game again.
     seed VARCHAR(16) NOT NULL,
+    -- The language of a game with words, which deals its word with the seed.
+    language VARCHAR(3),
     started_at TIMESTAMP WITH TIME ZONE NOT NULL,
     ended_at TIMESTAMP WITH TIME ZONE NOT NULL,
     -- The time actually played, without pauses.
@@ -22,6 +24,7 @@ CREATE TABLE play_sessions (
     CONSTRAINT chk_play_session_game CHECK (game ~ '^[a-z0-9-]{1,32}$'),
     CONSTRAINT chk_play_session_level CHECK (difficulty IN ('easy', 'medium', 'hard')),
     CONSTRAINT chk_play_session_seed CHECK (seed ~ '^[A-Z0-9]{4,16}$'),
+    CONSTRAINT chk_play_session_language CHECK (language IS NULL OR language ~ '^[a-z]{2,3}$'),
     CONSTRAINT chk_play_session_seconds CHECK (seconds BETWEEN 0 AND 86400),
     CONSTRAINT chk_play_session_outcome CHECK (outcome IN ('WON', 'LOST', 'DONE', 'ABANDONED')),
     CONSTRAINT chk_play_session_times CHECK (ended_at >= started_at)

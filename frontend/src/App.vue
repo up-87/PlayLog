@@ -195,8 +195,10 @@ onBeforeUnmount(() => {
       <HistoryPage v-else-if="isAuthenticated && !isAdmin && route.name === 'history'" />
       <!-- Visitors play as well; signing in logs their time. -->
       <template v-else-if="!isAuthenticated">
-        <PublicHome :verify-link="verifyLink" :reset-link="resetLink" />
+        <!-- A link from an email opens the sign-in first; otherwise the games come first, which phones would push a screen down. -->
+        <PublicHome v-if="verifyLink || resetLink" :verify-link="verifyLink" :reset-link="resetLink" />
         <DashboardPage username="" />
+        <PublicHome v-if="!verifyLink && !resetLink" />
       </template>
       <DashboardPage v-else :username="currentUser" :managing="isAdmin" :staff="isStaff" />
     </div>

@@ -27,6 +27,8 @@ data class PlaySessionRequest(
     val game: String,
     val level: String,
     val seed: String,
+    /** The language of a game with words, e.g. en; none for the others. */
+    val language: String? = null,
     val startedAt: OffsetDateTime,
     val endedAt: OffsetDateTime,
     val seconds: Int,
@@ -39,6 +41,8 @@ data class PlaySession(
     val game: String,
     val level: String,
     val seed: String,
+    /** The language of a game with words, e.g. en; none for the others. */
+    val language: String? = null,
     val startedAt: OffsetDateTime,
     val endedAt: OffsetDateTime,
     val seconds: Int,
@@ -67,6 +71,7 @@ class PlaySessions(private val dsl: DSLContext) {
                 .set(PLAY_SESSIONS.GAME, session.game)
                 .set(PLAY_SESSIONS.DIFFICULTY, session.level)
                 .set(PLAY_SESSIONS.SEED, session.seed)
+                .set(PLAY_SESSIONS.LANGUAGE, session.language)
                 .set(PLAY_SESSIONS.STARTED_AT, session.startedAt)
                 .set(PLAY_SESSIONS.ENDED_AT, session.endedAt)
                 .set(PLAY_SESSIONS.SECONDS, session.seconds)
@@ -84,7 +89,7 @@ class PlaySessions(private val dsl: DSLContext) {
             .where(PLAY_SESSIONS.USER_ID.eq(userId))
             .orderBy(PLAY_SESSIONS.ENDED_AT.desc())
             .limit(limit.coerceIn(1, 200))
-            .fetch { PlaySession(it.id, it.game, it.difficulty, it.seed, it.startedAt, it.endedAt, it.seconds, it.outcome, it.score) }
+            .fetch { PlaySession(it.id, it.game, it.difficulty, it.seed, it.language, it.startedAt, it.endedAt, it.seconds, it.outcome, it.score) }
 
     /** The totals of each game the account played, the most played first. */
     @Transactional(readOnly = true)
@@ -105,6 +110,7 @@ class PlaySessions(private val dsl: DSLContext) {
         require(GAME.matches(session.game)) { "A game is named by its id." }
         require(session.level in LEVELS) { "A level is easy, medium or hard." }
         require(SEED.matches(session.seed)) { "A seed has 4 to 16 letters and digits." }
+        require(session.language == null || LANGUAGE.matches(session.language)) { "A language is named by its code." }
         require(session.seconds in 0..MAX_SECONDS) { "A game lasts at most a day." }
         require(!session.endedAt.isBefore(session.startedAt)) { "A game ends after it starts." }
         require(session.endedAt.isBefore(OffsetDateTime.now().plusMinutes(5))) { "A game cannot end in the future." }
@@ -116,6 +122,7 @@ class PlaySessions(private val dsl: DSLContext) {
         val LEVELS = setOf("easy", "medium", "hard")
         private val GAME = Regex("^[a-z0-9-]{1,32}$")
         private val SEED = Regex("^[A-Z0-9]{4,16}$")
+        private val LANGUAGE = Regex("^[a-z]{2,3}$")
     }
 }
 

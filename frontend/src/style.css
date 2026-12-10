@@ -216,3 +216,6 @@ html[data-theme='dark'] .card-tone { background: hsl(var(--card-hue) 20% 14%); }
 
 /* Yellow is for fills; as text on light ground it takes the golden ink (see :root). */
 html:not([data-theme='dark']):not([data-theme='good-vibes']) .text-primary { color: var(--primary-ink); }
+
+/* Games are played by tapping fast: no waiting for a double tap to zoom, no text selected by a long press. */
+[data-play-page] button, [data-play-page] canvas { touch-action: manipulation; -webkit-user-select: none; user-select: none; }

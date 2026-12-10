@@ -39,7 +39,7 @@ class GamesSpec : FunSpec() {
         score: Int? = null,
         endedAt: String = "2026-12-09T10:05:00Z",
         seed: String = "K7F3Q2",
-    ) = """{"id":"$id","game":"$game","level":"hard","seed":"$seed","startedAt":"2026-12-09T10:00:00Z","endedAt":"$endedAt","seconds":$seconds,"outcome":"$outcome"${score?.let { ",\"score\":$it" } ?: ""}}"""
+    ) = """{"id":"$id","game":"$game","level":"hard","seed":"$seed",${if (game == "words") "\"language\":\"de\"," else ""}"startedAt":"2026-12-09T10:00:00Z","endedAt":"$endedAt","seconds":$seconds,"outcome":"$outcome"${score?.let { ",\"score\":$it" } ?: ""}}"""
 
     private fun send(userId: UUID, vararg sessions: String) =
         mockMvc.perform(post("/api/games/sessions").by(userId).contentType(MediaType.APPLICATION_JSON).content(sessions.joinToString(",", "[", "]")))
@@ -55,6 +55,7 @@ class GamesSpec : FunSpec() {
             send(user, session(first), session(game = "runner", seconds = 90, outcome = "DONE", score = 455, endedAt = "2026-12-09T12:00:00Z"))
                 .andExpect(jsonPath("$.accepted").value(1))
             send(other, session(game = "words", seconds = 30, outcome = "LOST"))
+            mockMvc.perform(get("/api/games/sessions").by(other)).andExpect(jsonPath("$[0].language").value("de"))
 
             mockMvc.perform(get("/api/games/sessions").by(user)).andExpect(status().isOk)
                 .andExpect(jsonPath("$.length()").value(3))

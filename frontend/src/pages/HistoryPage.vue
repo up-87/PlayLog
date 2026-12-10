@@ -10,7 +10,7 @@ import LoadingWave from '../components/ui/LoadingWave.vue'
 
 /** A game's totals, as GET /api/games/stats gives them. */
 type GameStats = { game: string; played: number; won: number; seconds: number; bestScore?: number }
-type Session = { id: string; game: string; level: string; seed: string; endedAt: string; seconds: number; outcome: Outcome; score?: number }
+type Session = { id: string; game: string; level: string; seed: string; language?: string; endedAt: string; seconds: number; outcome: Outcome; score?: number }
 
 const { t, locale } = useI18n()
 const { apiFetch } = useAuth()
@@ -71,7 +71,7 @@ const icon = (game: string) => gameById(game)?.icon ?? '🎲'
             <span>{{ t(`games.levels.${session.level}`) }}</span>
             <span>{{ t(`games.outcomes.${session.outcome}`) }}<template v-if="session.score !== undefined && session.score !== null"> · {{ session.score }}</template></span>
             <span class="font-mono tabular-nums">{{ formatDuration(session.seconds) }}</span>
-            <a class="ml-auto font-mono text-xs text-primary underline" :href="`/play/${session.game}?level=${session.level}&seed=${session.seed}`" :title="t('games.replay')">{{ session.seed }}</a>
+            <a class="ml-auto font-mono text-xs text-primary underline" :href="`/play/${session.game}?level=${session.level}&seed=${session.seed}${session.language ? `&lang=${session.language}` : ''}`" :title="t('games.replay')">{{ session.seed }}</a>
           </li>
         </ul>
       </template>

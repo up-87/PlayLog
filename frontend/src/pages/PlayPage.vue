@@ -10,7 +10,7 @@ import { useNotice } from '../composables/useNotice'
 import { formatDuration } from '../lib/playTime'
 
 const props = defineProps<{ game: string }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const playLog = usePlayLog()
@@ -19,8 +19,19 @@ const notice = useNotice()
 const info = gameById(props.game)
 const seed = normalizeSeed(String(route.query.seed ?? ''))
 const level: Level = isLevel(route.query.level) ? route.query.level : lastLevel()
-const ready = !!info && !!seed && route.query.level === level
+/** The language of a game with words: the address's, else the one last chosen for it, else the reader's where the game has it. */
+const language = info?.languages ? chosenLanguage(info.languages) : undefined
+const ready = !!info && !!seed && route.query.level === level && route.query.lang === language
 const GameComponent = shallowRef(info && ready ? defineAsyncComponent(info.load) : undefined)
+
+function chosenLanguage(languages: readonly string[]): string {
+  const asked = String(route.query.lang ?? '')
+  if (languages.includes(asked)) return asked
+  let stored: string | null = null
+  try { stored = localStorage.getItem(`playlog.lang.${props.game}`) } catch { /* Then the reader's. */ }
+  if (stored && languages.includes(stored)) return stored
+  return languages.includes(locale.value) ? locale.value : languages[0]!
+}
 
 /** The level last chosen for this game on this device, else medium. */
 function lastLevel(): Level {
@@ -33,14 +44,27 @@ function lastLevel(): Level {
 }
 
 // Every game is dealt by an address with its seed and level, so it can be shared as it is.
-if (info && !ready) void router.replace({ query: { ...route.query, level, seed: seed ?? newSeed() } })
+if (info && !ready) void router.replace({ query: { ...route.query, level, seed: seed ?? newSeed(), lang: language } })
 
-/** Opens [game]'s address with [changes]: another level, another seed. */
-function open(changes: { level?: Level; seed?: string }) {
-  if (changes.level) {
-    try { localStorage.setItem(`playlog.level.${props.game}`, changes.level) } catch { /* Then the next game starts at medium. */ }
+/** Opens [game]'s address with [changes]: another level, seed or language. */
+function open(changes: { level?: Level; seed?: string; lang?: string }) {
+  try {
+    if (changes.level) localStorage.setItem(`playlog.level.${props.game}`, changes.level)
+    if (changes.lang) localStorage.setItem(`playlog.lang.${props.game}`, changes.lang)
+  } catch {
+    // Then the next game starts as at first.
   }
-  void router.push({ query: { level: changes.level ?? level, seed: changes.seed ?? seed } })
+  void router.push({ query: { level: changes.level ?? level, seed: changes.seed ?? seed, lang: changes.lang ?? language } })
+}
+
+/** A language as it calls itself, e.g. Deutsch. */
+function languageName(code: string) {
+  try {
+    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
+  } catch {
+    return code
+  }
 }
 
 // ---- The clock: only time actually played counts, not a tab in the background or a break. ----
@@ -80,6 +104,7 @@ function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: nu
     game: info.id,
     level,
     seed,
+    language,
     startedAt: startedAt.toISOString(),
     endedAt: new Date().toISOString(),
     seconds: seconds.value,
@@ -110,7 +135,7 @@ onBeforeUnmount(() => {
 })
 
 // ---- Sharing ----
-const shareUrl = computed(() => `${window.location.origin}/play/${props.game}?level=${level}&seed=${seed}`)
+const shareUrl = computed(() => `${window.location.origin}/play/${props.game}?level=${level}&seed=${seed}${language ? `&lang=${language}` : ''}`)
 const codeInput = ref('')
 const codeError = ref(false)
 
@@ -175,6 +200,19 @@ const resultText = computed(() => {
             @click="option !== level && open({ level: option })"
           >{{ t(`games.levels.${option}`) }}</button>
         </div>
+        <div v-if="info.languages" class="flex border border-border" role="group" :aria-label="t('games.wordLanguage')">
+          <button
+            v-for="option in info.languages"
+            :key="option"
+            type="button"
+            class="h-9 px-3 text-sm font-bold"
+            :class="option === language ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'"
+            :aria-pressed="option === language"
+            :title="languageName(option)"
+            :data-language="option"
+            @click="option !== language && open({ lang: option })"
+          >{{ option.toUpperCase() }}</button>
+        </div>
         <Button type="button" variant="outline" size="sm" data-new-game @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
         <Button v-if="info.seeded" type="button" variant="outline" size="sm" data-share @click="share">{{ t('games.share') }}</Button>
         <details v-if="info.seeded" class="relative ml-auto">
@@ -188,7 +226,7 @@ const resultText = computed(() => {
         </details>
       </div>
 
-      <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" @finished="finished" />
+      <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
 
       <section v-if="result" class="mt-6 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
         <p class="m-0 text-xl font-black">{{ resultText }}</p>

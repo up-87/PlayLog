@@ -7,10 +7,10 @@ import { WORDS } from './wordLists'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
-/** The word is dealt in the reader's language where there is a list for it; a shared seed deals the same word in the same language. */
-const language = WORDS[locale.value] ? locale.value : 'en'
+/** The language of the word, as the address names it; the same seed deals another word in another. */
+const language = WORDS[props.language] ? props.language : 'en'
 const LENGTH = 5
 const rules = RULES[props.level]
 const answer = dealWord(props.seed, props.level, language)
@@ -79,7 +79,7 @@ const COLORS: Record<LetterState, string> = {
 }
 /** The rows still empty below the one being typed. */
 const emptyRows = computed(() => Math.max(0, rules.tries - rows.value.length - (over.value ? 0 : 1)))
-const tile = 'grid size-12 place-items-center border-2 text-2xl font-black sm:size-14'
+const tile = 'grid size-11 place-items-center border-2 text-2xl font-black sm:size-14'
 </script>
 
 <template>
