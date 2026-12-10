@@ -10,8 +10,8 @@ import { HttpError } from '../../lib/httpResponse'
 
 type Notification = {
   id: string
-  type: 'TERMS_WITHDRAWN'
-  /** What it is about: the date of a withdrawn version of the terms. */
+  type: 'TERMS_WITHDRAWN' | 'QUIZ_TURN' | 'QUIZ_RESULT'
+  /** What it is about: the date of a withdrawn version of the terms; for a duel `<id> <opponent>`, or `<id> <outcome> <opponent>` once it ended. */
   subject?: string
   read: boolean
   createdAt: string
@@ -63,6 +63,13 @@ async function dismissAll() {
   }
 }
 
+/** A duel's notification, taken apart: the duel, how it ended where it did, and the opponent. */
+function duelOf(notification: Notification) {
+  const [id = '', ...rest] = (notification.subject ?? '').split(' ')
+  const outcome = notification.type === 'QUIZ_RESULT' ? rest.shift() ?? '' : ''
+  return { id, outcome, name: rest.join(' ') }
+}
+
 function closeOnOutsideClick(event: PointerEvent) {
   if (menu.value?.open && !menu.value.contains(event.target as Node)) menu.value.removeAttribute('open')
 }
@@ -109,6 +116,8 @@ onBeforeUnmount(() => {
       <p v-if="notifications.length === 0" class="mb-1 px-1 text-sm text-muted-foreground">{{ t('noNotifications') }}</p>
       <article v-for="notification in notifications" :key="notification.id" class="mt-2 rounded-xl bg-muted p-3">
         <a v-if="notification.type === 'TERMS_WITHDRAWN'" href="/nutzungsbedingungen" class="block text-sm hover:underline" data-terms-withdrawn @click="menu?.removeAttribute('open')">{{ t('termsWithdrawnNotification', { date: formatDate(notification.subject ?? '', 'DAY', locale) }) }}</a>
+        <a v-else-if="notification.type === 'QUIZ_TURN'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm font-bold hover:underline" data-quiz-turn @click="menu?.removeAttribute('open')">⚔️ {{ t('quizTurnNotification', { name: duelOf(notification).name }) }}</a>
+        <a v-else-if="notification.type === 'QUIZ_RESULT'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm hover:underline" data-quiz-result @click="menu?.removeAttribute('open')">⚔️ {{ t(`quizResultNotification.${duelOf(notification).outcome}`, { name: duelOf(notification).name }) }}</a>
       </article>
     </div>
   </details>

@@ -28,6 +28,7 @@ const TermsPage = defineAsyncComponent(pages.terms)
 const TermsAcceptance = defineAsyncComponent(pages.termsAcceptance)
 const PlayPage = defineAsyncComponent(pages.play)
 const HistoryPage = defineAsyncComponent(pages.history)
+const QuizPage = defineAsyncComponent(pages.quiz)
 // The table of the card games and games of two, over every page once open; loaded only then.
 const TableLayer = defineAsyncComponent(() => import('./games/cards/TableLayer.vue'))
 // An invite or answer link opens it wherever it points.
@@ -201,6 +202,7 @@ onBeforeUnmount(() => {
       <ProfilePage v-else-if="isAuthenticated && !isAdmin && route.name === 'profile'" :username="currentUser" />
       <PlayPage v-else-if="route.name === 'play'" :key="route.fullPath" :game="String(route.params.game)" />
       <HistoryPage v-else-if="isAuthenticated && !isAdmin && route.name === 'history'" />
+      <QuizPage v-else-if="isAuthenticated && !isAdmin && (route.name === 'quiz' || route.name === 'quiz-duel')" :duel-id="route.name === 'quiz-duel' ? String(route.params.id) : undefined" />
       <!-- Visitors play as well; signing in logs their time. -->
       <template v-else-if="!isAuthenticated">
         <!-- A link from an email opens the sign-in first; otherwise the games come first, which phones would push a screen down. -->

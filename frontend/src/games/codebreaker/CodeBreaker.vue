@@ -149,7 +149,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
     </TransitionGroup>
 
     <Transition name="cb-current" mode="out-in">
-      <div v-if="!over" :key="rows.length" class="flex items-center gap-2 border-2 border-foreground/40 bg-card py-0.5 pr-1 pl-1 shadow-[3px_3px_0_var(--hard-shadow)]" :class="{ 'cb-committing': committing }" data-current>
+      <div v-if="!over" :key="rows.length" class="flex w-fit items-center gap-2 border-2 border-foreground/40 bg-card py-0.5 pr-1 pl-1 shadow-[3px_3px_0_var(--hard-shadow)]" :class="{ 'cb-committing': committing }" data-current>
         <span class="w-6 shrink-0 text-right text-xs text-muted-foreground">{{ rows.length + 1 }}</span>
         <button
           v-for="(color, place) in current"
@@ -165,7 +165,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
         >{{ color === undefined ? '' : color + 1 }}</button>
         <button
           type="button"
-          class="cb-confirm cb-size ml-auto grid shrink-0 cursor-pointer place-items-center border-2 border-foreground/80 bg-primary text-primary-foreground transition disabled:cursor-default disabled:border-foreground/20 disabled:bg-muted disabled:text-muted-foreground"
+          class="cb-confirm cb-size ml-1 grid shrink-0 cursor-pointer place-items-center border-2 border-foreground/80 bg-primary text-primary-foreground transition disabled:cursor-default disabled:border-foreground/20 disabled:bg-muted disabled:text-muted-foreground"
           :disabled="!complete || committing"
           :aria-label="t('games.codebreaker.check')"
           data-confirm

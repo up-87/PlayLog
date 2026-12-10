@@ -313,5 +313,12 @@
       "DISMISSED": "Dismissed",
       "OPEN": "Open"
     }
+  },
+  "quizTurnNotification": "Your turn in Quiz Fight against {name}.",
+  "quizResultNotification": {
+    "WON": "You won your Quiz Fight against {name}.",
+    "LOST": "{name} won your Quiz Fight.",
+    "DRAW": "Your Quiz Fight against {name} ended in a draw.",
+    "DECLINED": "{name} did not take up your Quiz Fight."
   }
 }

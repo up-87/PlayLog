@@ -23,6 +23,10 @@ import java.util.UUID
 enum class NotificationType {
     /** A version of the terms the account accepted was withdrawn before it came into force; [NotificationResponse.subject] is its date. */
     TERMS_WITHDRAWN,
+    /** It is the account's turn in a quiz duel; [NotificationResponse.subject] is `<duel id> <opponent>`. */
+    QUIZ_TURN,
+    /** A quiz duel ended; [NotificationResponse.subject] is `<duel id> <WON|LOST|DRAW> <opponent>`. */
+    QUIZ_RESULT,
 }
 
 data class NotificationResponse(
@@ -61,6 +65,26 @@ class NotificationService(private val dsl: DSLContext) {
     /** Tells each account in [userIds] that the version of the terms of [version] it accepted was withdrawn before coming into force. */
     fun termsWithdrawn(userIds: Collection<UUID>, version: LocalDate) =
         userIds.forEach { insert(it, NotificationType.TERMS_WITHDRAWN, version.toString()) }
+
+    /** Tells [userId] of its turn in [duelId] against [opponent], in place of what it was told of the duel before. */
+    fun quizTurn(userId: UUID, duelId: UUID, opponent: String) {
+        forgetDuel(userId, duelId)
+        insert(userId, NotificationType.QUIZ_TURN, "$duelId $opponent")
+    }
+
+    /** Tells [userId] how [duelId] against [opponent] ended: WON, LOST or DRAW. */
+    fun quizResult(userId: UUID, duelId: UUID, outcome: String, opponent: String) {
+        forgetDuel(userId, duelId)
+        insert(userId, NotificationType.QUIZ_RESULT, "$duelId $outcome $opponent")
+    }
+
+    /** Takes back what [userId] was told of [duelId], e.g. once it took its turn. */
+    fun forgetDuel(userId: UUID, duelId: UUID) {
+        dsl.deleteFrom(NOTIFICATIONS)
+            .where(NOTIFICATIONS.USER_ID.eq(userId), NOTIFICATIONS.TYPE.`in`(NotificationType.QUIZ_TURN.name, NotificationType.QUIZ_RESULT.name))
+            .and(NOTIFICATIONS.SUBJECT.startsWith("$duelId "))
+            .execute()
+    }
 
     private fun insert(userId: UUID, type: NotificationType, subject: String?) {
         dsl.insertInto(NOTIFICATIONS)

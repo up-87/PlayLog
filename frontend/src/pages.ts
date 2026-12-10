@@ -22,6 +22,7 @@ export const pages = {
   // A game, and what an account played, with texts of their own.
   play: () => withGameTexts(import('./pages/PlayPage.vue')),
   history: () => withGameTexts(import('./pages/HistoryPage.vue')),
+  quiz: () => withGameTexts(import('./pages/QuizPage.vue')),
   terms: () => import('./pages/TermsPage.vue'),
   // Shown only when the terms ask for it, with texts of its own.
   termsAcceptance: () => Promise.all([import('./components/account/TermsAcceptance.vue'), loadTexts('termsAcceptance')]).then(([dialog]) => dialog),
@@ -42,4 +43,6 @@ export const routePages: Record<string, () => Promise<unknown>> = {
   profile: pages.profile,
   play: pages.play,
   history: pages.history,
+  quiz: pages.quiz,
+  'quiz-duel': pages.quiz,
 }

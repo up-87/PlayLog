@@ -1,0 +1,284 @@
+{
+  "categories": [
+    {
+      "slug": "science", "name": "Science & Nature", "icon": "🔬",
+      "questions": [
+        {"k":"01","q":"What is the chemical symbol for gold?","a":["Au","Ag","Gd","Go"]},
+        {"k":"02","q":"Which gas do plants mainly take in for photosynthesis?","a":["Carbon dioxide","Oxygen","Nitrogen","Hydrogen"]},
+        {"k":"03","q":"At sea level, at what temperature does water boil?","a":["100 °C","90 °C","110 °C","120 °C"]},
+        {"k":"04","q":"What is the hardest natural substance?","a":["Diamond","Quartz","Granite","Iron"]},
+        {"k":"05","q":"Which element has the atomic number 1?","a":["Hydrogen","Helium","Oxygen","Carbon"]},
+        {"k":"06","q":"What is the most abundant gas in Earth's atmosphere?","a":["Nitrogen","Oxygen","Carbon dioxide","Argon"]},
+        {"k":"07","q":"What kind of energy is stored in a stretched spring?","a":["Elastic potential energy","Kinetic energy","Thermal energy","Nuclear energy"]},
+        {"k":"08","q":"Which part of a plant cell carries out photosynthesis?","a":["Chloroplast","Mitochondrion","Nucleus","Ribosome"]},
+        {"k":"09","q":"What is the SI unit of electrical resistance?","a":["Ohm","Volt","Ampere","Watt"]},
+        {"k":"10","q":"Which metal is liquid at room temperature?","a":["Mercury","Lead","Tin","Aluminium"]},
+        {"k":"11","q":"What do bees collect from flowers to make honey?","a":["Nectar","Pollen","Sap","Dew"]},
+        {"k":"12","q":"Which scientist proposed the theory of general relativity?","a":["Albert Einstein","Isaac Newton","Niels Bohr","Galileo Galilei"]},
+        {"k":"13","q":"What is the pH of pure water at 25 °C?","a":["7","0","5","14"]},
+        {"k":"14","q":"What type of rock forms when lava cools?","a":["Igneous rock","Sedimentary rock","Metamorphic rock","Limestone"]},
+        {"k":"15","q":"What is the speed of light in a vacuum, roughly?","a":["300,000 km per second","30,000 km per second","3,000 km per second","3 million km per second"]}
+      ]
+    },
+    {
+      "slug": "space", "name": "Space", "icon": "🪐",
+      "questions": [
+        {"k":"01","q":"Which planet is closest to the Sun?","a":["Mercury","Venus","Mars","Earth"]},
+        {"k":"02","q":"Which planet is known as the Red Planet?","a":["Mars","Jupiter","Venus","Saturn"]},
+        {"k":"03","q":"What is the largest planet in our solar system?","a":["Jupiter","Saturn","Neptune","Earth"]},
+        {"k":"04","q":"Who was the first person to walk on the Moon?","a":["Neil Armstrong","Buzz Aldrin","Yuri Gagarin","Michael Collins"]},
+        {"k":"05","q":"In which year did humans first land on the Moon?","a":["1969","1965","1972","1959"]},
+        {"k":"06","q":"Who was the first human in space?","a":["Yuri Gagarin","Alan Shepard","John Glenn","Valentina Tereshkova"]},
+        {"k":"07","q":"What is the name of our galaxy?","a":["The Milky Way","Andromeda","Triangulum","The Large Magellanic Cloud"]},
+        {"k":"08","q":"Roughly how long does sunlight take to reach Earth?","a":["About 8 minutes","About 8 seconds","About 1 hour","About 1 day"]},
+        {"k":"09","q":"Which planet has the most famous ring system?","a":["Saturn","Mars","Mercury","Venus"]},
+        {"k":"10","q":"What does a light-year measure?","a":["Distance","Time","Brightness","Speed"]},
+        {"k":"11","q":"Which body was reclassified from planet to dwarf planet in 2006?","a":["Pluto","Ceres","Eris","Haumea"]},
+        {"k":"12","q":"What is the Sun mainly made of?","a":["Hydrogen","Iron","Oxygen","Carbon"]},
+        {"k":"13","q":"Which planet spins on its side, its axis tilted by about 98 degrees?","a":["Uranus","Neptune","Saturn","Jupiter"]},
+        {"k":"14","q":"Which force keeps the planets in orbit around the Sun?","a":["Gravity","Magnetism","Friction","Inertia"]},
+        {"k":"15","q":"On which planet is Olympus Mons, the tallest known volcano in the solar system?","a":["Mars","Venus","Earth","Mercury"]}
+      ]
+    },
+    {
+      "slug": "history", "name": "History", "icon": "🏛️",
+      "questions": [
+        {"k":"01","q":"In which year did the Berlin Wall fall?","a":["1989","1991","1985","1961"]},
+        {"k":"02","q":"Who was the first President of the United States?","a":["George Washington","Thomas Jefferson","Abraham Lincoln","John Adams"]},
+        {"k":"03","q":"Which civilisation built Machu Picchu?","a":["The Inca","The Aztecs","The Maya","The Olmecs"]},
+        {"k":"04","q":"In which year did World War II end?","a":["1945","1944","1939","1950"]},
+        {"k":"05","q":"Which ship sank on its first voyage in 1912?","a":["Titanic","Lusitania","Britannic","Queen Mary"]},
+        {"k":"06","q":"Who was the first woman to win a Nobel Prize?","a":["Marie Curie","Rosalind Franklin","Ada Lovelace","Florence Nightingale"]},
+        {"k":"07","q":"What was the network of trade routes linking China with the Mediterranean called?","a":["The Silk Road","The Amber Road","The Spice Way","The Salt Route"]},
+        {"k":"08","q":"Who was the first Roman emperor?","a":["Augustus","Julius Caesar","Nero","Caligula"]},
+        {"k":"09","q":"In which city was the US Declaration of Independence signed?","a":["Philadelphia","Boston","New York","Washington"]},
+        {"k":"10","q":"Which explorer reached the Americas in 1492?","a":["Christopher Columbus","Vasco da Gama","Ferdinand Magellan","James Cook"]},
+        {"k":"11","q":"In which year was the Battle of Hastings?","a":["1066","1215","1415","966"]},
+        {"k":"12","q":"Which charter, sealed in 1215, limited the power of the English king?","a":["Magna Carta","Bill of Rights","Domesday Book","Act of Union"]},
+        {"k":"13","q":"Who led the Soviet Union during most of World War II?","a":["Joseph Stalin","Vladimir Lenin","Nikita Khrushchev","Leon Trotsky"]},
+        {"k":"14","q":"Which ancient wonder stood at the harbour of Rhodes?","a":["The Colossus","The Lighthouse","The Hanging Gardens","The Mausoleum"]},
+        {"k":"15","q":"Which empire was ruled from Constantinople until 1453?","a":["The Byzantine Empire","The Ottoman Empire","The Persian Empire","The Mongol Empire"]}
+      ]
+    },
+    {
+      "slug": "geography", "name": "Geography", "icon": "🌍",
+      "questions": [
+        {"k":"01","q":"What is the capital of Australia?","a":["Canberra","Sydney","Melbourne","Perth"]},
+        {"k":"02","q":"Which is the longest river in South America?","a":["Amazon","Paraná","Orinoco","Magdalena"]},
+        {"k":"03","q":"Mount Everest lies on the border of Nepal and which other country?","a":["China","India","Bhutan","Pakistan"]},
+        {"k":"04","q":"Which is the largest ocean?","a":["Pacific Ocean","Atlantic Ocean","Indian Ocean","Arctic Ocean"]},
+        {"k":"05","q":"What is the capital of Canada?","a":["Ottawa","Toronto","Montreal","Vancouver"]},
+        {"k":"06","q":"Which is the largest hot desert in the world?","a":["Sahara","Gobi","Kalahari","Arabian Desert"]},
+        {"k":"07","q":"How many continents are there by the most common count?","a":["Seven","Five","Six","Eight"]},
+        {"k":"08","q":"Which country is shaped like a boot?","a":["Italy","Greece","Portugal","Chile"]},
+        {"k":"09","q":"What is the capital of Japan?","a":["Tokyo","Kyoto","Osaka","Yokohama"]},
+        {"k":"10","q":"Through which city does the Seine flow?","a":["Paris","Lyon","Brussels","Marseille"]},
+        {"k":"11","q":"In which country is Marrakesh?","a":["Morocco","Egypt","Tunisia","Algeria"]},
+        {"k":"12","q":"What is the smallest country in the world by area?","a":["Vatican City","Monaco","San Marino","Liechtenstein"]},
+        {"k":"13","q":"Which strait separates Europe from Africa at its narrowest?","a":["Strait of Gibraltar","Bosporus","Strait of Dover","Strait of Messina"]},
+        {"k":"14","q":"Which is the largest island in the world?","a":["Greenland","Madagascar","Borneo","New Guinea"]},
+        {"k":"15","q":"Along which continent do the Andes run?","a":["South America","Africa","Asia","North America"]}
+      ]
+    },
+    {
+      "slug": "animals", "name": "Animals", "icon": "🦊",
+      "questions": [
+        {"k":"01","q":"What is the largest mammal?","a":["Blue whale","African elephant","Giraffe","Sperm whale"]},
+        {"k":"02","q":"How many legs does a spider have?","a":["Eight","Six","Ten","Twelve"]},
+        {"k":"03","q":"What is a baby kangaroo called?","a":["Joey","Kit","Cub","Calf"]},
+        {"k":"04","q":"Which bird is a symbol of peace?","a":["Dove","Eagle","Raven","Swan"]},
+        {"k":"05","q":"What is the fastest land animal?","a":["Cheetah","Lion","Pronghorn","Greyhound"]},
+        {"k":"06","q":"Which reptile is famous for changing its skin colour?","a":["Chameleon","Iguana","Gecko","Tortoise"]},
+        {"k":"07","q":"How many hearts does an octopus have?","a":["Three","One","Two","Four"]},
+        {"k":"08","q":"Which mammal can truly fly?","a":["Bat","Flying squirrel","Sugar glider","Flying lemur"]},
+        {"k":"09","q":"What do giant pandas mostly eat?","a":["Bamboo","Fish","Fruit","Insects"]},
+        {"k":"10","q":"Which is the tallest animal?","a":["Giraffe","Elephant","Camel","Ostrich"]},
+        {"k":"11","q":"What is a group of lions called?","a":["A pride","A pack","A herd","A flock"]},
+        {"k":"12","q":"Which flightless bird is the fastest runner among birds?","a":["Ostrich","Emu","Penguin","Kiwi"]},
+        {"k":"13","q":"What kind of animal is a Komodo dragon?","a":["A lizard","A snake","A crocodile","A salamander"]},
+        {"k":"14","q":"How many legs does an insect have?","a":["Six","Eight","Four","Ten"]},
+        {"k":"15","q":"Which animal is called the \"king of the jungle\"?","a":["Lion","Tiger","Gorilla","Elephant"]}
+      ]
+    },
+    {
+      "slug": "food", "name": "Food & Drink", "icon": "🍝",
+      "questions": [
+        {"k":"01","q":"In which country did sushi originate?","a":["Japan","China","Korea","Thailand"]},
+        {"k":"02","q":"What is the main ingredient of guacamole?","a":["Avocado","Pea","Cucumber","Lime"]},
+        {"k":"03","q":"Which spice comes from the dried threads of a crocus flower?","a":["Saffron","Turmeric","Paprika","Cinnamon"]},
+        {"k":"04","q":"Traditional mozzarella is made from the milk of cows or which animal?","a":["Water buffalo","Goat","Sheep","Camel"]},
+        {"k":"05","q":"What is tofu made from?","a":["Soybeans","Rice","Wheat","Chickpeas"]},
+        {"k":"06","q":"Which nut is the base of marzipan?","a":["Almond","Hazelnut","Walnut","Cashew"]},
+        {"k":"07","q":"What is the main ingredient of hummus?","a":["Chickpeas","Lentils","White beans","Peas"]},
+        {"k":"08","q":"Which fruit is most wine made from?","a":["Grapes","Apples","Plums","Cherries"]},
+        {"k":"09","q":"What makes bread dough rise?","a":["Yeast","Salt","Sugar","Vinegar"]},
+        {"k":"10","q":"Paella is a famous dish from which country?","a":["Spain","Italy","Mexico","Portugal"]},
+        {"k":"11","q":"Which drink is fermented tea, made with a culture of bacteria and yeast?","a":["Kombucha","Kefir","Kvass","Sake"]},
+        {"k":"12","q":"Which pasta is shaped like little ears?","a":["Orecchiette","Farfalle","Penne","Fusilli"]},
+        {"k":"13","q":"Which vegetable gives borscht its colour?","a":["Beetroot","Cabbage","Carrot","Potato"]},
+        {"k":"14","q":"From which plant's beans is chocolate made?","a":["Cacao","Coffee","Vanilla","Carob"]},
+        {"k":"15","q":"Which vitamin are oranges known for?","a":["Vitamin C","Vitamin D","Vitamin B12","Vitamin K"]}
+      ]
+    },
+    {
+      "slug": "sports", "name": "Sports", "icon": "⚽",
+      "questions": [
+        {"k":"01","q":"How many players does a football (soccer) team have on the pitch?","a":["Eleven","Ten","Nine","Twelve"]},
+        {"k":"02","q":"In which sport is a \"slam dunk\" made?","a":["Basketball","Volleyball","Tennis","Handball"]},
+        {"k":"03","q":"How often are the Summer Olympic Games held, as a rule?","a":["Every four years","Every two years","Every year","Every five years"]},
+        {"k":"04","q":"How long is a marathon?","a":["42.195 km","40 km","21.1 km","50 km"]},
+        {"k":"05","q":"In tennis, what is a score of zero called?","a":["Love","Nil","Duck","Blank"]},
+        {"k":"06","q":"In which country was judo developed?","a":["Japan","China","Korea","Brazil"]},
+        {"k":"07","q":"How many rings are on the Olympic flag?","a":["Five","Four","Six","Seven"]},
+        {"k":"08","q":"In golf, what is one stroke under par called?","a":["Birdie","Eagle","Bogey","Albatross"]},
+        {"k":"09","q":"In which sport is a shuttlecock used?","a":["Badminton","Squash","Table tennis","Cricket"]},
+        {"k":"10","q":"How many points is a touchdown worth in American football?","a":["Six","Seven","Three","Five"]},
+        {"k":"11","q":"In bowling, what is it called when all ten pins fall with the first ball?","a":["Strike","Spare","Split","Gutter"]},
+        {"k":"12","q":"How many squares are on a chessboard?","a":["64","32","81","100"]},
+        {"k":"13","q":"Which sport is played at Wimbledon?","a":["Tennis","Cricket","Golf","Rugby"]},
+        {"k":"14","q":"What colour is the jersey of the overall leader of the Tour de France?","a":["Yellow","Green","Red","Pink"]},
+        {"k":"15","q":"In which sport do teams compete for the Stanley Cup?","a":["Ice hockey","Baseball","Basketball","American football"]}
+      ]
+    },
+    {
+      "slug": "music", "name": "Music", "icon": "🎵",
+      "questions": [
+        {"k":"01","q":"How many keys does a standard piano have?","a":["88","76","92","100"]},
+        {"k":"02","q":"How many strings does a standard guitar have?","a":["Six","Four","Five","Eight"]},
+        {"k":"03","q":"Who composed \"Für Elise\"?","a":["Ludwig van Beethoven","Wolfgang Amadeus Mozart","Johann Sebastian Bach","Frédéric Chopin"]},
+        {"k":"04","q":"How many lines does a musical staff have?","a":["Five","Four","Six","Seven"]},
+        {"k":"05","q":"Which instrument has pipes, pedals and often several keyboards?","a":["Organ","Harp","Piano","Accordion"]},
+        {"k":"06","q":"What does \"forte\" mean in music?","a":["Loud","Soft","Fast","Slow"]},
+        {"k":"07","q":"Which family of instruments does the trumpet belong to?","a":["Brass","Woodwind","Strings","Percussion"]},
+        {"k":"08","q":"Which family does the flute belong to, though it is usually made of metal?","a":["Woodwind","Brass","Strings","Percussion"]},
+        {"k":"09","q":"How many musicians play in a quartet?","a":["Four","Three","Five","Eight"]},
+        {"k":"10","q":"Who composed the opera \"The Magic Flute\"?","a":["Mozart","Haydn","Schubert","Verdi"]},
+        {"k":"11","q":"What is the highest standard female singing voice?","a":["Soprano","Alto","Mezzo-soprano","Tenor"]},
+        {"k":"12","q":"Which instrument is plucked and has about 47 strings in its concert version?","a":["Harp","Cello","Lute","Mandolin"]},
+        {"k":"13","q":"What are the four violin concertos by Vivaldi named after?","a":["The seasons","The planets","The elements","The winds"]},
+        {"k":"14","q":"In which city was Johann Sebastian Bach cantor of St Thomas Church?","a":["Leipzig","Vienna","Berlin","Hamburg"]},
+        {"k":"15","q":"What does \"tempo\" describe in music?","a":["The speed","The volume","The pitch","The key"]}
+      ]
+    },
+    {
+      "slug": "words", "name": "Words & Language", "icon": "📖",
+      "questions": [
+        {"k":"01","q":"What is a word with the opposite meaning of another called?","a":["Antonym","Synonym","Homonym","Acronym"]},
+        {"k":"02","q":"What is the plural of \"mouse\" (the animal)?","a":["Mice","Mouses","Meese","Mousen"]},
+        {"k":"03","q":"Which letter is the most common in written English?","a":["E","A","T","S"]},
+        {"k":"04","q":"What is a palindrome?","a":["A word that reads the same backwards","A word without vowels","A word borrowed from French","A very long word"]},
+        {"k":"05","q":"What is a word formed from initials, like \"NASA\", called?","a":["Acronym","Anagram","Homophone","Idiom"]},
+        {"k":"06","q":"\"Bonjour\" means \"hello\" in which language?","a":["French","Spanish","Italian","Portuguese"]},
+        {"k":"07","q":"Which of these is a synonym of \"happy\"?","a":["Cheerful","Gloomy","Angry","Tired"]},
+        {"k":"08","q":"How many letters does the English alphabet have?","a":["26","24","28","30"]},
+        {"k":"09","q":"What is the simple past of \"swim\"?","a":["Swam","Swimmed","Swum","Swimed"]},
+        {"k":"10","q":"Which word is an anagram of \"listen\"?","a":["Silent","Lisp","Stolen","Lentil"]},
+        {"k":"11","q":"What is the study of the origin of words called?","a":["Etymology","Entomology","Ecology","Ethnology"]},
+        {"k":"12","q":"What kind of word describes a noun?","a":["Adjective","Verb","Adverb","Preposition"]},
+        {"k":"13","q":"From which language does \"cul-de-sac\" come?","a":["French","Latin","German","Italian"]},
+        {"k":"14","q":"Which language has the most native speakers?","a":["Mandarin Chinese","English","Spanish","Hindi"]},
+        {"k":"15","q":"What is a haiku?","a":["A short Japanese poem","A Japanese sword","A martial art","A kind of tea"]}
+      ]
+    },
+    {
+      "slug": "tech", "name": "Computers & Tech", "icon": "💻",
+      "questions": [
+        {"k":"01","q":"What does \"CPU\" stand for?","a":["Central Processing Unit","Computer Personal Unit","Central Program Utility","Core Power Unit"]},
+        {"k":"02","q":"How many bits are in a byte?","a":["8","4","16","10"]},
+        {"k":"03","q":"What does \"HTML\" stand for?","a":["HyperText Markup Language","High Tech Modern Language","Hyperlink Text Mode Language","Home Tool Markup Language"]},
+        {"k":"04","q":"Which company introduced the iPhone?","a":["Apple","Nokia","Samsung","Microsoft"]},
+        {"k":"05","q":"What does Wi-Fi use to carry data?","a":["Radio waves","Light beams","Sound waves","Copper cables"]},
+        {"k":"06","q":"How is the number 2 written in binary?","a":["10","2","11","01"]},
+        {"k":"07","q":"Who is often called the first computer programmer?","a":["Ada Lovelace","Alan Turing","Grace Hopper","Charles Babbage"]},
+        {"k":"08","q":"What does \"URL\" stand for?","a":["Uniform Resource Locator","Universal Remote Link","User Routing Line","Unified Registry List"]},
+        {"k":"09","q":"Which shortcut usually copies on Windows?","a":["Ctrl + C","Ctrl + V","Ctrl + X","Ctrl + Z"]},
+        {"k":"10","q":"What does \"RAM\" stand for?","a":["Random Access Memory","Read And Modify","Rapid Application Module","Remote Access Machine"]},
+        {"k":"11","q":"What is malware called that locks files and demands payment?","a":["Ransomware","Spyware","Adware","Firmware"]},
+        {"k":"12","q":"Which programming language shares its name with a coffee-growing island?","a":["Java","Python","Ruby","Swift"]},
+        {"k":"13","q":"How many bytes are in a kibibyte?","a":["1024","1000","512","2048"]},
+        {"k":"14","q":"What does \"PDF\" stand for?","a":["Portable Document Format","Printed Data File","Public Document Form","Page Description Folder"]},
+        {"k":"15","q":"Which device connects a computer to the internet over a phone line or cable?","a":["Modem","Monitor","Scanner","Projector"]}
+      ]
+    },
+    {
+      "slug": "maths", "name": "Numbers & Maths", "icon": "🔢",
+      "questions": [
+        {"k":"01","q":"What is 7 × 8?","a":["56","54","64","48"]},
+        {"k":"02","q":"How many sides does a hexagon have?","a":["Six","Five","Seven","Eight"]},
+        {"k":"03","q":"What is the square root of 144?","a":["12","14","11","16"]},
+        {"k":"04","q":"What is pi to two decimal places?","a":["3.14","3.16","3.12","3.41"]},
+        {"k":"05","q":"What is 15% of 200?","a":["30","15","20","35"]},
+        {"k":"06","q":"What do the angles of a triangle add up to?","a":["180°","90°","270°","360°"]},
+        {"k":"07","q":"What is the next prime number after 7?","a":["11","9","13","10"]},
+        {"k":"08","q":"What is 2 to the power of 10?","a":["1024","1000","512","2048"]},
+        {"k":"09","q":"What is a polygon with eight sides called?","a":["Octagon","Hexagon","Heptagon","Decagon"]},
+        {"k":"10","q":"Which Roman numeral stands for 50?","a":["L","C","D","X"]},
+        {"k":"11","q":"What is 1/4 as a decimal?","a":["0.25","0.4","0.14","0.75"]},
+        {"k":"12","q":"How many minutes are in a day?","a":["1440","1240","1400","3600"]},
+        {"k":"13","q":"What is the smallest prime number?","a":["2","1","3","0"]},
+        {"k":"14","q":"Which theorem relates the three sides of a right-angled triangle?","a":["Pythagoras' theorem","Thales' theorem","Fermat's last theorem","Euler's theorem"]},
+        {"k":"15","q":"What is 9 squared?","a":["81","18","72","99"]}
+      ]
+    },
+    {
+      "slug": "body", "name": "The Human Body", "icon": "🫀",
+      "questions": [
+        {"k":"01","q":"How many bones does an adult human have?","a":["206","186","226","300"]},
+        {"k":"02","q":"What is the largest organ of the human body?","a":["Skin","Liver","Brain","Lungs"]},
+        {"k":"03","q":"Which blood cells carry oxygen?","a":["Red blood cells","White blood cells","Platelets","Plasma cells"]},
+        {"k":"04","q":"How many chambers does the human heart have?","a":["Four","Two","Three","Five"]},
+        {"k":"05","q":"Where is the smallest bone of the body?","a":["In the ear","In the hand","In the foot","In the nose"]},
+        {"k":"06","q":"Which organ filters the blood to make urine?","a":["Kidney","Liver","Spleen","Pancreas"]},
+        {"k":"07","q":"Which vitamin does the skin make in sunlight?","a":["Vitamin D","Vitamin C","Vitamin A","Vitamin B12"]},
+        {"k":"08","q":"How many teeth does an adult usually have, wisdom teeth included?","a":["32","28","30","36"]},
+        {"k":"09","q":"Which organ produces insulin?","a":["Pancreas","Liver","Kidney","Stomach"]},
+        {"k":"10","q":"What is the coloured part of the eye called?","a":["Iris","Pupil","Retina","Cornea"]},
+        {"k":"11","q":"Which part of the brain is mostly responsible for balance and coordination?","a":["Cerebellum","Frontal lobe","Brainstem","Hippocampus"]},
+        {"k":"12","q":"Which gas do we breathe out more of than we breathe in?","a":["Carbon dioxide","Oxygen","Nitrogen","Helium"]},
+        {"k":"13","q":"What is the long bone in the thigh called?","a":["Femur","Tibia","Humerus","Radius"]},
+        {"k":"14","q":"Which vessels carry blood away from the heart?","a":["Arteries","Veins","Nerves","Tendons"]},
+        {"k":"15","q":"About how much of the adult human body is water?","a":["About 60%","About 30%","About 90%","About 10%"]}
+      ]
+    },
+    {
+      "slug": "inventions", "name": "Inventions", "icon": "💡",
+      "questions": [
+        {"k":"01","q":"Who is usually credited with inventing the telephone?","a":["Alexander Graham Bell","Thomas Edison","Nikola Tesla","Guglielmo Marconi"]},
+        {"k":"02","q":"Who developed printing with movable type in Europe around 1450?","a":["Johannes Gutenberg","Leonardo da Vinci","Galileo Galilei","William Caxton"]},
+        {"k":"03","q":"Which brothers made the first powered aeroplane flight in 1903?","a":["The Wright brothers","The Lumière brothers","The Montgolfier brothers","The Grimm brothers"]},
+        {"k":"04","q":"Who discovered penicillin?","a":["Alexander Fleming","Louis Pasteur","Robert Koch","Joseph Lister"]},
+        {"k":"05","q":"What did James Watt famously improve?","a":["The steam engine","The light bulb","The telescope","The bicycle"]},
+        {"k":"06","q":"Who invented the World Wide Web?","a":["Tim Berners-Lee","Bill Gates","Steve Jobs","Linus Torvalds"]},
+        {"k":"07","q":"Who patented the \"Motorwagen\" in 1886, often called the first car?","a":["Carl Benz","Rudolf Diesel","Henry Ford","Ferdinand Porsche"]},
+        {"k":"08","q":"Where was paper first made?","a":["China","Egypt","Greece","Rome"]},
+        {"k":"09","q":"Which instrument did Galileo famously point at the sky?","a":["A telescope","A microscope","A compass","A barometer"]},
+        {"k":"10","q":"Who invented dynamite?","a":["Alfred Nobel","Marie Curie","Thomas Edison","Michael Faraday"]},
+        {"k":"11","q":"Which instrument measures air pressure?","a":["Barometer","Thermometer","Hygrometer","Seismograph"]},
+        {"k":"12","q":"What did Wilhelm Röntgen discover in 1895?","a":["X-rays","Radio waves","Electrons","Radioactivity"]},
+        {"k":"13","q":"Who first demonstrated a working television in 1926?","a":["John Logie Baird","Alexander Fleming","James Watt","Robert Watson-Watt"]},
+        {"k":"14","q":"Which machine did Charles Babbage design?","a":["The Analytical Engine","The Enigma machine","The Jacquard loom","The Colossus"]},
+        {"k":"15","q":"Who is commonly credited with the first commercially practical light bulb, in 1879?","a":["Thomas Edison","Nikola Tesla","Benjamin Franklin","Alessandro Volta"]}
+      ]
+    },
+    {
+      "slug": "art", "name": "Art & Architecture", "icon": "🎨",
+      "questions": [
+        {"k":"01","q":"Who painted the Mona Lisa?","a":["Leonardo da Vinci","Michelangelo","Raphael","Botticelli"]},
+        {"k":"02","q":"Who painted \"The Starry Night\"?","a":["Vincent van Gogh","Claude Monet","Paul Cézanne","Edvard Munch"]},
+        {"k":"03","q":"In which city is the Sagrada Família?","a":["Barcelona","Madrid","Lisbon","Rome"]},
+        {"k":"04","q":"Who carved the marble David that stands in Florence's Accademia gallery?","a":["Michelangelo","Canova","Bernini","Rodin"]},
+        {"k":"05","q":"Which art movement is Salvador Dalí known for?","a":["Surrealism","Cubism","Impressionism","Baroque"]},
+        {"k":"06","q":"Who painted the ceiling of the Sistine Chapel?","a":["Michelangelo","Raphael","Leonardo da Vinci","Titian"]},
+        {"k":"07","q":"In which country are the pyramids of Giza?","a":["Egypt","Mexico","Sudan","Peru"]},
+        {"k":"08","q":"Which are the traditional primary colours of painting?","a":["Red, yellow and blue","Red, green and blue","Orange, green and purple","Black, white and grey"]},
+        {"k":"09","q":"Which painter cut off part of his own ear?","a":["Vincent van Gogh","Pablo Picasso","Paul Gauguin","Henri Matisse"]},
+        {"k":"10","q":"What is the Leaning Tower of Pisa?","a":["The cathedral's bell tower","A lighthouse","A city gate","A watchtower"]},
+        {"k":"11","q":"Pablo Picasso was a founder of which style?","a":["Cubism","Pop Art","Romanticism","Gothic"]},
+        {"k":"12","q":"In which city is the Louvre?","a":["Paris","London","Madrid","Vienna"]},
+        {"k":"13","q":"For which event was the Eiffel Tower built?","a":["The 1889 World's Fair","The 1900 Olympic Games","A coronation","The end of World War I"]},
+        {"k":"14","q":"Who painted \"Girl with a Pearl Earring\"?","a":["Johannes Vermeer","Rembrandt","Frans Hals","Piet Mondrian"]},
+        {"k":"15","q":"Which building style uses pointed arches and flying buttresses?","a":["Gothic","Romanesque","Baroque","Bauhaus"]}
+      ]
+    }
+  ]
+}

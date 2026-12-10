@@ -1,0 +1,284 @@
+{
+  "categories": [
+    {
+      "slug": "natur", "name": "Natur & Umwelt", "icon": "🌿",
+      "questions": [
+        {"k":"01","q":"Welcher Baum trägt Eicheln?","a":["Eiche","Buche","Linde","Ahorn"]},
+        {"k":"02","q":"Wie nennt man Bäume, die ihre Blätter auch im Winter behalten?","a":["Immergrün","Sommergrün","Laubabwerfend","Einjährig"]},
+        {"k":"03","q":"Welches Gas geben Pflanzen bei der Fotosynthese ab?","a":["Sauerstoff","Kohlendioxid","Stickstoff","Methan"]},
+        {"k":"04","q":"Welche Schicht der Atmosphäre schützt vor UV-Strahlung?","a":["Ozonschicht","Troposphäre","Ionosphäre","Wolkenschicht"]},
+        {"k":"05","q":"Was gibt die Richterskala an?","a":["Die Stärke von Erdbeben","Die Windstärke","Die Regenmenge","Die Lautstärke"]},
+        {"k":"06","q":"Mit welcher Skala wird die Windstärke angegeben?","a":["Beaufort-Skala","Richterskala","Kelvin-Skala","Mohs-Skala"]},
+        {"k":"07","q":"Welcher Pilz gehört zu den giftigsten Europas?","a":["Grüner Knollenblätterpilz","Steinpilz","Pfifferling","Wiesenchampignon"]},
+        {"k":"08","q":"Wie nennt man den Übergang von flüssigem Wasser zu Dampf?","a":["Verdampfen","Kondensieren","Gefrieren","Sublimieren"]},
+        {"k":"09","q":"Welche Farbe hat Chlorophyll?","a":["Grün","Rot","Gelb","Blau"]},
+        {"k":"10","q":"Welche Blume richtet sich in jungen Jahren nach der Sonne aus?","a":["Sonnenblume","Tulpe","Rose","Gänseblümchen"]},
+        {"k":"11","q":"Woraus bestehen Tropfsteine überwiegend?","a":["Kalk","Granit","Salz","Eis"]},
+        {"k":"12","q":"Was ist ein Biotop?","a":["Der Lebensraum einer Lebensgemeinschaft","Eine seltene Pflanzenart","Ein Naturschutzgesetz","Eine Bodenschicht"]},
+        {"k":"13","q":"Welcher Vogel legt seine Eier in fremde Nester?","a":["Kuckuck","Amsel","Specht","Storch"]},
+        {"k":"14","q":"Was verraten die Jahresringe eines Baumes?","a":["Sein Alter","Seine Höhe","Seine Art","Seinen Standort"]},
+        {"k":"15","q":"Welches Salz ist vor allem im Meerwasser gelöst?","a":["Natriumchlorid","Kalziumkarbonat","Kaliumnitrat","Magnesiumoxid"]}
+      ]
+    },
+    {
+      "slug": "weltall", "name": "Weltall", "icon": "🚀",
+      "questions": [
+        {"k":"01","q":"Welcher Planet ist der heißeste im Sonnensystem?","a":["Venus","Merkur","Mars","Jupiter"]},
+        {"k":"02","q":"Wer flog 1978 als erster Deutscher ins All?","a":["Sigmund Jähn","Ulf Merbold","Alexander Gerst","Thomas Reiter"]},
+        {"k":"03","q":"Wie viele Planeten hat unser Sonnensystem?","a":["Acht","Neun","Sieben","Zehn"]},
+        {"k":"04","q":"Welcher Planet hat den Großen Roten Fleck?","a":["Jupiter","Mars","Saturn","Neptun"]},
+        {"k":"05","q":"Woraus besteht ein Komet vor allem?","a":["Aus Eis und Staub","Aus Eisen","Aus glühendem Gas","Aus Granit"]},
+        {"k":"06","q":"Wie heißt die Raumstation, die seit 1998 im Erdorbit gebaut wurde?","a":["ISS","Mir","Skylab","Tiangong"]},
+        {"k":"07","q":"Zu welchem Sternbild gehört der „Große Wagen“?","a":["Großer Bär","Orion","Kassiopeia","Schwan"]},
+        {"k":"08","q":"Wie nennt man die gewaltige Explosion eines Sterns?","a":["Supernova","Quasar","Pulsar","Nebel"]},
+        {"k":"09","q":"Welcher Stern ist der hellste am Nachthimmel?","a":["Sirius","Polarstern","Beteigeuze","Wega"]},
+        {"k":"10","q":"Wie heißt die Europäische Weltraumorganisation?","a":["ESA","NASA","JAXA","Roskosmos"]},
+        {"k":"11","q":"Welcher Planet ist nach dem römischen Meeresgott benannt?","a":["Neptun","Pluto","Uranus","Saturn"]},
+        {"k":"12","q":"Wie lange braucht die Erde für einen Umlauf um die Sonne?","a":["Etwa 365 Tage","Etwa 30 Tage","Etwa 24 Stunden","Etwa 1000 Tage"]},
+        {"k":"13","q":"Was ist ein Schwarzes Loch?","a":["Ein Gebiet, aus dem nicht einmal Licht entkommt","Ein dunkler Planet","Ein Loch in der Ozonschicht","Ein erloschener Mond"]},
+        {"k":"14","q":"Welcher deutsche Astronaut war Kommandant der ISS?","a":["Alexander Gerst","Sigmund Jähn","Matthias Maurer","Ulf Merbold"]},
+        {"k":"15","q":"Wie heißt der größte Mond des Saturn?","a":["Titan","Europa","Ganymed","Io"]}
+      ]
+    },
+    {
+      "slug": "geschichte", "name": "Geschichte", "icon": "📜",
+      "questions": [
+        {"k":"01","q":"In welchem Jahr wurde die Bundesrepublik Deutschland gegründet?","a":["1949","1945","1955","1961"]},
+        {"k":"02","q":"In welchem Jahr wurde Deutschland wiedervereinigt?","a":["1990","1989","1991","1993"]},
+        {"k":"03","q":"Wer war der erste Bundeskanzler der Bundesrepublik?","a":["Konrad Adenauer","Willy Brandt","Ludwig Erhard","Helmut Schmidt"]},
+        {"k":"04","q":"Wer veröffentlichte 1517 seine 95 Thesen?","a":["Martin Luther","Johannes Calvin","Thomas Müntzer","Philipp Melanchthon"]},
+        {"k":"05","q":"Welcher Herrscher wurde im Jahr 800 in Rom zum Kaiser gekrönt?","a":["Karl der Große","Otto der Große","Friedrich Barbarossa","Ludwig der Fromme"]},
+        {"k":"06","q":"Wie heißt die Schlacht im Jahr 9 n. Chr., in der Germanen drei römische Legionen besiegten?","a":["Varusschlacht","Schlacht bei Tannenberg","Schlacht auf dem Lechfeld","Völkerschlacht"]},
+        {"k":"07","q":"In welcher Stadt fand 1813 die Völkerschlacht statt?","a":["Leipzig","Dresden","Berlin","Jena"]},
+        {"k":"08","q":"Welche Stadt war von 1949 bis 1990 Sitz der Bundesregierung?","a":["Bonn","Frankfurt am Main","Köln","München"]},
+        {"k":"09","q":"Welcher Krieg begann 1618?","a":["Der Dreißigjährige Krieg","Der Hundertjährige Krieg","Der Bauernkrieg","Der Siebenjährige Krieg"]},
+        {"k":"10","q":"Wer war der erste Reichskanzler des Deutschen Kaiserreichs?","a":["Otto von Bismarck","Wilhelm II.","Friedrich Ebert","Paul von Hindenburg"]},
+        {"k":"11","q":"In welchem Jahr wurde das Deutsche Kaiserreich gegründet?","a":["1871","1848","1888","1918"]},
+        {"k":"12","q":"Welche Stadt wurde 79 n. Chr. beim Ausbruch des Vesuvs verschüttet?","a":["Pompeji","Rom","Neapel","Karthago"]},
+        {"k":"13","q":"Wer war die erste Bundeskanzlerin Deutschlands?","a":["Angela Merkel","Annegret Kramp-Karrenbauer","Ursula von der Leyen","Hannelore Kraft"]},
+        {"k":"14","q":"Was war die Hanse?","a":["Ein Bund von Kaufleuten und Städten","Ein Ritterorden","Ein Fürstentum","Eine Universität"]},
+        {"k":"15","q":"Welcher Pharao ist für sein 1922 entdecktes Grab berühmt?","a":["Tutanchamun","Ramses II.","Cheops","Echnaton"]}
+      ]
+    },
+    {
+      "slug": "erdkunde", "name": "Erdkunde", "icon": "🗺️",
+      "questions": [
+        {"k":"01","q":"Welcher Fluss hat die längste Strecke innerhalb Deutschlands?","a":["Rhein","Elbe","Donau","Main"]},
+        {"k":"02","q":"Was ist die Hauptstadt von Spanien?","a":["Madrid","Barcelona","Sevilla","Valencia"]},
+        {"k":"03","q":"Welcher ist der höchste Berg der Alpen?","a":["Mont Blanc","Matterhorn","Zugspitze","Großglockner"]},
+        {"k":"04","q":"In welchem Land liegt Krakau?","a":["Polen","Tschechien","Ungarn","Slowakei"]},
+        {"k":"05","q":"Welcher Kontinent ist der flächenmäßig größte?","a":["Asien","Afrika","Nordamerika","Europa"]},
+        {"k":"06","q":"Wie heißt der größte See Afrikas?","a":["Victoriasee","Tanganjikasee","Malawisee","Tschadsee"]},
+        {"k":"07","q":"Welche dieser Hauptstädte liegt am weitesten nördlich?","a":["Reykjavík","Oslo","Helsinki","Stockholm"]},
+        {"k":"08","q":"Durch welche Hauptstadt fließt die Moldau?","a":["Prag","Wien","Budapest","Bratislava"]},
+        {"k":"09","q":"Welches Land der EU hat die meisten Einwohner?","a":["Deutschland","Frankreich","Italien","Spanien"]},
+        {"k":"10","q":"Wie heißt die Meerenge, an der Istanbul liegt?","a":["Bosporus","Dardanellen","Straße von Gibraltar","Skagerrak"]},
+        {"k":"11","q":"In welchem Land steht der Kilimandscharo?","a":["Tansania","Kenia","Uganda","Äthiopien"]},
+        {"k":"12","q":"Was ist die Hauptstadt von Brasilien?","a":["Brasília","Rio de Janeiro","São Paulo","Salvador"]},
+        {"k":"13","q":"Welcher Ozean liegt zwischen Afrika und Australien?","a":["Indischer Ozean","Pazifik","Atlantik","Arktischer Ozean"]},
+        {"k":"14","q":"Welches Land trägt ein Ahornblatt in der Flagge?","a":["Kanada","Schweiz","Japan","Libanon"]},
+        {"k":"15","q":"Welche ist die größte Insel Deutschlands?","a":["Rügen","Usedom","Sylt","Fehmarn"]}
+      ]
+    },
+    {
+      "slug": "tiere", "name": "Tierwelt", "icon": "🐾",
+      "questions": [
+        {"k":"01","q":"Wie nennt man ein männliches Reh?","a":["Bock","Hirsch","Keiler","Hengst"]},
+        {"k":"02","q":"Wie nennt man ein weibliches Pferd?","a":["Stute","Fohlen","Ricke","Sau"]},
+        {"k":"03","q":"Welches dieser Tiere hält echten Winterschlaf?","a":["Igel","Eichhörnchen","Fuchs","Reh"]},
+        {"k":"04","q":"Wie viele Beine hat ein Hummer?","a":["Zehn","Acht","Sechs","Zwölf"]},
+        {"k":"05","q":"Welcher Vogel bringt der Sage nach die Kinder?","a":["Storch","Rabe","Schwalbe","Eule"]},
+        {"k":"06","q":"Wie heißt die Mutter der Wildschweine?","a":["Bache","Ricke","Fähe","Zibbe"]},
+        {"k":"07","q":"Welches Säugetier legt Eier?","a":["Schnabeltier","Känguru","Koala","Gürteltier"]},
+        {"k":"08","q":"Wovon ernähren sich die Raupen des Seidenspinners?","a":["Maulbeerblättern","Eichenblättern","Gras","Kiefernnadeln"]},
+        {"k":"09","q":"Wie nennt man junge Wildschweine?","a":["Frischlinge","Kitze","Welpen","Küken"]},
+        {"k":"10","q":"Welches Tier gilt als größtes Landraubtier?","a":["Eisbär","Löwe","Tiger","Wolf"]},
+        {"k":"11","q":"Womit atmen Fische?","a":["Mit Kiemen","Mit Lungen","Mit Tracheen","Nur durch die Haut"]},
+        {"k":"12","q":"Welches Tier ist das Wappentier Berlins?","a":["Bär","Adler","Löwe","Hirsch"]},
+        {"k":"13","q":"Welche Giftschlange ist in Deutschland am weitesten verbreitet?","a":["Kreuzotter","Ringelnatter","Schlingnatter","Äskulapnatter"]},
+        {"k":"14","q":"Welches Tier ist im Sturzflug das schnellste der Welt?","a":["Wanderfalke","Steinadler","Mauersegler","Gepard"]},
+        {"k":"15","q":"Wie viele Magenabschnitte hat eine Kuh?","a":["Vier","Zwei","Drei","Einen"]}
+      ]
+    },
+    {
+      "slug": "kueche", "name": "Küche & Kochen", "icon": "🍲",
+      "questions": [
+        {"k":"01","q":"Aus welchem Land stammt das Gulasch?","a":["Ungarn","Österreich","Tschechien","Polen"]},
+        {"k":"02","q":"Woraus wird Sauerkraut gemacht?","a":["Weißkohl","Rotkohl","Grünkohl","Wirsing"]},
+        {"k":"03","q":"Was bedeutet „al dente“ bei Nudeln?","a":["Bissfest","Weich gekocht","Kalt serviert","Mit Butter"]},
+        {"k":"04","q":"Was isst man in Bayern traditionell zur Weißwurst?","a":["Süßen Senf","Ketchup","Meerrettich","Mayonnaise"]},
+        {"k":"05","q":"Welches Getreide braucht man für Risotto?","a":["Reis","Gerste","Hirse","Weizen"]},
+        {"k":"06","q":"Welche Stadt ist für ihr Marzipan berühmt?","a":["Lübeck","Nürnberg","Aachen","Dresden"]},
+        {"k":"07","q":"Für welches Gebäck ist Nürnberg besonders bekannt?","a":["Lebkuchen","Printen","Brezeln","Stollen"]},
+        {"k":"08","q":"Was ist ein Stollen?","a":["Ein Weihnachtsgebäck","Eine Wurstsorte","Ein Käse","Eine Suppe"]},
+        {"k":"09","q":"Was bedeutet „blanchieren“?","a":["Kurz in kochendem Wasser garen","Scharf anbraten","Lange im Ofen schmoren","Mit Alkohol flambieren"]},
+        {"k":"10","q":"Aus welchem Land kommt der Gouda?","a":["Niederlande","Belgien","Frankreich","Schweiz"]},
+        {"k":"11","q":"Woraus besteht eine Mehlschwitze?","a":["Butter und Mehl","Milch und Ei","Öl und Essig","Wasser und Zucker"]},
+        {"k":"12","q":"Welches Gewürz färbt Currypulver gelb?","a":["Kurkuma","Safran","Paprika","Zimt"]},
+        {"k":"13","q":"Welcher Kaffee hat eine Haube aus Milchschaum?","a":["Cappuccino","Espresso","Ristretto","Lungo"]},
+        {"k":"14","q":"Aus welchem Fleisch ist ein echtes Wiener Schnitzel?","a":["Kalb","Schwein","Pute","Rind"]},
+        {"k":"15","q":"Woraus macht man Reibekuchen?","a":["Kartoffeln","Sellerie","Rote Bete","Kürbis"]}
+      ]
+    },
+    {
+      "slug": "sport", "name": "Sport", "icon": "🏅",
+      "questions": [
+        {"k":"01","q":"Wie viele Spieler hat eine Handballmannschaft auf dem Feld?","a":["Sieben","Sechs","Elf","Fünf"]},
+        {"k":"02","q":"In welchem Jahr wurde Deutschland zum ersten Mal Fußballweltmeister?","a":["1954","1974","1990","1966"]},
+        {"k":"03","q":"Wie lang ist ein olympisches Schwimmbecken?","a":["50 Meter","25 Meter","100 Meter","33 Meter"]},
+        {"k":"04","q":"Wie viele Punkte zählt im Basketball ein Wurf von jenseits der Dreierlinie?","a":["Drei","Zwei","Vier","Einen"]},
+        {"k":"05","q":"Welche Sportarten verbindet der Biathlon?","a":["Skilanglauf und Schießen","Schwimmen und Laufen","Radfahren und Laufen","Rudern und Schießen"]},
+        {"k":"06","q":"Was gehört NICHT zum Triathlon?","a":["Rudern","Schwimmen","Radfahren","Laufen"]},
+        {"k":"07","q":"In welcher Stadt fanden 1972 die Olympischen Sommerspiele statt?","a":["München","Berlin","Rom","Montreal"]},
+        {"k":"08","q":"Wie heißt die höchste deutsche Fußballliga?","a":["Bundesliga","Oberliga","Regionalliga","Premier League"]},
+        {"k":"09","q":"Wie viele Sätze muss man im Hallenvolleyball gewinnen, um ein Spiel zu gewinnen?","a":["Drei","Zwei","Vier","Fünf"]},
+        {"k":"10","q":"Welche Kugel ist beim Snooker am meisten wert?","a":["Die schwarze","Die rosa","Die blaue","Die rote"]},
+        {"k":"11","q":"Wie viele Spieler einer Mannschaft stehen beim Eishockey regulär auf dem Eis?","a":["Sechs","Fünf","Sieben","Elf"]},
+        {"k":"12","q":"Wie lange dauert ein Fußballspiel ohne Nachspielzeit?","a":["90 Minuten","80 Minuten","100 Minuten","60 Minuten"]},
+        {"k":"13","q":"Aus welchem Land stammt das Hurling?","a":["Irland","Schottland","Wales","Kanada"]},
+        {"k":"14","q":"Welches Gerät turnen nur Männer?","a":["Reck","Schwebebalken","Stufenbarren","Boden"]},
+        {"k":"15","q":"Wie heißt beim Tennis der Spielstand 40:40?","a":["Einstand","Vorteil","Satzball","Tiebreak"]}
+      ]
+    },
+    {
+      "slug": "sprache", "name": "Deutsche Sprache", "icon": "✍️",
+      "questions": [
+        {"k":"01","q":"Welcher Artikel gehört zu „Mädchen“?","a":["das","die","der","den"]},
+        {"k":"02","q":"Wie viele Fälle hat die deutsche Grammatik?","a":["Vier","Drei","Fünf","Sechs"]},
+        {"k":"03","q":"Wie lautet die Mehrzahl von „Museum“?","a":["Museen","Museums","Musea","Museumme"]},
+        {"k":"04","q":"Wie nennt man ein Verb noch?","a":["Tätigkeitswort","Namenwort","Eigenschaftswort","Begleiter"]},
+        {"k":"05","q":"Wie nennt man den Buchstaben ß?","a":["Eszett","Doppel-S","Umlaut","Trema"]},
+        {"k":"06","q":"Was ist ein Kompositum?","a":["Ein zusammengesetztes Wort","Ein Fremdwort","Ein Satzzeichen","Eine Verbform"]},
+        {"k":"07","q":"Wie wird „gut“ gesteigert?","a":["besser, am besten","guter, am gutesten","mehr gut, am meisten gut","besser, am bestesten"]},
+        {"k":"08","q":"Welches Wort ist richtig geschrieben?","a":["Rhythmus","Rythmus","Rhytmus","Rytmus"]},
+        {"k":"09","q":"Welches Wort ist richtig geschrieben?","a":["Standard","Standart","Standarth","Stanndard"]},
+        {"k":"10","q":"Welcher Fall antwortet auf die Frage „Wessen?“","a":["Genitiv","Dativ","Akkusativ","Nominativ"]},
+        {"k":"11","q":"Was ist ein Synonym für „beginnen“?","a":["anfangen","aufhören","beenden","zögern"]},
+        {"k":"12","q":"Aus welcher Sprache haben viele Sprachen das Wort „Kindergarten“ übernommen?","a":["Aus dem Deutschen","Aus dem Englischen","Aus dem Niederländischen","Aus dem Dänischen"]},
+        {"k":"13","q":"Wie lautet „ich gehe“ im Präteritum?","a":["ich ging","ich gehte","ich bin gegangen","ich gang"]},
+        {"k":"14","q":"Welches Satzzeichen steht in „Ich weiß(?) dass du kommst“ an der markierten Stelle?","a":["Komma","Punkt","Semikolon","Doppelpunkt"]},
+        {"k":"15","q":"Was ist ein Palindrom?","a":["Ein Wort, das rückwärts gleich lautet, wie „Otto“","Ein Wort mit drei Silben","Ein Lehnwort aus dem Griechischen","Ein Wort ohne Vokale"]}
+      ]
+    },
+    {
+      "slug": "redewendungen", "name": "Sprichwörter & Redewendungen", "icon": "💬",
+      "questions": [
+        {"k":"01","q":"Was bedeutet „Tomaten auf den Augen haben“?","a":["Etwas Offensichtliches nicht sehen","Müde sein","Verliebt sein","Weinen müssen"]},
+        {"k":"02","q":"Was bedeutet „jemandem einen Bären aufbinden“?","a":["Jemandem eine Lüge erzählen","Jemandem helfen","Jemanden erschrecken","Jemandem etwas schenken"]},
+        {"k":"03","q":"Ergänze: „Morgenstund hat …“","a":["Gold im Mund","Brot in der Hand","Kaffee im Bauch","Sonne im Herzen"]},
+        {"k":"04","q":"Was bedeutet „die Katze im Sack kaufen“?","a":["Etwas ungeprüft kaufen","Ein Haustier kaufen","Zu viel bezahlen","Ein Geheimnis verraten"]},
+        {"k":"05","q":"Ergänze: „Wer anderen eine Grube gräbt, …“","a":["fällt selbst hinein","hat bald ein Loch","findet einen Schatz","bleibt trocken"]},
+        {"k":"06","q":"Was bedeutet „ins Fettnäpfchen treten“?","a":["Etwas Peinliches sagen oder tun","Zu viel essen","Reich werden","Krank werden"]},
+        {"k":"07","q":"Was bedeutet „auf dem Holzweg sein“?","a":["Sich irren","Wandern gehen","Arm sein","Glück haben"]},
+        {"k":"08","q":"Ergänze: „Lügen haben …“","a":["kurze Beine","lange Nasen","große Ohren","schwere Füße"]},
+        {"k":"09","q":"Was bedeutet „Schwein haben“?","a":["Glück haben","Unordentlich sein","Viel essen","Einen Bauernhof besitzen"]},
+        {"k":"10","q":"Was bedeutet „die Flinte ins Korn werfen“?","a":["Aufgeben","Jagen gehen","Wütend werden","Ernten"]},
+        {"k":"11","q":"Ergänze: „Aller guten Dinge sind …“","a":["drei","zwei","vier","sieben"]},
+        {"k":"12","q":"Was bedeutet „jemandem die Daumen drücken“?","a":["Jemandem Glück wünschen","Jemanden bedrohen","Jemanden begrüßen","Jemandem widersprechen"]},
+        {"k":"13","q":"Was bedeutet „etwas auf die lange Bank schieben“?","a":["Etwas aufschieben","Etwas verstecken","Etwas verschenken","Etwas genau prüfen"]},
+        {"k":"14","q":"Was bedeutet „die Nase voll haben“?","a":["Genug von etwas haben","Erkältet sein","Neugierig sein","Hochmütig sein"]},
+        {"k":"15","q":"Ergänze: „Was Hänschen nicht lernt, …“","a":["lernt Hans nimmermehr","vergisst er nie","lernt er morgen","lehrt er niemanden"]}
+      ]
+    },
+    {
+      "slug": "technik", "name": "Technik & Computer", "icon": "⚙️",
+      "questions": [
+        {"k":"01","q":"Wer baute 1941 mit der Z3 den ersten funktionsfähigen programmgesteuerten Rechner?","a":["Konrad Zuse","Alan Turing","John von Neumann","Charles Babbage"]},
+        {"k":"02","q":"Wofür steht „USB“?","a":["Universal Serial Bus","Unified System Board","Universal Speed Bridge","User Storage Block"]},
+        {"k":"03","q":"Wer erfand den Dieselmotor?","a":["Rudolf Diesel","Nikolaus Otto","Carl Benz","Wilhelm Maybach"]},
+        {"k":"04","q":"In welcher Einheit misst man die elektrische Spannung?","a":["Volt","Ampere","Ohm","Watt"]},
+        {"k":"05","q":"Was ist ein Browser?","a":["Ein Programm zum Anzeigen von Webseiten","Ein Virenscanner","Ein Speicherchip","Ein Betriebssystem"]},
+        {"k":"06","q":"Wofür steht „KI“?","a":["Künstliche Intelligenz","Kabellose Infrastruktur","Kombinierte Information","Kontrollierte Interaktion"]},
+        {"k":"07","q":"Mit welchem Zahlensystem rechnen Computer intern?","a":["Dualsystem","Dezimalsystem","Römisches Zahlensystem","Zwölfersystem"]},
+        {"k":"08","q":"Wer erfand 1817 die Laufmaschine, einen Vorläufer des Fahrrads?","a":["Karl Drais","Carl Benz","Gottlieb Daimler","Werner von Siemens"]},
+        {"k":"09","q":"Wofür steht „WLAN“?","a":["Wireless Local Area Network","World Large Access Net","Wired Line Access Node","Wide Link Area Network"]},
+        {"k":"10","q":"Was zeigt ein Tachometer an?","a":["Die Geschwindigkeit","Die Temperatur","Den Luftdruck","Den Ölstand"]},
+        {"k":"11","q":"Welche Firma entwickelte Windows?","a":["Microsoft","Apple","IBM","Google"]},
+        {"k":"12","q":"Was ist „Phishing“?","a":["Das betrügerische Abgreifen von Zugangsdaten","Ein Verfahren zum Komprimieren","Ein Programmierstil","Das Sichern von Daten"]},
+        {"k":"13","q":"Wer gründete 1847 das Unternehmen, aus dem Siemens wurde?","a":["Werner von Siemens","Robert Bosch","Emil Rathenau","August Thyssen"]},
+        {"k":"14","q":"Was ist ein Pixel?","a":["Ein Bildpunkt","Ein Speicherbaustein","Eine Programmiersprache","Ein Kabeltyp"]},
+        {"k":"15","q":"Wofür steht „www“ in Webadressen?","a":["World Wide Web","World Wireless Web","Wide World Window","Web World Wide"]}
+      ]
+    },
+    {
+      "slug": "mathe", "name": "Mathe & Logik", "icon": "➗",
+      "questions": [
+        {"k":"01","q":"Was ist 12 × 12?","a":["144","124","132","154"]},
+        {"k":"02","q":"Wie viele Ecken hat ein Würfel?","a":["Acht","Sechs","Zwölf","Vier"]},
+        {"k":"03","q":"Wie viele Kanten hat ein Würfel?","a":["Zwölf","Acht","Sechs","Zehn"]},
+        {"k":"04","q":"Wie geht es weiter: 2, 4, 8, 16, …?","a":["32","24","20","30"]},
+        {"k":"05","q":"Wie geht es weiter: 1, 1, 2, 3, 5, 8, …?","a":["13","11","12","16"]},
+        {"k":"06","q":"Wie viel sind 25 % von 80?","a":["20","25","16","40"]},
+        {"k":"07","q":"Was ist die Quersumme von 2026?","a":["10","8","12","26"]},
+        {"k":"08","q":"Wie viele Sekunden hat eine Stunde?","a":["3600","360","6000","1440"]},
+        {"k":"09","q":"Wie groß ist jeder Winkel in einem gleichseitigen Dreieck?","a":["60°","45°","90°","30°"]},
+        {"k":"10","q":"Was ist 3 hoch 3?","a":["27","9","81","33"]},
+        {"k":"11","q":"Welche dieser Zahlen ist eine Primzahl?","a":["17","21","27","15"]},
+        {"k":"12","q":"Wie viele Nullen hat eine Million?","a":["Sechs","Fünf","Sieben","Neun"]},
+        {"k":"13","q":"Ein Hemd kostet nach 50 % Rabatt 20 €. Was kostete es vorher?","a":["40 €","30 €","25 €","70 €"]},
+        {"k":"14","q":"Wie heißt das Ergebnis einer Division?","a":["Quotient","Produkt","Summe","Differenz"]},
+        {"k":"15","q":"Drei Katzen fangen in drei Minuten drei Mäuse. Wie viele Katzen fangen 100 Mäuse in 100 Minuten?","a":["Drei","Hundert","Dreißig","Dreiunddreißig"]}
+      ]
+    },
+    {
+      "slug": "koerper", "name": "Mensch & Gesundheit", "icon": "🩺",
+      "questions": [
+        {"k":"01","q":"Wie viele Zähne hat ein Milchgebiss?","a":["20","24","28","32"]},
+        {"k":"02","q":"Welches Organ entgiftet den Körper und kann nachwachsen?","a":["Leber","Niere","Milz","Lunge"]},
+        {"k":"03","q":"Wie viel Blut hat ein Erwachsener ungefähr?","a":["5 bis 6 Liter","2 bis 3 Liter","8 bis 10 Liter","1 Liter"]},
+        {"k":"04","q":"In welcher Einheit wird der Blutdruck meist angegeben?","a":["mmHg","mg/dl","Grad","Hertz"]},
+        {"k":"05","q":"Wo sitzt das Gleichgewichtsorgan?","a":["Im Innenohr","Im Kleinhirn","Im Magen","In den Füßen"]},
+        {"k":"06","q":"Wie heißt der Facharzt für Hautkrankheiten?","a":["Dermatologe","Kardiologe","Neurologe","Orthopäde"]},
+        {"k":"07","q":"Welche Blutgruppe gilt als Universalspender für rote Blutkörperchen?","a":["0 negativ","AB positiv","A positiv","B negativ"]},
+        {"k":"08","q":"Welcher Muskel trennt Brust- und Bauchraum und hilft beim Atmen?","a":["Zwerchfell","Bizeps","Trapezmuskel","Gesäßmuskel"]},
+        {"k":"09","q":"Wie viele Rippenpaare hat der Mensch normalerweise?","a":["Zwölf","Zehn","Vierzehn","Acht"]},
+        {"k":"10","q":"Welcher Mangel führt zu Skorbut?","a":["Vitamin-C-Mangel","Eisenmangel","Vitamin-D-Mangel","Jodmangel"]},
+        {"k":"11","q":"Wo wird die Gallenflüssigkeit gebildet?","a":["In der Leber","In der Gallenblase","Im Magen","In der Bauchspeicheldrüse"]},
+        {"k":"12","q":"Wie heißen die feinsten Blutgefäße?","a":["Kapillaren","Arterien","Venen","Aorten"]},
+        {"k":"13","q":"Wie hoch ist die normale Körpertemperatur ungefähr?","a":["37 °C","35 °C","39 °C","40 °C"]},
+        {"k":"14","q":"Welches Gelenk verbindet Ober- und Unterschenkel?","a":["Knie","Hüfte","Sprunggelenk","Ellbogen"]},
+        {"k":"15","q":"Mit welchem Organ riechen wir?","a":["Nase","Zunge","Ohr","Haut"]}
+      ]
+    },
+    {
+      "slug": "dach", "name": "Deutschland, Österreich, Schweiz", "icon": "🏔️",
+      "questions": [
+        {"k":"01","q":"In welcher Stadt sitzt die Schweizer Regierung?","a":["Bern","Zürich","Genf","Basel"]},
+        {"k":"02","q":"Was ist die Hauptstadt von Österreich?","a":["Wien","Salzburg","Graz","Innsbruck"]},
+        {"k":"03","q":"Wie viele Bundesländer hat Deutschland?","a":["16","12","14","18"]},
+        {"k":"04","q":"Wie viele Bundesländer hat Österreich?","a":["Neun","Sieben","Acht","Zehn"]},
+        {"k":"05","q":"Was ist der höchste Berg Deutschlands?","a":["Zugspitze","Watzmann","Feldberg","Brocken"]},
+        {"k":"06","q":"Welche Landessprachen hat die Schweiz?","a":["Deutsch, Französisch, Italienisch und Rätoromanisch","Deutsch, Französisch und Englisch","Nur Deutsch","Deutsch und Italienisch"]},
+        {"k":"07","q":"Welcher See grenzt an Deutschland, Österreich und die Schweiz?","a":["Bodensee","Chiemsee","Genfersee","Gardasee"]},
+        {"k":"08","q":"Was ist die Hauptstadt Bayerns?","a":["München","Nürnberg","Augsburg","Regensburg"]},
+        {"k":"09","q":"In welcher Stadt steht das Brandenburger Tor?","a":["Berlin","Potsdam","Brandenburg an der Havel","Hamburg"]},
+        {"k":"10","q":"In welcher Stadt wurde Mozart geboren?","a":["Salzburg","Wien","Linz","Innsbruck"]},
+        {"k":"11","q":"Wie heißen die Gliedstaaten der Schweiz?","a":["Kantone","Bundesländer","Provinzen","Regionen"]},
+        {"k":"12","q":"Welcher Fluss fließt durch Wien?","a":["Donau","Rhein","Inn","Elbe"]},
+        {"k":"13","q":"Welches ist das flächengrößte Bundesland Deutschlands?","a":["Bayern","Niedersachsen","Baden-Württemberg","Nordrhein-Westfalen"]},
+        {"k":"14","q":"Mit welcher Währung bezahlt man in der Schweiz?","a":["Schweizer Franken","Euro","Schweizer Mark","Schweizer Krone"]},
+        {"k":"15","q":"Wie heißt das große Volksfest auf der Münchner Theresienwiese?","a":["Oktoberfest","Cannstatter Wasen","Kieler Woche","Hamburger Dom"]}
+      ]
+    },
+    {
+      "slug": "literatur", "name": "Literatur & Märchen", "icon": "📚",
+      "questions": [
+        {"k":"01","q":"Wer schrieb „Faust“?","a":["Johann Wolfgang von Goethe","Friedrich Schiller","Heinrich Heine","Gotthold Ephraim Lessing"]},
+        {"k":"02","q":"Welche Brüder sammelten die „Kinder- und Hausmärchen“?","a":["Die Brüder Grimm","Die Brüder Mann","Die Brüder Humboldt","Die Brüder Schlegel"]},
+        {"k":"03","q":"Wer schrieb das Drama „Die Räuber“?","a":["Friedrich Schiller","Johann Wolfgang von Goethe","Heinrich von Kleist","Georg Büchner"]},
+        {"k":"04","q":"In welchem Märchen fällt ein Mädchen nach einem vergifteten Apfel in tiefen Schlaf?","a":["Schneewittchen","Dornröschen","Rapunzel","Aschenputtel"]},
+        {"k":"05","q":"Wer schrieb „Die Verwandlung“, in der Gregor Samsa zum Käfer wird?","a":["Franz Kafka","Thomas Mann","Hermann Hesse","Robert Musil"]},
+        {"k":"06","q":"Wer erfand Max und Moritz?","a":["Wilhelm Busch","Heinrich Hoffmann","Erich Kästner","Michael Ende"]},
+        {"k":"07","q":"Wer schrieb „Die unendliche Geschichte“?","a":["Michael Ende","Cornelia Funke","Otfried Preußler","Erich Kästner"]},
+        {"k":"08","q":"Wer schrieb „Emil und die Detektive“?","a":["Erich Kästner","Michael Ende","Astrid Lindgren","James Krüss"]},
+        {"k":"09","q":"Wer schrieb den Roman „Buddenbrooks“?","a":["Thomas Mann","Heinrich Mann","Theodor Fontane","Günter Grass"]},
+        {"k":"10","q":"Wer schrieb den „Struwwelpeter“?","a":["Heinrich Hoffmann","Wilhelm Busch","Christian Morgenstern","Joachim Ringelnatz"]},
+        {"k":"11","q":"In welchem Märchen lässt ein Mädchen sein langes Haar aus einem Turm herab?","a":["Rapunzel","Frau Holle","Rumpelstilzchen","Sterntaler"]},
+        {"k":"12","q":"Was spinnt die Müllerstochter in „Rumpelstilzchen“ zu Gold?","a":["Stroh","Wolle","Flachs","Seide"]},
+        {"k":"13","q":"Wer schrieb die Ballade „Der Zauberlehrling“?","a":["Johann Wolfgang von Goethe","Friedrich Schiller","Joseph von Eichendorff","Heinrich Heine"]},
+        {"k":"14","q":"Wer schrieb „Krabat“ und „Der Räuber Hotzenplotz“?","a":["Otfried Preußler","Michael Ende","Erich Kästner","Paul Maar"]},
+        {"k":"15","q":"Welchen Preis erhielt Günter Grass 1999?","a":["Den Nobelpreis für Literatur","Den Pulitzer-Preis","Den Booker Prize","Den Oscar"]}
+      ]
+    }
+  ]
+}

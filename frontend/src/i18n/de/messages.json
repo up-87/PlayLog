@@ -313,5 +313,12 @@
       "DISMISSED": "Abgewiesen",
       "OPEN": "Offen"
     }
+  },
+  "quizTurnNotification": "Du bist dran bei Quiz Fight gegen {name}.",
+  "quizResultNotification": {
+    "WON": "Du hast bei Quiz Fight gegen {name} gewonnen.",
+    "LOST": "{name} hat bei Quiz Fight gegen dich gewonnen.",
+    "DRAW": "Quiz Fight gegen {name}: unentschieden.",
+    "DECLINED": "{name} hat deine Herausforderung bei Quiz Fight nicht angenommen."
   }
 }

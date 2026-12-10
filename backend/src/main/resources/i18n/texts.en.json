@@ -59,5 +59,51 @@
     "",
     "PlayLog has new terms of service, which apply from {date}. You need not do anything; you can read them here:",
     "{link}"
+  ],
+
+  "mail.quizTurn.subject": "Your turn in Quiz Fight against {opponent}",
+  "mail.quizTurn.text": [
+    "Hello {username},",
+    "",
+    "it is your turn in your Quiz Fight against {opponent}:",
+    "{link}",
+    "",
+    "You can switch these emails off in Quiz Fight."
+  ],
+  "mail.quizResult.won.subject": "You won your Quiz Fight against {opponent}",
+  "mail.quizResult.won.text": [
+    "Hello {username},",
+    "",
+    "you won your Quiz Fight against {opponent}. See how it went:",
+    "{link}",
+    "",
+    "You can switch these emails off in Quiz Fight."
+  ],
+  "mail.quizResult.lost.subject": "{opponent} won your Quiz Fight",
+  "mail.quizResult.lost.text": [
+    "Hello {username},",
+    "",
+    "{opponent} won your Quiz Fight. See how it went, or ask for a rematch:",
+    "{link}",
+    "",
+    "You can switch these emails off in Quiz Fight."
+  ],
+  "mail.quizResult.draw.subject": "Your Quiz Fight against {opponent} ended in a draw",
+  "mail.quizResult.draw.text": [
+    "Hello {username},",
+    "",
+    "your Quiz Fight against {opponent} ended in a draw. See how it went:",
+    "{link}",
+    "",
+    "You can switch these emails off in Quiz Fight."
+  ],
+  "mail.quizResult.declined.subject": "{opponent} did not take up your Quiz Fight",
+  "mail.quizResult.declined.text": [
+    "Hello {username},",
+    "",
+    "{opponent} did not take up your Quiz Fight. Try someone else, or a stranger:",
+    "{link}",
+    "",
+    "You can switch these emails off in Quiz Fight."
   ]
 }
