@@ -6,9 +6,9 @@ import { reactive } from 'vue'
  */
 export const tableDoor = reactive({ open: false, game: '' })
 
-/** Opens the table, with [game] chosen where it is new. */
+/** Opens the table: with [game] chosen, or as a lobby where the game is chosen after. */
 export function openTable(game = '') {
-  if (game) tableDoor.game = game
+  tableDoor.game = game
   tableDoor.open = true
 }
 

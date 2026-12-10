@@ -2,14 +2,14 @@ import { AIBotRunner } from './engine/ai-bots'
 import { cryptoRng, type Rng } from './engine/card-engine'
 import { ScoreTracker } from './engine/score-tracker'
 import { checkedTokens, DEFAULT_TOKENS, TokenManager } from './engine/token-manager'
-import { checkedOptions, type BaseState, type CardGame, type CardGameId, type Difficulty, type Seat } from './engine/types'
+import { checkedOptions, type BaseState, type CardGame, type Difficulty, type Seat } from './engine/types'
 import { CARD_GAMES } from './games'
-import type { LastResult, LobbySettings, Member, Snapshot } from './protocol'
+import type { ChatLine, LastResult, LobbySettings, Member, Snapshot } from './protocol'
 
 /** The names the host's bots start with; the host may rename them. */
 export const BOT_NAMES = ['Ace Ada', 'Bluff Bo', 'Captain Clubs', 'Dex Deal', 'Eve Even', 'Flush Flo', 'Gus Gamble', 'Hattie Hearts', 'Ivy Joker']
 
-const DEFAULT_SETTINGS: LobbySettings = { game: 'colormatch', options: {}, tokens: DEFAULT_TOKENS, botLevel: 'medium', botSpeed: 'normal' }
+const DEFAULT_SETTINGS: LobbySettings = { game: null, options: {}, tokens: DEFAULT_TOKENS, botLevel: 'medium', botSpeed: 'normal' }
 
 type Match = {
   id: string
@@ -33,6 +33,8 @@ export class TableHost {
   readonly tokens = new TokenManager()
   match: Match | null = null
   last: LastResult | null = null
+  chat: ChatLine[] = []
+  private chatSeq = 0
   private rev = 0
   private bots: AIBotRunner<BaseState, unknown> | null = null
   private clock: ReturnType<typeof setTimeout> | undefined
@@ -141,13 +143,23 @@ export class TableHost {
 
   configure(settings: Partial<LobbySettings>) {
     const next = { ...this.settings, ...settings }
-    if (!(next.game in CARD_GAMES)) next.game = this.settings.game
+    if (next.game !== null && !(next.game in CARD_GAMES)) next.game = this.settings.game
     next.tokens = checkedTokens(next.tokens)
     if (!['easy', 'medium', 'hard'].includes(next.botLevel)) next.botLevel = 'medium'
     if (!['slow', 'normal', 'fast'].includes(next.botSpeed)) next.botSpeed = 'normal'
     next.options = { ...this.settings.options, ...settings.options }
     this.settings = next
     this.changed()
+  }
+
+  /** A line [member] wrote in the chat: at most 200 characters; the last 50 lines are kept. */
+  say(member: string, text: string) {
+    const from = this.members.find(each => each.id === member)
+    const clean = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)
+    if (!from || from.bot || !clean) return
+    this.chat = [...this.chat.slice(-49), { seq: ++this.chatSeq, from: member, name: from.name, text: clean, at: Date.now() }]
+    // Only the phones hear of it: the game and its bots go on as they were.
+    this.broadcast()
   }
 
   resetScores() {
@@ -163,6 +175,7 @@ export class TableHost {
 
   /** Whether the people at the table fit the chosen game (bots take the empty seats): the key of the reason when not. */
   canStart(): string | undefined {
+    if (!this.settings.game) return 'cards.errors.chooseGame'
     const [, max] = CARD_GAMES[this.settings.game].players
     return this.members.filter(member => !member.bot).length > max ? 'cards.errors.tooMany' : undefined
   }
@@ -182,7 +195,7 @@ export class TableHost {
 
   start(): string | undefined {
     const problem = this.canStart()
-    if (problem || this.match) return problem ?? 'cards.errors.notNow'
+    if (problem || this.match || !this.settings.game) return problem ?? 'cards.errors.notNow'
     const game = CARD_GAMES[this.settings.game]
     const seats = this.seatsFor(game)
     const tokens = game.gambling ? this.tokens.stacksFor(seats, this.settings.tokens) : undefined
@@ -319,6 +332,7 @@ export class TableHost {
       balances: { ...this.tokens.balances },
       match: view,
       last: this.last,
+      chat: this.chat,
       rev: this.rev,
     }
   }
@@ -328,9 +342,6 @@ export class TableHost {
     clearTimeout(this.clock)
   }
 
-  get gameId(): CardGameId {
-    return this.settings.game
-  }
 }
 
 /** A name as the table shows it: trimmed, at most 24 characters, never empty. */

@@ -457,12 +457,12 @@
     "yourName": "Your name",
     "namePlaceholder": "Player 1",
     "nameHint": "Shown at the table and on the scoreboard.",
-    "solo": "Play solo",
-    "soloHint": "You and bots on this phone. No connection needed.",
-    "host": "Host a table",
-    "hostHint": "Invite other phones by QR code, link, text, sound or room code.",
-    "join": "Join a table",
-    "joinHint": "Scan, paste or hear the host's invite.",
+    "solo": "Play alone with bots",
+    "soloHint": "A lobby on this phone, the seats filled by bots. No connection needed.",
+    "host": "Create a lobby",
+    "hostHint": "Invite other phones by QR code, link, text, sound or room code, then choose a game together.",
+    "join": "Join a lobby",
+    "joinHint": "Scan, paste or hear the invite of whoever made the lobby.",
     "back": "Back",
     "soloBadge": "Solo",
     "hostBadge": "Hosting",
@@ -950,7 +950,8 @@
       "tooFew": "Too few players for this game.",
       "tooMany": "Too many players for this game.",
       "notPlaying": "You are not playing in this game.",
-      "paused": "The game is paused."
+      "paused": "The game is paused.",
+      "chooseGame": "Choose a game first."
     },
     "events": {
       "fold": "{who} folds",
@@ -1027,6 +1028,16 @@
       "shuffle": "Shuffle",
       "waitingPlace": "Waiting for {name} to place their fleet …",
       "seaOf": "{name}'s sea"
+    },
+    "lobby": "Lobby",
+    "lobbyEntry": "Lobby: play together",
+    "lobbyEntryHint": "Make a lobby, bring in friends' phones – offline too – then choose a game: cards, chess, Four in a Row and more. Or play alone with bots.",
+    "hostChooses": "{name} chooses the game.",
+    "chat": {
+      "title": "Chat",
+      "empty": "No messages yet.",
+      "placeholder": "Write something …",
+      "send": "Send"
     }
   },
   "blackjack": {

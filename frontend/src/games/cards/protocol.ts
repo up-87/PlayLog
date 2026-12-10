@@ -8,7 +8,8 @@ export type Member = { id: string; name: string; bot: boolean; connected: boolea
 
 /** What the host chooses in the lobby, which every phone sees. */
 export type LobbySettings = {
-  game: CardGameId
+  /** None until the host chooses one: a lobby is made first, the game chosen in it. */
+  game: CardGameId | null
   options: Partial<Record<CardGameId, Options>>
   tokens: TokenSettings
   botLevel: Difficulty
@@ -46,13 +47,19 @@ export type Snapshot = {
   balances: Record<string, number>
   match: MatchView | null
   last: LastResult | null
+  /** The lobby's chat, the latest lines. */
+  chat: ChatLine[]
   rev: number
 }
+
+/** A line of the chat: who wrote it (player id and name), what, and when (ms since 1970). */
+export type ChatLine = { seq: number; from: string; name: string; text: string; at: number }
 
 /** From a player's phone to the host. */
 export type ClientMessage =
   | { type: 'HELLO'; id: string; name: string }
   | { type: 'ACTION'; action: unknown }
+  | { type: 'CHAT'; text: string }
   | { type: 'PING' }
   | { type: 'PONG' }
   | { type: 'REQUEST_SYNC' }

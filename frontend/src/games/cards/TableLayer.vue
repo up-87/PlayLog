@@ -19,7 +19,9 @@ import { close, listen, playerId, readLink, session } from './session'
 const { t } = useI18n()
 const playLog = usePlayLog()
 const snapshot = computed(() => session.snapshot)
-const game = computed(() => (snapshot.value?.match?.game ?? snapshot.value?.settings.game ?? (tableDoor.game in CARD_GAMES ? tableDoor.game : 'colormatch')) as CardGameId)
+/** The game on or chosen, if any: before one is chosen it is the lobby. */
+const game = computed(() => (snapshot.value ? snapshot.value.match?.game ?? snapshot.value.settings.game : tableDoor.game in CARD_GAMES ? (tableDoor.game as CardGameId) : null))
+const title = computed(() => (game.value ? t(`games.${game.value}.name`) : t('games.cards.lobby')))
 const notice = computed(() => (session.notice ? t(`games.${session.notice}`) : ''))
 let noticeTimer: number | undefined
 
@@ -70,17 +72,17 @@ watch(() => session.snapshot?.last, last => {
 </script>
 
 <template>
-  <div class="table-layer fixed inset-0 z-[55] overflow-y-auto overscroll-contain bg-background text-foreground" role="dialog" aria-modal="true" :aria-label="t(`games.${game}.name`)" data-table-layer>
+  <div class="table-layer fixed inset-0 z-[55] overflow-y-auto overscroll-contain bg-background text-foreground" role="dialog" aria-modal="true" :aria-label="title" data-table-layer>
     <div class="mx-auto grid w-full max-w-2xl gap-2 px-3 pt-3 pb-8">
       <header class="flex items-center gap-2 border-b-2 border-foreground/80 pb-2">
-        <span class="text-2xl" aria-hidden="true">{{ CARD_GAMES[game].icon }}</span>
-        <strong class="mr-auto truncate text-lg font-black">{{ t(`games.${game}.name`) }}</strong>
+        <span class="text-2xl" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
+        <strong class="mr-auto truncate text-lg font-black">{{ title }}</strong>
         <button v-if="!session.role" type="button" class="grid size-9 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.close')" data-table-close @click="close">×</button>
       </header>
       <p v-if="notice" class="sticky top-0 z-30 m-0 border-2 border-foreground bg-card px-3 py-2 text-sm font-bold shadow-[3px_3px_0_var(--hard-shadow)]" role="alert" data-notice>{{ notice }}</p>
       <MatchView v-if="snapshot?.match" :key="snapshot.match.startedAt" :snapshot="snapshot" />
       <LobbyPanel v-else-if="snapshot" :snapshot="snapshot" />
-      <StartScreen v-else :game="game" />
+      <StartScreen v-else :game="game ?? undefined" />
     </div>
   </div>
 </template>

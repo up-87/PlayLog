@@ -5,8 +5,9 @@ import { i18n } from '@/i18n'
 import CardHub from '@/games/cards/CardHub.vue'
 import TableLayer from '@/games/cards/TableLayer.vue'
 import ModePicker from '@/games/duel/ModePicker.vue'
+import ChatPanel from '@/games/cards/ui/ChatPanel.vue'
 import { close, host, session } from '@/games/cards/session'
-import { tableDoor } from '@/games/table-door'
+import { openTable, tableDoor } from '@/games/table-door'
 import { GAMES } from '@/games/registry'
 import type { CmState } from '@/games/cards/games/color-match'
 
@@ -68,6 +69,38 @@ describe('the table', () => {
     expect(session.snapshot?.members[0]!.name).toBe('Ally')
     expect(session.snapshot?.settings.game).toBe('hearts')
     expect(layer.get('[data-pick="hearts"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('makes the lobby first, then the game is chosen in it', async () => {
+    openTable()
+    const layer = table()
+    expect(layer.get('[data-table-layer] header').text()).toContain('Lobby')
+    await layer.get('[data-start="solo"]').trigger('click')
+    expect(session.snapshot?.settings.game).toBeNull()
+    expect(layer.get<HTMLButtonElement>('[data-start-game]').element.disabled).toBe(true)
+    expect(layer.get('[data-choose-first]').text()).toContain('Choose a game first.')
+    expect(layer.find('[data-rules]').exists()).toBe(false)
+    await layer.get('[data-pick="four"]').trigger('click')
+    expect(layer.get('[data-table-layer] header').text()).toContain('Four in a Row')
+    expect(layer.get<HTMLButtonElement>('[data-start-game]').element.disabled).toBe(false)
+    await layer.get('[data-start-game]').trigger('click')
+    await vi.dynamicImportSettled()
+    await vi.waitFor(() => expect(layer.find('[data-four]').exists()).toBe(true))
+  })
+
+  it('chats: a line written goes to everyone at the table, with its writer’s name', async () => {
+    open()
+    await page!.get('[data-start="solo"]').trigger('click')
+    host()!.join('ann', 'Ann')
+    host()!.say('ann', '  hi   all ')
+    const chat = mount(ChatPanel, { props: { chat: session.snapshot!.chat, you: session.snapshot!.you }, global: { plugins: [i18n] } })
+    expect(chat.get('[data-chat-line]').text()).toContain('Ann')
+    expect(chat.get('[data-chat-line]').text()).toContain('hi all')
+    await chat.get('[data-chat-input]').setValue('Ready?')
+    await chat.get('form').trigger('submit')
+    expect(session.snapshot!.chat.map(line => [line.name, line.text])).toEqual([['Ann', 'hi all'], ['Ally', 'Ready?']].map(([name, text]) => [name === 'Ally' ? session.snapshot!.members[0]!.name : name, text]))
+    expect((chat.get('[data-chat-input]').element as HTMLInputElement).value).toBe('')
+    chat.unmount()
   })
 
   it('shows the setup guide with its exact words before hosting or joining', () => {

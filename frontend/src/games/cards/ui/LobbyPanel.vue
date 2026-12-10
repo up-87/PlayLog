@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import ChatPanel from './ChatPanel.vue'
 import HostInvite from './HostInvite.vue'
 import RulesPanel from './RulesPanel.vue'
 import ScoreboardDrawer from './ScoreboardDrawer.vue'
@@ -11,12 +12,12 @@ import { CARD_GAMES } from '../games'
 import type { Snapshot } from '../protocol'
 import { close, host, notify, rejoin, session } from '../session'
 
-/** The lobby between games: who is at the table, the game and its rules, the scores, and the way out. */
+/** The lobby, made first and kept between games: who is in it, the chat, the game chosen and its rules, the scores, and the way out. */
 const props = defineProps<{ snapshot: Snapshot }>()
 const { t } = useI18n()
 const isHost = computed(() => props.snapshot.you === props.snapshot.host)
 const hostName = computed(() => props.snapshot.members.find(member => member.id === props.snapshot.host)?.name ?? '')
-const game = computed(() => CARD_GAMES[props.snapshot.settings.game])
+const game = computed(() => (props.snapshot.settings.game ? CARD_GAMES[props.snapshot.settings.game] : undefined))
 const count = computed(() => props.snapshot.members.length)
 const humans = computed(() => props.snapshot.members.filter(member => !member.bot).length)
 /** The games the people at the table fit; bots take the seats a game needs besides them. */
@@ -25,7 +26,7 @@ const unfit = computed(() => CARD_GAME_IDS.filter(id => humans.value > CARD_GAME
 const unfitShown = ref(false)
 /** How many seats of [id] bots take at the least. */
 const botSeats = (id: CardGameId) => Math.max(0, CARD_GAMES[id].players[0] - humans.value)
-const fits = computed(() => humans.value <= game.value.players[1])
+const fits = computed(() => !!game.value && humans.value <= game.value.players[1])
 const inviteOpen = ref(!props.snapshot.solo && isHost.value)
 const confirmLeave = ref(false)
 const last = computed(() => props.snapshot.last)
@@ -67,8 +68,6 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
       </ol>
     </section>
 
-    <ScoreboardDrawer :scores="snapshot.scores" :balances="snapshot.balances" :can-reset="isHost" />
-
     <section class="grid gap-2 border-2 border-foreground/30 bg-card p-3" data-roster>
       <div class="flex items-center gap-2">
         <strong class="mr-auto text-base">👥 {{ t('games.cards.atTable', { count }) }}</strong>
@@ -91,8 +90,11 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
     <HostInvite v-if="isHost && !snapshot.solo && inviteOpen" />
     <Button v-if="isHost && !snapshot.solo" type="button" variant="outline" size="sm" @click="inviteOpen = !inviteOpen">{{ inviteOpen ? t('games.cards.pair.hideInvite') : `📡 ${t('games.cards.pair.invitePlayers')}` }}</Button>
 
+    <ChatPanel v-if="!snapshot.solo" :chat="snapshot.chat" :you="snapshot.you" />
+
     <section class="grid gap-2" data-game-picker>
       <strong class="text-base">🎲 {{ t('games.cards.chooseGame') }}</strong>
+      <p v-if="!game && !isHost" class="m-0 text-sm text-muted-foreground">{{ t('games.cards.hostChooses', { name: hostName }) }}</p>
       <div class="grid grid-cols-3 gap-1.5">
         <button
           v-for="id in fitting"
@@ -125,14 +127,17 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
       </template>
     </section>
 
-    <RulesPanel :settings="snapshot.settings" :editable="isHost" />
+    <ScoreboardDrawer :scores="snapshot.scores" :balances="snapshot.balances" :can-reset="isHost" />
+
+    <RulesPanel v-if="game" :settings="snapshot.settings" :editable="isHost" />
 
     <div class="sticky bottom-0 z-10 grid gap-1 border-2 border-foreground/80 bg-background p-2 shadow-[4px_4px_0_var(--hard-shadow)]">
       <template v-if="isHost">
-        <p v-if="!fits" class="m-0 text-sm font-bold text-destructive">{{ t('games.cards.needFewer', { max: game.players[1], count: humans }) }}</p>
+        <p v-if="!game" class="m-0 text-sm font-bold" data-choose-first>👆 {{ t('games.cards.errors.chooseGame') }}</p>
+        <p v-else-if="!fits" class="m-0 text-sm font-bold text-destructive">{{ t('games.cards.needFewer', { max: game.players[1], count: humans }) }}</p>
         <p v-else-if="botSeats(game.id)" class="m-0 text-sm text-muted-foreground" data-bot-note>🤖 {{ t('games.cards.botSeats', { count: botSeats(game.id) }) }}</p>
         <div class="flex gap-2">
-          <Button type="button" class="flex-1 text-base font-black" :disabled="!fits" data-start-game @click="start">▶ {{ t('games.cards.start', { game: t(`games.${game.id}.name`) }) }}</Button>
+          <Button type="button" class="flex-1 text-base font-black" :disabled="!fits" data-start-game @click="start">▶ {{ game ? t('games.cards.start', { game: t(`games.${game.id}.name`) }) : t('games.cards.chooseGame') }}</Button>
         </div>
       </template>
       <p v-else class="m-0 text-center text-sm font-bold" role="status">⏳ {{ t('games.cards.waitingForHost', { name: hostName }) }}</p>

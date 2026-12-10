@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuth } from '../composables/useAuth'
 import { Banner } from '../components/ui/banner'
 import { GAMES } from '../games/registry'
+import { openTable } from '../games/table-door'
 import { usePlayLog } from '../composables/usePlayLog'
 
 const { t } = useI18n()
@@ -65,6 +66,19 @@ onBeforeUnmount(() => { welcomed = props.username })
       <p v-if="!username" class="m-0 text-sm text-muted-foreground" data-visitor-hint>{{ t('games.visitorHint') }}</p>
       <p v-else-if="pending" class="m-0 text-sm text-muted-foreground" data-pending>{{ t('games.pending', { count: pending }, pending) }}</p>
     </div>
+    <!-- Playing together: a lobby is made first, its players then choose the game. -->
+    <button
+      type="button"
+      class="mb-4 flex w-full gap-4 border-2 border-foreground bg-primary p-4 text-left text-primary-foreground shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5"
+      data-lobby-open
+      @click="openTable()"
+    >
+      <span class="text-4xl leading-none" aria-hidden="true">🛋️</span>
+      <span class="grid gap-1">
+        <strong class="text-lg font-black">{{ t('games.cards.lobbyEntry') }}</strong>
+        <span class="text-sm">{{ t('games.cards.lobbyEntryHint') }}</span>
+      </span>
+    </button>
     <ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3" data-games>
       <li v-for="game in GAMES" :key="game.id">
         <a

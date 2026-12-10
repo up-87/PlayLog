@@ -104,7 +104,8 @@ function hostTable(name: string, solo: boolean, game?: string) {
   table = new TableHost({
     host: me,
     solo,
-    settings: { ...storedSettings(), ...(game && game in CARD_GAMES ? { game: game as CardGameId } : {}) },
+    // A lobby is made first and the game chosen in it; a game's page chooses its own.
+    settings: { ...storedSettings(), game: game && game in CARD_GAMES ? (game as CardGameId) : null },
     publish: (member, snapshot) => {
       if (member === me.id) {
         session.snapshot = structuredClone(snapshot)
@@ -160,6 +161,9 @@ function welcome(link: PeerLink) {
       }
       case 'ACTION':
         if (member) table.act(member, message.action)
+        break
+      case 'CHAT':
+        if (member) table.say(member, message.text)
         break
       case 'REQUEST_SYNC':
         if (member) link.send({ type: 'SNAPSHOT', snapshot: table.snapshot(member) })
@@ -235,7 +239,7 @@ export async function answerOffer(name: string, input: string): Promise<string |
   }
   if (session.rejoining) quietly()
   else leave()
-  openTable()
+  tableDoor.open = true
   session.rejoining = false
   session.role = 'client'
   session.name = cleanName(name)
@@ -298,6 +302,13 @@ export function act(action: unknown) {
   if (session.role === 'client') {
     if (!clientHub?.link?.send({ type: 'ACTION', action })) notify('cards.pair.errors.offline')
   } else table?.act(playerId(), action)
+}
+
+/** Writes [text] in the table's chat. */
+export function say(text: string) {
+  if (session.role === 'client') {
+    if (!clientHub?.link?.send({ type: 'CHAT', text })) notify('cards.pair.errors.offline')
+  } else table?.say(playerId(), text)
 }
 
 /** The host's own controls of the lobby and the game; a player's phone has none. */
@@ -374,7 +385,7 @@ export function readLink() {
   if (kind === 'offer') {
     if (session.role === 'client' && session.join !== 'idle') return
     session.invitedWith = code!
-    openTable()
+    tableDoor.open = true
     return
   }
   if (session.role === 'host') {

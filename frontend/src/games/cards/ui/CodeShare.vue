@@ -5,16 +5,14 @@ import { Button } from '@/components/ui/button'
 import { signalLink } from '../network/sdp'
 import { qrImage } from '../network/qr'
 import { playChirps } from '../network/chirp'
-import { notify, session } from '../session'
-import { tableDoor } from '../../table-door'
+import { notify } from '../session'
 
 /** Shows a pairing code every way there is: as a QR code, a link to share, text to copy, or chirps to play. */
 const props = defineProps<{ code: string; kind: 'offer' | 'answer' }>()
 const { t } = useI18n()
 type Way = 'qr' | 'link' | 'text' | 'sound'
 const way = ref<Way>('qr')
-// The link opens the page of the game the table is at; any of them takes it.
-const link = computed(() => signalLink(props.kind, props.code, session.snapshot?.settings.game ?? (tableDoor.game || 'colormatch')))
+const link = computed(() => signalLink(props.kind, props.code))
 const image = ref('')
 const playing = ref('')
 

@@ -120,6 +120,7 @@ export function expandSdp(signal: MiniSdp, type: 'offer' | 'answer'): string {
 }
 
 /** The invite link for a code, opening the card table where it is read. */
-export function signalLink(kind: 'offer' | 'answer', code: string, game: string): string {
-  return `${window.location.origin}/play/${game}#${kind}=${code}`
+export function signalLink(kind: 'offer' | 'answer', code: string): string {
+  // Any page of the app opens the table for it; the start page is kept for offline use.
+  return `${window.location.origin}/#${kind}=${code}`
 }

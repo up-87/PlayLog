@@ -457,12 +457,12 @@
     "yourName": "Dein Name",
     "namePlaceholder": "Spieler 1",
     "nameHint": "Wird am Tisch und in der Wertung gezeigt.",
-    "solo": "Allein spielen",
-    "soloHint": "Du und Bots auf diesem Handy. Keine Verbindung nötig.",
-    "host": "Tisch eröffnen",
-    "hostHint": "Lade andere Handys per QR-Code, Link, Text, Ton oder Raumcode ein.",
-    "join": "Tisch beitreten",
-    "joinHint": "Scanne, füge ein oder höre die Einladung des Gastgebers.",
+    "solo": "Allein mit Bots spielen",
+    "soloHint": "Eine Lobby auf diesem Handy, die Plätze füllen Bots. Keine Verbindung nötig.",
+    "host": "Lobby erstellen",
+    "hostHint": "Lade andere Handys per QR-Code, Link, Text, Ton oder Raumcode ein und wählt dann gemeinsam ein Spiel.",
+    "join": "Lobby beitreten",
+    "joinHint": "Scanne, füge ein oder höre die Einladung von dem, der die Lobby erstellt hat.",
     "back": "Zurück",
     "soloBadge": "Allein",
     "hostBadge": "Gastgeber",
@@ -950,7 +950,8 @@
       "tooFew": "Zu wenige Spieler für dieses Spiel.",
       "tooMany": "Zu viele Spieler für dieses Spiel.",
       "notPlaying": "Du spielst in diesem Spiel nicht mit.",
-      "paused": "Das Spiel ist pausiert."
+      "paused": "Das Spiel ist pausiert.",
+      "chooseGame": "Wähle zuerst ein Spiel."
     },
     "events": {
       "fold": "{who} passt",
@@ -1027,6 +1028,16 @@
       "shuffle": "Neu verteilen",
       "waitingPlace": "Warten, bis {name} die Flotte aufgestellt hat …",
       "seaOf": "Meer von {name}"
+    },
+    "lobby": "Lobby",
+    "lobbyEntry": "Lobby: zusammen spielen",
+    "lobbyEntryHint": "Mach eine Lobby auf, hol die Handys deiner Freunde dazu – auch offline – und wählt dann ein Spiel: Karten, Schach, Vier gewinnt und mehr. Oder spiel allein mit Bots.",
+    "hostChooses": "{name} wählt das Spiel.",
+    "chat": {
+      "title": "Chat",
+      "empty": "Noch keine Nachrichten.",
+      "placeholder": "Schreib etwas …",
+      "send": "Senden"
     }
   },
   "blackjack": {

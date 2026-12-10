@@ -11,7 +11,7 @@ import { host } from '../session'
 /** The chosen game's rules and settings, the token settings of a gambling game, and the bots' level and pace; only the host changes them. */
 const props = defineProps<{ settings: LobbySettings; editable: boolean }>()
 const { t, te } = useI18n()
-const game = computed(() => CARD_GAMES[props.settings.game])
+const game = computed(() => CARD_GAMES[props.settings.game!])
 const options = computed(() => checkedOptions(game.value.options, props.settings.options[game.value.id]))
 
 function label(key: string, value: string | number | boolean) {

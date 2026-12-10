@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import ChatPanel from './ChatPanel.vue'
 import HostInvite from './HostInvite.vue'
 import ScoreboardDrawer from './ScoreboardDrawer.vue'
 import { CARD_GAMES } from '../games'
@@ -17,6 +18,11 @@ const { t } = useI18n()
 const match = computed(() => props.snapshot.match!)
 const isHost = computed(() => props.snapshot.you === props.snapshot.host)
 const confirmEnd = ref(false)
+/** The chat during a game: closed, with the lines come since it was last looked at. */
+const chatOpen = ref(false)
+const chatSeen = ref(props.snapshot.chat.at(-1)?.seq ?? 0)
+const unread = computed(() => (chatOpen.value ? 0 : props.snapshot.chat.filter(line => line.seq > chatSeen.value && line.from !== props.snapshot.you).length))
+watch([chatOpen, () => props.snapshot.chat.length], () => { if (chatOpen.value) chatSeen.value = props.snapshot.chat.at(-1)?.seq ?? 0 })
 const hostName = computed(() => props.snapshot.members.find(member => member.id === props.snapshot.host)?.name ?? '')
 /** The player the host pairs anew, while the game waits for it. */
 const reconnecting = ref('')
@@ -77,7 +83,11 @@ watch(() => match.value.events, (events: TableEvent[]) => {
         ⏱ {{ clockName }} {{ secondsLeft }}s
       </span>
       <span v-if="match.autopilot.length" class="text-xs text-muted-foreground">📡 {{ t('games.cards.autopilotHint') }}</span>
-      <Button v-if="isHost" type="button" variant="outline" size="sm" class="ml-auto" data-end-match @click="confirmEnd = true">{{ t('games.cards.endMatch') }}</Button>
+      <Button v-if="!snapshot.solo" type="button" variant="outline" size="sm" class="relative ml-auto" :aria-expanded="chatOpen" data-chat-toggle @click="chatOpen = !chatOpen">
+        💬 {{ t('games.cards.chat.title') }}
+        <span v-if="unread" class="ml-1 bg-destructive px-1 text-xs font-black text-white" data-chat-unread>{{ unread }}</span>
+      </Button>
+      <Button v-if="isHost" type="button" variant="outline" size="sm" :class="snapshot.solo ? 'ml-auto' : ''" data-end-match @click="confirmEnd = true">{{ t('games.cards.endMatch') }}</Button>
     </div>
 
     <div class="pointer-events-none sticky top-0 z-20 grid justify-items-center gap-1" aria-live="polite">
@@ -90,6 +100,8 @@ watch(() => match.value.events, (events: TableEvent[]) => {
       ⚠️ {{ t('games.cards.pause.youLost') }}
       <Button type="button" size="sm" class="ml-auto" data-rejoin-start @click="rejoin">📡 {{ t('games.cards.pause.reconnectMe') }}</Button>
     </p>
+
+    <ChatPanel v-if="chatOpen" :chat="snapshot.chat" :you="snapshot.you" />
 
     <component :is="BOARDS[match.game]" :match="match" />
 
