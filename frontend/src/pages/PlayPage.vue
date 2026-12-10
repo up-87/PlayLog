@@ -9,7 +9,7 @@ import StagesPanel from '../games/StagesPanel.vue'
 import { json } from '../games/stages'
 import { useAuth } from '../composables/useAuth'
 import { gameById, isLevel, notePlayed, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, type GameResult, type Level, type ResultAction } from '../games/registry'
-import { newSeed, normalizeSeed } from '../games/random'
+import { newId, newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
 import { formatDuration } from '../lib/playTime'
@@ -142,7 +142,7 @@ function finished(outcome: GameResult) {
 function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: number }) {
   if (!info || !seed || logged.value !== undefined) return
   logged.value = playLog.record({
-    id: crypto.randomUUID(),
+    id: newId(),
     game: info.id,
     level,
     seed,

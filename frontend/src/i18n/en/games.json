@@ -1041,21 +1041,28 @@
     },
     "lobby": "Lobby",
     "lobbyEntry": "Lobby: play together",
-    "lobbyEntryHint": "Make a lobby, bring in friends' phones – offline too – then choose a game: cards, chess, Four in a Row and more. Or play alone with bots.",
+    "lobbyEntryHint": "Make a lobby, bring in friends' phones – offline too – then choose a game: cards, chess, Four in a Row and more. Alone, open a game from the list.",
     "hostChooses": "{name} chooses the game.",
     "chat": {
       "title": "Chat",
       "empty": "No messages yet.",
       "placeholder": "Write something …",
       "send": "Send"
-    }
+    },
+    "botCount": "Bots at the table",
+    "fewerBots": "One bot fewer",
+    "moreBots": "One bot more",
+    "dealAgain": "Deal anew",
+    "dealAgainTitle": "Deal anew?",
+    "dealAgainText": "The game on ends without counting, and a new one is dealt.",
+    "playAgain": "Play again"
   },
   "blackjack": {
     "name": "Blackjack",
     "description": "Beat the dealer to 21 without going over.",
     "guide": {
       "goal": "Get closer to 21 than the dealer without going over. Number cards count their value, faces 10, aces 1 or 11; a blackjack (ace and a ten) pays extra.",
-      "how": "Bet, then hit for another card, stand, double your bet for one last card, split a pair into two hands, or surrender half your bet.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "Bet, then hit for another card, stand, double your bet for one last card, split a pair into two hands, or surrender half your bet.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots bet and play by feel.",
       "medium": "The bots mostly play by the basic strategy.",
       "hard": "The bots play the basic strategy without fail."
@@ -1066,7 +1073,7 @@
     "description": "Two hole cards, five on the board, and all the betting.",
     "guide": {
       "goal": "Win the tokens: with the best five-card hand from your two cards and the five on the table, or by making everyone else fold.",
-      "how": "Four betting rounds: before the flop, after the flop (three cards), the turn and the river. Fold, check, call or raise; blinds rotate each hand.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "Four betting rounds: before the flop, after the flop (three cards), the turn and the river. Fold, check, call or raise; blinds rotate each hand.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots call too often and bluff at random.",
       "medium": "The bots weigh their chances and sometimes bluff.",
       "hard": "The bots play their odds closely and bet to the pot."
@@ -1077,7 +1084,7 @@
     "description": "Five cards, one chance to change them, two rounds of betting.",
     "guide": {
       "goal": "Win the tokens with the best five-card hand, or by making everyone else fold.",
-      "how": "A betting round, then each player may change some cards once, then a second betting round and the showdown.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "A betting round, then each player may change some cards once, then a second betting round and the showdown.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play loosely and make mistakes.",
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."
@@ -1088,7 +1095,7 @@
     "description": "Fast three-card poker: bet blind or seen, and see your last rival.",
     "guide": {
       "goal": "Win the pot with the best three cards, or by being the last one betting. A prial (three of a kind) beats a running flush, then a run, a flush and a pair.",
-      "how": "Bet blind for half the stake, or look at your cards and bet the full stake. With two players left, either may pay to see the other's cards.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "Bet blind for half the stake, or look at your cards and bet the full stake. With two players left, either may pay to see the other's cards.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play loosely and make mistakes.",
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."
@@ -1099,7 +1106,7 @@
     "description": "Match colour or number, shout LAST CARD! and catch who forgot.",
     "guide": {
       "goal": "Be the first to play all your cards.",
-      "how": "Play a card of the same colour or number as the top card, or a wild card. Skip, reverse and +2 change the turn; with one card left, tap LAST CARD! – whoever forgets can be caught for two cards. The lobby sets the house rules.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "Play a card of the same colour or number as the top card, or a wild card. Skip, reverse and +2 change the turn; with one card left, tap LAST CARD! – whoever forgets can be caught for two cards. The lobby sets the house rules.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play at random and often forget LAST CARD!",
       "medium": "The bots keep their wild cards a while and call their last card.",
       "hard": "The bots save their draw cards for the right moment and never miss a catch."
@@ -1110,7 +1117,7 @@
     "description": "Shed your cards with higher sets; first out is President.",
     "guide": {
       "goal": "Get rid of your cards first to become President; the last one out is the Scum, and swaps the best cards away next round.",
-      "how": "Beat the play on the pile with as many cards of a higher rank, or pass. When everyone passes, the last player leads anew.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "Beat the play on the pile with as many cards of a higher rank, or pass. When everyone passes, the last player leads anew.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play loosely and make mistakes.",
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."
@@ -1121,7 +1128,7 @@
     "description": "Play up the pile, from hand, face-up, then blind; don't be last.",
     "guide": {
       "goal": "Don't be the last one holding cards.",
-      "how": "Play a card as high as the pile or higher, from your hand, then your face-up cards, then blind from your face-down ones; if you can't, pick up the pile. 2 resets, 10 burns the pile.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "Play a card as high as the pile or higher, from your hand, then your face-up cards, then blind from your face-down ones; if you can't, pick up the pile. 2 resets, 10 burns the pile.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play loosely and make mistakes.",
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."
@@ -1132,7 +1139,7 @@
     "description": "Dodge the hearts and the queen of spades – or shoot the moon.",
     "guide": {
       "goal": "Take as few points as you can: each heart is a point, the queen of spades 13. Take them all and everyone else gets 26 instead.",
-      "how": "Pass three cards, then follow suit if you can; the highest card of the suit led takes the trick. Hearts can't be led until one has been played.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "Pass three cards, then follow suit if you can; the highest card of the suit led takes the trick. Hearts can't be led until one has been played.\nThe game is dealt at once against three bots. To play with friends, open the lobby on the home page.",
       "easy": "The bots play loosely and make mistakes.",
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."
@@ -1143,7 +1150,7 @@
     "description": "Draw until someone hits a bomb; defuse, skip, attack and peek.",
     "guide": {
       "goal": "Be the last one standing: whoever draws a bomb without a defuse card explodes.",
-      "how": "Play as many cards as you like, then draw to end your turn. Skip and attack pass the danger on, peek shows the top cards, shuffle mixes them; pairs steal a card.\nEnter your name, then play solo against bots, host a table or join one. Players pair their phones once; the lobby then chooses the game and its rules, and the bots' level.",
+      "how": "Play as many cards as you like, then draw to end your turn. Skip and attack pass the danger on, peek shows the top cards, shuffle mixes them; pairs steal a card.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play loosely and make mistakes.",
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."

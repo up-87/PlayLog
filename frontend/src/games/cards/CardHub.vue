@@ -1,16 +1,45 @@
 <script setup lang="ts">
-import StartScreen from './ui/StartScreen.vue'
+import { onMounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
+import { tableDoor } from '../table-door'
+import { CARD_GAMES } from './games'
+import type { CardGameId } from './engine/types'
+import { session, soloName, startSolo } from './session'
 
 /**
- * A card game's page: the player's name, then solo play against bots, hosting a table or joining
- * one. The table then opens over the whole page (TableLayer), and the game can be changed there.
+ * A card game's page: the game is dealt at once, solo against bots, over the whole page
+ * (TableLayer). Playing with others goes through the lobby on the home page; a table already
+ * shared with other phones is shown as it is. Closing the table leads back to the games.
  */
 defineOptions({ inheritAttrs: false })
-defineProps<{ game: string }>()
+const props = defineProps<{ game: string }>()
+const { t } = useI18n()
+const router = useRouter()
+const { currentUser, isAuthenticated } = useAuth()
+
+function deal() {
+  if (!(props.game in CARD_GAMES)) return
+  const game = props.game as CardGameId
+  if (session.role === 'host' || session.role === 'client') {
+    tableDoor.open = true
+    return
+  }
+  // A solo game of this kind still on is taken up again.
+  if (session.role === 'solo' && session.snapshot?.settings.game === game) {
+    tableDoor.open = true
+    return
+  }
+  startSolo(soloName(isAuthenticated.value ? currentUser.value : t('games.cards.namePlaceholder')), game)
+}
+
+onMounted(deal)
+watch(() => tableDoor.open, open => { if (!open) void router.push('/') })
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-2xl" data-card-hub>
-    <StartScreen :game="game" />
+  <div class="mx-auto grid w-full max-w-2xl place-items-center py-10" data-card-hub>
+    <button type="button" class="border-2 border-foreground bg-primary px-4 py-3 font-black text-primary-foreground shadow-[4px_4px_0_var(--hard-shadow)]" @click="deal">▶ {{ t('games.cards.dealAgain') }}</button>
   </div>
 </template>

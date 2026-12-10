@@ -1041,21 +1041,28 @@
     },
     "lobby": "Lobby",
     "lobbyEntry": "Lobby: zusammen spielen",
-    "lobbyEntryHint": "Mach eine Lobby auf, hol die Handys deiner Freunde dazu – auch offline – und wählt dann ein Spiel: Karten, Schach, Vier gewinnt und mehr. Oder spiel allein mit Bots.",
+    "lobbyEntryHint": "Mach eine Lobby auf, hol die Handys deiner Freunde dazu – auch offline – und wählt dann ein Spiel: Karten, Schach, Vier gewinnt und mehr. Allein öffnest du ein Spiel aus der Liste.",
     "hostChooses": "{name} wählt das Spiel.",
     "chat": {
       "title": "Chat",
       "empty": "Noch keine Nachrichten.",
       "placeholder": "Schreib etwas …",
       "send": "Senden"
-    }
+    },
+    "botCount": "Bots am Tisch",
+    "fewerBots": "Ein Bot weniger",
+    "moreBots": "Ein Bot mehr",
+    "dealAgain": "Neu geben",
+    "dealAgainTitle": "Neu geben?",
+    "dealAgainText": "Das laufende Spiel endet, ohne zu zählen, und ein neues wird gegeben.",
+    "playAgain": "Noch mal"
   },
   "blackjack": {
     "name": "Blackjack",
     "description": "Schlage den Geber bis 21, ohne dich zu überkaufen.",
     "guide": {
       "goal": "Komm näher an 21 als der Geber, ohne darüber zu gehen. Zahlenkarten zählen ihren Wert, Bilder 10, Asse 1 oder 11; ein Blackjack (Ass und eine Zehn) zahlt extra.",
-      "how": "Setze, dann nimm eine Karte, bleib stehen, verdopple für eine letzte Karte, teile ein Paar in zwei Hände oder gib gegen den halben Einsatz auf.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Setze, dann nimm eine Karte, bleib stehen, verdopple für eine letzte Karte, teile ein Paar in zwei Hände oder gib gegen den halben Einsatz auf.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots setzen und spielen nach Gefühl.",
       "medium": "Die Bots spielen meist nach der Grundstrategie.",
       "hard": "Die Bots spielen fehlerlos nach der Grundstrategie."
@@ -1066,7 +1073,7 @@
     "description": "Zwei eigene Karten, fünf in der Mitte und jede Menge Einsätze.",
     "guide": {
       "goal": "Gewinne die Jetons: mit der besten Hand aus fünf Karten aus deinen zwei und den fünf in der Mitte, oder indem alle anderen aufgeben.",
-      "how": "Vier Setzrunden: vor dem Flop, nach dem Flop (drei Karten), Turn und River. Passen, schieben, mitgehen oder erhöhen; die Blinds wandern jede Hand weiter.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Vier Setzrunden: vor dem Flop, nach dem Flop (drei Karten), Turn und River. Passen, schieben, mitgehen oder erhöhen; die Blinds wandern jede Hand weiter.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots gehen zu oft mit und bluffen zufällig.",
       "medium": "Die Bots wägen ihre Chancen ab und bluffen manchmal.",
       "hard": "Die Bots spielen genau nach ihren Chancen und setzen passend zum Pot."
@@ -1077,7 +1084,7 @@
     "description": "Fünf Karten, einmal tauschen, zwei Setzrunden.",
     "guide": {
       "goal": "Gewinne die Jetons mit der besten Hand aus fünf Karten, oder indem alle anderen aufgeben.",
-      "how": "Eine Setzrunde, dann darf jeder einmal einige Karten tauschen, dann eine zweite Setzrunde und das Aufdecken.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Eine Setzrunde, dann darf jeder einmal einige Karten tauschen, dann eine zweite Setzrunde und das Aufdecken.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen locker und machen Fehler.",
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."
@@ -1088,7 +1095,7 @@
     "description": "Schnelles Poker mit drei Karten: blind oder sehend setzen.",
     "guide": {
       "goal": "Gewinne den Pot mit den besten drei Karten oder als Letzter, der noch setzt. Ein Prial (Drilling) schlägt eine Farbfolge, dann Folge, Flush und Paar.",
-      "how": "Setze blind für den halben Einsatz oder sieh deine Karten an und setze voll. Sind noch zwei übrig, darf einer zahlen, um die Karten des anderen zu sehen.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Setze blind für den halben Einsatz oder sieh deine Karten an und setze voll. Sind noch zwei übrig, darf einer zahlen, um die Karten des anderen zu sehen.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen locker und machen Fehler.",
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."
@@ -1099,7 +1106,7 @@
     "description": "Farbe oder Zahl bedienen, LETZTE KARTE! rufen und erwischen, wer es vergisst.",
     "guide": {
       "goal": "Werde als Erster alle Karten los.",
-      "how": "Lege eine Karte gleicher Farbe oder Zahl auf die oberste oder eine Farbwahl. Aussetzen, Richtungswechsel und +2 ändern den Zug; mit einer Karte tippe LETZTE KARTE! – wer es vergisst, kann für zwei Karten erwischt werden. Die Hausregeln stellt ihr in der Lobby ein.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Lege eine Karte gleicher Farbe oder Zahl auf die oberste oder eine Farbwahl. Aussetzen, Richtungswechsel und +2 ändern den Zug; mit einer Karte tippe LETZTE KARTE! – wer es vergisst, kann für zwei Karten erwischt werden. Die Hausregeln stellt ihr in der Lobby ein.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen zufällig und vergessen oft LETZTE KARTE!",
       "medium": "Die Bots halten ihre Farbwahlen eine Weile zurück und sagen die letzte Karte an.",
       "hard": "Die Bots heben Ziehkarten für den richtigen Moment auf und verpassen kein Erwischen."
@@ -1110,7 +1117,7 @@
     "description": "Werde deine Karten mit höheren Sätzen los; wer zuerst raus ist, wird Präsident.",
     "guide": {
       "goal": "Werde deine Karten als Erster los und werde Präsident; der Letzte ist das Arschloch und muss nächste Runde seine besten Karten abgeben.",
-      "how": "Schlage den Stapel mit gleich vielen Karten höheren Rangs oder passe. Passen alle, spielt der Letzte neu aus.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Schlage den Stapel mit gleich vielen Karten höheren Rangs oder passe. Passen alle, spielt der Letzte neu aus.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen locker und machen Fehler.",
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."
@@ -1121,7 +1128,7 @@
     "description": "Lege höher auf den Stapel, aus der Hand, offen, dann blind; sei nicht der Letzte.",
     "guide": {
       "goal": "Sei nicht der Letzte mit Karten.",
-      "how": "Lege eine Karte gleich hoch oder höher als der Stapel, aus der Hand, dann von den offenen, dann blind von den verdeckten Karten; geht es nicht, nimm den Stapel auf. 2 setzt zurück, 10 verbrennt den Stapel.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Lege eine Karte gleich hoch oder höher als der Stapel, aus der Hand, dann von den offenen, dann blind von den verdeckten Karten; geht es nicht, nimm den Stapel auf. 2 setzt zurück, 10 verbrennt den Stapel.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen locker und machen Fehler.",
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."
@@ -1132,7 +1139,7 @@
     "description": "Weiche den Herzen und der Pik-Dame aus – oder schieß den Mond.",
     "guide": {
       "goal": "Nimm so wenige Punkte wie möglich: jedes Herz zählt einen, die Pik-Dame 13. Nimmst du alle, bekommen alle anderen 26.",
-      "how": "Gib drei Karten weiter, dann bediene, wenn du kannst; die höchste Karte der ausgespielten Farbe nimmt den Stich. Herz darf erst ausgespielt werden, wenn eins gefallen ist.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Gib drei Karten weiter, dann bediene, wenn du kannst; die höchste Karte der ausgespielten Farbe nimmt den Stich. Herz darf erst ausgespielt werden, wenn eins gefallen ist.\nDas Spiel wird sofort gegen drei Bots gegeben. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen locker und machen Fehler.",
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."
@@ -1143,7 +1150,7 @@
     "description": "Zieht, bis jemand eine Bombe erwischt; entschärfen, aussetzen, angreifen, spähen.",
     "guide": {
       "goal": "Bleib als Letzter übrig: Wer eine Bombe zieht und keine Entschärfung hat, explodiert.",
-      "how": "Spiele beliebig viele Karten, dann zieh, um deinen Zug zu beenden. Aussetzen und Angriff geben die Gefahr weiter, Spähen zeigt die obersten Karten, Mischen mischt; Paare stehlen eine Karte.\nGib deinen Namen ein, dann spiel allein gegen Bots, eröffne einen Tisch oder tritt einem bei. Handys werden einmal gekoppelt; in der Lobby wählt ihr dann Spiel, Regeln und die Stärke der Bots.",
+      "how": "Spiele beliebig viele Karten, dann zieh, um deinen Zug zu beenden. Aussetzen und Angriff geben die Gefahr weiter, Spähen zeigt die obersten Karten, Mischen mischt; Paare stehlen eine Karte.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen locker und machen Fehler.",
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."

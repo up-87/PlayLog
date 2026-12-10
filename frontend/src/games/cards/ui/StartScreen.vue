@@ -6,12 +6,13 @@ import { useAuth } from '@/composables/useAuth'
 import CodeRead from './CodeRead.vue'
 import CodeShare from './CodeShare.vue'
 import SetupGuide from './SetupGuide.vue'
-import { answerOffer, joinRoom, leave, session, startHost, startSolo, storedName } from '../session'
+import { answerOffer, joinRoom, leave, session, startHost, storedName } from '../session'
 import { ROOM_CODE, relayAvailable } from '../network/relay'
 
 /**
- * Before the table: the player's name (the account's name when signed in, changeable), then solo
- * play against bots, hosting a table, or joining one, by an invite link, a code or a room code.
+ * Before the lobby: the player's name (the account's name when signed in, changeable), then
+ * hosting a table, or joining one, by an invite link, a code or a room code. Solo play starts from
+ * a game's own page.
  */
 const props = defineProps<{ game?: string }>()
 const { t } = useI18n()
@@ -101,10 +102,6 @@ function back() {
     </template>
 
     <template v-else-if="!joining">
-      <button type="button" class="mode" data-start="solo" @click="startSolo(chosenName(), props.game)">
-        <span class="text-lg font-black">🤖 {{ t('games.cards.solo') }}</span>
-        <span class="text-sm text-muted-foreground">{{ t('games.cards.soloHint') }}</span>
-      </button>
       <button type="button" class="mode" data-start="host" @click="startHost(chosenName(), props.game)">
         <span class="text-lg font-black">📡 {{ t('games.cards.host') }}</span>
         <span class="text-sm text-muted-foreground">{{ t('games.cards.hostHint') }}</span>

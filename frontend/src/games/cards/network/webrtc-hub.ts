@@ -1,4 +1,5 @@
 import type { Message } from '../protocol'
+import { newId } from '../../random'
 import { decodeSignal, encodeSignal, expandSdp, minifySdp, type Signal } from './sdp'
 
 /**
@@ -123,7 +124,7 @@ export class HostHub {
     link.attach(pc.createDataChannel('cards', { ordered: true }))
     await pc.setLocalDescription(await pc.createOffer())
     await gathered(pc)
-    const id = crypto.randomUUID().slice(0, 4)
+    const id = newId().slice(0, 4)
     const code = encodeSignal({ kind: 'offer', invite: id, ...minifySdp(pc.localDescription!.sdp) })
     this.invite = { id, code, link }
     return code

@@ -6,7 +6,6 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ChatPanel from './ChatPanel.vue'
 import HostInvite from './HostInvite.vue'
 import ScoreboardDrawer from './ScoreboardDrawer.vue'
-import { CARD_GAMES } from '../games'
 import type { CardGameId, TableEvent } from '../engine/types'
 import type { Snapshot } from '../protocol'
 import { host, rejoin, session } from '../session'
@@ -76,9 +75,8 @@ watch(() => match.value.events, (events: TableEvent[]) => {
 </script>
 
 <template>
-  <div class="grid gap-2" :data-match="match.game">
-    <div class="flex flex-wrap items-center gap-2">
-      <strong class="text-base">{{ CARD_GAMES[match.game].icon }} {{ t(`games.${match.game}.name`) }}</strong>
+  <div class="flex flex-col gap-2 short:gap-1" :data-match="match.game">
+    <div v-if="secondsLeft !== undefined || match.autopilot.length || !snapshot.solo" class="flex flex-wrap items-center gap-2">
       <span v-if="secondsLeft !== undefined" class="border-2 px-2 py-0.5 font-mono text-sm font-black" :class="secondsLeft <= 5 ? 'border-destructive text-destructive' : 'border-foreground/50'" data-turn-clock>
         ⏱ {{ clockName }} {{ secondsLeft }}s
       </span>
@@ -87,10 +85,10 @@ watch(() => match.value.events, (events: TableEvent[]) => {
         💬 {{ t('games.cards.chat.title') }}
         <span v-if="unread" class="ml-1 bg-destructive px-1 text-xs font-black text-white" data-chat-unread>{{ unread }}</span>
       </Button>
-      <Button v-if="isHost" type="button" variant="outline" size="sm" :class="snapshot.solo ? 'ml-auto' : ''" data-end-match @click="confirmEnd = true">{{ t('games.cards.endMatch') }}</Button>
+      <Button v-if="isHost && !snapshot.solo" type="button" variant="outline" size="sm" data-end-match @click="confirmEnd = true">{{ t('games.cards.endMatch') }}</Button>
     </div>
 
-    <div class="pointer-events-none sticky top-0 z-20 grid justify-items-center gap-1" aria-live="polite">
+    <div class="pointer-events-none sticky top-0 z-20 -mb-2 grid h-0 justify-items-center gap-1 overflow-visible short:-mb-1" aria-live="polite">
       <TransitionGroup name="toast">
         <p v-for="toast in toasts" :key="toast.seq" class="m-0 border-2 border-foreground px-3 py-1 text-sm font-bold shadow-[3px_3px_0_var(--hard-shadow)]" :class="toast.mine ? 'bg-primary text-primary-foreground' : 'bg-card'" data-toast>{{ toast.text }}</p>
       </TransitionGroup>
@@ -103,7 +101,7 @@ watch(() => match.value.events, (events: TableEvent[]) => {
 
     <ChatPanel v-if="chatOpen" :chat="snapshot.chat" :you="snapshot.you" />
 
-    <component :is="BOARDS[match.game]" :match="match" />
+    <component :is="BOARDS[match.game]" class="min-h-0 flex-1" :match="match" />
 
     <!-- A phone lost its connection: the game waits until the host lets a bot play, or pairs the phone anew. -->
     <div v-if="match.paused.length" class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/60 p-4" data-paused>
@@ -125,7 +123,7 @@ watch(() => match.value.events, (events: TableEvent[]) => {
       </section>
     </div>
 
-    <ScoreboardDrawer :scores="snapshot.scores" :balances="snapshot.balances" :can-reset="false" />
+    <ScoreboardDrawer v-if="!snapshot.solo" :scores="snapshot.scores" :balances="snapshot.balances" :can-reset="false" />
 
     <ConfirmDialog
       v-if="confirmEnd"
