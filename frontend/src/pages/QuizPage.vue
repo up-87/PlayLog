@@ -116,11 +116,18 @@ watch(() => props.duelId, id => { if (!id) void load() })
 </script>
 
 <template>
-  <main class="mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:px-6" data-quiz-page>
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <a v-if="duelId" href="/quiz" class="text-sm font-bold text-muted-foreground hover:text-foreground" data-back>← {{ t('games.quiz.allDuels') }}</a>
-        <h1 class="m-0 text-3xl font-black">⚔️ {{ t('games.quiz.name') }}</h1>
+  <main class="mx-auto grid max-w-3xl gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-8" data-quiz-page>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Back as on a game's page: from a duel to the duels, from there to the games. -->
+      <div class="flex min-w-0 items-center gap-3">
+        <a
+          :href="duelId && !visitor ? '/quiz' : '/'"
+          class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary"
+          :aria-label="duelId && !visitor ? t('games.quiz.allDuels') : t('games.backToGames')"
+          :title="duelId && !visitor ? t('games.quiz.allDuels') : t('games.backToGames')"
+          data-back
+        >←</a>
+        <h1 class="m-0 truncate text-2xl font-black sm:text-3xl">⚔️ {{ t('games.quiz.name') }}</h1>
       </div>
       <p v-if="profile" class="m-0 text-sm text-muted-foreground" data-profile>
         {{ t('games.quiz.rating', { rating: profile.rating }) }}

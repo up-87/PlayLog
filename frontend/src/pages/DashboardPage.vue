@@ -104,32 +104,35 @@ onBeforeUnmount(() => { welcomed = props.username })
       <p v-if="!username" class="m-0 text-sm text-muted-foreground" data-visitor-hint>{{ t('games.visitorHint') }}</p>
       <p v-else-if="pending" class="m-0 text-sm text-muted-foreground" data-pending>{{ t('games.pending', { count: pending }, pending) }}</p>
     </div>
-    <!-- Playing together: a lobby is made first, its players then choose the game. -->
-    <button
-      type="button"
-      class="mb-4 flex w-full gap-4 border-2 border-foreground bg-primary p-4 text-left text-primary-foreground shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5"
-      data-lobby-open
-      @click="openTable()"
-    >
-      <span class="text-4xl leading-none" aria-hidden="true">🛋️</span>
-      <span class="grid gap-1">
-        <strong class="text-lg font-black">{{ t('games.cards.lobbyEntry') }}</strong>
-        <span class="text-sm">{{ t('games.cards.lobbyEntryHint') }}</span>
-      </span>
-    </button>
-    <!-- Quiz Fight: duels for those signed in, the climb for everyone. -->
-    <a
-      v-if="!managing"
-      href="/quiz"
-      class="mb-4 flex w-full gap-4 border-2 border-foreground bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5 hover:border-primary"
-      data-quiz-open
-    >
-      <span class="text-4xl leading-none" aria-hidden="true">⚔️</span>
-      <span class="grid gap-1">
-        <strong class="text-lg font-black">{{ t('games.quiz.tile') }}</strong>
-        <span class="text-sm text-muted-foreground">{{ t('games.quiz.tileHint') }}</span>
-      </span>
-    </a>
+    <!-- Apart from the list, as they work differently: the lobby for playing together, and Quiz Fight. -->
+    <div class="mb-4 grid gap-4" :class="{ 'sm:grid-cols-2': !managing }" data-special-games>
+      <!-- Playing together: a lobby is made first, its players then choose the game. -->
+      <button
+        type="button"
+        class="flex w-full gap-4 border-2 border-foreground bg-primary p-4 text-left text-primary-foreground shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5"
+        data-lobby-open
+        @click="openTable()"
+      >
+        <span class="text-4xl leading-none" aria-hidden="true">🛋️</span>
+        <span class="grid gap-1">
+          <strong class="text-lg font-black">{{ t('games.cards.lobbyEntry') }}</strong>
+          <span class="text-sm">{{ t('games.cards.lobbyEntryHint') }}</span>
+        </span>
+      </button>
+      <!-- Quiz Fight: duels for those signed in, the climb for everyone. -->
+      <a
+        v-if="!managing"
+        href="/quiz"
+        class="flex w-full gap-4 border-2 border-foreground bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5 hover:border-primary"
+        data-quiz-open
+      >
+        <span class="text-4xl leading-none" aria-hidden="true">⚔️</span>
+        <span class="grid gap-1">
+          <strong class="text-lg font-black">{{ t('games.quiz.tile') }}</strong>
+          <span class="text-sm text-muted-foreground">{{ t('games.quiz.tileHint') }}</span>
+        </span>
+      </a>
+    </div>
     <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
       <span class="font-bold">{{ t('games.menu.groupBy') }}</span>
       <div class="flex flex-wrap border border-border" role="group" :aria-label="t('games.menu.groupBy')">

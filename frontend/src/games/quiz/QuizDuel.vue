@@ -101,17 +101,17 @@ watch(() => props.duelId, () => {
 </script>
 
 <template>
-  <article class="grid gap-6" data-quiz-duel>
+  <article class="grid gap-4 sm:gap-6" data-quiz-duel>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
     <div v-if="!duel && !error" class="grid place-items-center py-10"><LoadingWave :label="t('loading')" /></div>
     <template v-if="duel">
       <!-- The score: the reader on the left, the opponent on the right. -->
-      <header class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]">
+      <header class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)] sm:p-4">
         <div class="min-w-0">
           <strong class="block truncate text-lg font-black">{{ username }}</strong>
           <span class="text-sm text-muted-foreground">{{ t('games.quiz.rating', { rating: duel.myRating }) }}</span>
         </div>
-        <div class="text-center text-4xl font-black tabular-nums" data-score>{{ duel.myScore }} : {{ duel.opponentScore }}</div>
+        <div class="text-center text-3xl font-black tabular-nums sm:text-4xl" data-score>{{ duel.myScore }} : {{ duel.opponentScore }}</div>
         <div class="min-w-0 text-right">
           <strong class="block truncate text-lg font-black">{{ opponentName }}</strong>
           <span v-if="duel.opponentRating != null" class="text-sm text-muted-foreground">{{ t('games.quiz.rating', { rating: duel.opponentRating }) }}</span>

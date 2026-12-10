@@ -139,7 +139,7 @@ watch(language, () => { if (!run.value) void loadBest() })
 </script>
 
 <template>
-  <section class="grid gap-5" data-quiz-climb>
+  <section class="grid gap-3 sm:gap-5" data-quiz-climb>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
 
     <!-- Before a run: what it is, and the best so far. -->
@@ -159,11 +159,11 @@ watch(language, () => { if (!run.value) void loadBest() })
     <template v-else-if="showing">
       <!-- How high the run got: a bar per right answer. -->
       <div class="flex items-end justify-between gap-3">
-        <div class="flex h-14 items-end gap-0.5" aria-hidden="true">
+        <div class="flex h-9 items-end gap-0.5 sm:h-14" aria-hidden="true">
           <span v-for="index in 15" :key="index" class="w-2.5" :class="index <= height ? 'bg-primary border border-foreground' : 'bg-muted'" :style="{ height: `${(index / 15) * 100}%` }" />
         </div>
         <div class="text-right">
-          <div class="text-4xl font-black tabular-nums" data-climb-score>{{ showing.score }}</div>
+          <div class="text-3xl font-black tabular-nums sm:text-4xl" data-climb-score>{{ showing.score }}</div>
           <div class="text-xs text-muted-foreground">{{ t('games.quiz.climb.best', { best: Math.max(showing.best, showing.over ? showing.score : 0) }) }}</div>
         </div>
       </div>
