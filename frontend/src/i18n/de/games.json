@@ -379,5 +379,48 @@
       "medium": "Er nutzt eine Gewinnchance und blockt deine, sonst rät er.",
       "hard": "Er spielt perfekt: Mehr als ein Unentschieden ist nicht drin."
     }
+  },
+  "stages": {
+    "title": "Level",
+    "lists": {
+      "CURATED": "Ausgewählt",
+      "TOP": "Beste",
+      "NEW": "Neueste",
+      "MINE": "Meine"
+    },
+    "empty": {
+      "CURATED": "Noch keine ausgewählten Level.",
+      "TOP": "Noch keine Level: Bau eins mit ✎ und speichere es.",
+      "NEW": "Noch keine Level: Bau eins mit ✎ und speichere es.",
+      "MINE": "Du hast noch kein Level gespeichert. Bau eins mit ✎ und speichere es."
+    },
+    "formerAccount": "ein ehemaliges Konto",
+    "up": "Daumen hoch: {count}",
+    "down": "Daumen runter: {count}",
+    "curate": "★ Auswählen",
+    "uncurate": "★ Abwählen",
+    "report": "Melden",
+    "reported": "Gemeldet, danke.",
+    "reportNote": "Was stimmt damit nicht?",
+    "sendReport": "Meldung senden",
+    "cancel": "Abbrechen",
+    "remove": "Entfernen",
+    "removeConfirm": "„{title}“ für alle entfernen?",
+    "more": "Mehr",
+    "failed": "Das hat nicht geklappt. Versuch es später noch einmal.",
+    "save": "Als Level speichern",
+    "titleLabel": "Titel",
+    "saveNow": "Speichern",
+    "saved": "Gespeichert: Alle können es unter Level spielen.",
+    "known": "Dieses Feld hat schon jemand gespeichert: Es steht unter Level.",
+    "signIn": "Angemeldet kannst du die Level anderer spielen, bewerten und eigene speichern."
+  },
+  "highScores": {
+    "title": "Bestenliste",
+    "intro": "Der beste Punktestand jedes Spielers, {level}. Felder aus einem Editor zählen nicht.",
+    "empty": "Noch keine Punkte: Sei die oder der Erste!",
+    "yourPlace": "Dein Bestes: {score}, Platz {rank}",
+    "noneYet": "Spiel ein Spiel zu Ende, um auf die Liste zu kommen.",
+    "hideHint": "Nicht mit Namen erscheinen? Stell es um in den"
   }
 }

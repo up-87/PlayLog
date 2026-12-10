@@ -1,4 +1,4 @@
-import type { Component, InjectionKey } from 'vue'
+import type { Component, InjectionKey, Ref } from 'vue'
 
 /** Given by the play page to its game: plays [seed] at once, e.g. a code the game made, without asking to leave. */
 export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol('playCode')
@@ -6,6 +6,9 @@ export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol('playCode'
 /** Given by the play page to its game: a button the result offers besides a new game, e.g. back to the editor. */
 export type ResultAction = { label: string; run: () => void }
 export const RESULT_ACTION: InjectionKey<(action: ResultAction | undefined) => void> = Symbol('resultAction')
+
+/** Given by the play page to an editor: whether someone is signed in, and saving [code] as a stage under [title]; true if it was new. */
+export const SAVE_STAGE: InjectionKey<{ signedIn: Ref<boolean>; save: (code: string, title: string) => Promise<boolean> }> = Symbol('saveStage')
 
 /** Given by the play page to its game: hides the levels where they mean nothing, e.g. for two players on one device. */
 export const SHOW_LEVELS: InjectionKey<(shown: boolean) => void> = Symbol('showLevels')
@@ -37,6 +40,10 @@ export type GameInfo = {
   seeded: boolean
   /** The languages of a game with words, which the address names, as the seed deals another word in each. */
   languages?: readonly string[]
+  /** Whether it has an editor, whose boards can be saved as stages for everyone. */
+  editor?: boolean
+  /** Whether it is played for points, more being better, with global high scores. */
+  highScores?: boolean
   load: () => Promise<{ default: Component }>
 }
 
@@ -45,12 +52,12 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'codebreaker', icon: '🔐', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
   { id: 'sudoku', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
   { id: 'words', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
-  { id: 'runner', icon: '🏃', seeded: true, load: () => import('./runner/RunnerGame.vue') },
-  { id: 'bits', icon: '💾', seeded: true, load: () => import('./bits/BitMerge.vue') },
-  { id: 'jam', icon: '🚦', seeded: true, load: () => import('./jam/PacketJam.vue') },
-  { id: 'push', icon: '🕳️', seeded: true, load: () => import('./push/PortPush.vue') },
-  { id: 'breaker', icon: '🧱', seeded: true, load: () => import('./breaker/ByteBreaker.vue') },
-  { id: 'swarm', icon: '👾', seeded: true, load: () => import('./swarm/BugSwarm.vue') },
+  { id: 'runner', icon: '🏃', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
+  { id: 'bits', icon: '💾', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },
+  { id: 'jam', icon: '🚦', seeded: true, editor: true, load: () => import('./jam/PacketJam.vue') },
+  { id: 'push', icon: '🕳️', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
+  { id: 'breaker', icon: '🧱', seeded: true, editor: true, highScores: true, load: () => import('./breaker/ByteBreaker.vue') },
+  { id: 'swarm', icon: '👾', seeded: true, editor: true, highScores: true, load: () => import('./swarm/BugSwarm.vue') },
   { id: 'four', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
   { id: 'fleet', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
   { id: 'chess', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },

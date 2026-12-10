@@ -42,11 +42,11 @@ describe('AdminPage', () => {
       await flushPromises()
       return wrapper.findAll('[data-admin-topic-option]').map(option => option.attributes('data-admin-topic-option'))
     }
-    expect(await topics()).toEqual(['USERS', 'LOG', 'BLOCKLIST', 'TRANSLATIONS'])
+    expect(await topics()).toEqual(['USERS', 'LOG', 'BLOCKLIST', 'STAGES', 'TRANSLATIONS'])
 
     isAdmin.value = false
     try {
-      expect(await topics()).toEqual(['USERS', 'LOG', 'BLOCKLIST'])
+      expect(await topics()).toEqual(['USERS', 'LOG', 'BLOCKLIST', 'STAGES'])
     } finally {
       isAdmin.value = true
     }

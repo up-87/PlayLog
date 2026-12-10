@@ -11,6 +11,7 @@ import LegalNoticeSettings from '../components/settings/LegalNoticeSettings.vue'
 import MailSettingsForm from '../components/settings/MailSettingsForm.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import PeerSettings from '../components/account/PeerSettings.vue'
+import ScoreSharingSettings from '../components/account/ScoreSharingSettings.vue'
 
 const props = defineProps<{
   changePassword: (change: { currentPassword: string; newPassword: string }) => Promise<void>
@@ -175,6 +176,11 @@ async function removeAccount() {
             <Button class="sm:w-fit" type="submit" :disabled="submitting">{{ submitting ? t('waiting') : t('changeUsername') }}</Button>
           </form>
         </AccordionContent>
+      </AccordionItem>
+
+      <AccordionItem v-if="!isAdmin" value="scores">
+        <AccordionTrigger>{{ t('scoreSharing') }}</AccordionTrigger>
+        <AccordionContent><ScoreSharingSettings /></AccordionContent>
       </AccordionItem>
 
       <AccordionItem value="email">

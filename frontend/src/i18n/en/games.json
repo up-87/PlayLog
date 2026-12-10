@@ -379,5 +379,48 @@
       "medium": "It takes a win and blocks yours, otherwise it guesses.",
       "hard": "It plays perfectly: you can draw at best."
     }
+  },
+  "stages": {
+    "title": "Stages",
+    "lists": {
+      "CURATED": "Curated",
+      "TOP": "Best rated",
+      "NEW": "Newest",
+      "MINE": "Mine"
+    },
+    "empty": {
+      "CURATED": "No curated stages yet.",
+      "TOP": "No stages yet: build one with ✎ and save it.",
+      "NEW": "No stages yet: build one with ✎ and save it.",
+      "MINE": "You have not saved a stage yet. Build one with ✎ and save it."
+    },
+    "formerAccount": "a former account",
+    "up": "Thumbs up: {count}",
+    "down": "Thumbs down: {count}",
+    "curate": "★ Curate",
+    "uncurate": "★ Uncurate",
+    "report": "Report",
+    "reported": "Reported, thank you.",
+    "reportNote": "What is wrong with it?",
+    "sendReport": "Send report",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "removeConfirm": "Remove “{title}” for everyone?",
+    "more": "More",
+    "failed": "That did not work. Try again later.",
+    "save": "Save as stage",
+    "titleLabel": "Title",
+    "saveNow": "Save",
+    "saved": "Saved: everyone can play it under Stages.",
+    "known": "Someone saved this board already: it is under Stages.",
+    "signIn": "Signed in, you can play the stages others built, rate them and save your own."
+  },
+  "highScores": {
+    "title": "High scores",
+    "intro": "The best score of each player, {level}. Boards from an editor do not count.",
+    "empty": "No scores yet: be the first!",
+    "yourPlace": "Your best: {score}, place {rank}",
+    "noneYet": "Play a game to the end to get on the list.",
+    "hideHint": "Not shown by name? Switch it in"
   }
 }
