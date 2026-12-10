@@ -117,7 +117,6 @@ const tile = 'wg-tile grid place-items-center border-2 font-black'
     <p v-if="over?.outcome === 'LOST'" class="m-0 text-lg" data-answer>{{ t('games.words.answer') }} <strong>{{ answer }}</strong></p>
     <div v-if="!over" class="grid w-full gap-1.5" role="group" :aria-label="t('games.words.keyboard')">
       <div v-for="(line, index) in KEYBOARD" :key="line" class="flex justify-center gap-1">
-        <button v-if="index === 2" type="button" class="wg-key border border-border bg-card px-2 text-xs font-bold" @click="submit">{{ t('games.words.enter') }}</button>
         <button
           v-for="letter in line"
           :key="letter"
@@ -126,7 +125,9 @@ const tile = 'wg-tile grid place-items-center border-2 font-black'
           :data-key="letter"
           @click="type(letter)"
         >{{ letter }}</button>
-        <button v-if="index === 2" type="button" class="wg-key border border-border bg-card px-2 text-sm font-bold" :aria-label="t('games.words.erase')" @click="erase">⌫</button>
+        <!-- Where a keyboard has them: Enter at the end of the middle row, erasing at the end of the last. -->
+        <button v-if="index === 1" type="button" class="wg-key min-w-0 flex-[1.8] border-2 border-foreground bg-primary px-1 text-xs font-black text-primary-foreground" data-enter @click="submit">⏎ {{ t('games.words.enter') }}</button>
+        <button v-if="index === 2" type="button" class="wg-key min-w-0 flex-[1.8] border border-border bg-card px-1 text-sm font-bold" :aria-label="t('games.words.erase')" data-erase @click="erase">⌫</button>
       </div>
     </div>
   </div>

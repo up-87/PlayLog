@@ -29,7 +29,10 @@ function move(id: number, by: number) {
     solved.value = true
     selected.value = undefined
     // The packet leaves through the exit before the result shows.
-    window.setTimeout(() => emit('finished', { outcome: 'WON', score: history.value.length }), 450)
+    const count = history.value.length
+    // How it went, and the fewest it takes: to try again for those.
+    const text = `${t('games.jam.wonIn', { count }, count)} ${count > dealt.best ? t('games.jam.fewest', { best: dealt.best }, dealt.best) : t('games.jam.perfect')}`
+    window.setTimeout(() => emit('finished', { outcome: 'WON', score: count, text }), 450)
   }
 }
 

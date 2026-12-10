@@ -8,7 +8,7 @@ import HighScoresPanel from '../games/HighScoresPanel.vue'
 import StagesPanel from '../games/StagesPanel.vue'
 import { json } from '../games/stages'
 import { useAuth } from '../composables/useAuth'
-import { gameById, isLevel, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, type GameResult, type Level, type ResultAction } from '../games/registry'
+import { gameById, isLevel, notePlayed, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, type GameResult, type Level, type ResultAction } from '../games/registry'
 import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -77,8 +77,10 @@ function languageName(code: string) {
 
 // ---- The clock: only time actually played counts, not a tab in the background or a break. ----
 const IDLE_AFTER = 60_000
-const startedAt = new Date()
+let startedAt = new Date()
 const playedMs = ref(0)
+/** Counts the tries of this board: a new try deals it afresh, as a game of its own. */
+const attempt = ref(0)
 const result = ref<GameResult>()
 const logged = ref<boolean>()
 let lastInput = 0
@@ -117,6 +119,18 @@ provide(SAVE_STAGE, {
 function playStage(code: string) {
   overlay.value = undefined
   open({ seed: code })
+}
+
+/** The same board once more, from the start; logged as a game of its own. */
+function tryAgain() {
+  result.value = undefined
+  resultHidden.value = false
+  resultAction.value = undefined
+  logged.value = undefined
+  playedMs.value = 0
+  startedAt = new Date()
+  started.value = false
+  attempt.value++
 }
 
 function finished(outcome: GameResult) {
@@ -204,6 +218,7 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 onMounted(() => {
   // The game is a panel over the page, which does not scroll behind it.
   document.documentElement.classList.add('play-open')
+  if (info) notePlayed(info.id)
   timer = window.setInterval(tick, 1000)
   window.addEventListener('keydown', onGameKey, true)
   window.addEventListener('beforeunload', onBeforeUnload)
@@ -381,7 +396,7 @@ const resultText = computed(() => {
       </div>
       <!-- The game takes the room left, and sizes itself to it (container units); only what does not fit scrolls, here alone. -->
       <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="started = true">
-        <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
+        <component :is="GameComponent" v-if="GameComponent" :key="attempt" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
         <Transition name="result">
           <section v-if="result && !resultHidden" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
             <p class="m-0 text-xl font-black">{{ resultText }}</p>
@@ -392,6 +407,7 @@ const resultText = computed(() => {
         </p>
         <div class="flex flex-wrap gap-2">
           <Button type="button" data-play-again @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
+          <Button v-if="info.seeded" type="button" variant="outline" data-try-again @click="tryAgain">↻ {{ t('games.tryAgain') }}</Button>
           <Button v-if="info.seeded" type="button" variant="outline" @click="share">{{ t('games.challenge') }}</Button>
           <Button v-if="resultAction" type="button" variant="outline" data-result-action @click="runResultAction">{{ resultAction.label }}</Button>
         </div>

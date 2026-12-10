@@ -19,7 +19,8 @@ const tiles = ref<Shown[]>([])
 const score = ref(0)
 const gain = ref<{ id: number; points: number }>()
 const over = ref<GameResult>()
-const BEST_KEY = `playlog.bits.best.${props.level}`
+// Its own best for each grid: the grids changed with v2.
+const BEST_KEY = `playlog.bits.best.v2.${props.level}`
 const best = ref(Number(localStorage.getItem(BEST_KEY) ?? 0) || 0)
 /** How long a slide takes; merged and new tiles come in once it has ended. */
 const SLIDE_MS = 120

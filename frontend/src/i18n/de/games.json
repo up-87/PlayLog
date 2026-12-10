@@ -144,9 +144,9 @@
     "guide": {
       "goal": "Verschmilz Bit-Blöcke, bis einer die Zielgröße erreicht.",
       "how": "Wisch oder nimm die Pfeiltasten: Alle Blöcke rutschen in die Richtung, und zwei gleich große, die sich treffen, werden ein doppelt so großer. Nach jedem Zug kommt ein neuer Block.",
-      "easy": "Erreiche 1K.",
-      "medium": "Erreiche 2K.",
-      "hard": "Erreiche 2K; neue Blöcke kommen öfter als 4, kleine Verschmelzungen sind seltener."
+      "easy": "Ein 5 × 5-Feld mit viel Platz. Erreiche 1K.",
+      "medium": "Das klassische 4 × 4-Feld. Erreiche 2K.",
+      "hard": "Ein enges 3 × 3-Feld: Jeder Zug zählt. Erreiche 512."
     }
   },
   "jam": {
@@ -173,7 +173,9 @@
     "down": "Hochkant, {length} lang",
     "cell": "Zeile {row}, Spalte {column}",
     "wayOut": "Bestenfalls in {count} Zug draußen | Bestenfalls in {count} Zügen draußen",
-    "noWayOut": "Noch kein Weg hinaus"
+    "noWayOut": "Noch kein Weg hinaus",
+    "fewest": "Am wenigsten geht es mit einem Zug. | Am wenigsten geht es mit {best} Zügen.",
+    "perfect": "Weniger geht nicht!"
   },
   "push": {
     "name": "Port-Schieber",
@@ -250,7 +252,8 @@
     "place": "Reihe {row}, Platz {column}",
     "wavesLabel": "Wellen",
     "verdict": "{bugs} Bugs, {waves} Wellen",
-    "noBugs": "Noch keine Bugs"
+    "noBugs": "Noch keine Bugs",
+    "slide": "zum Steuern wischen"
   },
   "editor": {
     "build": "Selbst bauen",
@@ -277,7 +280,8 @@
     "youWon": "Du hast gewonnen!",
     "computerWon": "Der Computer hat gewonnen.",
     "phones": "Zwei Handys",
-    "phonesHint": "Jeder auf seinem Handy, einmal gekoppelt – auch offline."
+    "phonesHint": "Jeder auf seinem Handy, einmal gekoppelt – auch offline.",
+    "changeMode": "ändern"
   },
   "four": {
     "name": "Vier in einer Reihe",
@@ -1146,5 +1150,28 @@
     }
   },
   "fullscreen": "Vollbild",
-  "fullscreenExit": "Vollbild verlassen"
+  "fullscreenExit": "Vollbild verlassen",
+  "tryAgain": "Nochmal versuchen",
+  "menu": {
+    "groupBy": "Gruppieren nach",
+    "by": {
+      "kind": "Art",
+      "players": "Spieler",
+      "recent": "Zuletzt",
+      "name": "A–Z"
+    },
+    "kinds": {
+      "puzzle": "Rätsel",
+      "action": "Action",
+      "board": "Brettspiele zu zweit",
+      "cards": "Kartenspiele"
+    },
+    "players": {
+      "solo": "Allein",
+      "two": "Zu zweit",
+      "group": "In der Runde am Kartentisch"
+    },
+    "recentTitle": "Zuletzt gespielt",
+    "notYet": "Noch nicht gespielt"
+  }
 }

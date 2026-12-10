@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PLAYER_COLORS, other, type Mode, type Player } from '../duel/duel'
 import ModePicker from '../duel/ModePicker.vue'
+import ModeSwitch from '../duel/ModeSwitch.vue'
 import TurnBanner from '../duel/TurnBanner.vue'
 import { Random } from '../random'
 import type { GameProps, GameResult } from '../registry'
@@ -358,4 +359,5 @@ const remaining = computed(() => fleets.value[other(shooter.value)].map((ship) =
     </template>
 
   </div>
+  <ModeSwitch v-if="mode" :mode="mode" game="fleet" @change="mode = undefined" />
 </template>

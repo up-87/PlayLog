@@ -144,9 +144,9 @@
     "guide": {
       "goal": "Merge blocks of bits until one reaches the target size.",
       "how": "Swipe or use the arrow keys: all blocks slide that way, and two of a size that meet merge into one twice as big. After each move a new block appears.",
-      "easy": "Reach 1K.",
-      "medium": "Reach 2K.",
-      "hard": "Reach 2K; new blocks come as 4 more often, so small merges are rarer."
+      "easy": "A 5 × 5 grid with room to spare. Reach 1K.",
+      "medium": "The classic 4 × 4 grid. Reach 2K.",
+      "hard": "A tight 3 × 3 grid: every move counts. Reach 512."
     }
   },
   "jam": {
@@ -173,7 +173,9 @@
     "down": "Down, {length} long",
     "cell": "Row {row}, column {column}",
     "wayOut": "Out in {count} move at best | Out in {count} moves at best",
-    "noWayOut": "No way out yet"
+    "noWayOut": "No way out yet",
+    "fewest": "The fewest is one move. | The fewest is {best} moves.",
+    "perfect": "The fewest there are!"
   },
   "push": {
     "name": "Port Push",
@@ -250,7 +252,8 @@
     "place": "Row {row}, place {column}",
     "wavesLabel": "Waves",
     "verdict": "{bugs} bugs, {waves} waves",
-    "noBugs": "No bugs yet"
+    "noBugs": "No bugs yet",
+    "slide": "slide to steer"
   },
   "editor": {
     "build": "Build your own",
@@ -277,7 +280,8 @@
     "youWon": "You won!",
     "computerWon": "The computer won.",
     "phones": "Two phones",
-    "phonesHint": "Each on their own phone, paired once – offline too."
+    "phonesHint": "Each on their own phone, paired once – offline too.",
+    "changeMode": "change"
   },
   "four": {
     "name": "Four in a Row",
@@ -1146,5 +1150,28 @@
     }
   },
   "fullscreen": "Full screen",
-  "fullscreenExit": "Leave full screen"
+  "fullscreenExit": "Leave full screen",
+  "tryAgain": "Try again",
+  "menu": {
+    "groupBy": "Group by",
+    "by": {
+      "kind": "Kind",
+      "players": "Players",
+      "recent": "Recent",
+      "name": "A–Z"
+    },
+    "kinds": {
+      "puzzle": "Puzzles",
+      "action": "Action",
+      "board": "Board games for two",
+      "cards": "Card games"
+    },
+    "players": {
+      "solo": "Alone",
+      "two": "Two players",
+      "group": "Groups at the card table"
+    },
+    "recentTitle": "Played lately",
+    "notYet": "Not played yet"
+  }
 }

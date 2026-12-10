@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PLAYER_COLORS, other, type Mode, type Player } from '../duel/duel'
 import ModePicker from '../duel/ModePicker.vue'
+import ModeSwitch from '../duel/ModeSwitch.vue'
 import TurnBanner from '../duel/TurnBanner.vue'
 import { Random } from '../random'
 import type { GameProps, GameResult } from '../registry'
@@ -126,6 +127,7 @@ onBeforeUnmount(() => {
     </div>
     <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.four.controls') }}</p>
   </div>
+  <ModeSwitch v-if="mode" :mode="mode" game="four" @change="mode = undefined" />
 </template>
 
 <style scoped>

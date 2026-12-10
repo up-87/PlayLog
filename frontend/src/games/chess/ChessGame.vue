@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Mode, Player } from '../duel/duel'
 import ModePicker from '../duel/ModePicker.vue'
+import ModeSwitch from '../duel/ModeSwitch.vue'
 import TurnBanner from '../duel/TurnBanner.vue'
 import type { GameProps, GameResult } from '../registry'
 import { computerMove } from './ai'
@@ -60,12 +61,22 @@ const banner = computed(() => {
   return t('games.chess.toMove', { side: t(position.value.turn === 1 ? 'games.chess.white' : 'games.chess.black') }) + check
 })
 
+const COLOR_KEY = 'playlog.chess.color'
 function chooseMode(chosen: Mode) {
   mode.value = chosen
+  // Against the computer, the colour played last in this tab, without asking again.
+  let stored: string | null = null
+  try { stored = sessionStorage.getItem(COLOR_KEY) } catch { /* Then it is asked. */ }
+  if (chosen === 'computer' && (stored === '1' || stored === '-1')) chooseColor(Number(stored) as Color)
+}
+
+function forgetColor() {
+  try { sessionStorage.removeItem(COLOR_KEY) } catch { /* Nothing kept. */ }
 }
 
 function chooseColor(color: Color) {
   yours.value = color
+  try { sessionStorage.setItem(COLOR_KEY, String(color)) } catch { /* Then it is asked next time. */ }
   if (color === -1) answer()
 }
 
@@ -260,6 +271,7 @@ const squareName = (square: number) => 'abcdefgh'[square % 8]! + (8 - Math.floor
       </label>
     </div>
   </div>
+  <ModeSwitch v-if="mode" :mode="mode" game="chess" @change="mode = undefined; yours = undefined; forgetColor()" />
 </template>
 
 <style scoped>

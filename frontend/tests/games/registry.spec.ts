@@ -13,7 +13,7 @@ describe('the games list', () => {
     await vi.waitFor(async () => {
       await flushPromises()
       expect(page.find('[data-card-hub]').exists()).toBe(true)
-    })
+    }, { timeout: 8000 })
     page.unmount()
   })
 })

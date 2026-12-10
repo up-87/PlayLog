@@ -9,9 +9,9 @@ import type { Level } from '../registry'
 export type BitRules = { size: number; fourChance: number; target: number }
 
 export const RULES: Record<Level, BitRules> = {
-  easy: { size: 4, fourChance: 0.1, target: 1024 },
+  easy: { size: 5, fourChance: 0.1, target: 1024 },
   medium: { size: 4, fourChance: 0.1, target: 2048 },
-  hard: { size: 4, fourChance: 0.3, target: 2048 },
+  hard: { size: 3, fourChance: 0.1, target: 512 },
 }
 
 export type Tile = { id: number; value: number; row: number; col: number }
