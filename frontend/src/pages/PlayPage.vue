@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { gameById, isLevel, LEVELS, type GameResult, type Level } from '../games/registry'
 import { newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
@@ -91,10 +92,15 @@ function onInput() {
   lastInput = Date.now()
 }
 
-function finished(outcome: GameResult) {
+/** The result, brought into view once a game ends: below a long board or a keyboard it would be out of sight. */
+const resultPanel = ref<HTMLElement>()
+async function finished(outcome: GameResult) {
   tick()
   result.value = outcome
   log(outcome)
+  await nextTick()
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  resultPanel.value?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
 }
 
 function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: number }) {
@@ -120,13 +126,53 @@ function leave() {
   log({ outcome: 'ABANDONED' })
 }
 
+// ---- Leaving a game begun: another level, language, game or page asks first; closing the tab too. ----
+/** Whether the player made a move in this game: a tap in it, or a key it takes. */
+const started = ref(false)
+const unfinished = () => started.value && !result.value
+/** The address waiting for the player's answer, while the question is open. */
+const pendingLeave = ref<string>()
+let leaving = false
+
+function onGameKey(event: KeyboardEvent) {
+  const target = event.target as Element | null
+  if (target?.closest?.('input, textarea, select, details, [role="dialog"]') || event.metaKey || event.ctrlKey || event.altKey) return
+  if (['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return
+  started.value = true
+}
+
+const removeGuard = router.beforeEach((to) => {
+  if (leaving || !unfinished() || to.fullPath === route.fullPath) return true
+  pendingLeave.value = to.fullPath
+  return false
+})
+
+function confirmLeave() {
+  const target = pendingLeave.value
+  pendingLeave.value = undefined
+  if (!target) return
+  leaving = true
+  void router.push(target)
+}
+
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (!unfinished()) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
 onMounted(() => {
   timer = window.setInterval(tick, 1000)
+  window.addEventListener('keydown', onGameKey, true)
+  window.addEventListener('beforeunload', onBeforeUnload)
   window.addEventListener('keydown', onInput, true)
   window.addEventListener('pointerdown', onInput, true)
   window.addEventListener('pagehide', leave)
 })
 onBeforeUnmount(() => {
+  removeGuard()
+  window.removeEventListener('keydown', onGameKey, true)
+  window.removeEventListener('beforeunload', onBeforeUnload)
   window.clearInterval(timer)
   window.removeEventListener('keydown', onInput, true)
   window.removeEventListener('pointerdown', onInput, true)
@@ -226,9 +272,20 @@ const resultText = computed(() => {
         </details>
       </div>
 
-      <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
+      <div data-game-area @pointerdown="started = true">
+        <component :is="GameComponent" v-if="GameComponent" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
+      </div>
+      <ConfirmDialog
+        v-if="pendingLeave"
+        :title="t('games.leaveTitle')"
+        :description="t('games.leaveDescription')"
+        :confirm-label="t('games.leaveConfirm')"
+        :cancel-label="t('games.keepPlaying')"
+        @confirm="confirmLeave"
+        @cancel="pendingLeave = undefined"
+      />
 
-      <section v-if="result" class="mt-6 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
+      <section v-if="result" ref="resultPanel" class="mt-6 scroll-mb-4 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
         <p class="m-0 text-xl font-black">{{ resultText }}</p>
         <p class="m-0 text-sm text-muted-foreground">
           {{ t('games.playedFor', { time: formatDuration(seconds) }) }}

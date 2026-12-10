@@ -191,4 +191,37 @@ describe('App', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
     wrapper.unmount()
   })
+
+  it('asks before leaving a game begun, or changing its level, and lets one play on', async () => {
+    i18n.global.locale.value = 'en'
+    await router.push('/play/codebreaker?level=medium&seed=K7F3Q2')
+    await router.isReady()
+    const wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    try {
+      await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
+      // Not begun yet: the level changes at once.
+      await wrapper.get('[data-level="hard"]').trigger('click')
+      await vi.waitFor(() => expect(router.currentRoute.value.query.level).toBe('hard'))
+      await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
+
+      await wrapper.get('[data-game-area]').trigger('pointerdown')
+      await wrapper.get('[data-color="0"]').trigger('click')
+      await wrapper.get('[data-level="easy"]').trigger('click')
+      await vi.waitFor(() => expect(document.body.textContent).toContain('Leave this game?'))
+      expect(router.currentRoute.value.query.level).toBe('hard')
+
+      const button = (label: string) => [...document.querySelectorAll('button')].find(b => b.textContent?.trim() === label)!
+      button('Keep playing').click()
+      await flushPromises()
+      expect(document.body.textContent).not.toContain('Leave this game?')
+      expect(router.currentRoute.value.query.level).toBe('hard')
+
+      await wrapper.get('[data-back]').trigger('click')
+      await vi.waitFor(() => expect(document.body.textContent).toContain('Leave this game?'))
+      button('Leave game').click()
+      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

@@ -21,6 +21,14 @@ const over = ref<GameResult>()
 const keys = computed(() => letterStates(rows.value))
 const KEYBOARD = language === 'de' ? ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'] : ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
 
+/** Shakes the row typed, when it cannot be sent as it is. */
+const shaking = ref(false)
+function shake() {
+  shaking.value = false
+  requestAnimationFrame(() => { shaking.value = true })
+  window.setTimeout(() => { shaking.value = false }, 400)
+}
+
 function type(letter: string) {
   if (over.value || current.value.length >= LENGTH) return
   current.value += letter
@@ -35,16 +43,19 @@ function submit() {
   if (over.value) return
   if (current.value.length < LENGTH) {
     message.value = t('games.words.tooShort')
+    shake()
     return
   }
   if (rules.strict) {
     const broken = strictViolation(current.value, rows.value)
     if (broken?.kind === 'place') {
       message.value = t('games.words.keepPlace', { letter: broken.letter, position: broken.position })
+      shake()
       return
     }
     if (broken?.kind === 'missing') {
       message.value = t('games.words.keepLetter', { letter: broken.letter })
+      shake()
       return
     }
   }
@@ -89,8 +100,14 @@ const tile = 'grid size-11 place-items-center border-2 text-2xl font-black sm:si
       <div v-for="(row, index) in rows" :key="index" class="flex gap-1.5" data-row>
         <span v-for="(letter, i) in row.guess" :key="i" :class="[tile, COLORS[row.states[i]!]]" :aria-label="`${letter}: ${t(`games.words.${row.states[i]}`)}`">{{ letter }}</span>
       </div>
-      <div v-if="!over" class="flex gap-1.5" data-current>
-        <span v-for="i in LENGTH" :key="i" :class="[tile, current[i - 1] ? 'border-foreground/70' : 'border-border']">{{ current[i - 1] ?? '' }}</span>
+      <!-- The row being typed: framed, its letters set off, and the field the next letter goes to marked. -->
+      <div v-if="!over" class="-m-1 flex gap-1.5 rounded-md p-1 ring-2 ring-primary/70" :class="{ 'wg-shake': shaking }" data-current>
+        <span
+          v-for="i in LENGTH"
+          :key="i"
+          :class="[tile, current[i - 1] ? 'wg-typed border-foreground bg-card' : i - 1 === current.length ? 'wg-next border-primary' : 'border-primary/30']"
+          :data-next="i - 1 === current.length ? '' : undefined"
+        >{{ current[i - 1] ?? '' }}</span>
       </div>
       <div v-for="n in emptyRows" :key="`empty${n}`" class="flex gap-1.5">
         <span v-for="i in LENGTH" :key="i" :class="[tile, 'border-border']" />
@@ -114,3 +131,16 @@ const tile = 'grid size-11 place-items-center border-2 text-2xl font-black sm:si
     </div>
   </div>
 </template>
+
+<style scoped>
+/* A letter typed pops in; the field it goes next to blinks; a row that cannot be sent shakes. */
+.wg-typed { animation: wg-pop 0.12s ease-out; }
+.wg-next { animation: wg-blink 1.1s ease-in-out infinite; }
+.wg-shake { animation: wg-shake 0.35s ease-in-out; }
+@keyframes wg-pop { from { transform: scale(1.12); } }
+@keyframes wg-blink { 50% { border-color: color-mix(in srgb, var(--primary) 35%, transparent); } }
+@keyframes wg-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .wg-typed, .wg-next, .wg-shake { animation: none; }
+}
+</style>
