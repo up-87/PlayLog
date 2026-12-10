@@ -7,6 +7,7 @@ import { decodeSignal } from './network/sdp'
 import { openTable, tableDoor } from '../table-door'
 import type { CardGameId } from './engine/types'
 import { CARD_GAMES } from './games'
+import { newId } from '../random'
 
 /**
  * The card table session of this tab. It lives outside the page, so the table and its connections
@@ -40,6 +41,8 @@ export const session = reactive({
   /** A text key to show once, e.g. why a code was refused. */
   notice: '',
   noticeSeq: 0,
+  /** Solo: whether the player has acted in the game on, so dealing anew would drop something. */
+  soloPlayed: false,
 })
 
 const STORAGE_ID = 'playlog.cards.playerId'
@@ -63,12 +66,12 @@ export function playerId(): string {
   try {
     let id = localStorage.getItem(STORAGE_ID)
     if (!id) {
-      id = crypto.randomUUID()
+      id = newId()
       localStorage.setItem(STORAGE_ID, id)
     }
     return id
   } catch {
-    return (session as unknown as { fallbackId?: string }).fallbackId ??= crypto.randomUUID()
+    return (session as unknown as { fallbackId?: string }).fallbackId ??= newId()
   }
 }
 
@@ -127,15 +130,54 @@ function hostTable(name: string, solo: boolean, game?: string) {
   return table
 }
 
-/** Solo: this phone and the computer's bots, no connection needed. */
-export function startSolo(name: string, game?: string) {
+const STORAGE_BOTS = 'playlog.cards.bots.'
+
+/** The fewest and most bots [game] takes beside this phone's player. */
+export function botRange(game: CardGameId): [number, number] {
+  const [min, max] = CARD_GAMES[game].players
+  return [Math.max(0, min - 1), max - 1]
+}
+
+/** How many bots play [game] solo: the number set last on this phone, else three where it fits. */
+export function soloBots(game: CardGameId): number {
+  const [min, max] = botRange(game)
+  let stored = NaN
+  try { stored = Number(localStorage.getItem(STORAGE_BOTS + game) ?? NaN) } catch { /* Then three. */ }
+  return Math.min(max, Math.max(min, Number.isInteger(stored) ? stored : 3))
+}
+
+/** The player's name in solo play, never asked: the one entered last, else [fallback]. */
+export function soloName(fallback: string): string {
+  return storedName() || fallback
+}
+
+/**
+ * Solo: this phone and the computer's bots, no connection needed. The game is dealt at once; when
+ * it ends, the same game is dealt again by [againSolo].
+ */
+export function startSolo(name: string, game: CardGameId) {
   leave()
   openTable(game)
   session.role = 'solo'
   const host = hostTable(name, true, game)
-  host.addBot()
-  host.addBot()
-  host.addBot()
+  host.setBots(soloBots(game))
+  host.start()
+  session.soloPlayed = false
+}
+
+/** Solo: the game anew with [bots] bots, the one on dropped unscored; the number is kept for next time. */
+export function againSolo(bots?: number) {
+  const game = table?.settings.game
+  if (session.role !== 'solo' || !table || !game) return
+  if (bots !== undefined) {
+    const [min, max] = botRange(game)
+    bots = Math.min(max, Math.max(min, bots))
+    remember(STORAGE_BOTS + game, String(bots))
+  }
+  table.abandon()
+  table.setBots(bots ?? soloBots(game))
+  table.start()
+  session.soloPlayed = false
 }
 
 /** Hosting: the lobby opens at once, with an invite for the first player. */
@@ -347,7 +389,10 @@ export async function joinRoom(name: string, code: string): Promise<boolean> {
 export function act(action: unknown) {
   if (session.role === 'client') {
     if (!clientHub?.link?.send({ type: 'ACTION', action })) notify('cards.pair.errors.offline')
-  } else table?.act(playerId(), action)
+  } else {
+    if (session.role === 'solo') session.soloPlayed = true
+    table?.act(playerId(), action)
+  }
 }
 
 /** Writes [text] in the table's chat. */

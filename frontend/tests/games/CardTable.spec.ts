@@ -6,7 +6,7 @@ import CardHub from '@/games/cards/CardHub.vue'
 import TableLayer from '@/games/cards/TableLayer.vue'
 import ModePicker from '@/games/duel/ModePicker.vue'
 import ChatPanel from '@/games/cards/ui/ChatPanel.vue'
-import { close, host, session } from '@/games/cards/session'
+import { act, close, host, session } from '@/games/cards/session'
 import { openTable, tableDoor } from '@/games/table-door'
 import { GAMES } from '@/games/registry'
 import type { CmState } from '@/games/cards/games/color-match'
@@ -17,6 +17,20 @@ vi.mock('@/games/cards/network/relay', async original => ({ ...(await original<o
 vi.mock('@/composables/useAuth', () => ({
   useAuth: () => ({ currentUser: ref('alice'), isAuthenticated: computed(() => true) }),
 }))
+
+// No real connections in tests: hosting gets a made-up invite.
+vi.mock('@/games/cards/network/webrtc-hub', async original => ({
+  ...(await original<object>()),
+  HostHub: class {
+    onLink = () => {}
+    newInvite = () => Promise.resolve('offer')
+    acceptAnswer = () => Promise.resolve(undefined)
+    close() {}
+  },
+}))
+
+const push = vi.fn()
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
 const record = vi.fn(() => true)
 vi.mock('@/composables/usePlayLog', () => ({ usePlayLog: () => ({ record }) }))
@@ -29,6 +43,7 @@ describe('the table', () => {
     i18n.global.locale.value = 'en'
     localStorage.clear()
     record.mockClear()
+    push.mockClear()
     vi.useFakeTimers()
   })
   afterEach(() => {
@@ -49,6 +64,14 @@ describe('the table', () => {
     layer ??= mount(TableLayer, { global: { plugins: [i18n] }, attachTo: document.body })
     return layer
   }
+  /** The lobby from the home page, hosted: the way to play with others. */
+  const hosted = async (game = '') => {
+    openTable(game)
+    const layer = table()
+    await layer.get('[data-start="host"]').trigger('click')
+    await layer.vm.$nextTick()
+    return layer
+  }
 
   it('lists each card game in the menu on its own', () => {
     const ids = GAMES.map(game => game.id)
@@ -57,25 +80,81 @@ describe('the table', () => {
     expect(GAMES.filter(game => game.table)).toHaveLength(9)
   })
 
-  it('offers the account’s name as the player’s name, and opens the table over the whole page with the page’s game', async () => {
+  it('deals a card game’s page at once, solo against bots, under the account’s name, over the whole page', async () => {
     open('hearts')
-    const name = page!.get<HTMLInputElement>('[data-player-name]')
-    expect(name.element.value).toBe('alice')
-    await name.setValue('Ally')
-    await page!.get('[data-start="solo"]').trigger('click')
+    expect(session.role).toBe('solo')
+    expect(session.snapshot?.match?.game).toBe('hearts')
+    expect(session.snapshot?.members[0]!.name).toBe('alice')
     const layer = table()
     await layer.vm.$nextTick()
     expect(layer.get('[data-table-layer]').classes()).toContain('fixed')
-    expect(session.snapshot?.members[0]!.name).toBe('Ally')
-    expect(session.snapshot?.settings.game).toBe('hearts')
-    expect(layer.get('[data-pick="hearts"]').attributes('aria-pressed')).toBe('true')
+    expect(layer.find('[data-card-start]').exists()).toBe(false)
+    expect(layer.find('[data-lobby]').exists()).toBe(false)
+    expect(layer.find('[data-start-game]').exists()).toBe(false)
+    // Hearts takes four, no more and no fewer: the bots' strength and pace, but not their number.
+    await layer.get('[data-bot-count]').trigger('click')
+    expect(layer.find('[data-bot-settings] [data-option="botLevel"]').exists()).toBe(true)
+    expect(layer.find('[data-bots-up]').exists()).toBe(false)
   })
 
-  it('makes the lobby first, then the game is chosen in it', async () => {
+  it('sets the number of bots in the header, kept for next time; a game already played in asks first', async () => {
+    open()
+    const layer = table()
+    await layer.vm.$nextTick()
+    expect(layer.find('[data-bot-settings]').exists()).toBe(false)
+    await layer.get('[data-bot-count]').trigger('click')
+    expect(layer.get('[data-bots]').text()).toContain('3')
+    await layer.get('[data-bots-up]').trigger('click')
+    expect(session.snapshot!.match!.seats).toHaveLength(5)
+    expect(localStorage.getItem('playlog.cards.bots.colormatch')).toBe('4')
+
+    act({ type: 'nothing' })
+    await layer.get('[data-bots-down]').trigger('click')
+    expect(session.snapshot!.match!.seats).toHaveLength(5)
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Deal anew?'))
+    ;[...document.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Deal anew')!.click()
+    expect(session.snapshot!.match!.seats).toHaveLength(4)
+    expect(record).not.toHaveBeenCalled()
+  })
+
+  it('changes the bots’ strength, pace and names in the game on', async () => {
+    open()
+    const layer = table()
+    await layer.get('[data-bot-count]').trigger('click')
+    const startedAt = session.snapshot!.match!.startedAt
+    await layer.get('[data-option="botLevel"] [data-value="hard"]').trigger('click')
+    await layer.get('[data-option="botSpeed"] [data-value="fast"]').trigger('click')
+    expect(session.snapshot!.settings).toEqual(expect.objectContaining({ botLevel: 'hard', botSpeed: 'fast' }))
+    const bot = session.snapshot!.members.find(member => member.bot)!
+    await layer.get(`[data-bot-name="${bot.id}"]`).setValue('Robo')
+    await layer.get(`[data-bot-name="${bot.id}"]`).trigger('change')
+    expect(session.snapshot!.match!.seats.find(seat => seat.id === bot.id)!.name).toBe('Robo')
+    expect(session.snapshot!.match!.startedAt).toBe(startedAt)
+    await layer.get('[data-bot-settings-close]').trigger('click')
+    expect(layer.find('[data-bot-settings]').exists()).toBe(false)
+  })
+
+  it('closes a solo game back to the games', async () => {
+    open()
+    const layer = table()
+    await layer.get('[data-table-close]').trigger('click')
+    expect(tableDoor.open).toBe(false)
+    expect(session.role).toBeNull()
+    await page!.vm.$nextTick()
+    expect(push).toHaveBeenCalledWith('/')
+  })
+
+  it('opens the lobby from the home page only to play together: host or join, no solo', async () => {
     openTable()
     const layer = table()
     expect(layer.get('[data-table-layer] header').text()).toContain('Lobby')
-    await layer.get('[data-start="solo"]').trigger('click')
+    expect(layer.find('[data-start="solo"]').exists()).toBe(false)
+    expect(layer.find('[data-start="host"]').exists()).toBe(true)
+    expect(layer.find('[data-start="join"]').exists()).toBe(true)
+  })
+
+  it('makes the lobby first, then the game is chosen in it', async () => {
+    const layer = await hosted()
     expect(session.snapshot?.settings.game).toBeNull()
     expect(layer.get<HTMLButtonElement>('[data-start-game]').element.disabled).toBe(true)
     expect(layer.get('[data-choose-first]').text()).toContain('Choose a game first.')
@@ -89,8 +168,7 @@ describe('the table', () => {
   })
 
   it('chats: a line written goes to everyone at the table, with its writer’s name', async () => {
-    open()
-    await page!.get('[data-start="solo"]').trigger('click')
+    await hosted()
     host()!.join('ann', 'Ann')
     host()!.say('ann', '  hi   all ')
     const chat = mount(ChatPanel, { props: { chat: session.snapshot!.chat, you: session.snapshot!.you }, global: { plugins: [i18n] } })
@@ -98,34 +176,27 @@ describe('the table', () => {
     expect(chat.get('[data-chat-line]').text()).toContain('hi all')
     await chat.get('[data-chat-input]').setValue('Ready?')
     await chat.get('form').trigger('submit')
-    expect(session.snapshot!.chat.map(line => [line.name, line.text])).toEqual([['Ann', 'hi all'], ['Ally', 'Ready?']].map(([name, text]) => [name === 'Ally' ? session.snapshot!.members[0]!.name : name, text]))
+    expect(session.snapshot!.chat.map(line => [line.name, line.text])).toEqual([['Ann', 'hi all'], [session.snapshot!.members[0]!.name, 'Ready?']])
     expect((chat.get('[data-chat-input]').element as HTMLInputElement).value).toBe('')
     chat.unmount()
   })
 
   it('shows the setup guide with its exact words before hosting or joining', () => {
-    open()
-    const guide = page!.get('[data-setup-guide]').text()
+    openTable()
+    const guide = table().get('[data-setup-guide]').text()
     expect(guide).toContain('How to Connect Phones (Setup Guide)')
     expect(guide).toContain('One player turns on their phone\'s Personal Hotspot (cellular data can stay OFF).')
     expect(guide).toContain('Host shows QR -> Player scans -> Player shows reply QR -> Host scans back.')
   })
 
-  it('opens the table from a game of two, to play it on two phones', async () => {
+  it('leaves two phones to the lobby: a game of two offers the computer and one device only', () => {
     const picker = mount(ModePicker, { props: { level: 'medium', game: 'chess' }, global: { plugins: [i18n] } })
-    await picker.get('[data-mode="phones"]').trigger('click')
+    expect(picker.findAll('[data-mode]').map(each => each.attributes('data-mode'))).toEqual(['computer', 'local'])
     picker.unmount()
-    const layer = table()
-    expect(layer.find('[data-card-start]').exists()).toBe(true)
-    expect(layer.text()).toContain('Chess')
-    await layer.get('[data-start="solo"]').trigger('click')
-    expect(session.snapshot?.settings.game).toBe('chess')
   })
 
   it('lists the games that fit the people at the table, the others behind a link, and marks where bots fill seats', async () => {
-    open()
-    await page!.get('[data-start="solo"]').trigger('click')
-    const layer = table()
+    const layer = await hosted()
     host()!.join('ann', 'Ann')
     host()!.join('bea', 'Bea')
     await layer.vm.$nextTick()
@@ -142,12 +213,9 @@ describe('the table', () => {
     expect(layer.get('[data-bot-note]').text()).toContain('Bots take the empty seats (1).')
   })
 
-  it('plays Color Match against bots, with the LAST CARD! button, and logs the game when it ends', async () => {
+  it('plays Color Match against bots, with the LAST CARD! button, logs the game when it ends, and deals again', async () => {
     open()
-    await page!.get('[data-start="solo"]').trigger('click')
     const layer = table()
-    await layer.vm.$nextTick()
-    await layer.get('[data-start-game]').trigger('click')
     await vi.dynamicImportSettled()
     await vi.waitFor(() => expect(layer.find('[data-color-match]').exists()).toBe(true))
     expect(layer.findAll('[data-my-hand] [data-hand-card]')).toHaveLength(7)
@@ -165,12 +233,12 @@ describe('the table', () => {
     await layer.vm.$nextTick()
     expect(layer.get('[data-summary]').text()).toContain('Color Match is over')
     expect(record).toHaveBeenCalledWith(expect.objectContaining({ game: 'colormatch', level: 'medium' }))
+    await layer.get('[data-play-again]').trigger('click')
+    expect(session.snapshot?.match?.game).toBe('colormatch')
   })
 
   it('pauses when a phone is lost: the host continues with a bot, or shows a new invite to reconnect', async () => {
-    open('ttt')
-    await page!.get('[data-start="solo"]').trigger('click')
-    const layer = table()
+    const layer = await hosted('ttt')
     host()!.join('ann', 'Ann')
     host()!.start()
     await vi.dynamicImportSettled()
@@ -191,14 +259,11 @@ describe('the table', () => {
     expect(host()!.match!.paused).toEqual([])
   })
 
-  it('leaves the table from the lobby, and the page shows again', async () => {
-    open()
-    await page!.get('[data-start="solo"]').trigger('click')
-    const layer = table()
-    await layer.vm.$nextTick()
+  it('leaves the table from the lobby', async () => {
+    const layer = await hosted()
     await layer.get('[data-disconnect]').trigger('click')
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Leave the table?'))
-    const confirm = [...document.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Leave the table')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Disconnect?'))
+    const confirm = [...document.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Leave / Disconnect' && button.closest('[role="alertdialog"], [role="dialog"]:not([data-table-layer])'))
     confirm!.click()
     expect(tableDoor.open).toBe(false)
     expect(session.role).toBeNull()

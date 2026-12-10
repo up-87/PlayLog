@@ -4,6 +4,7 @@ import { ScoreTracker } from './engine/score-tracker'
 import { checkedTokens, DEFAULT_TOKENS, TokenManager } from './engine/token-manager'
 import { checkedOptions, type BaseState, type CardGame, type Difficulty, type Seat } from './engine/types'
 import { CARD_GAMES } from './games'
+import { newId } from '../random'
 import type { ChatLine, LastResult, LobbySettings, Member, Snapshot } from './protocol'
 
 /** The names the host's bots start with; the host may rename them. */
@@ -123,7 +124,7 @@ export class TableHost {
     if (this.match) return
     const used = new Set(this.members.map(member => member.name))
     const name = BOT_NAMES.find(each => !used.has(each)) ?? `Bot ${this.members.length}`
-    this.members.push({ id: `bot-${crypto.randomUUID().slice(0, 8)}`, name, bot: true, connected: true })
+    this.members.push({ id: `bot-${newId().slice(0, 8)}`, name, bot: true, connected: true })
     this.changed()
   }
 
@@ -138,6 +139,8 @@ export class TableHost {
     if (!member || (!member.bot && id !== this.host)) return
     member.name = cleanName(name)
     this.scores.rename(id, member.name)
+    // A game on shows the new name at once.
+    for (const seat of [...(this.match?.seats ?? []), ...(this.match?.state.seats ?? [])]) if (seat.id === id) seat.name = member.name
     this.changed()
   }
 
@@ -203,7 +206,7 @@ export class TableHost {
     const now = Date.now()
     const state = game.setup(seats, options, { rng: this.rng, tokens, now })
     this.stand.clear()
-    this.match = { id: crypto.randomUUID(), game, seats, state, startedAt: now, paused: [] }
+    this.match = { id: newId(), game, seats, state, startedAt: now, paused: [] }
     this.bots = new AIBotRunner({
       game,
       state: () => this.match?.state,
@@ -215,6 +218,26 @@ export class TableHost {
     })
     this.changed()
     return undefined
+  }
+
+  /** Drops the game on without scoring it: solo play deals anew with another number of bots. */
+  abandon() {
+    if (!this.match) return
+    this.bots?.stop()
+    clearTimeout(this.clock)
+    this.match = null
+    this.bots = null
+    this.changed()
+  }
+
+  /** Exactly [count] bots at the table, those there first kept; only between games. */
+  setBots(count: number) {
+    if (this.match) return
+    const bots = this.members.filter(member => member.bot)
+    const kept = new Set(bots.slice(0, count).map(bot => bot.id))
+    this.members = this.members.filter(member => !member.bot || kept.has(member.id))
+    for (let i = bots.length; i < count; i++) this.addBot()
+    this.changed()
   }
 
   /** The host ends the game where it stands; it counts as played. */

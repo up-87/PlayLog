@@ -18,7 +18,7 @@ const shown = computed(() => props.card.symbol !== null)
 
 <style scoped>
 .color-card {
-  --w: clamp(2.5rem, min(11.5cqw, 14svh), 4.5rem);
+  --w: clamp(2.5rem, min(11.5cqw, 9.5svh), 4.5rem);
   position: relative;
   display: inline-grid;
   place-items: center;

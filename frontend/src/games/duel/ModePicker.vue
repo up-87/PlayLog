@@ -2,10 +2,9 @@
 import { inject, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SHOW_LEVELS, type Level } from '../registry'
-import { openTable } from '../table-door'
 import { rememberedMode, rememberMode, type Mode } from './duel'
 
-/** Before a game of two: against the computer, at the level's strength, two players on this device, or on two phones at the table. */
+/** Before a game of two: against the computer, at the level's strength, or two players on this device. Two phones meet in the lobby on the home page. */
 const props = defineProps<{ level: Level; game: string }>()
 const emit = defineEmits<{ choose: [mode: Mode] }>()
 const { t } = useI18n()
@@ -35,10 +34,6 @@ onMounted(() => {
     <button type="button" class="grid gap-1 border-2 border-foreground/80 bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] hover:border-primary" data-mode="local" @click="choose('local')">
       <span class="text-lg font-black">👥 {{ t('games.duel.local') }}</span>
       <span class="text-sm text-muted-foreground">{{ t('games.duel.localHint') }}</span>
-    </button>
-    <button type="button" class="grid gap-1 border-2 border-foreground/80 bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] hover:border-primary" data-mode="phones" @click="openTable(game)">
-      <span class="text-lg font-black">📱 {{ t('games.duel.phones') }}</span>
-      <span class="text-sm text-muted-foreground">{{ t('games.duel.phonesHint') }}</span>
     </button>
     <slot />
   </div>

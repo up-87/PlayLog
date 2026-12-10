@@ -36,29 +36,30 @@ const lastAt = (shooter: number) => (view.value.shot?.seat === shooter ? view.va
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-[min(34rem,calc(100svh-7rem))] gap-3 p-2 transition-colors duration-300" :style="{ background: turnPlayer === undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turnPlayer]} 14%, transparent)` }" data-fleet>
+  <div class="mx-auto grid w-full max-w-[min(34rem,calc((100svh-17rem)/1.6))] sm:max-w-[min(48rem,calc((100svh-15rem)*1.6))] gap-3 p-2 transition-colors duration-300" :style="{ background: turnPlayer === undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turnPlayer]} 14%, transparent)` }" data-fleet>
     <TurnBanner :player="turnPlayer" :text="banner" />
     <template v-if="placing">
       <template v-if="!ready">
-        <SeaGrid :fleet="draft" :label="t('games.fleet.yourFleet')" />
+        <div class="mx-auto w-full max-w-[calc(100svh-19rem)]"><SeaGrid :fleet="draft" :label="t('games.fleet.yourFleet')" /></div>
         <div class="flex gap-2">
           <Button type="button" variant="outline" class="flex-1" data-shuffle @click="shuffle">🔀 {{ t('games.cards.fleet.shuffle') }}</Button>
           <Button type="button" class="flex-1" data-ready @click="act({ type: 'place', fleet: draft })">{{ t('games.fleet.ready') }}</Button>
         </div>
       </template>
-      <SeaGrid v-else-if="you >= 0" :fleet="view.fleets[you] ?? []" :label="t('games.fleet.yourFleet')" />
+      <div v-else-if="you >= 0" class="mx-auto w-full max-w-[calc(100svh-19rem)]"><SeaGrid :fleet="view.fleets[you] ?? []" :label="t('games.fleet.yourFleet')" /></div>
     </template>
-    <template v-else>
+    <!-- Narrow, the seas one under the other, the own smaller; wide, side by side. -->
+    <div v-else class="grid gap-3 sm:grid-cols-[3fr_2fr] sm:items-start">
       <section class="grid gap-1" data-their-sea>
         <strong class="text-sm">{{ t('games.cards.fleet.seaOf', { name: rivalName }) }}</strong>
         <SeaGrid :marks="view.marks[Math.max(0, you)]" :fleet="view.fleets[rival] ?? []" :active="myTurn" :last="lastAt(Math.max(0, you))" :label="t('games.fleet.theirSea')" @cell="act({ type: 'shoot', cell: $event })" />
       </section>
       <section v-if="you >= 0" class="grid gap-1" data-your-sea>
         <strong class="text-sm">{{ t('games.fleet.yourSea') }}</strong>
-        <div class="max-w-[60%]">
+        <div class="max-w-[60%] sm:max-w-none">
           <SeaGrid :marks="view.marks[rival]" :fleet="view.fleets[you] ?? []" :last="lastAt(rival)" :label="t('games.fleet.yourSea')" />
         </div>
       </section>
-    </template>
+    </div>
   </div>
 </template>

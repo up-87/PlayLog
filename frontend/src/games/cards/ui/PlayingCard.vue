@@ -28,7 +28,7 @@ const shown = computed(() => props.card.rank !== null && props.card.suit !== nul
 
 <style scoped>
 .playing-card {
-  --w: clamp(2.4rem, min(11cqw, 14svh), 4.4rem);
+  --w: clamp(2.4rem, min(11cqw, 9.5svh), 4.4rem);
   display: inline-block;
   width: var(--w);
   height: calc(var(--w) * 1.4);
@@ -36,7 +36,7 @@ const shown = computed(() => props.card.rank !== null && props.card.suit !== nul
   flex-shrink: 0;
   transition: transform 0.15s;
 }
-.playing-card.small { --w: clamp(1.7rem, min(7cqw, 9svh), 2.8rem); }
+.playing-card.small { --w: clamp(1.5rem, min(7cqw, 6svh), 2.8rem); }
 .inner {
   position: relative;
   display: block;
