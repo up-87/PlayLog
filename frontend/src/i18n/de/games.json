@@ -358,5 +358,20 @@
       "medium": "Er schaut zwei Züge voraus, verfolgt Schlagabtausche bis zum Ende und patzt selten.",
       "hard": "Er schaut bis zu vier Züge voraus."
     }
+  },
+  "ttt": {
+    "name": "Tic-Tac-Toe",
+    "description": "X gegen O: Drei in einer Reihe gewinnen.",
+    "board": "Das Spielfeld",
+    "cell": "Feld {cell}",
+    "x": "X",
+    "o": "O",
+    "guide": {
+      "goal": "Bring drei deiner Zeichen in eine Reihe, waagrecht, senkrecht oder schräg.",
+      "how": "Tippe ein freies Feld an, um dein Zeichen zu setzen; X beginnt. Gegen den Computer bist du X.",
+      "easy": "Der Computer setzt meist zufällig.",
+      "medium": "Er nutzt eine Gewinnchance und blockt deine, sonst rät er.",
+      "hard": "Er spielt perfekt: Mehr als ein Unentschieden ist nicht drin."
+    }
   }
 }

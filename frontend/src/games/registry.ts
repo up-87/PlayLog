@@ -50,6 +50,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'four', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
   { id: 'fleet', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
   { id: 'chess', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },
+  { id: 'ttt', icon: '❌', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
 ]
 
 export function gameById(id: string): GameInfo | undefined {

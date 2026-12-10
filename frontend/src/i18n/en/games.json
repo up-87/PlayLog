@@ -358,5 +358,20 @@
       "medium": "It looks two moves ahead, follows captures to the end, and rarely slips.",
       "hard": "It looks up to four moves ahead."
     }
+  },
+  "ttt": {
+    "name": "Tic Tac Toe",
+    "description": "X against O: three in a row wins.",
+    "board": "The board",
+    "cell": "Field {cell}",
+    "x": "X",
+    "o": "O",
+    "guide": {
+      "goal": "Get three of your marks in a row, across, down or diagonal.",
+      "how": "Tap a free field to set your mark; X starts. Against the computer you are X.",
+      "easy": "The computer mostly plays at random.",
+      "medium": "It takes a win and blocks yours, otherwise it guesses.",
+      "hard": "It plays perfectly: you can draw at best."
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { computerMove as tttMove, free as tttFree, winner as tttWinner } from '@/games/ttt/logic'
 import { COLS as FOUR_COLS, computerMove, emptyBoard as fourEmpty, landing as fourLanding, winner as fourWinner } from '@/games/four/logic'
 import { advance, BALL, bounce, layoutCode, layoutOf, PADDLE_Y, RULES as BREAKER_RULES, wall } from '@/games/breaker/logic'
 import { beat, firewalls, formation, march } from '@/games/swarm/logic'
@@ -346,5 +347,24 @@ describe('Four in a Row', () => {
     expect(computerMove(put([0, 4, 0, 5, 1, 6, 6]), 2, 'hard', random)).toBe(3)
     // Player 1 threatens three in column 0: player 2 blocks.
     expect(computerMove(put([0, 3, 0, 4, 0]), 2, 'medium', random)).toBe(0)
+  })
+})
+
+describe('Tic Tac Toe', () => {
+  it('never loses on hard, and takes a win or blocks on medium', () => {
+    const random = new Random('K7F3Q2', 'ttt')
+    // The hard computer as O against every reply of X, through all games: X never wins.
+    const explore = (board: number[]): boolean => {
+      if (tttWinner(board) || !tttFree(board).length) return tttWinner(board)?.player !== 1
+      return tttFree(board).every((cell) => {
+        const afterX = board.map((value, index) => index === cell ? 1 : value)
+        if (tttWinner(afterX) || !tttFree(afterX).length) return tttWinner(afterX)?.player !== 1
+        const reply = tttMove(afterX, 2, 'hard', random)
+        return explore(afterX.map((value, index) => index === reply ? 2 : value))
+      })
+    }
+    expect(explore(new Array(9).fill(0))).toBe(true)
+    expect(tttMove([1, 1, 0, 2, 0, 0, 2, 0, 0], 2, 'medium', random)).toBe(2)
+    expect(tttMove([2, 2, 0, 1, 1, 0, 0, 0, 0], 2, 'medium', random)).toBe(2)
   })
 })
