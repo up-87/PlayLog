@@ -11,7 +11,7 @@ const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
 /**
- * The colours to choose from, as far apart as hues go: the six of the easier levels first, then the
+ * The colours to choose from, vivid and as far apart as hues go: the six of the easier levels first, then the
  * two the hard level adds. Each also has its number, for whoever tells colours apart badly.
  */
 const PALETTE = ['#ef2d3b', '#ff8a00', '#ffd400', '#1fbf4a', '#2f6bff', '#9b3cf0', '#00c8d7', '#ff4fb3']
@@ -113,8 +113,8 @@ onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 const COMMIT_MS = 260
-const peg = 'cb-peg grid size-9 shrink-0 place-items-center rounded-full text-[11px] font-black text-white sm:size-10'
-const empty = 'grid size-9 shrink-0 place-items-center rounded-full border-2 border-dashed border-foreground/30 sm:size-10'
+const peg = 'cb-peg grid size-9 shrink-0 place-items-center border-2 border-black/50 text-xs font-black text-white sm:size-10'
+const empty = 'grid size-9 shrink-0 place-items-center border-2 border-dashed border-foreground/30 sm:size-10'
 const pegStyle = (color: number) => ({ '--peg': colors[color] })
 </script>
 
@@ -124,7 +124,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
       <p class="m-0 flex-1 text-sm text-muted-foreground">{{ t('games.codebreaker.rules', { pegs: rules.pegs, colors: rules.colors, tries: rules.tries }) }}<template v-if="!rules.repeats"> {{ t('games.codebreaker.noRepeats') }}</template></p>
       <button
         type="button"
-        class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-2 text-sm font-black transition hover:border-primary hover:text-primary"
+        class="grid size-8 shrink-0 cursor-pointer place-items-center border-2 text-sm font-black transition hover:border-primary hover:text-primary"
         :class="helpOpen ? 'border-primary text-primary' : 'border-foreground/40 text-muted-foreground'"
         :aria-label="t('games.codebreaker.help')"
         :aria-expanded="helpOpen"
@@ -137,8 +137,8 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
       <strong>{{ t('games.codebreaker.helpTitle') }}</strong>
       <p class="m-0">{{ t('games.codebreaker.helpGoal', { pegs: rules.pegs, colors: rules.colors, tries: rules.tries }) }}</p>
       <p class="m-0">{{ t('games.codebreaker.helpSet') }}</p>
-      <p class="m-0 flex items-center gap-2"><span class="size-3 shrink-0 rounded-full bg-foreground" />{{ t('games.codebreaker.helpExact') }}</p>
-      <p class="m-0 flex items-center gap-2"><span class="size-3 shrink-0 rounded-full border-2 border-foreground bg-card" />{{ t('games.codebreaker.helpNear') }}</p>
+      <p class="m-0 flex items-center gap-2"><span class="size-3 shrink-0 bg-foreground" />{{ t('games.codebreaker.helpExact') }}</p>
+      <p class="m-0 flex items-center gap-2"><span class="size-3 shrink-0 border-2 border-foreground bg-card" />{{ t('games.codebreaker.helpNear') }}</p>
       <p class="m-0">{{ t('games.codebreaker.helpOrder') }}</p>
       <p class="m-0 text-muted-foreground">{{ rules.repeats ? t('games.codebreaker.helpRepeats') : t('games.codebreaker.noRepeats') }} {{ t('games.codebreaker.helpKeys', { last: colors.length }) }}</p>
     </div>
@@ -147,7 +147,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
       <li
         v-for="(row, index) in rows"
         :key="index"
-        class="flex items-center gap-2 rounded-full border-2 py-1 pr-2 pl-1"
+        class="flex items-center gap-2 border-2 py-1 pr-2 pl-1"
         :class="won && index === rows.length - 1 ? 'cb-solved border-primary' : 'border-transparent'"
         :data-solved="won && index === rows.length - 1 ? '' : undefined"
         data-row
@@ -161,15 +161,15 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
           :aria-label="t('games.codebreaker.feedback', { exact: row.exact, near: row.near })"
           data-feedback
         >
-          <span v-for="n in row.exact" :key="`e${n}`" class="size-3 rounded-full bg-foreground" data-exact />
-          <span v-for="n in row.near" :key="`n${n}`" class="size-3 rounded-full border-2 border-foreground bg-card" data-near />
-          <span v-for="n in rules.pegs - row.exact - row.near" :key="`m${n}`" class="size-3 rounded-full bg-foreground/10" />
+          <span v-for="n in row.exact" :key="`e${n}`" class="size-3 bg-foreground" data-exact />
+          <span v-for="n in row.near" :key="`n${n}`" class="size-3 border-2 border-foreground bg-card" data-near />
+          <span v-for="n in rules.pegs - row.exact - row.near" :key="`m${n}`" class="size-3 bg-foreground/10" />
         </span>
       </li>
     </TransitionGroup>
 
     <Transition name="cb-current" mode="out-in">
-      <div v-if="!over" :key="rows.length" class="flex items-center gap-2 rounded-full border-2 border-foreground/15 bg-card/60 py-1 pr-1 pl-1" :class="{ 'cb-committing': committing }" data-current>
+      <div v-if="!over" :key="rows.length" class="flex items-center gap-2 border-2 border-foreground/40 bg-card py-1 pr-1 pl-1 shadow-[3px_3px_0_var(--hard-shadow)]" :class="{ 'cb-committing': committing }" data-current>
         <span class="w-6 shrink-0 text-right text-xs text-muted-foreground">{{ rows.length + 1 }}</span>
         <button
           v-for="(color, place) in current"
@@ -185,7 +185,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
         >{{ color === undefined ? '' : color + 1 }}</button>
         <button
           type="button"
-          class="cb-confirm ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground shadow transition disabled:cursor-default disabled:opacity-30"
+          class="cb-confirm ml-auto grid size-10 shrink-0 cursor-pointer place-items-center border-2 border-foreground/80 bg-primary text-primary-foreground transition disabled:cursor-default disabled:border-foreground/20 disabled:bg-muted disabled:text-muted-foreground"
           :disabled="!complete || committing"
           :aria-label="t('games.codebreaker.check')"
           data-confirm
@@ -202,7 +202,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
           v-for="(_, index) in colors"
           :key="index"
           type="button"
-          :class="[peg, 'cursor-pointer transition hover:scale-110', !rules.repeats && current.includes(index) ? 'opacity-40' : '']"
+          :class="[peg, 'cursor-pointer transition hover:-translate-y-0.5', !rules.repeats && current.includes(index) ? 'opacity-40' : '']"
           :style="pegStyle(index)"
           :aria-label="t('games.codebreaker.color', { number: index + 1 })"
           :data-color="index"
@@ -217,7 +217,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
     <!-- Lost: the code under the guesses, each colour below its field. -->
     <div v-else-if="!won" class="grid gap-1" data-solution>
       <span class="pl-9 text-xs font-bold tracking-wide text-muted-foreground uppercase">{{ t('games.codebreaker.solution') }}</span>
-      <div class="flex items-center gap-2 rounded-full border-2 border-dashed border-foreground/40 py-1 pr-2 pl-1">
+      <div class="flex items-center gap-2 border-2 border-dashed border-foreground/40 py-1 pr-2 pl-1">
         <span class="grid w-6 shrink-0 justify-items-end text-muted-foreground [&_svg]:size-4"><LockIcon /></span>
         <span v-for="(color, place) in code" :key="place" :class="peg" :style="pegStyle(color)" data-code-peg>{{ color + 1 }}</span>
       </div>
@@ -226,17 +226,14 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
 </template>
 
 <style scoped>
-/* A glossy marble: a highlight up left, a shade at the bottom, the colour between. */
+/* Flat, full colour with a hard shadow, as the app's cards; the number readable on light and dark. */
 .cb-peg {
-  background:
-    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.95) 0 7%, rgb(255 255 255 / 0.35) 20%, transparent 45%),
-    radial-gradient(circle at 50% 115%, rgb(0 0 0 / 0.35), transparent 60%),
-    var(--peg);
-  box-shadow: inset 0 -2px 4px rgb(0 0 0 / 0.3), 0 2px 4px rgb(0 0 0 / 0.35);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+  background: var(--peg);
+  box-shadow: 2px 2px 0 var(--hard-shadow);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
 }
-.cb-cursor { outline: 3px solid var(--primary); outline-offset: 2px; transform: scale(1.06); }
-.cb-solved { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent); }
+.cb-cursor { outline: 3px solid var(--primary); outline-offset: 2px; }
+.cb-solved { box-shadow: 4px 4px 0 var(--primary); }
 
 /* Confirming: the arrow darts right, the row lifts and fades into the list. */
 .cb-committing { transition: transform 0.26s ease-in, opacity 0.26s ease-in; transform: translateY(-0.6rem); opacity: 0.35; }

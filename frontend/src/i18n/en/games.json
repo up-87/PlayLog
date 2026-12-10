@@ -74,7 +74,9 @@
     "cell": "Row {row}, column {column}: {value}",
     "numbers": "Numbers",
     "notes": "Notes",
-    "erase": "Erase"
+    "erase": "Erase",
+    "conflicts": "Show clashes",
+    "notesHint": "Notes: switch to ✎ Notes, or hold a number (Shift + number on a keyboard) to note it in the cell; again removes it."
   },
   "words": {
     "name": "Word Guess",
@@ -99,5 +101,9 @@
     "controls": "Space or tap to jump, ↓ or hold low to duck",
     "start": "Press space or tap to start"
   },
-  "wordLanguage": "Language of the words"
+  "wordLanguage": "Language of the words",
+  "leaveTitle": "Leave this game?",
+  "leaveDescription": "It is not finished yet. Leaving ends it, and the moves so far are lost.",
+  "leaveConfirm": "Leave game",
+  "keepPlaying": "Keep playing"
 }

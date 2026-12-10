@@ -74,7 +74,9 @@
     "cell": "Zeile {row}, Spalte {column}: {value}",
     "numbers": "Zahlen",
     "notes": "Notizen",
-    "erase": "Löschen"
+    "erase": "Löschen",
+    "conflicts": "Konflikte zeigen",
+    "notesHint": "Notizen: auf ✎ Notizen umschalten oder eine Zahl gedrückt halten (Umschalt + Zahl auf der Tastatur), um sie im Feld zu notieren; noch einmal entfernt sie."
   },
   "words": {
     "name": "Wortraten",
@@ -99,5 +101,9 @@
     "controls": "Leertaste oder Tippen zum Springen, ↓ oder unten halten zum Ducken",
     "start": "Leertaste drücken oder tippen zum Starten"
   },
-  "wordLanguage": "Sprache der Wörter"
+  "wordLanguage": "Sprache der Wörter",
+  "leaveTitle": "Dieses Spiel verlassen?",
+  "leaveDescription": "Es ist noch nicht zu Ende. Verlässt du es, endet es, und die bisherigen Züge gehen verloren.",
+  "leaveConfirm": "Spiel verlassen",
+  "keepPlaying": "Weiterspielen"
 }
