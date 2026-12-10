@@ -49,7 +49,8 @@ function lastLevel(): Level {
 }
 
 // Every game is dealt by an address with its seed and level, so it can be shared as it is.
-if (info && !ready) void router.replace({ query: { ...route.query, level, seed: seed ?? newSeed(), lang: language } })
+// An invite link's #offer=… stays, for the card table to read.
+if (info && !ready) void router.replace({ query: { ...route.query, level, seed: seed ?? newSeed(), lang: language }, hash: route.hash })
 
 /** Opens [game]'s address with [changes]: another level, seed or language. */
 function open(changes: { level?: Level; seed?: string; lang?: string }) {
@@ -138,9 +139,9 @@ function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: nu
   })
 }
 
-/** A game left before its end is logged as given up, if it was played for a while at all. */
+/** A game left before its end is logged as given up, if it was played for a while at all; a game of games logs its own. */
 function leave() {
-  if (result.value || seconds.value < 10) return
+  if (info?.table || result.value || seconds.value < 10) return
   tick()
   log({ outcome: 'ABANDONED' })
 }
@@ -148,7 +149,7 @@ function leave() {
 // ---- Leaving a game begun: another level, language, game or page asks first; closing the tab too. ----
 /** Whether the player made a move in this game: a tap in it, or a key it takes. */
 const started = ref(false)
-const unfinished = () => started.value && !result.value
+const unfinished = () => !info?.table && started.value && !result.value
 /** The address waiting for the player's answer, while the question is open. */
 const pendingLeave = ref<string>()
 let leaving = false
@@ -307,7 +308,7 @@ const resultText = computed(() => {
           @click="toggle('help')"
         >?</button>
       </header>
-      <div class="flex flex-wrap items-center gap-2 px-3 py-2">
+      <div v-if="!info.table" class="flex flex-wrap items-center gap-2 px-3 py-2">
         <div v-if="levelsShown" class="flex border border-border" role="group" :aria-label="t('games.level')">
           <button
             v-for="option in LEVELS"

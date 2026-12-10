@@ -276,7 +276,7 @@ const remaining = computed(() => fleets.value[other(shooter.value)].map((ship) =
 </script>
 
 <template>
-  <ModePicker v-if="!mode" :level="level" @choose="choose" />
+  <ModePicker v-if="!mode" :level="level" game="fleet" @choose="choose" />
   <div
     v-else
     class="relative mx-auto grid w-full gap-2 p-2 transition-colors duration-300"

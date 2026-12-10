@@ -81,7 +81,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ModePicker v-if="!mode" :level="level" @choose="mode = $event" />
+  <ModePicker v-if="!mode" :level="level" game="four" @choose="mode = $event" />
   <div
     v-else
     class="four mx-auto grid w-full gap-3 p-2 transition-colors duration-300"

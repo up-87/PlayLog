@@ -1,4 +1,4 @@
-import type { Component, InjectionKey, Ref } from 'vue'
+import { defineComponent, h, type Component, type InjectionKey, type Ref } from 'vue'
 
 /** Given by the play page to its game: plays [seed] at once, e.g. a code the game made, without asking to leave. */
 export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol('playCode')
@@ -44,6 +44,8 @@ export type GameInfo = {
   editor?: boolean
   /** Whether it is played for points, more being better, with global high scores. */
   highScores?: boolean
+  /** Played at the table (alone with bots, or with phones paired): no level, seed or new game of its own; the table logs each game. */
+  table?: boolean
   load: () => Promise<{ default: Component }>
 }
 
@@ -63,7 +65,17 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'fleet', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
   { id: 'chess', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },
   { id: 'ttt', icon: '❌', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
+  ...([
+    ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
+    ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'],
+  ] as const).map(([id, icon]): GameInfo => ({ id, icon, seeded: false, table: true, load: () => cardTable(id) })),
 ]
+
+/** A card game's page: the start of the table, with that game chosen. */
+async function cardTable(game: string): Promise<{ default: Component }> {
+  const hub = (await import('./cards/CardHub.vue')).default
+  return { default: defineComponent({ name: `CardTable-${game}`, inheritAttrs: false, setup: () => () => h(hub, { game }) }) }
+}
 
 export function gameById(id: string): GameInfo | undefined {
   return GAMES.find(game => game.id === id)

@@ -1,0 +1,415 @@
+import { reactive } from 'vue'
+import type { LobbySettings, Message, Snapshot } from './protocol'
+import { cleanName, TableHost } from './table'
+import { ClientHub, HostHub, type LinkStatus, type PeerLink } from './network/webrtc-hub'
+import { closeRoom, fetchOffer, leaveAnswer, openRoom, relayAvailable, renewRoom, takeAnswer, type Room } from './network/relay'
+import { decodeSignal } from './network/sdp'
+import { openTable, tableDoor } from '../table-door'
+import type { CardGameId } from './engine/types'
+import { CARD_GAMES } from './games'
+
+/**
+ * The card table session of this tab. It lives outside the page, so the table and its connections
+ * stay while the page is shown anew (an invite link opened over it, or a visit to another page of
+ * PlayLog), and goes only when the player leaves or disconnects.
+ */
+
+export type Role = 'solo' | 'host' | 'client'
+export type JoinStatus = 'idle' | 'answering' | 'waiting' | 'connected' | 'lost' | 'closed'
+
+export const session = reactive({
+  role: null as Role | null,
+  name: '',
+  snapshot: null as Snapshot | null,
+  /** The host's open invite. */
+  invite: '',
+  inviteBusy: false,
+  room: null as Room | null,
+  relay: false,
+  /** The player's answer to show the host. */
+  answer: '',
+  join: 'idle' as JoinStatus,
+  /** An offer from an invite link, waiting for the player's name. */
+  invitedWith: '',
+  /** A player whose connection was lost reads the host's new invite to come back to its seat. */
+  rejoining: false,
+  /** A text key to show once, e.g. why a code was refused. */
+  notice: '',
+  noticeSeq: 0,
+})
+
+const STORAGE_ID = 'playlog.cards.playerId'
+const STORAGE_NAME = 'playlog.cards.name'
+const STORAGE_SETTINGS = 'playlog.cards.settings'
+const CHANNEL = 'playlog-cards'
+
+let table: TableHost | null = null
+let hostHub: HostHub | null = null
+let clientHub: ClientHub | null = null
+const links = new Map<string, PeerLink>()
+let roomTimer: ReturnType<typeof setInterval> | undefined
+let wakeLock: { release(): Promise<void> } | null = null
+let broadcast: BroadcastChannel | null = null
+
+/** This phone's lasting player id. */
+export function playerId(): string {
+  try {
+    let id = localStorage.getItem(STORAGE_ID)
+    if (!id) {
+      id = crypto.randomUUID()
+      localStorage.setItem(STORAGE_ID, id)
+    }
+    return id
+  } catch {
+    return (session as unknown as { fallbackId?: string }).fallbackId ??= crypto.randomUUID()
+  }
+}
+
+/** The name entered last on this phone, if any. */
+export function storedName(): string {
+  try {
+    return localStorage.getItem(STORAGE_NAME) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Then it is asked again next time.
+  }
+}
+
+function storedSettings(): Partial<LobbySettings> | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_SETTINGS) ?? 'null') ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function notify(key: string) {
+  session.notice = key
+  session.noticeSeq++
+}
+
+// ---- Starting ----
+
+function hostTable(name: string, solo: boolean, game?: string) {
+  const me = { id: playerId(), name: cleanName(name), bot: false, connected: true }
+  session.name = me.name
+  remember(STORAGE_NAME, me.name)
+  table = new TableHost({
+    host: me,
+    solo,
+    // A lobby is made first and the game chosen in it; a game's page chooses its own.
+    settings: { ...storedSettings(), game: game && game in CARD_GAMES ? (game as CardGameId) : null },
+    publish: (member, snapshot) => {
+      if (member === me.id) {
+        session.snapshot = structuredClone(snapshot)
+        remember(STORAGE_SETTINGS, JSON.stringify(snapshot.settings))
+      } else links.get(member)?.send({ type: 'SNAPSHOT', snapshot })
+    },
+    refuse: (member, key) => {
+      if (member === me.id) notify(key)
+      else links.get(member)?.send({ type: 'ERROR', key })
+    },
+  })
+  return table
+}
+
+/** Solo: this phone and the computer's bots, no connection needed. */
+export function startSolo(name: string, game?: string) {
+  leave()
+  openTable(game)
+  session.role = 'solo'
+  const host = hostTable(name, true, game)
+  host.addBot()
+  host.addBot()
+  host.addBot()
+}
+
+/** Hosting: the lobby opens at once, with an invite for the first player. */
+export function startHost(name: string, game?: string) {
+  leave()
+  openTable(game)
+  session.role = 'host'
+  hostTable(name, false, game)
+  hostHub = new HostHub()
+  hostHub.onLink = link => welcome(link)
+  void keepAwake()
+  void refreshInvite()
+  void relayAvailable().then(online => { session.relay = online })
+}
+
+/** A player's link opened: it says who it is, then plays. */
+function welcome(link: PeerLink) {
+  let member: string | undefined
+  link.onMessage = (message: Message) => {
+    if (!table) return
+    switch (message.type) {
+      case 'HELLO': {
+        member = message.id
+        const previous = links.get(member)
+        if (previous && previous !== link) previous.close()
+        links.set(member, link)
+        table.join(member, message.name)
+        void refreshInvite()
+        break
+      }
+      case 'ACTION':
+        if (member) table.act(member, message.action)
+        break
+      case 'CHAT':
+        if (member) table.say(member, message.text)
+        break
+      case 'REQUEST_SYNC':
+        if (member) link.send({ type: 'SNAPSHOT', snapshot: table.snapshot(member) })
+        break
+      case 'LEAVE':
+        if (member) {
+          links.delete(member)
+          table.left(member)
+        }
+        link.close()
+        break
+    }
+  }
+  link.onStatus = (status: LinkStatus) => {
+    if (!table || !member) return
+    if (status === 'lost' || status === 'closed') {
+      if (status === 'closed' && links.get(member) === link) links.delete(member)
+      table.lost(member)
+    } else if (status === 'open') table.join(member, table.members.find(each => each.id === member)?.name ?? 'Player')
+  }
+}
+
+/** A new invite for the next player, also into the room if there is one. */
+export async function refreshInvite() {
+  if (!hostHub) return
+  session.inviteBusy = true
+  try {
+    session.invite = await hostHub.newInvite()
+    if (session.room) await renewRoom(session.room, session.invite).catch(() => undefined)
+  } finally {
+    session.inviteBusy = false
+  }
+}
+
+/** The host takes a player's answer, pasted, scanned, heard or from a link. */
+export async function acceptAnswer(input: string): Promise<boolean> {
+  if (!hostHub) {
+    notify('cards.pair.errors.notHosting')
+    return false
+  }
+  const problem = await hostHub.acceptAnswer(input)
+  if (problem) notify(problem)
+  return !problem
+}
+
+/** Opens a room code for the open invite, and waits there for answers. */
+export async function openRoomCode() {
+  if (!hostHub || !session.invite) return
+  try {
+    session.room = (await openRoom(session.invite)) ?? null
+  } catch {
+    session.room = null
+  }
+  if (!session.room) {
+    session.relay = false
+    return notify('cards.pair.errors.relayDown')
+  }
+  clearInterval(roomTimer)
+  roomTimer = setInterval(async () => {
+    if (!session.room) return clearInterval(roomTimer)
+    const answer = await takeAnswer(session.room).catch(() => undefined)
+    if (answer) await acceptAnswer(answer)
+  }, 2500)
+}
+
+// ---- Joining ----
+
+/** A player answers the host's offer (a code or an invite link); the answer then goes back to the host. */
+export async function answerOffer(name: string, input: string): Promise<string | undefined> {
+  if (!decodeSignal(input) || decodeSignal(input)?.kind !== 'offer') {
+    notify('cards.pair.errors.notAnOffer')
+    return undefined
+  }
+  if (session.rejoining) quietly()
+  else leave()
+  tableDoor.open = true
+  session.rejoining = false
+  session.role = 'client'
+  session.name = cleanName(name)
+  remember(STORAGE_NAME, session.name)
+  session.join = 'answering'
+  clientHub = new ClientHub()
+  const result = await clientHub.answer(input)
+  if ('error' in result) {
+    notify(result.error)
+    session.join = 'idle'
+    session.role = null
+    return undefined
+  }
+  session.answer = result.code
+  session.join = 'waiting'
+  const link = result.link
+  link.onStatus = status => {
+    if (status === 'open') {
+      session.join = 'connected'
+      link.send({ type: 'HELLO', id: playerId(), name: session.name })
+    } else session.join = status === 'lost' ? 'lost' : status === 'closed' ? 'closed' : session.join
+  }
+  link.onMessage = message => {
+    if (message.type === 'SNAPSHOT') session.snapshot = message.snapshot
+    else if (message.type === 'ERROR') notify(message.key)
+    else if (message.type === 'BYE') {
+      notify('cards.pair.hostLeft')
+      leave()
+    }
+  }
+  return result.code
+}
+
+/** Joins by a room code: the offer comes from the room and the answer goes back there. */
+export async function joinRoom(name: string, code: string): Promise<boolean> {
+  const room = code.trim().toUpperCase()
+  let offer: { offer: string; version: number } | undefined
+  try {
+    offer = await fetchOffer(room)
+  } catch {
+    notify('cards.pair.errors.relayDown')
+    return false
+  }
+  if (!offer) {
+    notify('cards.pair.errors.noRoom')
+    return false
+  }
+  const answer = await answerOffer(name, offer.offer)
+  if (!answer) return false
+  if (!(await leaveAnswer(room, offer.version, answer))) {
+    notify('cards.pair.errors.roomBusy')
+    return false
+  }
+  return true
+}
+
+// ---- Playing ----
+
+export function act(action: unknown) {
+  if (session.role === 'client') {
+    if (!clientHub?.link?.send({ type: 'ACTION', action })) notify('cards.pair.errors.offline')
+  } else table?.act(playerId(), action)
+}
+
+/** Writes [text] in the table's chat. */
+export function say(text: string) {
+  if (session.role === 'client') {
+    if (!clientHub?.link?.send({ type: 'CHAT', text })) notify('cards.pair.errors.offline')
+  } else table?.say(playerId(), text)
+}
+
+/** The host's own controls of the lobby and the game; a player's phone has none. */
+export function host(): TableHost | null {
+  return session.role === 'client' ? null : table
+}
+
+/**
+ * A player whose connection is lost reads the host's new invite and so comes back to its seat:
+ * the old connection goes without a goodbye, which would give the seat to a bot.
+ */
+export function rejoin() {
+  quietly()
+  Object.assign(session, { role: null, snapshot: null, answer: '', join: 'idle', rejoining: true })
+}
+
+function quietly() {
+  clientHub?.close()
+  clientHub = null
+}
+
+/** Leaves the table: the host sends everyone away, a player says goodbye; this tab forgets the session. */
+export function leave() {
+  if (session.role === 'client') {
+    clientHub?.link?.send({ type: 'LEAVE' })
+    clientHub?.close()
+  }
+  if (table) {
+    for (const link of links.values()) {
+      link.send({ type: 'BYE' })
+      link.close()
+    }
+    table.close()
+  }
+  if (session.room) void closeRoom(session.room)
+  clearInterval(roomTimer)
+  hostHub?.close()
+  links.clear()
+  table = null
+  hostHub = null
+  clientHub = null
+  void wakeLock?.release().catch(() => undefined)
+  wakeLock = null
+  Object.assign(session, { role: null, snapshot: null, invite: '', room: null, answer: '', join: 'idle', rejoining: false })
+}
+
+/** Leaves the table and closes it, back to the page under it. */
+export function close() {
+  leave()
+  session.invitedWith = ''
+  tableDoor.open = false
+}
+
+async function keepAwake() {
+  try {
+    const wake = (navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock
+    if (wake && document.visibilityState === 'visible') wakeLock = await wake.request('screen')
+  } catch {
+    // Without it the screen may sleep; the connection survives a short while.
+  }
+}
+
+// ---- Invite links and other tabs ----
+
+/**
+ * Reads an invite link (#offer=…) or an answer link (#answer=…) from the address and clears it.
+ * An answer opened in another tab is handed to the tab that hosts, over a broadcast channel.
+ */
+export function readLink() {
+  const match = /^#(offer|answer)=(.+)$/.exec(window.location.hash)
+  if (!match) return
+  history.replaceState(history.state, '', window.location.pathname + window.location.search)
+  const [, kind, code] = match
+  if (kind === 'offer') {
+    if (session.role === 'client' && session.join !== 'idle') return
+    session.invitedWith = code!
+    tableDoor.open = true
+    return
+  }
+  if (session.role === 'host') {
+    void acceptAnswer(code!)
+    return
+  }
+  // This tab does not host: the tab that does takes it, and says so.
+  broadcast?.postMessage({ type: 'answer', code })
+  notify('cards.pair.answerSent')
+}
+
+export function listen() {
+  if (broadcast || typeof BroadcastChannel === 'undefined') return
+  broadcast = new BroadcastChannel(CHANNEL)
+  broadcast.onmessage = event => {
+    const data = event.data as { type: string; code?: string }
+    if (data.type === 'answer' && data.code && session.role === 'host') {
+      void acceptAnswer(data.code).then(ok => broadcast?.postMessage({ type: ok ? 'taken' : 'refused' }))
+    } else if (data.type === 'taken') notify('cards.pair.answerTaken')
+  }
+  window.addEventListener('hashchange', readLink)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return
+    if (session.role === 'client') clientHub?.link?.send({ type: 'REQUEST_SYNC' })
+    if (session.role === 'host') void keepAwake()
+  })
+}

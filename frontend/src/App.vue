@@ -12,6 +12,7 @@ import LoadingWave from './components/ui/LoadingWave.vue'
 import { pages } from './pages'
 import { useTerms } from './composables/useTerms'
 import { usePlayLog } from './composables/usePlayLog'
+import { hasTableLink, openTable, tableDoor } from './games/table-door'
 
 // Each page is loaded when it is first shown.
 const DashboardPage = defineAsyncComponent(pages.dashboard)
@@ -27,6 +28,11 @@ const TermsPage = defineAsyncComponent(pages.terms)
 const TermsAcceptance = defineAsyncComponent(pages.termsAcceptance)
 const PlayPage = defineAsyncComponent(pages.play)
 const HistoryPage = defineAsyncComponent(pages.history)
+// The table of the card games and games of two, over every page once open; loaded only then.
+const TableLayer = defineAsyncComponent(() => import('./games/cards/TableLayer.vue'))
+// An invite or answer link opens it wherever it points.
+const followTableLink = () => { if (hasTableLink()) openTable() }
+followTableLink()
 
 const { apiFetch, currentUser, isAuthenticated, isAdmin, isStaff, initialize, dispose, logout, changePassword } = useAuth()
 const route = useRoute()
@@ -138,6 +144,7 @@ function reloadRestoredPage(event: PageTransitionEvent) {
 onMounted(async () => {
   document.addEventListener('click', followLinkInApp)
   window.addEventListener('pageshow', reloadRestoredPage)
+  window.addEventListener('hashchange', followTableLink)
   try {
     const status = await fetch('/public/setup').then(response => response.json() as Promise<{ setupRequired: boolean }>)
     setupRequired.value = status.setupRequired === true
@@ -161,6 +168,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   document.removeEventListener('click', followLinkInApp)
   window.removeEventListener('pageshow', reloadRestoredPage)
+  window.removeEventListener('hashchange', followTableLink)
   dispose()
 })
 </script>
@@ -208,6 +216,7 @@ onBeforeUnmount(() => {
   </div>
   <!-- While the installation and the session are looked up. -->
   <div v-else class="grid min-h-screen place-items-center"><LoadingWave :label="t('loading')" size="lg" /></div>
+  <TableLayer v-if="tableDoor.open" />
   <NoticeStack />
 </template>
 

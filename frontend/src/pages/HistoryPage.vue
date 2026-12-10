@@ -40,6 +40,10 @@ watch(version, () => { void load() })
 
 const name = (game: string) => (gameById(game) ? t(`games.${game}.name`) : game)
 const icon = (game: string) => gameById(game)?.icon ?? '🎲'
+/** A game again: by its seed, or at the table for its games, which are dealt anew each time. */
+const replay = (session: { game: string; level: string; seed: string; language?: string | null }) => (gameById(session.game)?.table
+  ? `/play/${session.game}`
+  : `/play/${session.game}?level=${session.level}&seed=${session.seed}${session.language ? `&lang=${session.language}` : ''}`)
 </script>
 
 <template>
@@ -71,7 +75,7 @@ const icon = (game: string) => gameById(game)?.icon ?? '🎲'
             <span>{{ t(`games.levels.${session.level}`) }}</span>
             <span>{{ t(`games.outcomes.${session.outcome}`) }}<template v-if="session.score !== undefined && session.score !== null"> · {{ session.score }}</template></span>
             <span class="font-mono tabular-nums">{{ formatDuration(session.seconds) }}</span>
-            <a class="ml-auto font-mono text-xs text-primary underline" :href="`/play/${session.game}?level=${session.level}&seed=${session.seed}${session.language ? `&lang=${session.language}` : ''}`" :title="t('games.replay')">{{ session.seed }}</a>
+            <a class="ml-auto font-mono text-xs text-primary underline" :href="replay(session)" :title="t('games.replay')">{{ session.seed }}</a>
           </li>
         </ul>
       </template>
