@@ -46,7 +46,8 @@ export type GameInfo = {
   highScores?: boolean
   /** Played at the table (alone with bots, or with phones paired): no level, seed or new game of its own; the table logs each game. */
   table?: boolean
-  load: () => Promise<{ default: Component }>
+  /** The game's component: a module (an import) or the component itself. */
+  load: () => Promise<{ default: Component } | Component>
 }
 
 /** The games, in the menu's order; their names and descriptions are in games.json under their id. */
@@ -71,10 +72,13 @@ export const GAMES: readonly GameInfo[] = [
   ] as const).map(([id, icon]): GameInfo => ({ id, icon, seeded: false, table: true, load: () => cardTable(id) })),
 ]
 
-/** A card game's page: the start of the table, with that game chosen. */
-async function cardTable(game: string): Promise<{ default: Component }> {
+/**
+ * A card game's page: the start of the table, with that game chosen. The component itself, not
+ * wrapped as { default }: Vue unwraps default only from a real module.
+ */
+async function cardTable(game: string): Promise<Component> {
   const hub = (await import('./cards/CardHub.vue')).default
-  return { default: defineComponent({ name: `CardTable-${game}`, inheritAttrs: false, setup: () => () => h(hub, { game }) }) }
+  return (defineComponent({ name: `CardTable-${game}`, inheritAttrs: false, setup: () => () => h(hub, { game }) }))
 }
 
 export function gameById(id: string): GameInfo | undefined {

@@ -47,7 +47,8 @@ const STORAGE_NAME = 'playlog.cards.name'
 const STORAGE_SETTINGS = 'playlog.cards.settings'
 const CHANNEL = 'playlog-cards'
 /** The version of the games' code: a host seats only phones with the same, and a player plays only with such a host. */
-export const TABLE_VERSION = __TABLE_VERSION__
+// Builds and tests set it; the dev server does not replace it, and phones on one dev server match anyway.
+export const TABLE_VERSION = typeof __TABLE_VERSION__ === 'string' ? __TABLE_VERSION__ : 'dev'
 
 let table: TableHost | null = null
 let hostHub: HostHub | null = null
