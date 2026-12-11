@@ -7,6 +7,14 @@ export const THINKING_MS: readonly [number, number] = [600, 1200]
 export type BotSpeed = 'slow' | 'normal' | 'fast'
 export const BOT_SPEEDS: readonly BotSpeed[] = ['slow', 'normal', 'fast']
 const SPEED_FACTOR: Record<BotSpeed, number> = { slow: 1.6, normal: 1, fast: 0.4 }
+/** How long a card flies at the table, and the step between two cards dealt (ui/flights). */
+export const FLIGHT_MS = 380
+export const DEAL_STEP_MS = 45
+/**
+ * The time a fresh deal takes to fly round the table. Bots wait for it, and for a card in flight,
+ * whether the cards fly or not (reduced motion), so the game is never quicker without them.
+ */
+const dealMs = (seats: number) => DEAL_STEP_MS * 8 * seats + FLIGHT_MS
 
 /**
  * Runs the bots on the host. After every change of the table it asks the game whose move it waits
@@ -16,6 +24,9 @@ const SPEED_FACTOR: Record<BotSpeed, number> = { slow: 1.6, normal: 1, fast: 0.4
 export class AIBotRunner<S extends BaseState, A> {
   private timer: ReturnType<typeof setTimeout> | undefined
   private planned: { seat: number; revision: number } | undefined
+  /** The game last dealt, and until when its cards are on their way round the table. */
+  private dealt: S | undefined
+  private dealUntil = 0
 
   private readonly game: CardGame<S, A>
   private readonly state: () => S | undefined
@@ -52,16 +63,21 @@ export class AIBotRunner<S extends BaseState, A> {
     // A plan made on the same state stays; a changed table is looked at anew.
     if (this.planned && this.planned.revision === this.revision()) return
     this.stop()
+    if (state !== this.dealt) {
+      this.dealt = state
+      this.dealUntil = Date.now() + dealMs(state.seats.length)
+    }
     for (const seat of this.game.waiting(state)) {
       const level = seat >= 0 ? this.botLevel(seat) : undefined
       if (!level) continue
       const action = this.game.bot(state, seat, level, this.rng)
       if (action === undefined) continue
       const [low, high] = THINKING_MS
-      const least = this.game.minThinkingMs?.(state) ?? 0
+      const least = this.game.minThinkingMs?.(state, seat, this.rng) ?? 0
       const thinking = (low + this.rng.next() * (high - low)) * SPEED_FACTOR[this.speed()]
       // A game that leaves people time to act in between: never quicker than that, whatever the speed.
-      const delay = least > 0 ? Math.max(thinking, least + this.rng.next() * 400) : thinking
+      const paced = least > 0 ? Math.max(thinking, least + this.rng.next() * 400) : thinking
+      const delay = Math.max(paced, FLIGHT_MS + 120, this.dealUntil - Date.now())
       const revision = this.revision()
       const planned = { seat, revision }
       this.planned = planned

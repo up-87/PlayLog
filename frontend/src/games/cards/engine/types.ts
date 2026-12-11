@@ -68,8 +68,11 @@ export interface CardGame<S extends BaseState = BaseState, A = unknown> {
   /** Ends the game where it stands, as the host asks. */
   finish(state: S): GameEnd
   deadline?(state: S): Deadline<A> | undefined
-  /** The least a bot waits before it moves, so people can still act in between (Color Match's throw-in). */
-  minThinkingMs?(state: S): number | undefined
+  /**
+   * The least a bot at [seat] waits before it moves, so people can still act in between (Color
+   * Match's throw-in); with [rng], it may vary as a person's would.
+   */
+  minThinkingMs?(state: S, seat?: number, rng?: Rng): number | undefined
 }
 
 /** Notes [key] in the state's events, which the toasts show; only the last few are kept. */

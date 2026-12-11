@@ -568,7 +568,8 @@
       "reverse": "Reverse",
       "draw2": "+2",
       "wild": "Wild",
-      "wild4": "Wild +4"
+      "wild4": "Wild +4",
+      "mirror": "Mirror"
     },
     "hands": {
       "high": "High card",
@@ -673,10 +674,19 @@
         "zeroSwap": "0 swaps hands (and a last 0 hands over the win)",
         "noTwoOnFour": "No +2 on a +4",
         "jumpIn": "Jump in with the very same card",
+        "doubles": "Throw two of the very same card at once",
+        "mirrors": "Mirror cards (copy the last card played)",
+        "mirrorsValues": {
+          "0": "None",
+          "2": "2",
+          "4": "4",
+          "8": "8"
+        },
         "stacking": "Stacking draws",
         "stackingValues": {
           "off": "Off",
           "twos": "+2 on +2",
+          "twosColor": "+2 on +2 of the same colour",
           "all": "+2 and +4 on +4"
         },
         "drawUntilPlayable": "Draw until playable",
@@ -685,6 +695,7 @@
         "lastCardPenalty": "LAST CARD! call and penalty",
         "pace": "Bots' pace",
         "paceValues": {
+          "human": "Human (calm, varied)",
           "auto": "Auto (calm with jump-in)",
           "quick": "Quick",
           "calm": "Calm",
@@ -797,8 +808,9 @@
       "playDrawn": "Play the card you drew, or keep it.",
       "mustPlayDrawn": "Play the card you drew.",
       "stackOrDraw": "Stack a draw card, or draw {count}.",
-      "jumpInHint": "the very same card may jump in",
+      "jumpInHint": "the very same card may jump in – play goes on from you",
       "chooseColor": "Choose a colour",
+      "throwBoth": "Throw both {card} at once",
       "chooseSwap": "Swap hands with …",
       "cards": "{count} cards"
     },
@@ -992,6 +1004,8 @@
       "looked": "{who} looks at their cards",
       "see": "{who} wants to see",
       "played": "{who} plays {card}",
+      "playedTwo": "{who} plays two {card}",
+      "mirrored": "{who} mirrors {card}",
       "jumpIn": "{who} jumps in!",
       "swapped": "{who} swaps hands with {target}",
       "rotated": "All hands move on",
@@ -1127,7 +1141,7 @@
     "description": "Match colour or number, shout LAST CARD! and catch who forgot.",
     "guide": {
       "goal": "Be the first to play all your cards.",
-      "how": "Play a card of the same colour or number as the top card, or a wild card. Skip, reverse and +2 change the turn; with one card left, tap LAST CARD! – whoever forgets can be caught for two cards. The lobby sets the house rules.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
+      "how": "Play a card of the same colour or number as the top card, or a wild card. Skip, reverse and +2 change the turn; with one card left, tap LAST CARD! – whoever forgets can be caught for two cards. The lobby sets the house rules. A mirror card is the very same card as the one on top: a +2 on a +2, a skip on a skip. With jumping in, a player may throw in the very same card, or a mirror card, at any time; the game then goes on as if it had been their turn. Where two at once are allowed, ×2 over a pair throws both: one after the other: two +2s draw four, two skips still skip only the next player.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play at random and often forget LAST CARD!",
       "medium": "The bots keep their wild cards a while and call their last card.",
       "hard": "The bots save their draw cards for the right moment and never miss a catch."

@@ -44,7 +44,7 @@ const customStart = (event: Event) => {
           v-for="value in spec.values"
           :key="String(value)"
           type="button"
-          class="h-8 min-w-10 flex-1 px-2 text-sm font-bold disabled:cursor-default"
+          class="min-h-8 min-w-10 min-w-0 flex-1 px-2 py-1 text-sm leading-tight font-bold [overflow-wrap:anywhere] disabled:cursor-default"
           :class="value === options[spec.key] ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'"
           :aria-pressed="value === options[spec.key]"
           :disabled="!editable"
@@ -64,7 +64,7 @@ const customStart = (event: Event) => {
               v-for="value in START_TOKENS"
               :key="value"
               type="button"
-              class="h-8 flex-1 px-2 text-sm font-bold"
+              class="min-h-8 min-w-0 flex-1 px-2 py-1 text-sm leading-tight font-bold [overflow-wrap:anywhere]"
               :class="value === tokens.start ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'"
               :disabled="!editable"
               @click="host()?.configure({ tokens: { ...tokens, start: value } })"
@@ -76,7 +76,7 @@ const customStart = (event: Event) => {
       <div class="grid gap-1" data-option="carryOver">
         <span class="text-sm font-bold">{{ t('games.cards.tokens.bankroll') }}</span>
         <div class="flex border border-border" role="group">
-          <button v-for="value in [false, true]" :key="String(value)" type="button" class="h-8 flex-1 px-2 text-sm font-bold" :class="value === tokens.carryOver ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ tokens: { ...tokens, carryOver: value } })">
+          <button v-for="value in [false, true]" :key="String(value)" type="button" class="min-h-8 min-w-0 flex-1 px-2 py-1 text-sm leading-tight font-bold [overflow-wrap:anywhere]" :class="value === tokens.carryOver ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ tokens: { ...tokens, carryOver: value } })">
             {{ t(value ? 'games.cards.tokens.carryOver' : 'games.cards.tokens.reset') }}
           </button>
         </div>
@@ -84,7 +84,7 @@ const customStart = (event: Event) => {
       <div class="grid gap-1" data-option="rebuys">
         <span class="text-sm font-bold">{{ t('games.cards.tokens.rebuys') }}</span>
         <div class="flex flex-wrap border border-border" role="group">
-          <button v-for="value in REBUY_POLICIES" :key="String(value)" type="button" class="h-8 flex-1 px-2 text-sm font-bold" :class="value === tokens.rebuys ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ tokens: { ...tokens, rebuys: value } })">
+          <button v-for="value in REBUY_POLICIES" :key="String(value)" type="button" class="min-h-8 min-w-0 flex-1 px-2 py-1 text-sm leading-tight font-bold [overflow-wrap:anywhere]" :class="value === tokens.rebuys ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ tokens: { ...tokens, rebuys: value } })">
             {{ typeof value === 'number' ? t('games.cards.tokens.rebuyCount', { count: value }, value) : t(`games.cards.tokens.${value}`) }}
           </button>
         </div>
@@ -96,13 +96,13 @@ const customStart = (event: Event) => {
     <div class="grid gap-1" data-option="botLevel">
       <span class="text-sm font-bold">{{ t('games.cards.botLevel') }}</span>
       <div class="flex border border-border" role="group">
-        <button v-for="value in (['easy', 'medium', 'hard'] as const)" :key="value" type="button" class="h-8 flex-1 px-2 text-sm font-bold" :class="value === settings.botLevel ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ botLevel: value })">{{ t(`games.levels.${value}`) }}</button>
+        <button v-for="value in (['easy', 'medium', 'hard'] as const)" :key="value" type="button" class="min-h-8 min-w-0 flex-1 px-2 py-1 text-sm leading-tight font-bold [overflow-wrap:anywhere]" :class="value === settings.botLevel ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ botLevel: value })">{{ t(`games.levels.${value}`) }}</button>
       </div>
     </div>
     <div class="grid gap-1" data-option="botSpeed">
       <span class="text-sm font-bold">{{ t('games.cards.botSpeed') }}</span>
       <div class="flex border border-border" role="group">
-        <button v-for="value in BOT_SPEEDS" :key="value" type="button" class="h-8 flex-1 px-2 text-sm font-bold" :class="value === settings.botSpeed ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ botSpeed: value })">{{ t(`games.cards.speeds.${value}`) }}</button>
+        <button v-for="value in BOT_SPEEDS" :key="value" type="button" class="min-h-8 min-w-0 flex-1 px-2 py-1 text-sm leading-tight font-bold [overflow-wrap:anywhere]" :class="value === settings.botSpeed ? 'bg-primary text-primary-foreground' : 'bg-card hover:enabled:bg-muted'" :disabled="!editable" @click="host()?.configure({ botSpeed: value })">{{ t(`games.cards.speeds.${value}`) }}</button>
       </div>
     </div>
     </template>

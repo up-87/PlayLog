@@ -21,7 +21,7 @@ export type CmState = BaseState & {
 }
 
 export type CmAction =
-  | { type: 'play'; card: number; color?: ColorName; target?: number }
+  | { type: 'play'; card: number; color?: ColorName; target?: number; /** The very same card besides, thrown with it. */ twin?: number }
   | { type: 'draw' }
   | { type: 'pass' }
   | { type: 'callLast' }
@@ -31,13 +31,49 @@ const PENALTY = 2
 const on = (state: CmState, key: string) => state.options[key] === true
 /** The least a bot waits by the pace chosen; auto is calm when the very same card may jump in, so a person has time to. */
 const PACE_MS: Record<string, number> = { quick: 0, calm: 2200, slow: 3500 }
-const top = (state: CmState) => state.discard[state.discard.length - 1]!
+
+/** Whether the card [back] plays from the top changed the colour by the same number or sign (a red 5 on a blue 5). */
+function sameSignSwitch(state: CmState, back: number): boolean {
+  const at = (index: number) => {
+    const card = state.discard[index]
+    return card?.as ? { ...card, ...card.as } : card
+  }
+  const card = at(state.discard.length - 1 - back)
+  const before = at(state.discard.length - 2 - back)
+  return !!card && !!before && card.color !== 'wild' && before.color !== 'wild' && card.color !== before.color && card.symbol === before.symbol
+}
+
+/**
+ * The human pace: calm and never the same twice; now and then quick to throw in, as a person
+ * who spots the twin at once; slower at and just after a switch of colour by the same number,
+ * where a person looks twice.
+ */
+function humanPace(state: CmState, seat: number | undefined, rng: Rng): number {
+  const jumping = seat !== undefined && seat !== state.current
+  let wait = jumping ? (rng.next() < 0.4 ? 350 + rng.next() * 500 : 900 + rng.next() * 1100) : 1300 + rng.next() * 1700
+  if (sameSignSwitch(state, 0)) wait += 900 + rng.next() * 900
+  else if (sameSignSwitch(state, 1)) wait += 400 + rng.next() * 700
+  return Math.round(wait)
+}
+/** The top card of the discards as it counts: a mirror card as the card it copied. */
+const top = (state: CmState): ColorCard => {
+  const card = state.discard[state.discard.length - 1]!
+  return card.as ? { ...card, ...card.as } : card
+}
+/** [card] as it would count if played now: a mirror card is the very same card as the top one. */
+const acting = (state: CmState, card: ColorCard): ColorCard => (card.symbol === 'mirror' ? { ...card, color: top(state).color, symbol: top(state).symbol } : card)
+const identical = (a: ColorCard, b: ColorCard) => a.color === b.color && a.symbol === b.symbol
+
+/** The card in [hand] that is the very same as [card], if throwing two at once is allowed. */
+export function twinOf(state: CmState, hand: readonly ColorCard[], card: ColorCard): ColorCard | undefined {
+  return on(state, 'doubles') ? hand.find(other => other.id !== card.id && identical(other, card)) : undefined
+}
 
 function take(state: CmState, rng: Rng): ColorCard | undefined {
   if (state.pile.length === 0) {
-    // The discards but the top one are shuffled into a new pile.
+    // The discards but the top one are shuffled into a new pile; a mirror card is a mirror again.
     const rest = state.discard.splice(0, state.discard.length - 1)
-    state.pile = shuffle(rest.map(card => ({ ...card, faceUp: false })), rng)
+    state.pile = shuffle(rest.map(({ as: _, ...card }) => ({ ...card, faceUp: false })), rng)
     if (rest.length) note(state, 'cards.events.shuffled')
   }
   return state.pile.pop()
@@ -56,30 +92,39 @@ function give(state: CmState, seat: number, count: number, rng: Rng) {
 function stacks(state: CmState, card: ColorCard): boolean {
   const rule = state.options.stacking
   if (rule === 'off') return false
+  // A +2 on a +2 only of the same colour, under that rule.
+  if (card.symbol === 'draw2' && rule === 'twosColor') return state.pendingType === 'draw2' && card.color === top(state).color
   if (card.symbol === 'draw2') return state.pendingType === 'draw2' || (rule === 'all' && state.pendingType === 'wild4' && !on(state, 'noTwoOnFour'))
   return rule === 'all' && card.symbol === 'wild4'
 }
 
-/** Whether [seat] may play [card] now, in its turn or jumping in. */
+/**
+ * Whether [seat] may play [card] now, in its turn or jumping in: out of turn only the very same
+ * card as the top one, and a mirror card at any time.
+ */
 export function playable(state: CmState, seat: number, card: ColorCard): boolean {
   if (state.winner !== null) return false
   const last = top(state)
+  const mirror = card.symbol === 'mirror'
   if (seat !== state.current) {
-    return on(state, 'jumpIn') && state.pending === 0 && last.color !== 'wild' && card.color === last.color && card.symbol === last.symbol
+    if (!on(state, 'jumpIn')) return false
+    return mirror || (state.pending === 0 && last.color !== 'wild' && identical(card, last))
   }
   if (state.drawn !== null && card.id !== state.drawn) return false
-  if (state.pending > 0) return stacks(state, card)
+  if (state.pending > 0) return stacks(state, acting(state, card))
+  if (mirror) return true
   // No +2 on a +4: neither to pass the draw on nor as a match of the colour.
   if (card.symbol === 'draw2' && last.symbol === 'wild4' && on(state, 'noTwoOnFour')) return false
   if (card.color === 'wild') return true
   return card.color === state.color || card.symbol === last.symbol
 }
 
-function endTurn(state: CmState, seat: number, skip = false): undefined {
+/** The turn goes on [steps] seats from [seat]: one, or more past those skipped. */
+function endTurn(state: CmState, seat: number, steps = 1): undefined {
   // The next player finished a turn: the one who forgot to call can no longer be caught.
   if (state.catchable !== null && state.catchable !== seat) state.catchable = null
   state.drawn = null
-  state.current = nextSeat(seat, state.seats.length, state.direction * (skip ? 2 : 1))
+  state.current = nextSeat(seat, state.seats.length, state.direction * steps)
 }
 
 function checkWin(state: CmState): boolean {
@@ -97,32 +142,44 @@ function afterExchange(state: CmState) {
   state.catchable = null
 }
 
+/**
+ * Plays a card, or two of the very same at once; a mirror card as a copy of the top card. Played
+ * out of turn, the game goes on as if it had been the player's turn. Two cards at once are as one
+ * thrown and then the other: two skips still skip only the next player, two reverses keep the
+ * direction, two +2s draw four.
+ */
 function play(state: CmState, seat: number, action: Extract<CmAction, { type: 'play' }>, rng: Rng): string | undefined {
   const hand = state.hands[seat]!
-  const index = hand.findIndex(card => card.id === action.card)
-  if (index < 0) return 'cards.errors.notYourCard'
-  const card = hand[index]!
+  const card = hand.find(each => each.id === action.card)
+  if (!card) return 'cards.errors.notYourCard'
+  const twin = action.twin === undefined ? undefined : hand.find(each => each.id === action.twin)
+  if (action.twin !== undefined && (!on(state, 'doubles') || !twin || twin.id === card.id || !identical(twin, card))) return 'cards.errors.cannotPlay'
   if (seat !== state.current && !(on(state, 'jumpIn') && playable(state, seat, card))) return 'cards.errors.notYourTurn'
   if (!playable(state, seat, card)) return 'cards.errors.cannotPlay'
-  if (card.color === 'wild' && !COLORS.includes(action.color as ColorName)) return 'cards.errors.chooseColor'
-  const swaps = card.symbol === '0' && on(state, 'zeroSwap') && state.seats.length > 1
+  const last = top(state)
+  const acts = acting(state, card)
+  if (acts.color === 'wild' && !COLORS.includes(action.color as ColorName)) return 'cards.errors.chooseColor'
+  const swaps = acts.symbol === '0' && on(state, 'zeroSwap') && state.seats.length > 1
   if (swaps && (action.target === undefined || action.target === seat || !state.seats[action.target])) return 'cards.errors.chooseTarget'
   if (seat !== state.current) {
     note(state, 'cards.events.jumpIn', { who: seat })
     state.current = seat
     state.drawn = null
   }
-  hand.splice(index, 1)
-  state.discard.push({ ...card, faceUp: true })
-  state.color = card.color === 'wild' ? action.color! : card.color as ColorName
-  note(state, 'cards.events.played', { who: seat, values: { card: `${card.color}:${card.symbol}` } })
-  if (hand.length === 1 && !state.called[seat] && on(state, 'lastCardPenalty')) state.catchable = seat
+  const played = twin ? [card, twin] : [card]
+  state.hands[seat] = hand.filter(each => !played.includes(each))
+  for (const each of played) state.discard.push({ ...each, faceUp: true, ...(each.symbol === 'mirror' ? { as: { color: last.color!, symbol: last.symbol! } } : {}) })
+  state.color = acts.color === 'wild' ? action.color! : acts.color as ColorName
+  const name = `${acts.color}:${acts.symbol}`
+  if (card.symbol === 'mirror') note(state, 'cards.events.mirrored', { who: seat, values: { card: name, count: played.length } })
+  else note(state, played.length > 1 ? 'cards.events.playedTwo' : 'cards.events.played', { who: seat, values: { card: name } })
+  if (state.hands[seat]!.length === 1 && !state.called[seat] && on(state, 'lastCardPenalty')) state.catchable = seat
   if (swaps) {
     const target = action.target!
     ;[state.hands[seat], state.hands[target]] = [state.hands[target]!, state.hands[seat]!]
     note(state, 'cards.events.swapped', { who: seat, target })
     afterExchange(state)
-  } else if (card.symbol === '7' && on(state, 'sevenRotate')) {
+  } else if (acts.symbol === '7' && on(state, 'sevenRotate')) {
     const count = state.seats.length
     const rotated: ColorCard[][] = Array.from({ length: count }, () => [])
     state.hands.forEach((cards, from) => { rotated[nextSeat(from, count, state.direction)] = cards })
@@ -132,25 +189,27 @@ function play(state: CmState, seat: number, action: Extract<CmAction, { type: 'p
   }
   if (checkWin(state)) return undefined
   const count = state.seats.length
-  switch (card.symbol) {
+  const times = played.length
+  switch (acts.symbol) {
     case 'skip':
       note(state, 'cards.events.skipped', { target: nextSeat(seat, count, state.direction) })
-      return endTurn(state, seat, true)
+      return endTurn(state, seat, 2)
     case 'reverse':
-      state.direction = state.direction === 1 ? -1 : 1
+      for (let i = 0; i < times; i++) state.direction = state.direction === 1 ? -1 : 1
       note(state, 'cards.events.reversed', { who: seat })
-      return endTurn(state, seat, count === 2)
+      // Between two, a reverse skips the other.
+      return endTurn(state, seat, count === 2 ? 2 : 1)
     case 'draw2':
     case 'wild4': {
-      const amount = card.symbol === 'draw2' ? 2 : 4
+      const amount = (acts.symbol === 'draw2' ? 2 : 4) * times
       if (state.options.stacking === 'off') {
         const victim = nextSeat(seat, count, state.direction)
         give(state, victim, amount, rng)
         note(state, 'cards.events.drawsPenalty', { target: victim, values: { count: amount } })
-        return endTurn(state, seat, true)
+        return endTurn(state, seat, 2)
       }
       state.pending += amount
-      state.pendingType = card.symbol
+      state.pendingType = acts.symbol
       return endTurn(state, seat)
     }
   }
@@ -195,17 +254,19 @@ export const colorMatch: CardGame<CmState, CmAction> = {
     { key: 'zeroSwap', values: [true, false] },
     { key: 'noTwoOnFour', values: [true, false] },
     { key: 'jumpIn', values: [false, true] },
-    { key: 'stacking', values: ['off', 'twos', 'all'] },
+    { key: 'doubles', values: [false, true] },
+    { key: 'mirrors', values: [0, 2, 4, 8] },
+    { key: 'stacking', values: ['off', 'twos', 'twosColor', 'all'] },
     { key: 'drawUntilPlayable', values: [false, true] },
     { key: 'sevenRotate', values: [false, true] },
     { key: 'forcePlay', values: [false, true] },
     { key: 'lastCardPenalty', values: [true, false] },
-    { key: 'pace', values: ['auto', 'quick', 'calm', 'slow'] },
+    { key: 'pace', values: ['human', 'auto', 'quick', 'calm', 'slow'] },
   ],
 
   setup(seats, options, { rng }) {
     const checked = checkedOptions(this.options, options)
-    const pile = shuffle(colorDeck(), rng)
+    const pile = shuffle(colorDeck(Number(checked.mirrors)), rng)
     const hands = seats.map(() => pile.splice(-Number(checked.handSize)))
     // The game opens on a number card.
     let first = pile.findIndex(card => /^[0-9]$/.test(card.symbol!))
@@ -242,7 +303,7 @@ export const colorMatch: CardGame<CmState, CmAction> = {
         endTurn(state, seat)
         return undefined
       case 'callLast':
-        if (!on(state, 'lastCardPenalty') || state.hands[seat]!.length > 2 || state.called[seat]) return 'cards.errors.notNow'
+        if (!on(state, 'lastCardPenalty') || state.hands[seat]!.length > callsAt(state, seat) || state.called[seat]) return 'cards.errors.notNow'
         state.called[seat] = true
         if (state.catchable === seat) state.catchable = null
         note(state, 'cards.events.lastCard', { who: seat })
@@ -272,8 +333,9 @@ export const colorMatch: CardGame<CmState, CmAction> = {
       called: state.called,
       catchable: state.catchable,
       winner: state.winner,
+      callAt: seat >= 0 ? callsAt(state, seat) : 2,
       playable: seat >= 0 ? state.hands[seat]!.filter(card => playable(state, seat, card)).map(card => card.id) : [],
-      rules: { lastCard: on(state, 'lastCardPenalty'), zeroSwap: on(state, 'zeroSwap'), forcePlay: on(state, 'forcePlay'), jumpIn: on(state, 'jumpIn') },
+      rules: { lastCard: on(state, 'lastCardPenalty'), zeroSwap: on(state, 'zeroSwap'), forcePlay: on(state, 'forcePlay'), jumpIn: on(state, 'jumpIn'), doubles: on(state, 'doubles') },
     }
   },
 
@@ -282,8 +344,9 @@ export const colorMatch: CardGame<CmState, CmAction> = {
     return [state.current, ...state.seats.map((_, seat) => seat).filter(seat => seat !== state.current)]
   },
 
-  minThinkingMs(state) {
-    const pace = state.options.pace ?? 'auto'
+  minThinkingMs(state, seat, rng) {
+    const pace = state.options.pace ?? 'human'
+    if (pace === 'human') return rng ? humanPace(state, seat, rng) : 1300
     return PACE_MS[pace === 'auto' ? (on(state, 'jumpIn') ? 'calm' : 'quick') : String(pace)]
   },
 
@@ -298,6 +361,12 @@ export const colorMatch: CardGame<CmState, CmAction> = {
   finish(state) {
     return cmEnd(state)
   },
+}
+
+/** With how many cards [seat] may call its last card: two, or three when it holds a pair to throw at once. */
+export function callsAt(state: CmState, seat: number): number {
+  const hand = state.hands[seat]!
+  return hand.some(card => twinOf(state, hand, card)) ? 3 : 2
 }
 
 function cmEnd(state: CmState): GameEnd {
@@ -322,29 +391,33 @@ function favourite(hand: ColorCard[], rng: Rng): ColorName {
 
 /**
  * A Color Match bot: it catches an opponent who forgot to call, calls its own last card (hard
- * always, easy now and then forgets), jumps in with an identical card, keeps its wilds for when
- * they matter on hard, never wins with a 0 it would have to hand over, and swaps with whoever has
- * the fewest cards.
+ * always, easy now and then forgets), jumps in with an identical card, keeps its wilds and mirror
+ * cards for when they matter on hard, throws a pair at once where it may, never wins with a 0 it
+ * would have to hand over, and swaps with whoever has the fewest cards.
  */
 export function colorMatchBot(state: CmState, seat: number, difficulty: Difficulty, rng: Rng): CmAction | undefined {
   if (state.winner !== null) return undefined
   const hand = state.hands[seat]!
   const sure = (chance: Record<Difficulty, number>) => rng.next() < chance[difficulty]
   if (state.catchable !== null && state.catchable !== seat && sure({ easy: 0.35, medium: 0.7, hard: 1 })) return { type: 'catch', target: state.catchable }
-  const mustCall = on(state, 'lastCardPenalty') && !state.called[seat] && (hand.length === 1 || (hand.length === 2 && state.current === seat))
+  const mustCall = on(state, 'lastCardPenalty') && !state.called[seat] && (hand.length === 1 || (hand.length <= callsAt(state, seat) && state.current === seat))
   if (mustCall && sure({ easy: 0.5, medium: 0.85, hard: 1 })) return { type: 'callLast' }
   if (seat !== state.current) {
-    const twin = hand.find(card => playable(state, seat, card))
-    return twin && sure({ easy: 0.2, medium: 0.5, hard: 0.9 }) ? playCard(state, seat, twin, rng) : undefined
+    const twin = hand.find(card => card.symbol !== 'mirror' && playable(state, seat, card))
+    if (twin) return sure({ easy: 0.2, medium: 0.5, hard: 0.9 }) ? playCard(state, seat, twin, difficulty, rng) : undefined
+    // A mirror card jumps in to pass on an attack, or to go out.
+    const mirror = hand.find(card => card.symbol === 'mirror' && playable(state, seat, card))
+    const worth = ['draw2', 'wild4', 'skip'].includes(top(state).symbol!) || hand.length <= 2
+    return mirror && worth && sure({ easy: 0.1, medium: 0.3, hard: 0.6 }) ? playCard(state, seat, mirror, difficulty, rng) : undefined
   }
   const options = hand.filter(card => playable(state, seat, card))
   if (state.drawn !== null) {
     const drawn = options.find(card => card.id === state.drawn)
-    if (drawn && (on(state, 'forcePlay') || !losesByPlaying(state, hand, drawn))) return playCard(state, seat, drawn, rng)
-    return on(state, 'forcePlay') && drawn ? playCard(state, seat, drawn, rng) : { type: 'pass' }
+    if (drawn && (on(state, 'forcePlay') || !losesByPlaying(state, hand, drawn, 1))) return playCard(state, seat, drawn, difficulty, rng)
+    return on(state, 'forcePlay') && drawn ? playCard(state, seat, drawn, difficulty, rng) : { type: 'pass' }
   }
   // A 0 or a 7 as the last card would hand the win to someone else.
-  const safe = options.filter(card => !losesByPlaying(state, hand, card))
+  const safe = options.filter(card => !losesByPlaying(state, hand, card, 1))
   if (safe.length === 0) return { type: 'draw' }
   let choice: ColorCard
   if (difficulty === 'easy') choice = safe[rng.int(safe.length)]!
@@ -353,22 +426,27 @@ export function colorMatchBot(state: CmState, seat: number, difficulty: Difficul
     const threat = state.hands[next]!.length <= 2
     const score = (card: ColorCard) => {
       let value = 0
-      const action = ['skip', 'reverse', 'draw2', 'wild4'].includes(card.symbol!)
-      if (card.color === 'wild') value -= difficulty === 'hard' && !threat && safe.some(other => other.color !== 'wild') ? 20 : 2
+      const acts = acting(state, card)
+      const action = ['skip', 'reverse', 'draw2', 'wild4'].includes(acts.symbol!)
+      if (card.symbol === 'mirror') value -= difficulty === 'hard' && !(threat && action) && safe.length > 1 ? 20 : 3
+      else if (card.color === 'wild') value -= difficulty === 'hard' && !threat && safe.some(other => other.color !== 'wild') ? 20 : 2
       if (action) value += threat ? 15 : difficulty === 'hard' ? -1 : 1
       if (card.color !== 'wild') value += hand.filter(other => other.color === card.color).length
-      if (/^[0-9]$/.test(card.symbol!)) value += Number(card.symbol) / 10
+      if (twinOf(state, hand, card)) value += 4
+      if (/^[0-9]$/.test(acts.symbol!)) value += Number(acts.symbol) / 10
       // On hard a 0 is played when someone else holds very few cards, to take their hand.
-      if (card.symbol === '0' && on(state, 'zeroSwap') && difficulty === 'hard') value += fewest(state, seat).count < hand.length - 2 ? 10 : -5
+      if (acts.symbol === '0' && on(state, 'zeroSwap') && difficulty === 'hard') value += fewest(state, seat).count < hand.length - 2 ? 10 : -5
       return value + rng.next() * (difficulty === 'medium' ? 3 : 0.5)
     }
     choice = [...safe].sort((a, b) => score(b) - score(a))[0]!
   }
-  return playCard(state, seat, choice, rng)
+  return playCard(state, seat, choice, difficulty, rng)
 }
 
-function losesByPlaying(state: CmState, hand: ColorCard[], card: ColorCard) {
-  return hand.length === 1 && ((card.symbol === '0' && on(state, 'zeroSwap')) || (card.symbol === '7' && on(state, 'sevenRotate')))
+/** Whether playing [count] of [card] as the last cards would hand the win to someone else. */
+function losesByPlaying(state: CmState, hand: ColorCard[], card: ColorCard, count: number) {
+  const acts = acting(state, card)
+  return hand.length === count && ((acts.symbol === '0' && on(state, 'zeroSwap')) || (acts.symbol === '7' && on(state, 'sevenRotate')))
 }
 
 function fewest(state: CmState, seat: number) {
@@ -379,12 +457,18 @@ function fewest(state: CmState, seat: number) {
   return best
 }
 
-function playCard(state: CmState, seat: number, card: ColorCard, rng: Rng): CmAction {
-  const hand = state.hands[seat]!.filter(other => other.id !== card.id)
+function playCard(state: CmState, seat: number, card: ColorCard, difficulty: Difficulty, rng: Rng): CmAction {
+  const all = state.hands[seat]!
+  const pair = twinOf(state, all, card)
+  // A pair goes out together, unless that would hand the win over; easy now and then forgets.
+  const twin = pair && !losesByPlaying(state, all, card, 2) && (all.length === 2 || rng.next() < { easy: 0.5, medium: 0.9, hard: 1 }[difficulty]) ? pair : undefined
+  const hand = all.filter(other => other.id !== card.id && other.id !== twin?.id)
+  const acts = acting(state, card)
   return {
     type: 'play',
     card: card.id,
-    color: card.color === 'wild' ? favourite(hand.length ? hand : state.hands[seat]!, rng) : undefined,
-    target: card.symbol === '0' && on(state, 'zeroSwap') ? fewest(state, seat).seat : undefined,
+    twin: twin?.id,
+    color: acts.color === 'wild' ? favourite(hand.length ? hand : all, rng) : undefined,
+    target: acts.symbol === '0' && on(state, 'zeroSwap') ? fewest(state, seat).seat : undefined,
   }
 }

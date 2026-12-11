@@ -568,7 +568,8 @@
       "reverse": "Richtungswechsel",
       "draw2": "+2",
       "wild": "Farbwahl",
-      "wild4": "Farbwahl +4"
+      "wild4": "Farbwahl +4",
+      "mirror": "Spiegel"
     },
     "hands": {
       "high": "Höchste Karte",
@@ -673,10 +674,19 @@
         "zeroSwap": "0 tauscht Hände (eine letzte 0 verschenkt den Sieg)",
         "noTwoOnFour": "Keine +2 auf eine +4",
         "jumpIn": "Mit der gleichen Karte reinwerfen",
+        "doubles": "Zwei gleiche Karten auf einmal werfen",
+        "mirrors": "Spiegelkarten (gleichen der zuletzt gespielten Karte)",
+        "mirrorsValues": {
+          "0": "Keine",
+          "2": "2",
+          "4": "4",
+          "8": "8"
+        },
         "stacking": "Ziehkarten stapeln",
         "stackingValues": {
           "off": "Aus",
           "twos": "+2 auf +2",
+          "twosColor": "+2 auf +2 nur gleicher Farbe",
           "all": "+2 und +4 auf +4"
         },
         "drawUntilPlayable": "Ziehen, bis eine passt",
@@ -685,6 +695,7 @@
         "lastCardPenalty": "LETZTE KARTE!-Ansage mit Strafe",
         "pace": "Tempo der Bots",
         "paceValues": {
+          "human": "Menschlich (ruhig, wechselnd)",
           "auto": "Auto (ruhig mit Reinwerfen)",
           "quick": "Schnell",
           "calm": "Ruhig",
@@ -797,8 +808,9 @@
       "playDrawn": "Spiele die gezogene Karte oder behalte sie.",
       "mustPlayDrawn": "Spiele die gezogene Karte.",
       "stackOrDraw": "Lege eine Ziehkarte drauf oder ziehe {count}.",
-      "jumpInHint": "mit der gleichen Karte darfst du reinwerfen",
+      "jumpInHint": "mit der gleichen Karte darfst du reinwerfen – dann geht es bei dir weiter",
       "chooseColor": "Farbe wählen",
+      "throwBoth": "Beide {card} auf einmal werfen",
       "chooseSwap": "Hände tauschen mit …",
       "cards": "{count} Karten"
     },
@@ -992,6 +1004,8 @@
       "looked": "{who} sieht die Karten an",
       "see": "{who} will sehen",
       "played": "{who} spielt {card}",
+      "playedTwo": "{who} spielt zwei {card}",
+      "mirrored": "{who} spiegelt {card}",
       "jumpIn": "{who} wirft rein!",
       "swapped": "{who} tauscht Hände mit {target}",
       "rotated": "Alle Hände wandern weiter",
@@ -1127,7 +1141,7 @@
     "description": "Farbe oder Zahl bedienen, LETZTE KARTE! rufen und erwischen, wer es vergisst.",
     "guide": {
       "goal": "Werde als Erster alle Karten los.",
-      "how": "Lege eine Karte gleicher Farbe oder Zahl auf die oberste oder eine Farbwahl. Aussetzen, Richtungswechsel und +2 ändern den Zug; mit einer Karte tippe LETZTE KARTE! – wer es vergisst, kann für zwei Karten erwischt werden. Die Hausregeln stellt ihr in der Lobby ein.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
+      "how": "Lege eine Karte gleicher Farbe oder Zahl auf die oberste oder eine Farbwahl. Aussetzen, Richtungswechsel und +2 ändern den Zug; mit einer Karte tippe LETZTE KARTE! – wer es vergisst, kann für zwei Karten erwischt werden. Die Hausregeln stellt ihr in der Lobby ein. Eine Spiegelkarte ist genau die Karte, die oben liegt: eine +2 auf einer +2, ein Aussetzen auf einem Aussetzen. Mit Reinwerfen darf man die gleiche Karte oder eine Spiegelkarte jederzeit werfen; das Spiel geht dann weiter, als wäre man dran gewesen. Sind zwei auf einmal erlaubt, wirft ×2 über einem Paar beide: wie nacheinander gelegt: zwei +2 ziehen vier, zwei Aussetzen überspringen trotzdem nur den Nächsten.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen zufällig und vergessen oft LETZTE KARTE!",
       "medium": "Die Bots halten ihre Farbwahlen eine Weile zurück und sagen die letzte Karte an.",
       "hard": "Die Bots heben Ziehkarten für den richtigen Moment auf und verpassen kein Erwischen."

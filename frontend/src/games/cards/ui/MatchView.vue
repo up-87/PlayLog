@@ -11,6 +11,7 @@ import type { Snapshot } from '../protocol'
 import { host, rejoin, session } from '../session'
 import { describeEvent, describeShort } from './describe'
 import { clearLog, logLine, SEAT_NOTES, SEAT_STRIPS, type SeatNote } from './tableLog'
+import { flyCards, notePlaces, type Places } from './flights'
 
 /** A game on: whose turn it is and how long it has, what just happened, the board, and the host's way to end it. */
 const props = defineProps<{ snapshot: Snapshot }>()
@@ -59,6 +60,26 @@ const secondsLeft = computed(() => {
 })
 const clockName = computed(() => (match.value.deadline && match.value.deadline.seat >= 0 ? match.value.seats[match.value.deadline.seat]?.name : undefined))
 
+// ---- Cards in flight: where they were before a change, flown to where they are after ----
+const root = ref<HTMLElement>()
+let places: Places | undefined
+watch(() => match.value.view, () => { places = notePlaces(root.value) }, { flush: 'pre' })
+watch(() => match.value.view, () => {
+  if (!places) return
+  const who = [...match.value.events].reverse().find(event => event.who !== undefined)?.who
+  flyCards(root.value, places, who, match.value.you)
+  places = undefined
+}, { flush: 'post' })
+// A fresh deal: once the board is there (it loads apart), the cards go round the table from the deck.
+onMounted(() => {
+  let frames = 0
+  const deal = () => {
+    if (root.value?.querySelector('[data-card-id],[data-backs]')) flyCards(root.value, notePlaces(undefined), undefined, match.value.you, true)
+    else if (++frames < 90 && root.value?.isConnected !== false) requestAnimationFrame(deal)
+  }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(deal)
+})
+
 // ---- What happened: a bubble at the seat that moved, the sentence in the log ----
 // The board shows the moves; a toast is left only for what was done to the player, and what belongs
 // to no seat (a shuffle, the blinds going up), or every move in a game of two without seats shown.
@@ -98,7 +119,7 @@ watch(() => match.value.events, (events: TableEvent[]) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 short:gap-1" :data-match="match.game">
+  <div ref="root" class="flex flex-col gap-2 short:gap-1" :data-match="match.game">
     <div v-if="secondsLeft !== undefined || match.autopilot.length || !snapshot.solo" class="flex flex-wrap items-center gap-2">
       <span v-if="secondsLeft !== undefined" class="border-2 px-2 py-0.5 font-mono text-sm font-black" :class="secondsLeft <= 5 ? 'border-destructive text-destructive' : 'border-foreground/50'" data-turn-clock>
         ⏱ {{ clockName }} {{ secondsLeft }}s

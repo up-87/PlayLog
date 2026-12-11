@@ -133,10 +133,36 @@ describe('Color Match', () => {
 
   it('leaves people time to jump in: the bots wait by the pace, calm on auto when jumping in is on', () => {
     const wait = (options: Record<string, string | boolean>) => colorMatch.minThinkingMs!(colorMatch.setup(seats(3), { ...defaultOptions(colorMatch.options), ...options }, { rng: new Random('C', 'p'), now: 0 }) as CmState) ?? 0
-    expect(wait({})).toBe(0)
-    expect(wait({ jumpIn: true })).toBeGreaterThanOrEqual(2000)
+    expect(wait({ pace: 'auto' })).toBe(0)
+    expect(wait({ pace: 'auto', jumpIn: true })).toBeGreaterThanOrEqual(2000)
     expect(wait({ jumpIn: true, pace: 'quick' })).toBe(0)
     expect(wait({ pace: 'slow' })).toBeGreaterThan(wait({ pace: 'calm' }))
+  })
+
+  it('waits like a person by default: varied, sometimes quick to throw in, slower after a switch of colour by the same number', () => {
+    const state = fresh({ jumpIn: true })
+    const pace = new Random('h', 'p')
+    const times = (seat: number) => Array.from({ length: 200 }, () => colorMatch.minThinkingMs!(state, seat, pace)!)
+    state.discard = [{ id: 900, color: 'red', symbol: '4', faceUp: true }, { id: 901, color: 'red', symbol: '5', faceUp: true }]
+    const turn = times(0)
+    expect(Math.min(...turn)).toBeGreaterThanOrEqual(1300)
+    expect(new Set(turn).size).toBeGreaterThan(50)
+    expect(Math.min(...times(1))).toBeLessThan(900)
+    const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+    state.discard.push({ id: 902, color: 'blue', symbol: '5', faceUp: true })
+    expect(mean(times(0))).toBeGreaterThan(mean(turn) + 800)
+  })
+
+  it('stacks a +2 on a +2 only of the same colour under that rule', () => {
+    const state = fresh({ stacking: 'twosColor' })
+    state.discard = [{ id: 900, color: 'red', symbol: 'draw2', faceUp: true }]
+    state.color = 'red'
+    state.pending = 2
+    state.pendingType = 'draw2'
+    give(state, 0, ['blue', 'draw2'], ['red', 'draw2'], ['green', '1'])
+    expect(colorMatch.act(state, 0, { type: 'play', card: 1000 }, rng, 0)).toBe('cards.errors.cannotPlay')
+    expect(colorMatch.act(state, 0, { type: 'play', card: 1001 }, rng, 0)).toBeUndefined()
+    expect(state.pending).toBe(4)
   })
 
   it('hands the win to the chosen player when a 0 is played as the last card', () => {
@@ -187,6 +213,72 @@ describe('Color Match', () => {
     give(state, 2, ['green', '8'], ['red', '1'], ['red', '2'])
     expect(colorMatch.act(state, 2, { type: 'play', card: 1040 }, rng, 0)).toBeUndefined()
     expect(state.current).toBe(0)
+  })
+
+  it('goes on after a jump-in as if it had been the jumper’s turn', () => {
+    const state = fresh({ jumpIn: true })
+    state.discard = [{ id: 900, color: 'green', symbol: 'skip', faceUp: true }]
+    state.color = 'green'
+    give(state, 1, ['green', 'skip'], ['red', '1'], ['red', '2'])
+    expect(colorMatch.act(state, 1, { type: 'play', card: 1020 }, rng, 0)).toBeUndefined()
+    // Seat 1 jumped in with a skip while 0 was to move: seat 2 is skipped, seat 0 moves next.
+    expect(state.current).toBe(0)
+  })
+
+  it('throws two of the very same card at once, only where allowed, each acting', () => {
+    const off = fresh()
+    off.discard = [{ id: 900, color: 'red', symbol: '5', faceUp: true }]
+    off.color = 'red'
+    give(off, 0, ['red', 'draw2'], ['red', 'draw2'], ['blue', '1'])
+    expect(colorMatch.act(off, 0, { type: 'play', card: 1000, twin: 1001 }, rng, 0)).toBe('cards.errors.cannotPlay')
+
+    const state = fresh({ doubles: true })
+    state.discard = [{ id: 900, color: 'red', symbol: '5', faceUp: true }]
+    state.color = 'red'
+    give(state, 0, ['red', 'draw2'], ['red', 'draw2'], ['blue', '1'])
+    const before = state.hands[1]!.length
+    expect(colorMatch.act(state, 0, { type: 'play', card: 1000, twin: 1002 }, rng, 0)).toBe('cards.errors.cannotPlay')
+    expect(colorMatch.act(state, 0, { type: 'play', card: 1000, twin: 1001 }, rng, 0)).toBeUndefined()
+    expect(state.hands[0]).toHaveLength(1)
+    expect(state.hands[1]).toHaveLength(before + 4)
+    expect(state.current).toBe(2)
+
+    give(state, 2, ['red', 'skip'], ['red', 'skip'], ['green', '4'])
+    state.current = 2
+    state.discard = [{ id: 901, color: 'red', symbol: '5', faceUp: true }]
+    colorMatch.act(state, 2, { type: 'play', card: 1040, twin: 1041 }, rng, 0)
+    // As one skip thrown after the other: only the next player, seat 0, is skipped.
+    expect(state.current).toBe(1)
+  })
+
+  it('lets a mirror card copy the top card, jump in at any time, and turn back into a mirror when shuffled', () => {
+    const state = fresh({ jumpIn: true, mirrors: 2 })
+    expect(state.pile.length + state.hands.flat().length + state.discard.length).toBe(110)
+    state.discard = [{ id: 900, color: 'blue', symbol: 'draw2', faceUp: true }]
+    state.color = 'blue'
+    give(state, 2, ['wild', 'mirror'], ['red', '1'], ['red', '2'])
+    const before = state.hands[0]!.length
+    expect(colorMatch.act(state, 2, { type: 'play', card: 1040 }, rng, 0)).toBeUndefined()
+    expect(state.discard.at(-1)!.as).toEqual({ color: 'blue', symbol: 'draw2' })
+    expect(state.hands[0]).toHaveLength(before + 2)
+    expect(state.current).toBe(1)
+    // On a wild, the mirror asks for a colour like the wild did.
+    state.discard.push({ id: 901, color: 'wild', symbol: 'wild', faceUp: true })
+    give(state, 1, ['wild', 'mirror'], ['red', '1'])
+    expect(colorMatch.act(state, 1, { type: 'play', card: 1020 }, rng, 0)).toBe('cards.errors.chooseColor')
+    expect(colorMatch.act(state, 1, { type: 'play', card: 1020, color: 'green' }, rng, 0)).toBeUndefined()
+    expect(state.color).toBe('green')
+    state.pile = []
+    state.hands[0] = []
+    state.hands[0]!.push({ id: 1, color: 'red', symbol: '9', faceUp: false })
+    state.current = 0
+    colorMatch.act(state, 0, { type: 'draw' }, rng, 0)
+    expect(state.pile.concat(state.hands[0]!).filter(card => card.symbol === 'mirror').every(card => card.as === undefined)).toBe(true)
+  })
+
+  it('plays out whole games with pairs and mirrors by bots', () => {
+    const { end } = playOut(colorMatch, 4, 'CM2', 'hard', { ...defaultOptions(colorMatch.options), jumpIn: true, doubles: true, mirrors: 4, stacking: 'all' }, 4000)
+    expect(end.winners).toHaveLength(1)
   })
 })
 

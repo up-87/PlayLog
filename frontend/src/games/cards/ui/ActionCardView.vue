@@ -14,7 +14,7 @@ const look = computed(() => (props.card.kind ? LOOKS[props.card.kind] : undefine
 </script>
 
 <template>
-  <span class="action-card" :class="{ small, mini, selected, dim }" :style="look ? { background: look[1] } : undefined" :data-action-card="card.kind ?? 'back'">
+  <span class="action-card" :class="{ small, mini, selected, dim }" :style="look ? { background: look[1] } : undefined" :data-action-card="card.kind ?? 'back'" :data-card-id="card.id >= 0 ? card.id : undefined">
     <template v-if="look">
       <span class="icon">{{ look[0] }}</span>
       <span class="name">{{ t(`games.cards.bombCards.${card.kind}`) }}</span>

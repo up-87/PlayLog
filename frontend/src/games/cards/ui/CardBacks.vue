@@ -9,17 +9,20 @@ import PlayingCard from './PlayingCard.vue'
  * How many cards a player holds, as that many backs of the game's own deck, fanned across the
  * seat's box: few lie side by side, many overlap more; past [max], a number besides.
  */
-const props = withDefaults(defineProps<{ count: number; max?: number; kind?: 'color' | 'plain' | 'action' }>(), { max: 12, kind: 'plain' })
+const props = withDefaults(defineProps<{ count: number; max?: number; kind?: 'color' | 'plain' | 'action'; width?: number }>(), { max: 12, kind: 'plain', width: 6 })
 const { t } = useI18n()
 const shown = computed(() => Math.min(props.count, props.max))
-/** The room the fan takes, and the step from one card to the next, at most the card's width: 1.5rem. */
-const WIDTH = 8
+/**
+ * The room the fan takes, the same for any count so the seats keep their size (less the number
+ * beside, past [max]), and the step from one card to the next, at most the card's width: 1.5rem.
+ */
 const CARD = 1.5
-const step = computed(() => (shown.value > 1 ? Math.min(CARD * 0.62, (WIDTH - CARD) / (shown.value - 1)) : CARD))
+const room = computed(() => (props.count > props.max ? props.width - 1.6 : props.width))
+const step = computed(() => (shown.value > 1 ? Math.min(CARD * 0.62, (room.value - CARD) / (shown.value - 1)) : CARD))
 </script>
 
 <template>
-  <span class="backs flex items-center pt-0.5" role="img" :aria-label="t('games.cards.colorMatch.cards', { count })" :data-backs="count" :style="{ '--overlap': `${step - CARD}rem` }">
+  <span class="backs flex h-[2.55rem] items-center justify-center pt-0.5" role="img" :aria-label="t('games.cards.colorMatch.cards', { count })" :data-backs="count" :style="{ '--overlap': `${step - CARD}rem`, width: `${width}rem` }">
     <template v-for="n in shown" :key="n">
       <ColorCardView v-if="kind === 'color'" class="back" :card="{ id: -1, color: null, symbol: null, faceUp: false }" mini aria-hidden="true" />
       <ActionCardView v-else-if="kind === 'action'" class="back" :card="{ id: -1, kind: null, faceUp: false }" mini aria-hidden="true" />

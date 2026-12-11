@@ -58,7 +58,7 @@ function play() {
       <SeatStrip others :seats="match.seats" :you="you" :current="view.phase === 'swap' ? match.seats.map((_, seat) => seat).filter(seat => !view.ready[seat]) : view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
         <template #detail="{ seat }">
           <template v-if="seat !== you">
-            <span class="flex items-center gap-1 font-bold"><CardBacks :count="view.counts[seat] ?? 0" :max="10" /> <span class="font-normal" :title="t('games.cards.palace.faceDown', { count: view.down[seat]?.length ?? 0 })">· ▢ {{ view.down[seat]?.length ?? 0 }}</span></span>
+            <span class="flex items-center gap-1 font-bold"><CardBacks :count="view.counts[seat] ?? 0" :max="10" :width="4" /> <span class="font-normal" :title="t('games.cards.palace.faceDown', { count: view.down[seat]?.length ?? 0 })">· ▢ {{ view.down[seat]?.length ?? 0 }}</span></span>
             <span class="hand flex"><PlayingCard v-for="card in view.up[seat]" :key="card.id" :card="card" small /></span>
           </template>
           <span v-if="view.finished.includes(seat)" class="text-[0.65rem] font-black">#{{ view.finished.indexOf(seat) + 1 }}</span>

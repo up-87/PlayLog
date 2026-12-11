@@ -4,18 +4,21 @@ import type { ColorCard } from '../engine/card-engine'
 
 /**
  * A bold Color Match card: a big number or sign on its colour, the sign again in two corners; a +2
- * shows two little cards, a +4 four in every colour; a dark wild one; its back when hidden.
+ * shows two little cards, a +4 four in every colour; a dark wild one; a silver mirror card, and on
+ * the pile the card it copied with a mirror's shine; its back when hidden.
  */
 const props = defineProps<{ card: ColorCard; small?: boolean; mini?: boolean; selected?: boolean; playable?: boolean; dim?: boolean; label?: string }>()
-const SIGNS: Record<string, string> = { skip: '⊘', reverse: '⇄', draw2: '+2', wild: '★', wild4: '+4' }
-const sign = computed(() => (props.card.symbol ? SIGNS[props.card.symbol] ?? props.card.symbol : ''))
+const SIGNS: Record<string, string> = { skip: '⊘', reverse: '⇄', draw2: '+2', wild: '★', wild4: '+4', mirror: '🪞' }
+/** The card as it shows: a mirror card on the pile as the card it copied. */
+const face = computed(() => (props.card.as ? { ...props.card, ...props.card.as } : props.card))
+const sign = computed(() => (face.value.symbol ? SIGNS[face.value.symbol] ?? face.value.symbol : ''))
 const shown = computed(() => props.card.symbol !== null)
 /** The little cards a draw card shows, in their colours. */
-const drawn = computed(() => (props.card.symbol === 'draw2' ? [props.card.color, props.card.color] : props.card.symbol === 'wild4' ? ['blue', 'green', 'yellow', 'red'] : []))
+const drawn = computed(() => (face.value.symbol === 'draw2' ? [face.value.color, face.value.color] : face.value.symbol === 'wild4' ? ['blue', 'green', 'yellow', 'red'] : []))
 </script>
 
 <template>
-  <span class="color-card" :class="[{ small, mini, selected, playable, dim, shown }, shown ? `c-${card.color}` : 'c-back']" :data-color-card="shown ? `${card.color}:${card.symbol}` : 'back'" :aria-label="label">
+  <span class="color-card" :class="[{ small, mini, selected, playable, dim, shown, mirrored: !!card.as }, shown ? (face.symbol === 'mirror' ? 'c-mirror' : `c-${face.color}`) : 'c-back']" :data-color-card="shown ? `${face.color}:${face.symbol}` : 'back'" :data-card-id="card.id >= 0 ? card.id : undefined" :aria-label="label">
     <template v-if="shown">
       <span class="index top" aria-hidden="true">{{ sign }}</span>
       <span class="oval">
@@ -25,6 +28,7 @@ const drawn = computed(() => (props.card.symbol === 'draw2' ? [props.card.color,
         <span v-else class="sign">{{ sign }}</span>
       </span>
       <span class="index bottom" aria-hidden="true">{{ sign }}</span>
+      <span v-if="card.as" class="mirror-mark" aria-hidden="true">🪞</span>
     </template>
     <span v-else class="logo">PL</span>
   </span>
@@ -75,6 +79,13 @@ const drawn = computed(() => (props.card.symbol === 'draw2' ? [props.card.color,
 .c-blue { background: #1e63d6; }
 .c-wild { background: conic-gradient(#e2262f 0 25%, #ffc21a 0 50%, #1f9d55 0 75%, #1e63d6 0); }
 .c-back { background: #14120c; color: #ffd23f; }
+/* A mirror card: polished silver; on the pile, the copied card with a glint across and a little mirror. */
+.c-mirror { background: linear-gradient(135deg, #f4f8fb 0%, #a9b6c0 38%, #fdfeff 50%, #8d9aa5 64%, #dfe6ec 100%); }
+.c-mirror .index { color: #14120c; text-shadow: none; }
+.mirrored { overflow: hidden; }
+.mirrored::after { content: ''; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 30%, rgb(255 255 255 / 0.55) 42%, transparent 52%); pointer-events: none; }
+.mirror-mark { position: absolute; top: 0.2rem; right: 0.25rem; font-size: calc(var(--w) * 0.2); line-height: 1; }
+.small .mirror-mark, .mini .mirror-mark { display: none; }
 .oval {
   display: grid;
   place-items: center;

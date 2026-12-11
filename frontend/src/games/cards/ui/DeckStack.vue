@@ -14,7 +14,7 @@ const layers = computed(() => (props.count <= 0 ? 0 : Math.max(1, Math.ceil((pro
 </script>
 
 <template>
-  <span class="deck relative inline-grid" :class="{ empty: count <= 0 }" :style="{ '--layers': layers }" :data-deck-layers="layers">
+  <span class="deck relative inline-grid" data-deck :class="{ empty: count <= 0 }" :style="{ '--layers': layers }" :data-deck-layers="layers">
     <span v-for="n in Math.max(0, layers - 1)" :key="n" class="edge" :style="{ '--n': layers - n }" aria-hidden="true" />
     <span class="top"><slot /></span>
   </span>

@@ -13,6 +13,7 @@ const shown = computed(() => props.card.rank !== null && props.card.suit !== nul
     class="playing-card"
     :class="{ small, mini, selected, playable, dim, shown }"
     :data-card="shown ? `${rankLabel(card.rank)}${card.suit}` : 'back'"
+    :data-card-id="card.id >= 0 ? card.id : undefined"
   >
     <span class="inner">
       <span class="face front" :class="red ? 'text-[#d7263d]' : 'text-[#14120c]'">

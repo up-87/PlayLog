@@ -24,19 +24,20 @@ const isCurrent = (current: number | number[] | undefined, seat: number) => (Arr
     <template v-for="(seat, index) in seats" :key="seat.id">
     <li
       v-if="!others || index !== you"
-      class="seat relative flex min-w-[5.5rem] max-w-[10rem] flex-col items-center border-2 px-2 py-1 text-center text-xs"
-      :class="[isCurrent(current, index) ? 'turn border-foreground bg-primary text-primary-foreground' : 'border-foreground/25 bg-card', out?.[index] ? 'opacity-45' : '', index === you ? 'ring-2 ring-foreground/60' : '']"
+      class="seat relative flex w-[7rem] flex-col items-center border-2 px-2 py-1 text-center text-xs"
+      :class="[isCurrent(current, index) ? 'turn border-foreground bg-primary text-primary-foreground' : 'border-foreground/25 bg-card', out?.[index] ? 'opacity-45' : '', index === you ? 'ring-2 ring-foreground/60' : '', notes[index] ? 'z-20' : '']"
       :data-seat="index"
       :aria-current="isCurrent(current, index) ? 'true' : undefined"
     >
       <span class="flex max-w-full items-center gap-1 truncate text-sm font-black">
         <span v-if="dealer === index" class="grid size-4 place-items-center rounded-full bg-foreground text-[0.6rem] text-background" :title="t('games.cards.dealer')">D</span>
-        <span class="truncate">{{ seat.name }}</span>
+        <span class="truncate" :title="seat.name">{{ seat.name }}</span>
         <span v-if="seat.bot" :title="t('games.cards.bot')">🤖</span>
         <span v-else-if="autopilot?.includes(index)" :title="t('games.cards.autopilot')">📡</span>
       </span>
       <span v-if="index === you" class="text-[0.65rem] font-bold uppercase opacity-70">{{ t('games.cards.you') }}</span>
       <slot name="detail" :seat="index" />
+      <!-- The seat with a bubble lies over what follows (the next row of seats, the table), so the bubble is never hidden behind it. -->
       <Transition name="bubble">
         <span v-if="notes[index]" :key="notes[index].seq" class="bubble pointer-events-none absolute top-full left-1/2 z-10 mt-1 max-w-[11rem] -translate-x-1/2 truncate border-2 border-foreground bg-card px-1.5 py-0.5 text-[0.7rem] font-black text-foreground shadow-[2px_2px_0_var(--hard-shadow)]" aria-hidden="true" data-seat-note>{{ notes[index].text }}</span>
       </Transition>

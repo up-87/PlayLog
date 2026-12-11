@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import ColorCardView from '../ColorCardView.vue'
@@ -17,11 +17,13 @@ import { colorCardName } from '../describe'
 /**
  * Color Match: the discard pile with the colour in play, the draw pile, the hand to play from, and
  * the two big buttons: LAST CARD! to call one's own last card, CATCH! to catch an opponent who forgot.
+ * A wild card asks for its colour right above the hand, which stays in sight; a pair of the very
+ * same card shows ×2 over it, to throw both at once.
  */
 type View = {
   hands: ColorCard[][]; counts: number[]; top: ColorCard; recent?: ColorCard[]; pile: number; color: ColorName; direction: 1 | -1; current: number
-  pending: number; drawn: number | null; called: boolean[]; catchable: number | null; winner: number | null; playable: number[]
-  rules: { lastCard: boolean; zeroSwap: boolean; forcePlay: boolean; jumpIn: boolean }
+  pending: number; drawn: number | null; called: boolean[]; catchable: number | null; winner: number | null; playable: number[]; callAt?: number
+  rules: { lastCard: boolean; zeroSwap: boolean; forcePlay: boolean; jumpIn: boolean; doubles?: boolean }
 }
 const props = defineProps<{ match: MatchView }>()
 const { t } = useI18n()
@@ -30,7 +32,7 @@ const you = computed(() => props.match.you)
 const hand = computed(() => (you.value >= 0 ? view.value.hands[you.value] ?? [] : []))
 /** The hand as dealt, or by colour, or by number. */
 const COLOR_ORDER = ['red', 'yellow', 'green', 'blue', 'wild']
-const SYMBOL_ORDER = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2', 'wild', 'wild4']
+const SYMBOL_ORDER = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2', 'wild', 'wild4', 'mirror']
 const byColor = (a: ColorCard, b: ColorCard) => COLOR_ORDER.indexOf(a.color!) - COLOR_ORDER.indexOf(b.color!) || SYMBOL_ORDER.indexOf(a.symbol!) - SYMBOL_ORDER.indexOf(b.symbol!)
 const byNumber = (a: ColorCard, b: ColorCard) => SYMBOL_ORDER.indexOf(a.symbol!) - SYMBOL_ORDER.indexOf(b.symbol!) || COLOR_ORDER.indexOf(a.color!) - COLOR_ORDER.indexOf(b.color!)
 const sorting = useHandSort('colormatch', () => hand.value, { color: byColor, number: byNumber })
@@ -38,32 +40,59 @@ const sorting = useHandSort('colormatch', () => hand.value, { color: byColor, nu
 const recent = computed(() => (view.value.recent?.length ? view.value.recent : [view.value.top]))
 const TILT = [-14, 9, -5, 0]
 const myTurn = computed(() => view.value.current === you.value && view.value.winner === null)
-const canCall = computed(() => view.value.rules.lastCard && you.value >= 0 && !view.value.called[you.value] && hand.value.length > 0 && hand.value.length <= 2)
+const canCall = computed(() => view.value.rules.lastCard && you.value >= 0 && !view.value.called[you.value] && hand.value.length > 0 && hand.value.length <= (view.value.callAt ?? 2))
 const canCatch = computed(() => view.value.catchable !== null && view.value.catchable !== you.value)
 const RING: Record<ColorName, string> = { red: 'ring-[#e2262f]', yellow: 'ring-[#ffc21a]', green: 'ring-[#1f9d55]', blue: 'ring-[#1e63d6]' }
 
 /** A card that needs a choice first: the colour of a wild, the player to swap hands with for a 0. */
-const choosing = ref<{ card: ColorCard; color?: ColorName; step: 'color' | 'target' } | null>(null)
+const choosing = ref<{ card: ColorCard; twin?: number; step: 'color' | 'target' } | null>(null)
 const others = computed(() => props.match.seats.map((_, seat) => seat).filter(seat => seat !== you.value))
+// The table moved on (someone jumped in, the turn passed): a choice begun is dropped when its card can no longer be played.
+watch(() => view.value.playable, playable => { if (choosing.value && !playable.includes(choosing.value.card.id)) choosing.value = null })
 
-function play(card: ColorCard) {
+/** A card as it would count: a mirror card as the very same card as the top one. */
+const acting = (card: ColorCard) => (card.symbol === 'mirror' ? { ...card, color: view.value.top.color, symbol: view.value.top.symbol } : card)
+/**
+ * Pairs of the very same card that may be thrown at once: the first of each pair in the hand's
+ * order carries the ×2, and names the other.
+ */
+const pairs = computed(() => {
+  const found = new Map<number, number>()
+  if (!view.value.rules.doubles) return found
+  const taken = new Set<number>()
+  for (const card of sorting.sorted.value) {
+    if (taken.has(card.id) || !view.value.playable.includes(card.id)) continue
+    const twin = hand.value.find(other => other.id !== card.id && !taken.has(other.id) && other.color === card.color && other.symbol === card.symbol)
+    if (!twin) continue
+    found.set(card.id, twin.id)
+    taken.add(card.id).add(twin.id)
+  }
+  return found
+})
+/** The cards on their way: the one chosen, with its twin when thrown as a pair. */
+const going = computed(() => (choosing.value ? [choosing.value.card.id, choosing.value.twin] : []))
+/** How many cards of each colour stay in the hand, to choose by. */
+const left = computed(() => Object.fromEntries(COLORS.map(color => [color, hand.value.filter(card => card.color === color && !going.value.includes(card.id)).length])))
+
+function play(card: ColorCard, twin?: number) {
   if (!view.value.playable.includes(card.id)) return
-  if (card.color === 'wild') choosing.value = { card, step: 'color' }
-  else if (card.symbol === '0' && view.value.rules.zeroSwap) choosing.value = { card, step: 'target' }
-  else act({ type: 'play', card: card.id })
+  const acts = acting(card)
+  if (acts.color === 'wild') choosing.value = { card, twin, step: 'color' }
+  else if (acts.symbol === '0' && view.value.rules.zeroSwap) choosing.value = { card, twin, step: 'target' }
+  else {
+    choosing.value = null
+    act({ type: 'play', card: card.id, twin })
+  }
 }
 
 function picked(value: number | string) {
   const choice = choosing.value
   if (!choice) return
-  if (choice.step === 'color') {
-    choosing.value = null
-    act({ type: 'play', card: choice.card.id, color: value })
-  } else {
-    choosing.value = null
-    act({ type: 'play', card: choice.card.id, target: value })
-  }
+  choosing.value = null
+  if (choice.step === 'color') act({ type: 'play', card: choice.card.id, twin: choice.twin, color: value })
+  else act({ type: 'play', card: choice.card.id, twin: choice.twin, target: value })
 }
+const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#ffc21a]', green: 'bg-[#1f9d55]', blue: 'bg-[#1e63d6]' }
 </script>
 
 <template>
@@ -73,8 +102,11 @@ function picked(value: number | string) {
       <SeatStrip others :seats="match.seats" :you="you" :current="view.current" :autopilot="match.autopilot">
         <template #detail="{ seat }">
           <CardBacks kind="color" :count="view.counts[seat] ?? 0" :data-count="seat" />
-          <span v-if="view.counts[seat] === 1 && view.called[seat]" class="text-[0.65rem] font-black uppercase">{{ t('games.cards.colorMatch.called') }}</span>
-          <span v-if="view.catchable === seat" class="animate-pulse text-[0.65rem] font-black uppercase text-destructive">{{ t('games.cards.colorMatch.uncalled') }}</span>
+          <!-- One line kept for the call, so the seat does not grow when it comes. -->
+          <span class="h-4 max-w-full truncate text-[0.65rem] leading-4 font-black uppercase">
+            <span v-if="view.catchable === seat" class="animate-pulse text-destructive">{{ t('games.cards.colorMatch.uncalled') }}</span>
+            <span v-else-if="view.counts[seat] === 1 && view.called[seat]">{{ t('games.cards.colorMatch.called') }}</span>
+          </span>
         </template>
       </SeatStrip>
 
@@ -109,22 +141,54 @@ function picked(value: number | string) {
         <Button v-if="canCatch" type="button" variant="destructive" class="h-12 px-6 text-lg font-black" data-catch @click="act({ type: 'catch', target: view.catchable })">🚨 {{ t('games.cards.colorMatch.catch', { name: match.seats[view.catchable!]?.name }) }}</Button>
         <Button v-if="myTurn && view.drawn !== null && !view.rules.forcePlay" type="button" variant="outline" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.colorMatch.keep') }}</Button>
       </div>
-      <p v-if="myTurn" class="m-0 text-center text-sm font-black" role="status">
+      <!-- The colour of a wild card, chosen right above the hand: how many of each colour it keeps shows on each. -->
+      <section v-if="choosing?.step === 'color'" class="grid gap-1.5 border-2 border-foreground bg-card p-2 shadow-[3px_3px_0_var(--hard-shadow)]" role="group" :aria-label="t('games.cards.colorMatch.chooseColor')" data-picker data-color-choice>
+        <div class="flex items-center gap-2">
+          <strong class="mr-auto text-sm font-black">{{ t('games.cards.colorMatch.chooseColor') }}</strong>
+          <button type="button" class="text-sm text-muted-foreground underline" data-choice-cancel @click="choosing = null">{{ t('games.cards.cancel') }}</button>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button
+            v-for="color in COLORS"
+            :key="color"
+            type="button"
+            class="grid h-14 place-items-center border-2 border-foreground leading-tight font-black text-white [text-shadow:0_1px_2px_#000] short:h-11"
+            :class="SWATCH[color]"
+            :data-pick-color="color"
+            @click="picked(color)"
+          >
+            <span class="text-sm">{{ t(`games.cards.colors.${color}`) }}</span>
+            <span class="text-xs tabular-nums" :aria-label="t('games.cards.colorMatch.cards', { count: left[color] })">{{ left[color] }} 🂠</span>
+          </button>
+        </div>
+      </section>
+      <p v-else-if="myTurn" class="m-0 text-center text-sm font-black" role="status">
         {{ view.drawn !== null ? t(view.rules.forcePlay ? 'games.cards.colorMatch.mustPlayDrawn' : 'games.cards.colorMatch.playDrawn') : view.pending ? t('games.cards.colorMatch.stackOrDraw', { count: view.pending }) : t('games.cards.yourTurn') }}
       </p>
       <p v-else-if="view.winner === null" class="m-0 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
 
       <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
-      <section class="hand flex gap-1 overflow-x-auto px-1 pt-3 pb-2" data-my-hand>
+      <section class="hand flex gap-1 overflow-x-auto px-1 pb-2" :class="view.rules.doubles ? 'pt-6' : 'pt-3'" data-my-hand>
         <TransitionGroup name="deal">
-          <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="p-0" :disabled="!view.playable.includes(card.id)" :data-hand-card="`${card.color}:${card.symbol}`" @click="play(card)">
-            <ColorCardView :card="card" :playable="view.playable.includes(card.id)" :dim="(myTurn || view.rules.jumpIn) && !view.playable.includes(card.id)" :label="colorCardName(t, `${card.color}:${card.symbol}`)" />
-          </button>
+          <span v-for="card in sorting.sorted.value" :key="card.id" class="relative shrink-0">
+            <button type="button" class="p-0" :disabled="!view.playable.includes(card.id)" :data-hand-card="`${card.color}:${card.symbol}`" @click="play(card)">
+              <ColorCardView :card="card" :playable="view.playable.includes(card.id)" :selected="going.includes(card.id)" :dim="(myTurn || view.rules.jumpIn) && !view.playable.includes(card.id)" :label="colorCardName(t, `${card.color}:${card.symbol}`)" />
+            </button>
+            <!-- Both of a pair at once: one tap on ×2 over the pair. -->
+            <button
+              v-if="pairs.has(card.id)"
+              type="button"
+              class="absolute -top-5 left-1/2 z-10 h-7 min-w-9 -translate-x-1/2 border-2 border-foreground bg-primary px-1 text-sm font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)] hover:-translate-y-0.5"
+              :aria-label="t('games.cards.colorMatch.throwBoth', { card: colorCardName(t, `${card.color}:${card.symbol}`) })"
+              :title="t('games.cards.colorMatch.throwBoth', { card: colorCardName(t, `${card.color}:${card.symbol}`) })"
+              :data-throw-pair="`${card.color}:${card.symbol}`"
+              @click="play(card, pairs.get(card.id))"
+            >×2</button>
+          </span>
         </TransitionGroup>
       </section>
 
-      <TargetPicker v-if="choosing?.step === 'color'" :title="t('games.cards.colorMatch.chooseColor')" :colors="COLORS" @pick="picked" @cancel="choosing = null" />
-      <TargetPicker v-else-if="choosing?.step === 'target'" :title="t('games.cards.colorMatch.chooseSwap')" :seats="match.seats" :choices="others" :detail="seat => t('games.cards.colorMatch.cards', { count: view.counts[seat] })" @pick="picked" @cancel="choosing = null" />
+      <TargetPicker v-if="choosing?.step === 'target'" :title="t('games.cards.colorMatch.chooseSwap')" :seats="match.seats" :choices="others" :detail="seat => t('games.cards.colorMatch.cards', { count: view.counts[seat] })" @pick="picked" @cancel="choosing = null" />
     </div>
   </div>
 </template>

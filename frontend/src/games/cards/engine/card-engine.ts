@@ -14,9 +14,10 @@ export const RANKS: readonly number[] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
 export type Card = { id: number; suit: Suit | null; rank: number | null; faceUp: boolean }
 
 export type ColorName = 'red' | 'yellow' | 'green' | 'blue'
-export type ColorSymbol = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4'
+export type ColorSymbol = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4' | 'mirror'
 /** A card of Color Match; the wild ones have no colour of their own. */
-export type ColorCard = { id: number; color: ColorName | 'wild' | null; symbol: ColorSymbol | null; faceUp: boolean }
+/** [as]: on the discard pile, the card a mirror card copied, which it then is. */
+export type ColorCard = { id: number; color: ColorName | 'wild' | null; symbol: ColorSymbol | null; faceUp: boolean; as?: { color: ColorName | 'wild'; symbol: ColorSymbol } }
 export const COLORS: readonly ColorName[] = ['red', 'yellow', 'green', 'blue']
 
 export type BombKind = 'bomb' | 'defuse' | 'skip' | 'attack' | 'peek' | 'shuffle' | 'favor' | 'star' | 'moon' | 'sun' | 'cloud'
@@ -67,8 +68,8 @@ export function standardDeck(decks = 1): Card[] {
   return cards
 }
 
-/** The 108 cards of Color Match: per colour one 0, two of 1–9, skip, reverse and +2; four wilds and four wild +4s. */
-export function colorDeck(): ColorCard[] {
+/** The 108 cards of Color Match: per colour one 0, two of 1–9, skip, reverse and +2; four wilds and four wild +4s; [mirrors] mirror cards besides. */
+export function colorDeck(mirrors = 0): ColorCard[] {
   const cards: ColorCard[] = []
   const add = (color: ColorCard['color'], symbol: ColorSymbol) => cards.push({ id: cards.length, color, symbol, faceUp: false })
   for (const color of COLORS) {
@@ -82,6 +83,7 @@ export function colorDeck(): ColorCard[] {
     add('wild', 'wild')
     add('wild', 'wild4')
   }
+  for (let i = 0; i < mirrors; i++) add('wild', 'mirror')
   return cards
 }
 
