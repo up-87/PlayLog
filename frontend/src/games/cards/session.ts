@@ -151,6 +151,8 @@ export function botRange(game: CardGameId): [number, number] {
 /** How many bots play [game] solo: the number set last on this phone, else three where it fits. */
 export function soloBots(game: CardGameId): number {
   const [min, max] = botRange(game)
+  // Its bots play inside the game, as many as its rules say.
+  if (CARD_GAMES[game].crowd) return min
   let stored = NaN
   try { stored = Number(localStorage.getItem(STORAGE_BOTS + game) ?? NaN) } catch { /* Then three. */ }
   return Math.min(max, Math.max(min, Number.isInteger(stored) ? stored : 3))

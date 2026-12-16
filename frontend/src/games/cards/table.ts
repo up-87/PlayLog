@@ -204,7 +204,7 @@ export class TableHost {
     const tokens = game.gambling ? this.tokens.stacksFor(seats, this.settings.tokens) : undefined
     const options = checkedOptions(game.options, this.settings.options[game.id])
     const now = Date.now()
-    const state = game.setup(seats, options, { rng: this.rng, tokens, now })
+    const state = game.setup(seats, options, { rng: this.rng, tokens, now, botLevel: this.settings.botLevel, botSpeed: this.settings.botSpeed })
     this.stand.clear()
     this.match = { id: newId(), game, seats, state, startedAt: now, paused: [] }
     this.bots = new AIBotRunner({

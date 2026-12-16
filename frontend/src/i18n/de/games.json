@@ -730,6 +730,30 @@
           "15": "15 s",
           "30": "30 s"
         }
+      },
+      "bingo": {
+        "crowd": "Mitspieler im Saal (Bots)",
+        "crowdValues": {
+          "0": "Niemand"
+        },
+        "price": "Preis einer großen Karte",
+        "pace": "Tempo des Ansagers",
+        "paceValues": {
+          "normal": "Normal (6 s)",
+          "calm": "Gemütlich (8 s)",
+          "brisk": "Zügig (4 s)"
+        },
+        "jackpot": "Jackpot für ein Bingo bis Kugel",
+        "jackpotValues": {
+          "0": "Kein Jackpot"
+        },
+        "odds": "Chancen zeigen",
+        "expect": "Wahrscheinliches Bingo heißt eine Chance von",
+        "expectValues": {
+          "50": "50 %",
+          "75": "75 %",
+          "90": "90 %"
+        }
       }
     },
     "blackjack": {
@@ -1189,6 +1213,228 @@
       "easy": "Die Bots spielen locker und machen Fehler.",
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."
+    }
+  },
+  "bingo": {
+    "name": "Bingo",
+    "description": "90 Kugeln, deine Karten, dein Stempel: Ruf BINGO!, wenn eine Reihe voll ist.",
+    "guide": {
+      "goal": "Stempel als Erster eine ganze Bingo-Reihe (15 Zahlen) voll und ruf BINGO!",
+      "how": "Kauf zuerst Karten: Eine kleine hat 3 Reihen, eine große 6 Reihen mit jeder Zahl von 1 bis 90; drei große kosten nur einen Jeton mehr als zwei. Höchstens sechs Karten. Dann zieht der Ansager alle paar Sekunden eine Kugel. Stempel die Zahlen selbst – der Stempel landet, wo du tippst, und lässt sich nicht zurücknehmen; länger gedrückt gibt mehr Farbe. Ist eine Reihe voll, drück BINGO! – auf jeder Karte. Der Ruf wird geprüft: Alle, die vor der nächsten Kugel rufen, teilen den Gewinn. Ein Bingo bis zur Jackpot-Kugel (normal 44) bringt ein Vermögen.\n⏸ bittet den Ansager, die Zahl zu wiederholen – aber nicht zu oft. Dreimal falsches Bingo, und du musst den Saal verlassen.\nDie Mitspieler im Saal sind Bots; wie viele, steht in den Regeln (⚙ oben). Mit Freunden spielst du über die Lobby auf der Startseite.",
+      "easy": "Die Mitspieler im Saal sind schusselig: Sie verpassen Zahlen, verwechseln 6 und 9 und rufen spät.",
+      "medium": "Die Mitspieler im Saal irren sich ab und zu.",
+      "hard": "Die Mitspieler im Saal sind hellwach und rufen schnell."
+    },
+    "table": "Tisch {n}",
+    "colors": {
+      "red": "Rot",
+      "orange": "Orange",
+      "green": "Grün",
+      "blue": "Blau",
+      "yellow": "Gelb",
+      "pink": "Pink"
+    },
+    "repeat": "Pause: Zahl noch einmal hören",
+    "talkTitle": "Was im Saal gesagt wird",
+    "checking": "Geprüft wird: {names} … {seconds}s",
+    "jackpot": "JACKPOT!",
+    "winners": "{names} – je {amount} Jetons, nach {balls} Kugeln",
+    "noWinner": "Diesmal kein Gewinner.",
+    "bannedYou": "Du musstest den Saal verlassen. Zuschauen darfst du noch.",
+    "called": "Gerufen!",
+    "stampColor": "Farbe deines Stempels",
+    "views": "Deine Karten und die Kugeln",
+    "previous": "Vorige Ansicht",
+    "next": "Nächste Ansicht",
+    "noBallYet": "Noch keine Kugel",
+    "drawnCount": "Gezogene Kugeln: {count}",
+    "jackpotUntil": "Jackpot bis Kugel {limit}",
+    "shop": {
+      "title": "Karten zu kaufen",
+      "small": "Kleine Karte",
+      "big": "Große Karte",
+      "deal": "3 große Karten",
+      "dealBadge": "ANGEBOT",
+      "rows": "{count} Reihen",
+      "prize": "Ein Bingo bringt {amount}",
+      "jackpot": "bis Kugel {limit}: {amount}",
+      "players": "{count} im Saal",
+      "yourCards": "Deine Karten: {count}/{max}",
+      "undo": "Zurückgeben",
+      "ready": "Fertig – Augen auf die Karten!",
+      "watch": "Nur zuschauen",
+      "waiting": "Warten, bis die anderen gekauft haben …",
+      "closesIn": "Verkauf endet in {seconds}s"
+    },
+    "odds": {
+      "missing": "noch {count}",
+      "by": "{chance}% bis Kugel {ball}",
+      "hallJackpot": "Chance auf einen Jackpot im Saal (volle Reihe bis Kugel {limit}): {chance}.",
+      "yourJackpot": "Deine Chance darauf: {chance}.",
+      "rowsInHall": "Reihen im Saal: {count}."
+    },
+    "events": {
+      "called": "{who} ruft BINGO!",
+      "won": "{who} gewinnt {amount}",
+      "banned": "{who} muss den Saal verlassen"
+    },
+    "errors": {
+      "tooMany": "Höchstens sechs Karten.",
+      "tooPoor": "Dafür reichen die Jetons nicht."
+    },
+    "nick": {
+      "1": "Die Eins – wie im Zeugnis. Schön wär's.",
+      "2": "Die Zwei – wie ein Schwan.",
+      "3": "Aller guten Dinge sind drei: die Drei.",
+      "4": "Die Vier – ein Kleeblatt mit vier Blättern.",
+      "5": "Die Fünf – auch mal gerade sein lassen.",
+      "7": "Die Glückszahl: sieben.",
+      "8": "Die Acht – gebt acht!",
+      "9": "Die Neun – alle Neune!",
+      "11": "Die Elf – Elfmeter!",
+      "13": "Die Dreizehn – Abergläubische bitte weghören.",
+      "16": "Sechzehn – süße sechzehn.",
+      "18": "Achtzehn – endlich volljährig.",
+      "21": "Einundzwanzig – Blackjack!",
+      "22": "Zweiundzwanzig – zwei Schwäne auf dem Teich.",
+      "26": "Sechsundzwanzig – einmal das ganze ABC.",
+      "42": "Zweiundvierzig, die Antwort auf alles.",
+      "44": "Vierundvierzig – zwei Kleeblätter.",
+      "45": "Fünfundvierzig – Halbzeit!",
+      "50": "Fünfzig – halbe Miete!",
+      "55": "Fünfundfünfzig – zwei Hände, alle Finger.",
+      "66": "Sechsundsechzig – da fängt das Leben an!",
+      "69": "Neunundsechzig – egal, wie rum man sie hält.",
+      "76": "Sechsundsiebzig – und die Posaunen spielen.",
+      "77": "Siebenundsiebzig – doppeltes Glück.",
+      "88": "Achtundachtzig – zwei Schneemänner.",
+      "89": "Neunundachtzig – fast geschafft.",
+      "90": "Neunzig – Endstation, alle aussteigen."
+    },
+    "talk": {
+      "call": {
+        "0": "{n}.",
+        "1": "Die {n}.",
+        "2": "In {color}: die {n}.",
+        "3": "{digits} – {n}.",
+        "4": "Und weiter: die {n}.",
+        "5": "Jetzt kommt die {n}.",
+        "6": "Ganz allein: die {n}."
+      },
+      "quip": {
+        "0": "{n} – meine Schuhgröße. Morgens.",
+        "1": "{n}! Da hinten hat gerade jemand geseufzt.",
+        "2": "{n}. Ich hatte so ein Gefühl.",
+        "3": "{n}, frisch aus der Trommel.",
+        "4": "{n}. Guckt nicht mich an, die Trommel war's.",
+        "5": "{n} – stempeln, nicht nur anstarren.",
+        "6": "{n}. Die Lieblingszahl meiner Oma. Sie hatte viele.",
+        "7": "{n}! Schöne Kugel, schön rund.",
+        "8": "{n}. Wer die hat, darf lächeln.",
+        "9": "{n} – die Trommel hat heute gute Laune."
+      },
+      "hole": {
+        "0": "{n} – eine Lochzahl!",
+        "1": "Lochzahl: die {n}.",
+        "2": "{n} – hinten ein Loch, wie mein Geldbeutel."
+      },
+      "twin": {
+        "0": "{n} – eine Schnapszahl! Prost!",
+        "1": "Schnapszahl: die {n}!",
+        "2": "{digits}: {n} – Schnapszahl, die Runde geht auf euch."
+      },
+      "small": {
+        "0": "Sitzen alle gut? Kaffee gibt's hinten.",
+        "1": "Schönes Publikum heute.",
+        "2": "Handys bitte auf lautlos. Außer meinem.",
+        "3": "Wer hat den Glücksstift dabei? Stempel gehen auch.",
+        "4": "Man sagt mir, ich rede zu viel. Jedenfalls …",
+        "5": "Augen auf die eigene Karte, nicht auf die vom Nachbarn!",
+        "6": "Die Trommel ist frisch geölt. Hört ihr, wie sie schnurrt?"
+      },
+      "welcome": {
+        "0": "Guten Abend und herzlich willkommen im Saal! Die Karten sind im Verkauf.",
+        "1": "Willkommen! Holt euch eure Karten, die Trommel läuft schon warm."
+      },
+      "go": {
+        "0": "Augen auf die Karten! {players} im Saal, ein Bingo bringt {prize}. Viel Glück!",
+        "1": "Los geht's: {players} Mitspieler, {prize} für ein Bingo. Stempel bereit!"
+      },
+      "empty": {
+        "0": "Niemand hat eine Karte gekauft. Der Kaffee war wenigstens gut."
+      },
+      "drumEmpty": {
+        "0": "Die Trommel ist leer. Keiner hat gerufen? Wirklich?"
+      },
+      "askRepeat": {
+        "0": "Entschuldigung, welche Zahl war das?",
+        "1": "Kannst du das bitte wiederholen?",
+        "2": "Wie bitte? Welche?"
+      },
+      "repeat": {
+        "0": "Natürlich: die {n}. {digits}.",
+        "1": "Noch einmal: {n}."
+      },
+      "slower": {
+        "0": "Nochmal die {n}. Gut, ich mache etwas langsamer.",
+        "1": "{n}. Ab jetzt ein bisschen gemütlicher, {name}."
+      },
+      "grumble": {
+        "0": "{n}! {n}! Ist das Hörgerät an, {name}?",
+        "1": "Schon wieder? {n}. Ohren putzen, {name}."
+      },
+      "ignore": {
+        "0": "…",
+        "1": "(Der Ansager tut so, als hätte er nichts gehört.)",
+        "2": "(Der Ansager zieht einfach weiter.)"
+      },
+      "repeatOut": {
+        "0": "Jetzt reicht's, {name}. Bitte verlass den Saal – die anderen wollen spielen."
+      },
+      "bingoCalled": {
+        "0": "BINGO!",
+        "1": "Bingo! Bingo!",
+        "2": "Hier! BINGO!"
+      },
+      "checking": {
+        "0": "Bingo-Ruf! Moment, wir prüfen …",
+        "1": "Trommel stopp! Wir schauen nach …"
+      },
+      "valid": {
+        "0": "{name}: Alle Zahlen stimmen – BINGO!",
+        "1": "Geprüft und bestätigt: {name} hat Bingo!"
+      },
+      "wrongNumber": {
+        "0": "Tut mir leid, {name}: Die {n} wurde noch nicht gezogen.",
+        "1": "{name}, die {n} ist noch nicht raus. Knapp daneben."
+      },
+      "notFull": {
+        "0": "{name}, auf deiner Karte ist keine Reihe voll gestempelt.",
+        "1": "{name}, ich zähle die Stempel … nein, keine volle Reihe."
+      },
+      "carryOn": {
+        "0": "Kein Problem. Weiter geht's!",
+        "1": "Passiert den Besten. Weiter!"
+      },
+      "warn": {
+        "0": "{name}, das war das zweite Mal. Noch einmal, und du fliegst raus.",
+        "1": "Vorsicht, {name}. Beim nächsten Fehlalarm gehst du."
+      },
+      "banned": {
+        "0": "Das war's, {name}. Bitte verlass den Saal.",
+        "1": "{name}, dreimal Fehlalarm. Danke und gute Nacht!"
+      },
+      "onwards": {
+        "0": "Und weiter geht's!",
+        "1": "Die Trommel dreht sich wieder …"
+      },
+      "winner": {
+        "0": "Bingo nach {balls} Kugeln! {amount} Jetons für jeden Gewinner. Glückwunsch!",
+        "1": "Bingo nach {balls} Kugeln – je {amount} Jetons. Gut gestempelt!"
+      },
+      "jackpot": {
+        "0": "JACKPOT! Bingo nach nur {balls} Kugeln: je {amount} Jetons!"
+      }
     }
   },
   "fullscreen": "Vollbild",

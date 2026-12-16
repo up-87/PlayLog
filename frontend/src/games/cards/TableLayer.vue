@@ -14,7 +14,7 @@ import ScoreboardDrawer from './ui/ScoreboardDrawer.vue'
 import StartScreen from './ui/StartScreen.vue'
 import { tableLog } from './ui/tableLog'
 import { CARD_GAMES } from './games'
-import type { CardGameId } from './engine/types'
+import { checkedOptions, type CardGameId } from './engine/types'
 import { againSolo, botRange, close, listen, playerId, readLink, session, soloBots } from './session'
 
 /**
@@ -36,7 +36,12 @@ const solo = computed(() => session.role === 'solo')
 // ---- Solo: how many bots, and dealing anew ----
 const soloGame = computed(() => (solo.value ? snapshot.value?.settings.game ?? null : null))
 const range = computed(() => (soloGame.value ? botRange(soloGame.value) : [0, 0]))
-const bots = computed(() => snapshot.value?.members.filter(member => member.bot).length ?? 0)
+/** The bots at the table; in a game whose bots play inside it (Bingo's hall), as many as its rules say. */
+const bots = computed(() => {
+  const game = soloGame.value
+  if (game && CARD_GAMES[game].crowd) return Number(checkedOptions(CARD_GAMES[game].options, snapshot.value?.settings.options[game]).crowd ?? 0)
+  return snapshot.value?.members.filter(member => member.bot).length ?? 0
+})
 /** A change that would drop a game the player has already played in waits for a yes. */
 const pending = ref<number | null>(null)
 const botsOpen = ref(false)

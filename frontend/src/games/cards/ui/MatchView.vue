@@ -42,6 +42,7 @@ const BOARDS: Record<CardGameId, ReturnType<typeof defineAsyncComponent>> = {
   palace: defineAsyncComponent(() => import('./boards/PalaceBoard.vue')),
   hearts: defineAsyncComponent(() => import('./boards/HeartsBoard.vue')),
   bombdraw: defineAsyncComponent(() => import('./boards/BombBoard.vue')),
+  bingo: defineAsyncComponent(() => import('./boards/BingoBoard.vue')),
   four: defineAsyncComponent(() => import('./boards/FourBoard.vue')),
   chess: defineAsyncComponent(() => import('./boards/ChessBoard.vue')),
   fleet: defineAsyncComponent(() => import('./boards/FleetBoard.vue')),
