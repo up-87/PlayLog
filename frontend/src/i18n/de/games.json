@@ -733,19 +733,16 @@
       },
       "bingo": {
         "crowd": "Mitspieler im Saal (Bots)",
-        "crowdValues": {
-          "0": "Niemand"
-        },
         "price": "Preis einer großen Karte",
-        "pace": "Tempo des Ansagers",
+        "pace": "Tempo des Ansagers (Sekunden je Kugel)",
         "paceValues": {
-          "normal": "Normal (6 s)",
-          "calm": "Gemütlich (8 s)",
-          "brisk": "Zügig (4 s)"
+          "calm": "Ruhig (8)",
+          "normal": "Normal (6)",
+          "brisk": "Zügig (4)"
         },
         "jackpot": "Jackpot für ein Bingo bis Kugel",
         "jackpotValues": {
-          "0": "Kein Jackpot"
+          "0": "Aus"
         },
         "odds": "Chancen zeigen",
         "expect": "Wahrscheinliches Bingo heißt eine Chance von",

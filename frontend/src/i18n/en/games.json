@@ -733,19 +733,16 @@
       },
       "bingo": {
         "crowd": "Players in the hall (bots)",
-        "crowdValues": {
-          "0": "Nobody"
-        },
         "price": "Price of a big card",
-        "pace": "Caller's pace",
+        "pace": "Caller's pace (seconds a ball)",
         "paceValues": {
-          "normal": "Normal (6 s)",
-          "calm": "Calm (8 s)",
-          "brisk": "Brisk (4 s)"
+          "calm": "Calm (8)",
+          "normal": "Normal (6)",
+          "brisk": "Brisk (4)"
         },
         "jackpot": "Jackpot for a bingo up to ball",
         "jackpotValues": {
-          "0": "No jackpot"
+          "0": "Off"
         },
         "odds": "Show the odds",
         "expect": "Likely bingo means a chance of",
@@ -1220,7 +1217,7 @@
     "description": "90 balls, your cards, your stamp: call BINGO! for a full row.",
     "guide": {
       "goal": "Be the first to fill a whole bingo row (15 numbers) with stamps, and call BINGO!",
-      "how": "Buy cards first: a small one has 3 rows, a big one 6 rows with every number from 1 to 90; three big ones cost one token more than two. Six cards at most. Then the caller draws a ball every few seconds. Stamp the numbers yourself – a stamp lands where you touch and cannot be undone; hold it longer for more ink. When a row is full, press BINGO! – on any card. The call is checked: everyone who calls before the next ball shares the win. A bingo up to the jackpot ball (44 by default) wins a fortune.\n⏸ asks the caller for the number again – but not too often. Three false bingos and you leave the hall.\nThe hall's players are bots; how many is among the rules (⚙ in the top bar). To play with friends, open the lobby on the home page.",
+      "how": "Buy cards first: a small one has 3 rows, a big one 6 rows with every number from 1 to 90; three big ones cost one token more than two. Six cards at most. Then the caller draws a ball every few seconds. Stamp the numbers yourself – a stamp lands where you touch and cannot be undone; hold it longer for more ink. When a row is full, press BINGO! – on any card. The call is checked: everyone who calls before the next ball shares the win. A bingo up to the jackpot ball (ball 44 unless the rules say otherwise) wins a fortune.\n⏸ asks the caller for the number again – but not too often. Three false bingos and you leave the hall.\nThe hall's players are bots; how many is among the rules (⚙ in the top bar). To play with friends, open the lobby on the home page.",
       "easy": "The hall's players are careless: they miss numbers, mix up 6 and 9, and call late.",
       "medium": "The hall's players make a mistake now and then.",
       "hard": "The hall's players are sharp and quick to call."
