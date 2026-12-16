@@ -270,13 +270,34 @@ describe('the table', () => {
     expect(layer.get('[data-log-lines]').text()).toContain(`${host()!.match!.seats[seat]!.name} plays`)
     await layer.get('[data-log-close]').trigger('click')
 
-    // Down to two cards, the player may call the last card.
+    // Down to two cards, the player calls the last card while playing: on their turn, with a card to play.
     const state = host()!.match!.state as CmState
     state.hands[0] = state.hands[0]!.slice(0, 2)
+    state.current = other
+    host()!.broadcast()
+    await layer.vm.$nextTick()
+    expect(layer.find('[data-last-card]').exists()).toBe(false)
+    state.current = 0
+    state.drawn = null
+    state.pending = 0
+    Object.assign(state.hands[0]![0]!, { color: state.color, symbol: '7' })
     host()!.broadcast()
     await layer.vm.$nextTick()
     await layer.get('[data-last-card]').trigger('click')
     expect(state.called[0]).toBe(true)
+
+    // Another's call is a sticker on their seat; one who did not call, a warning there.
+    state.called[other] = true
+    state.hands[other] = state.hands[other]!.slice(0, 2)
+    host()!.broadcast()
+    await layer.vm.$nextTick()
+    expect(layer.get(`[data-seat="${other}"] [data-called]`).text()).toContain('last card!')
+    state.called[other] = false
+    state.hands[other] = state.hands[other]!.slice(0, 1)
+    state.catchable = other
+    host()!.broadcast()
+    await layer.vm.$nextTick()
+    expect(layer.get(`[data-seat="${other}"] [data-uncalled]`).text()).toContain("didn't call!")
 
     host()!.endMatch()
     await layer.vm.$nextTick()

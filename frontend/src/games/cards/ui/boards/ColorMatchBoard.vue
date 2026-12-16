@@ -40,7 +40,12 @@ const sorting = useHandSort('colormatch', () => hand.value, { color: byColor, nu
 const recent = computed(() => (view.value.recent?.length ? view.value.recent : [view.value.top]))
 const TILT = [-14, 9, -5, 0]
 const myTurn = computed(() => view.value.current === you.value && view.value.winner === null)
-const canCall = computed(() => view.value.rules.lastCard && you.value >= 0 && !view.value.called[you.value] && hand.value.length > 0 && hand.value.length <= (view.value.callAt ?? 2))
+/**
+ * The last card is called while playing: on one's turn, with a card to play and few enough left. Who
+ * went out to one without calling may still call, before someone catches them.
+ */
+const canCall = computed(() => view.value.rules.lastCard && you.value >= 0 && !view.value.called[you.value] && hand.value.length > 0 && hand.value.length <= (view.value.callAt ?? 2)
+  && ((myTurn.value && view.value.playable.length > 0) || view.value.catchable === you.value))
 const canCatch = computed(() => view.value.catchable !== null && view.value.catchable !== you.value)
 const RING: Record<ColorName, string> = { red: 'ring-[#e2262f]', yellow: 'ring-[#ffc21a]', green: 'ring-[#1f9d55]', blue: 'ring-[#1e63d6]' }
 
@@ -101,11 +106,11 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
       <SeatStrip others :seats="match.seats" :you="you" :current="view.current" :autopilot="match.autopilot">
         <template #detail="{ seat }">
           <CardBacks kind="color" :count="view.counts[seat] ?? 0" :data-count="seat" />
-          <!-- One line kept for the call, so the seat does not grow when it comes. -->
-          <span class="h-4 max-w-full truncate text-[0.65rem] leading-4 font-black uppercase">
-            <span v-if="view.catchable === seat" class="animate-pulse text-destructive">{{ t('games.cards.colorMatch.uncalled') }}</span>
-            <span v-else-if="view.counts[seat] === 1 && view.called[seat]">{{ t('games.cards.colorMatch.called') }}</span>
-          </span>
+          <!-- A call is a sticker over the seat's cards, there for all to see; the seat does not grow. -->
+          <Transition name="sticker">
+            <span v-if="view.catchable === seat" class="sticker absolute bottom-1.5 left-1/2 z-10 -translate-x-1/2 -rotate-3 border-2 border-[#d7263d] bg-[#14120c] px-1.5 py-0.5 text-xs font-black whitespace-nowrap text-[#ff6b7d] uppercase shadow-[2px_2px_0_var(--hard-shadow)] wobble" :data-call="seat" data-uncalled>🚨 {{ t('games.cards.colorMatch.uncalled') }}</span>
+            <span v-else-if="view.called[seat] && (view.counts[seat] ?? 0) <= 3" class="sticker absolute bottom-1.5 left-1/2 z-10 -translate-x-1/2 -rotate-3 border-2 border-foreground bg-[#d7263d] px-1.5 py-0.5 text-xs font-black whitespace-nowrap text-white uppercase shadow-[2px_2px_0_var(--hard-shadow)]" :data-call="seat" data-called>📣 {{ t('games.cards.colorMatch.called') }}</span>
+          </Transition>
         </template>
       </SeatStrip>
 
@@ -196,6 +201,14 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
 </template>
 
 <style scoped>
+.sticker-enter-active { transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.6), opacity 0.2s; }
+.sticker-enter-from { opacity: 0; transform: scale(2.2); }
+.sticker-leave-active { transition: opacity 0.3s; }
+/* Who did not call shakes, solid, until caught or calling. */
+.wobble { animation: wobble 0.9s ease-in-out infinite; }
+@keyframes wobble { 0%, 100% { transform: rotate(0deg) scale(1); } 25% { transform: rotate(-4deg) scale(1.08); } 75% { transform: rotate(4deg) scale(1.08); } }
+.sticker-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .sticker-enter-active { transition: none; } .wobble { animation: none; } }
 .deal-enter-active { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1), opacity 0.3s; }
 .deal-enter-from { transform: translateY(-2rem) scale(0.8); opacity: 0; }
 .deal-leave-active { transition: transform 0.25s, opacity 0.25s; position: absolute; }
