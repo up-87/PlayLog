@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePlayLog } from '@/composables/usePlayLog'
-import { exitFullscreen, fullscreen } from '@/composables/useFullscreen'
+import { exitFullscreen } from '@/composables/useFullscreen'
 import FullscreenButton from '@/components/common/FullscreenButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { newId, newSeed } from '../random'
@@ -129,7 +129,7 @@ watch(() => session.snapshot?.last, last => {
 <template>
   <div class="table-layer fixed inset-0 z-[55] overflow-y-auto overscroll-contain bg-background text-foreground" role="dialog" aria-modal="true" :aria-label="title" data-table-layer>
     <!-- At least as tall as the screen, the game in the room left; held sideways or in full screen, the table uses the whole width. -->
-    <div class="relative mx-auto flex min-h-full w-full max-w-2xl flex-col gap-2 px-3 pt-2 pb-2 short:max-w-4xl short:gap-1 short:pt-1 short:pb-1" :class="game && CARD_GAMES[game].wide ? 'max-w-none! sm:px-6 short:max-w-none!' : fullscreen ? 'max-w-4xl' : ''">
+    <div class="relative mx-auto flex min-h-full w-full flex-col gap-2 px-3 pt-2 pb-2 sm:px-6 short:gap-1 short:pt-1 short:pb-1">
       <header class="flex items-center gap-1.5 border-b-2 border-foreground/80 pb-1.5 short:pb-1">
         <span class="text-2xl leading-none" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>

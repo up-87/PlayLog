@@ -634,7 +634,6 @@ export const bingo: CardGame<BingoState, BingoAction> = {
   gambling: true,
   players: [1, 8],
   crowd: true,
-  wide: true,
   options: [
     { key: 'mode', values: ['hall', 'calculator'] },
     { key: 'crowd', values: [0, 4, 12, 24, 48, 96], initial: 12 },

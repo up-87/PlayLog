@@ -262,4 +262,26 @@ describe('App', () => {
       wrapper.unmount()
     }
   })
+
+  it('closes a card game touched at the table back to its title, whose address stays the same', async () => {
+    i18n.global.locale.value = 'en'
+    await router.push('/play/bingo?level=medium&seed=K7F3Q2')
+    await router.isReady()
+    const wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    try {
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      await wrapper.get('[data-title-play]').trigger('click')
+      await vi.waitFor(() => expect(document.querySelector('[data-table-close]')).not.toBeNull())
+      // A touch counts as having begun.
+      await wrapper.get('[data-game-area]').trigger('pointerdown')
+      ;(document.querySelector('[data-table-close]') as HTMLElement).click()
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      expect(wrapper.find('[data-card-hub]').exists()).toBe(false)
+      expect(wrapper.find('[data-back]').exists()).toBe(true)
+    } finally {
+      const cards = await import('@/games/cards/session')
+      cards.close()
+      wrapper.unmount()
+    }
+  })
 })

@@ -242,10 +242,23 @@ function toTitle() {
 const TITLE = '#title'
 function showTitle() {
   overlay.value = undefined
-  if (started.value || result.value) {
-    leaving = true
-    open({ seed: info?.seeded ? newSeed() : seed ?? newSeed() }, true)
-  } else titleShown.value = true
+  if (started.value || result.value) freshTitle()
+  else titleShown.value = true
+}
+/**
+ * The title once more, before a game afresh: a seeded game gets a new board, at an address of its
+ * own. A game without a seed (the card table's) keeps its address, which would not load the page
+ * again: it is set back here instead, or its page would stay under the closed table.
+ */
+function freshTitle() {
+  const next = info?.seeded ? newSeed() : seed ?? newSeed()
+  if (next === seed) {
+    tryAgain()
+    titleShown.value = true
+    return
+  }
+  leaving = true
+  open({ seed: next }, true)
 }
 provide(SHOW_TITLE, showTitle)
 
@@ -254,8 +267,7 @@ function confirmLeave() {
   pendingLeave.value = undefined
   if (target === TITLE) {
     leave()
-    leaving = true
-    open({ seed: info?.seeded ? newSeed() : seed ?? newSeed() }, true)
+    freshTitle()
     return
   }
   if (!target) return
@@ -345,8 +357,8 @@ const resultText = computed(() => {
   <!-- Held sideways or in full screen, the game takes the whole screen. -->
   <div v-else class="fixed inset-0 z-30 flex bg-background/70 backdrop-blur-sm sm:p-4 short:p-0!" :class="fullscreen ? 'p-0!' : ''" data-play-page>
     <section
-      class="relative mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)] short:max-h-none! short:max-w-none! short:border-0! short:shadow-none!"
-      :class="fullscreen ? 'max-h-none! max-w-none! border-0! shadow-none!' : ''"
+      class="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)] short:max-h-none! short:border-0! short:shadow-none!"
+      :class="fullscreen ? 'max-h-none! border-0! shadow-none!' : ''"
       :aria-label="t(`games.${info.id}.name`)"
     >
       <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2 short:py-1">
