@@ -131,8 +131,8 @@ watch(() => match.value.events, (events: TableEvent[]) => {
       <Button v-if="isHost && !snapshot.solo" type="button" variant="outline" size="sm" data-end-match @click="confirmEnd = true">{{ t('games.cards.endMatch') }}</Button>
     </div>
 
-    <!-- One short line at most; the whole story is in the log of the top bar. -->
-    <div class="pointer-events-none sticky top-0 z-20 -mb-2 grid h-0 justify-items-center overflow-visible short:-mb-1" aria-live="polite">
+    <!-- One short line at most; the whole story is in the log of the top bar. Over the seats, whose bubbles lift them; its row as tall as the line, though the strip itself takes no room. -->
+    <div class="pointer-events-none sticky top-0 z-40 -mb-2 grid h-0 grid-rows-[max-content] justify-items-center overflow-visible short:-mb-1" aria-live="polite">
       <Transition name="toast" mode="out-in">
         <p v-if="toast" :key="toast.seq" class="m-0 max-w-full truncate border-2 border-foreground px-2 py-0.5 text-xs font-bold shadow-[2px_2px_0_var(--hard-shadow)]" :class="toast.mine ? 'bg-primary text-primary-foreground' : 'bg-card'" data-toast>{{ toast.text }}</p>
       </Transition>
