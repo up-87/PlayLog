@@ -225,18 +225,28 @@ html:not([data-theme='dark']):not([data-theme='good-vibes']) .text-primary { col
 /* While a game is open as a panel, the page behind it does not scroll. */
 html.play-open, html.play-open body { overflow: hidden; overscroll-behavior: none; }
 
-/*
- * A card board held sideways on a phone: the table on the left, one's own cards and moves on the
- * right, each half as tall as the screen allows. Upright, the two sides are no boxes of their own
- * and the board stacks as before.
- */
+/* A card board's two parts (the table, one's own cards) stack, on every screen. */
 .board-side { display: contents; }
-@media (orientation: landscape) and (max-height: 32rem) {
-  .board-split {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 0.5rem !important;
-  }
-  .board-split > .board-side { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+
+/*
+ * One's own hand: a single row of cards as large as its width allows (--fan-n: how many), up to a
+ * size the screen's height bears. Too many for the row, they overlap as a hand held, each still
+ * showing its corner; only a very long hand scrolls.
+ */
+.fan {
+  container-type: inline-size;
+  --fan-n: 1;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: safe center;
+  gap: 0 !important;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: thin;
 }
+.fan > * {
+  --fan-w: max(2.4rem, min(7.5rem, 17svh, calc(100cqw / (1 + (var(--fan-n) - 1) * 0.36))));
+  flex-shrink: 0;
+}
+.fan > * + * { margin-left: min(0.3rem, calc((100cqw - var(--fan-n) * var(--fan-w)) / max(var(--fan-n) - 1, 1))); }
+.fan :is(.playing-card, .action-card, .color-card):not(.small, .mini) { --w: var(--fan-w) !important; }

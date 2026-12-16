@@ -39,8 +39,7 @@ function tap(card: Card) {
 </script>
 
 <template>
-  <div class="board-split grid gap-3" data-hearts>
-    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+  <div class="flex flex-col gap-2" data-hearts>
     <div class="board-side">
       <div class="flex justify-between text-xs font-bold text-muted-foreground">
         <span>{{ t('games.cards.hearts.handNo', { hand: view.hand, target: view.target }) }}</span>
@@ -52,7 +51,7 @@ function tap(card: Card) {
           <span class="text-[0.65rem]">{{ t('games.cards.hearts.taken', { count: view.taken[seat] }) }}</span>
         </template>
       </SeatStrip>
-      <button type="button" class="grid min-h-32 grid-cols-4 items-end gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-xs font-bold text-white" :disabled="view.phase !== 'trickDone' && view.phase !== 'handOver'" data-trick @click="act({ type: 'continue' })">
+      <button type="button" class="grid min-h-32 flex-1 grid-cols-4 items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-xs font-bold text-white" :disabled="view.phase !== 'trickDone' && view.phase !== 'handOver'" data-trick @click="act({ type: 'continue' })">
         <span v-for="(seat, index) in match.seats" :key="seat.id" class="grid justify-items-center gap-1" :class="view.trickWinner === index ? 'scale-105' : ''">
           <PlayingCard v-if="view.trick.find(play => play.seat === index)" :card="view.trick.find(play => play.seat === index)!.card" :selected="view.trickWinner === index" />
           <span class="truncate">{{ seat.name }}</span>
@@ -70,7 +69,7 @@ function tap(card: Card) {
       </p>
       <Button v-if="passing" type="button" class="font-black" :disabled="selected.length !== 3" data-pass-cards @click="act({ type: 'pass', cards: selected }); selected = []">{{ t('games.cards.hearts.passCards') }}</Button>
       <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
-      <section class="flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
+      <section class="fan pt-3" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
         <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="p-0" :disabled="!passing && !(myTurn && view.legal.includes(card.id))" @click="tap(card)">
           <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="myTurn && view.legal.includes(card.id)" :dim="myTurn && !view.legal.includes(card.id)" />
         </button>

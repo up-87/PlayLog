@@ -40,8 +40,7 @@ const others = computed(() => props.match.seats.length > 1)
 </script>
 
 <template>
-  <div class="board-split flex flex-col gap-2 short:gap-1" data-blackjack>
-    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+  <div class="flex flex-col gap-2 short:gap-1" data-blackjack>
     <div class="board-side">
       <section class="felt relative flex min-h-0 flex-1 flex-col justify-between gap-1 border-2 border-foreground bg-[#1f6f43] p-2 text-white shadow-[4px_4px_0_var(--hard-shadow)] short:gap-1 short:p-1">
         <div class="flex justify-between text-[0.7rem] font-bold opacity-80">

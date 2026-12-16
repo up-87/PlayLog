@@ -60,8 +60,7 @@ const title = (seat: number) => {
 </script>
 
 <template>
-  <div class="board-split grid gap-3" data-president>
-    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+  <div class="flex flex-col gap-2" data-president>
     <div class="board-side">
       <div class="flex justify-between text-xs font-bold text-muted-foreground">
         <span>{{ t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) }}</span>
@@ -75,7 +74,7 @@ const title = (seat: number) => {
           <span class="text-[0.65rem]">{{ t('games.cards.points', { count: view.scores[seat] }) }}</span>
         </template>
       </SeatStrip>
-      <section class="grid min-h-28 justify-items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-pile>
+      <section class="grid min-h-28 flex-1 content-center justify-items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-pile>
         <template v-if="top">
           <div class="flex gap-1"><PlayingCard v-for="card in top.cards" :key="card.id" :card="card" /></div>
           <span class="text-xs font-bold">{{ match.seats[top.seat]?.name }}</span>
@@ -91,7 +90,7 @@ const title = (seat: number) => {
       </div>
       <Button v-if="view.phase === 'roundOver'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextRound') }}</Button>
       <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
-      <section class="hand flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
+      <section class="hand fan pt-3" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
         <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="p-0" :disabled="!myTurn" @click="toggle(card)">
           <PlayingCard :card="card" :selected="selected.includes(card.id)" />
         </button>

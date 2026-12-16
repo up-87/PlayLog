@@ -25,8 +25,7 @@ const inHand = computed(() => view.value.phase === 'betting' && you.value >= 0 &
 </script>
 
 <template>
-  <div class="board-split grid gap-3" data-brag>
-    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+  <div class="flex flex-col gap-2" data-brag>
     <div class="board-side">
       <div class="flex flex-wrap justify-between gap-2 text-xs font-bold text-muted-foreground">
         <span>{{ t('games.cards.poker.handNo', { hand: view.hand }) }}</span>
@@ -41,9 +40,9 @@ const inHand = computed(() => view.value.phase === 'betting' && you.value >= 0 &
           <span v-if="view.won[seat]" class="font-black">+{{ view.won[seat] }}</span>
         </template>
       </SeatStrip>
-      <section class="grid justify-items-center gap-2 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white">
+      <section class="grid flex-1 content-center justify-items-center gap-2 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white">
         <span class="border-2 border-white/70 px-3 py-0.5 font-black" data-pot>{{ t('games.cards.poker.potAmount', { amount: view.pot }) }}</span>
-        <div class="flex gap-1" data-my-cards>
+        <div class="fan w-full" :style="{ '--fan-n': (view.hands[you] ?? []).length }" data-my-cards>
           <PlayingCard v-for="(card, index) in view.hands[you] ?? []" :key="index" :card="card" />
         </div>
         <span v-if="view.handNames[you] && view.shown.includes(you)" class="font-black">{{ t(`games.cards.hands.${view.handNames[you]}`) }}</span>

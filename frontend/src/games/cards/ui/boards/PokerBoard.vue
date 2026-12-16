@@ -52,8 +52,7 @@ const label = computed(() => (props.match.game === 'draw' ? ({ bet1: t('games.ca
 </script>
 
 <template>
-  <div class="board-split flex flex-col gap-2 short:gap-1" :data-poker="match.game">
-    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+  <div class="flex flex-col gap-2 short:gap-1" :data-poker="match.game">
     <div class="board-side">
       <div class="flex flex-wrap justify-between gap-2 text-xs font-bold text-muted-foreground">
         <span>{{ t('games.cards.poker.handNo', { hand: view.hand }) }} · {{ label }}</span>
@@ -84,7 +83,7 @@ const label = computed(() => (props.match.game === 'draw' ? ({ bet1: t('games.ca
     </div>
     <div class="board-side">
       <section v-if="mine.length" class="grid justify-items-center gap-1" data-my-cards>
-        <TransitionGroup name="deal" tag="div" class="flex flex-wrap justify-center gap-1">
+        <TransitionGroup name="deal" tag="div" class="fan w-full pt-2" :style="{ '--fan-n': mine.length }">
           <button v-for="card in mine" :key="card.id" type="button" class="p-0" :disabled="!drawingNow" :aria-pressed="discards.includes(card.id)" :data-hole="card.id" @click="toggle(card)">
             <PlayingCard :card="card" :selected="discards.includes(card.id)" :dim="view.betting.folded[you] && view.phase !== 'between'" />
           </button>

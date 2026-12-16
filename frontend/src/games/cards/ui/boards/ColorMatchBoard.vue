@@ -96,8 +96,7 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
 </script>
 
 <template>
-  <div class="board-split grid gap-3" data-color-match>
-    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+  <div class="flex flex-col gap-2" data-color-match>
     <div class="board-side">
       <SeatStrip others :seats="match.seats" :you="you" :current="view.current" :autopilot="match.autopilot">
         <template #detail="{ seat }">
@@ -110,7 +109,7 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
         </template>
       </SeatStrip>
 
-      <section class="relative flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
+      <section class="relative flex flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
         <span class="absolute top-1 left-2 text-2xl text-white/80" :title="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-xs font-bold text-white disabled:opacity-60" :disabled="!myTurn || (view.drawn !== null && view.pending === 0)" data-draw-pile @click="act({ type: 'draw' })">
           <DeckStack :count="view.pile"><ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" /></DeckStack>
@@ -168,7 +167,7 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
       <p v-else-if="view.winner === null" class="m-0 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
 
       <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
-      <section class="hand flex gap-1 overflow-x-auto px-1 pb-2" :class="view.rules.doubles ? 'pt-6' : 'pt-3'" data-my-hand>
+      <section class="hand fan px-1 pb-2" :class="view.rules.doubles ? 'pt-6' : 'pt-3'" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
         <TransitionGroup name="deal">
           <span v-for="card in sorting.sorted.value" :key="card.id" class="relative shrink-0">
             <button type="button" class="p-0" :disabled="!view.playable.includes(card.id)" :data-hand-card="`${card.color}:${card.symbol}`" @click="play(card)">
@@ -194,8 +193,6 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
 </template>
 
 <style scoped>
-.hand { justify-content: safe center; }
-.hand > * + * { margin-left: -0.6rem; }
 .deal-enter-active { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1), opacity 0.3s; }
 .deal-enter-from { transform: translateY(-2rem) scale(0.8); opacity: 0; }
 .deal-leave-active { transition: transform 0.25s, opacity 0.25s; position: absolute; }

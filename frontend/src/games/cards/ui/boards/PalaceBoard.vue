@@ -52,8 +52,7 @@ function play() {
 </script>
 
 <template>
-  <div class="board-split flex flex-col gap-2 short:gap-1" data-palace>
-    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+  <div class="flex flex-col gap-2 short:gap-1" data-palace>
     <div class="board-side">
       <SeatStrip others :seats="match.seats" :you="you" :current="view.phase === 'swap' ? match.seats.map((_, seat) => seat).filter(seat => !view.ready[seat]) : view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
         <template #detail="{ seat }">
@@ -102,7 +101,7 @@ function play() {
           </button>
         </div>
         </div>
-        <div class="flex flex-wrap justify-center gap-1 pt-1">
+        <div class="fan pt-2" :style="{ '--fan-n': hand.length }">
           <button v-for="card in hand" :key="card.id" type="button" class="p-0" :data-hand="card.id" @click="choose(card, 'hand')">
             <PlayingCard :card="card" :selected="selected.includes(card.id) || swapping === card.id" />
           </button>

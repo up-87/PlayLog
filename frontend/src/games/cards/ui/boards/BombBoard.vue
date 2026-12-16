@@ -64,8 +64,7 @@ const positions = computed(() => {
 </script>
 
 <template>
-  <div class="board-split grid gap-3" data-bomb-draw>
-    <!-- Held sideways on a phone: the table on the left, one's own cards and moves on the right. -->
+  <div class="flex flex-col gap-2" data-bomb-draw>
     <div class="board-side">
       <SeatStrip others :seats="match.seats" :you="you" :current="view.favor ? view.favor.target : view.defusing ?? view.current" :out="view.alive.map(alive => !alive)" :autopilot="match.autopilot">
         <template #detail="{ seat }">
@@ -74,7 +73,7 @@ const positions = computed(() => {
           <span v-if="seat === view.current && view.turns > 1" class="text-[0.65rem] font-black">{{ t('games.cards.bomb.turns', { count: view.turns }) }}</span>
         </template>
       </SeatStrip>
-      <section class="flex items-center justify-center gap-6 border-2 border-foreground/40 bg-[#3b1f2b] p-3 text-xs font-bold text-white" data-piles>
+      <section class="flex flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#3b1f2b] p-3 text-xs font-bold text-white" data-piles>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-white disabled:opacity-60" :disabled="!myTurn" data-draw @click="act({ type: 'draw' })">
           <DeckStack :count="view.deck"><ActionCardView :card="{ id: -1, kind: null, faceUp: false }" /></DeckStack>
           <span>{{ t('games.cards.bomb.deck', { count: view.deck }) }}</span>
@@ -102,7 +101,7 @@ const positions = computed(() => {
         <Button type="button" variant="outline" class="font-black" :disabled="!playable" data-play @click="needsTarget ? (picking = true) : play()">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
         <Button type="button" class="font-black" data-draw-card @click="act({ type: 'draw' })">{{ t('games.cards.bomb.drawEnd') }}</Button>
       </div>
-      <section class="hand flex flex-wrap justify-center gap-1 pt-3" data-my-hand>
+      <section class="hand fan pt-3" :style="{ '--fan-n': hand.length }" data-my-hand>
         <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!myTurn && !giving" @click="tap(card)">
           <ActionCardView :card="card" :selected="selected.includes(card.id)" />
         </button>
