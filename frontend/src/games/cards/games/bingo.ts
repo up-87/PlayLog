@@ -300,6 +300,7 @@ function call(state: BingoState, entry: Omit<Call, 'at'>, rng: Rng, now: number)
 /** The calls are checked: the right ones share the win; the wrong ones are told, warned, or sent home. */
 function verdict(state: BingoState, rng: Rng, now: number) {
   const winners: Call[] = []
+  let told = false
   for (const entry of state.calls) {
     const human = entry.seat !== undefined && !state.seats[entry.seat]!.bot
     const result = human ? checkSeat(state, entry.seat!) : checkBot(state, entry.bot!)
@@ -323,6 +324,7 @@ function verdict(state: BingoState, rng: Rng, now: number) {
       bot.callAt = undefined
       if (strikes >= 3) bot.out = true
     }
+    told = true
     if (strikes === 1) say(state, 'carryOn', who, { table, values: { v: rng.int(1000) } })
     else if (strikes === 2) say(state, 'warn', who, { table, values: { v: rng.int(1000) } })
     else {
@@ -337,7 +339,7 @@ function verdict(state: BingoState, rng: Rng, now: number) {
   if (!winners.length) {
     state.phase = 'draw'
     state.nextAt = now + pace(state)
-    say(state, 'onwards', -1, { values: { v: rng.int(1000) } })
+    if (!told) say(state, 'onwards', -1, { values: { v: rng.int(1000) } })
     return
   }
   const limit = Number(state.options.jackpot)

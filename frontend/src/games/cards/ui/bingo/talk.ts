@@ -16,14 +16,13 @@ export const spokenByPlayer = (line: Talk) => SPOKEN_BY_PLAYER.has(line.key) && 
 
 /** One of the variants under [key] (a text, or an object of texts), chosen by [v]. */
 function variant(texts: Texts, key: string, v: number, values: Record<string, unknown>): string | undefined {
-  if (!texts.te(key)) return undefined
+  // te() knows only single texts: a group of variants is looked up with tm().
   const raw = texts.tm(key)
-  if (raw && typeof raw === 'object') {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const all = Object.values(raw as Record<string, unknown>)
-    if (!all.length) return undefined
-    return texts.rt(all[v % all.length] as never, values)
+    if (all.length && !('type' in (raw as object))) return texts.rt(all[v % all.length] as never, values)
   }
-  return texts.t(key, values)
+  return texts.te(key) ? texts.t(key, values) : undefined
 }
 
 /**
@@ -56,6 +55,9 @@ export function talkText(texts: Texts, line: Talk, seats: Seat[]): string {
   const v = Number(line.values?.v ?? 0)
   if (line.key === 'call') return callText(texts, Number(line.values?.n), v)
   const values: Record<string, unknown> = { ...line.values, name: nameOf(texts, line, seats) }
-  if (typeof values.n === 'number' && values.n > 0) values.color = texts.t(`games.bingo.colors.${ballColor(values.n)}`)
+  if (typeof values.n === 'number' && values.n > 0) {
+    values.color = texts.t(`games.bingo.colors.${ballColor(values.n)}`)
+    values.digits = String(values.n).split('').join(', ')
+  }
   return variant(texts, `games.bingo.talk.${line.key}`, v, values) ?? line.key
 }

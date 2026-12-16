@@ -50,7 +50,8 @@ const layout = computed(() => {
     const down = Math.ceil(count / across)
     const wide = across * COLUMNS + (across - 1) * GAP
     const tall = down * (LINES + label.value) + (down - 1) * GAP
-    const cell = Math.min(room.value.width / wide, room.value.height / tall)
+    // Each row has a border of 2px round it.
+    const cell = Math.min((room.value.width - across * 4) / wide, (room.value.height - down * 4) / tall)
     if (cell > best.cell * 1.05) best = { across, cell }
   }
   return { across: best.across, cell: Math.max(14, Math.floor(Math.min(best.cell, 64))) }
@@ -129,7 +130,7 @@ const percent = (chance: number) => (chance >= 0.01 ? `${Math.round(chance * 100
 </script>
 
 <template>
-  <div ref="box" class="relative grid h-full min-h-0 w-full place-items-center overflow-hidden" data-bingo-card>
+  <div ref="box" class="grid min-h-0 place-items-center overflow-hidden" data-bingo-card>
     <div class="grid" :style="{ gridTemplateColumns: `repeat(${layout.across}, ${layout.cell * COLUMNS}px)`, columnGap: `${layout.cell * GAP}px`, rowGap: `${layout.cell * GAP}px` }">
       <div v-for="(ticket, index) in card.tickets" :key="index" class="grid" :data-ticket="index">
         <div v-if="odds" class="flex items-end justify-between gap-1 overflow-hidden px-0.5 leading-none font-bold whitespace-nowrap text-muted-foreground" :style="{ height: `${layout.cell * label}px`, fontSize: `${Math.max(9, layout.cell * 0.36)}px` }" data-row-odds>
