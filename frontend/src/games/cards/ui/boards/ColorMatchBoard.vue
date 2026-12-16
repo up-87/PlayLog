@@ -135,13 +135,15 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
 
     </div>
     <div class="board-side">
+      <!-- A strip of its own height between the table and the hand: what comes and goes in it (the calls, a line of text, the colour to choose) never makes the table larger or smaller. -->
+      <div class="relative grid h-24 shrink-0 content-center gap-1 short:h-20" data-action-strip>
       <div class="flex flex-wrap justify-center gap-2">
         <Button v-if="canCall" type="button" class="h-12 animate-[pulse_1.2s_ease-in-out_infinite] px-6 text-lg font-black" data-last-card @click="act({ type: 'callLast' })">📣 {{ t('games.cards.colorMatch.lastCard') }}</Button>
         <Button v-if="canCatch" type="button" variant="destructive" class="h-12 px-6 text-lg font-black" data-catch @click="act({ type: 'catch', target: view.catchable })">🚨 {{ t('games.cards.colorMatch.catch', { name: match.seats[view.catchable!]?.name }) }}</Button>
         <Button v-if="myTurn && view.drawn !== null && !view.rules.forcePlay" type="button" variant="outline" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.colorMatch.keep') }}</Button>
       </div>
       <!-- The colour of a wild card, chosen right above the hand: how many of each colour it keeps shows on each. -->
-      <section v-if="choosing?.step === 'color'" class="grid gap-1.5 border-2 border-foreground bg-card p-2 shadow-[3px_3px_0_var(--hard-shadow)]" role="group" :aria-label="t('games.cards.colorMatch.chooseColor')" data-picker data-color-choice>
+      <section v-if="choosing?.step === 'color'" class="absolute inset-x-0 bottom-0 z-30 grid gap-1.5 border-2 border-foreground bg-card p-2 shadow-[3px_3px_0_var(--hard-shadow)]" role="group" :aria-label="t('games.cards.colorMatch.chooseColor')" data-picker data-color-choice>
         <div class="flex items-center gap-2">
           <strong class="mr-auto text-sm font-black">{{ t('games.cards.colorMatch.chooseColor') }}</strong>
           <button type="button" class="text-sm text-muted-foreground underline" data-choice-cancel @click="choosing = null">{{ t('games.cards.cancel') }}</button>
@@ -161,10 +163,11 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
           </button>
         </div>
       </section>
-      <p v-else-if="myTurn" class="m-0 text-center text-sm font-black" role="status">
+      <p v-if="myTurn" class="m-0 line-clamp-2 text-center text-sm font-black" role="status">
         {{ view.drawn !== null ? t(view.rules.forcePlay ? 'games.cards.colorMatch.mustPlayDrawn' : 'games.cards.colorMatch.playDrawn') : view.pending ? t('games.cards.colorMatch.stackOrDraw', { count: view.pending }) : t('games.cards.yourTurn') }}
       </p>
-      <p v-else-if="view.winner === null" class="m-0 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
+      <p v-else-if="view.winner === null" class="m-0 line-clamp-2 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
+      </div>
 
       <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
       <section class="hand fan px-1 pb-2" :class="view.rules.doubles ? 'pt-6' : 'pt-3'" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>

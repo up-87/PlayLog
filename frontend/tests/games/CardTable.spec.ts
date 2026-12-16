@@ -247,7 +247,25 @@ describe('the table', () => {
     host()!.act(host()!.match!.seats[seat]!.id, { type: 'play', card: card.id })
     await layer.vm.$nextTick()
     expect(layer.get(`[data-seat="${seat}"] [data-seat-note]`).text()).toMatch(/^plays /)
+    expect(layer.get(`[data-seat="${seat}"] [data-seat-note]`).attributes('data-latest')).toBeDefined()
     expect(layer.find('[data-toast]').exists()).toBe(false)
+    // The bubble stays; when that seat is to move again it is acting, and its bubble is empty.
+    bot.current = seat
+    host()!.broadcast()
+    await layer.vm.$nextTick()
+    expect(layer.find(`[data-seat="${seat}"] [data-seat-note]`).exists()).toBe(false)
+    // Another seat's move is the latest; the earlier one, shown again, is fainter.
+    const other = [1, 2, 3].find(index => index !== seat)!
+    bot.current = other
+    const next = Object.assign(bot.hands[other]![0]!, { color: 'red', symbol: '6' })
+    host()!.act(host()!.match!.seats[other]!.id, { type: 'play', card: next.id })
+    await layer.vm.$nextTick()
+    expect(layer.get(`[data-seat="${other}"] [data-seat-note]`).attributes('data-latest')).toBeDefined()
+    const older = layer.find(`[data-seat="${seat}"] [data-seat-note]`)
+    if (older.exists()) {
+      expect(older.attributes('data-latest')).toBeUndefined()
+      expect(Number((older.element as HTMLElement).style.opacity)).toBeLessThan(1)
+    }
     await layer.get('[data-log-open]').trigger('click')
     expect(layer.get('[data-log-lines]').text()).toContain(`${host()!.match!.seats[seat]!.name} plays`)
     await layer.get('[data-log-close]').trigger('click')

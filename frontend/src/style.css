@@ -243,6 +243,8 @@ html.play-open, html.play-open body { overflow: hidden; overscroll-behavior: non
   overflow-x: auto;
   overflow-y: visible;
   scrollbar-width: thin;
+  /* As tall as its largest cards, whatever it holds: fewer, larger cards never squeeze the table. */
+  min-height: calc(min(7.5rem, 17svh) * 1.45 + 1.5rem);
 }
 .fan > * {
   --fan-w: max(2.4rem, min(7.5rem, 17svh, calc(100cqw / (1 + (var(--fan-n) - 1) * 0.36))));

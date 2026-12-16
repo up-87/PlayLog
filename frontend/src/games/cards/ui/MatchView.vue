@@ -84,6 +84,8 @@ onMounted(() => {
 // ---- What happened: a bubble at the seat that moved, the sentence in the log ----
 // The board shows the moves; a toast is left only for what was done to the player, and what belongs
 // to no seat (a shuffle, the blinds going up), or every move in a game of two without seats shown.
+/** How many seats' last moves are shown at once, the older ever fainter. */
+const NOTES_KEPT = 4
 const notes = ref<Record<number, SeatNote>>({})
 const strips = ref(0)
 provide(SEAT_NOTES, notes)
@@ -101,14 +103,10 @@ watch(() => match.value.events, (events: TableEvent[]) => {
     logLine({ seq: event.seq, text, mine: event.who === you || event.target === you })
     const seat = event.who ?? event.target
     if (seat !== undefined && seat !== you && strips.value > 0) {
-      const note = { seq: event.seq, text: describeShort(t, event, match.value.seats, seat) }
-      notes.value = { ...notes.value, [seat]: note }
-      window.setTimeout(() => {
-        if (notes.value[seat] === note) {
-          const { [seat]: _, ...rest } = notes.value
-          notes.value = rest
-        }
-      }, 2600)
+      // Each seat's last move stays until its next; only the latest few are kept.
+      const next = { ...notes.value, [seat]: { seq: event.seq, text: describeShort(t, event, match.value.seats, seat) } }
+      const kept = Object.entries(next).sort(([, a], [, b]) => b.seq - a.seq).slice(0, NOTES_KEPT)
+      notes.value = Object.fromEntries(kept)
     }
     if (toMe || seat === undefined || (strips.value === 0 && event.who !== you)) {
       const shown = { seq: event.seq, text, mine: toMe }

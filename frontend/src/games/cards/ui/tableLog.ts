@@ -26,7 +26,7 @@ export function clearLog() {
 
 import type { InjectionKey } from 'vue'
 
-/** The latest move of each seat, as a few words for a bubble at that seat, gone after a moment. */
+/** The last move of each seat, as a few words for a bubble at that seat, until its next. */
 export type SeatNote = { seq: number; text: string }
 export const SEAT_NOTES: InjectionKey<Ref<Record<number, SeatNote>>> = Symbol('seat-notes')
 /** How many seat strips show the seats now: with none (the games of two), the moves are toasts. */
