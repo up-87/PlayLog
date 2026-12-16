@@ -1453,7 +1453,7 @@
       "best": "Best: {name}, {count} to go",
       "soon": "Bingo with the next ball: {next} · within 5: ≈{five} · within 10: ≈{ten}",
       "full": "{name} is full – BINGO!",
-      "setupHint": "Type in your cards: each row has 3 lines of 9 columns, each number in its column (1–9, 10–19 … 80–90). Then tap the balls as they are called; a second tap takes one back. The cards are kept on this device.",
+      "setupHint": "Type in your cards: each row has 3 lines of 9 columns, each number in its column (1–9, 10–19 … 80–90). Then tap the balls as they are called, on the board of balls or on your cards; a second tap takes one back. The cards are kept on this device.",
       "card": "Card {n}",
       "rows": "Rows",
       "fewerRows": "One row less",

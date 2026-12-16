@@ -11,7 +11,7 @@ export type ShownRow = { card: number; t: number; ticket: Ticket }
  * Some bingo rows (3 lines of 9 columns each), as large as the room allows: one below the other
  * when it is tall, side by side when it is wide. A stamp lands exactly where it is touched; held
  * longer, it takes more ink; it cannot be taken back. In the calculator the drawn numbers are
- * marked by themselves. With the odds shown, each row tells how many of its numbers are left, by
+ * marked by themselves, and a tap on a number draws it, or takes it back. With the odds shown, each row tells how many of its numbers are left, by
  * which ball it is likely full, and its jackpot chance; a tap on them changes how likely.
  */
 const props = defineProps<{
@@ -24,13 +24,15 @@ const props = defineProps<{
   drawn: number[]
   /** The calculator: the drawn numbers are marked, and count as such for the odds. */
   calculator: boolean
+  /** The calculator while balls are drawn: a number tapped is drawn or taken back. */
+  picking?: boolean
   odds: boolean
   expect: number
   limit: number
   /** Whether to name the card a row is on. */
   named: boolean
 }>()
-const emit = defineEmits<{ stamp: [stamp: { card: number; t: number; x: number; y: number; ink: number }]; expect: [] }>()
+const emit = defineEmits<{ stamp: [stamp: { card: number; t: number; x: number; y: number; ink: number }]; expect: []; pick: [n: number] }>()
 const { t } = useI18n()
 
 // ---- Size: the layout whose fields are largest ----
@@ -91,6 +93,16 @@ const pressing = ref<{ card: number; t: number; x: number; y: number; ink: numbe
 let frame = 0
 let key = 0
 const inkAfter = (ms: number) => Math.min(1, 0.35 + ms / 800)
+
+/** The calculator: the number under a tap is drawn, or taken back. */
+function pick(event: MouseEvent, row: ShownRow) {
+  if (!props.picking) return
+  const area = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const column = Math.floor(((event.clientX - area.left) / area.width) * COLUMNS)
+  const line = Math.floor(((event.clientY - area.top) / area.height) * LINES)
+  const n = row.ticket[line]?.[column]
+  if (n) emit('pick', n)
+}
 
 function down(event: PointerEvent, row: ShownRow) {
   if (!props.live || pressing.value) return
@@ -174,11 +186,12 @@ const percent = (chance: number) => (chance >= 0.01 ? `${Math.round(chance * 100
         </button>
         <div
           class="relative grid touch-none border-2 border-foreground bg-card select-none"
-          :class="live ? 'cursor-crosshair' : ''"
+          :class="live ? 'cursor-crosshair' : picking ? 'cursor-pointer' : ''"
           :style="{ gridTemplateColumns: `repeat(${COLUMNS}, ${layout.cell}px)`, gridTemplateRows: `repeat(${LINES}, ${layout.cell}px)` }"
           @pointerdown="down($event, row)"
           @pointerup="up"
           @pointercancel="cancel"
+          @click="pick($event, row)"
           @contextmenu.prevent
         >
           <template v-for="(line, l) in row.ticket" :key="l">

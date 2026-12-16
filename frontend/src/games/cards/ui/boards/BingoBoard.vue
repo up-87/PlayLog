@@ -241,12 +241,14 @@ watch(subtitle, async () => {
         :live="playing && !view.banned && !calculator"
         :drawn="drawn"
         :calculator="calculator"
+        :picking="calculator && view.phase === 'draw'"
         :odds="odds"
         :expect="expect"
         :limit="calculator ? 0 : view.limit"
         :named="true"
         @stamp="stamp"
         @expect="nextExpect"
+        @pick="act({ type: 'pick', n: $event })"
       />
     </div>
 

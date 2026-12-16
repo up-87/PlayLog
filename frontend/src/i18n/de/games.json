@@ -1453,7 +1453,7 @@
       "best": "Beste: {name}, noch {count}",
       "soon": "Bingo mit der nächsten Kugel: {next} · in 5: ≈{five} · in 10: ≈{ten}",
       "full": "{name} ist voll – BINGO!",
-      "setupHint": "Tippe deine Karten ein: Jede Reihe hat 3 Zeilen mit 9 Spalten, jede Zahl in ihrer Spalte (1–9, 10–19 … 80–90). Dann tippe die Kugeln an, wie sie gezogen werden; ein zweites Tippen nimmt eine zurück. Die Karten bleiben auf diesem Gerät gespeichert.",
+      "setupHint": "Tippe deine Karten ein: Jede Reihe hat 3 Zeilen mit 9 Spalten, jede Zahl in ihrer Spalte (1–9, 10–19 … 80–90). Dann tippe die Kugeln an, wie sie gezogen werden, auf der Kugeltafel oder auf deinen Karten; ein zweites Tippen nimmt eine zurück. Die Karten bleiben auf diesem Gerät gespeichert.",
       "card": "Karte {n}",
       "rows": "Reihen",
       "fewerRows": "Eine Reihe weniger",
