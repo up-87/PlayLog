@@ -224,6 +224,11 @@ describe('the bingo calculator', () => {
     expect(end.losers).toEqual([])
   })
 
+  it('leaves out the settings that mean nothing to it', () => {
+    expect(bingo.irrelevant!({ mode: 'calculator' })).toEqual({ options: ['crowd', 'price', 'pace', 'jackpot'], tokens: true, bots: true })
+    expect(bingo.irrelevant!({ mode: 'hall' })).toEqual({})
+  })
+
   it('refuses a number in the wrong column', () => {
     const { state, rng } = hall({ mode: 'calculator' })
     const wrong = row([5])

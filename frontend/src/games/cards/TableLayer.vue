@@ -14,7 +14,7 @@ import ScoreboardDrawer from './ui/ScoreboardDrawer.vue'
 import StartScreen from './ui/StartScreen.vue'
 import { tableLog } from './ui/tableLog'
 import { CARD_GAMES } from './games'
-import { checkedOptions, type CardGameId } from './engine/types'
+import { checkedOptions, irrelevantOf, type CardGameId } from './engine/types'
 import { againSolo, botRange, close, listen, playerId, readLink, session, soloBots } from './session'
 
 /**
@@ -37,6 +37,8 @@ const solo = computed(() => session.role === 'solo')
 const soloGame = computed(() => (solo.value ? snapshot.value?.settings.game ?? null : null))
 const range = computed(() => (soloGame.value ? botRange(soloGame.value) : [0, 0]))
 /** The bots at the table; in a game whose bots play inside it (Bingo's hall), as many as its rules say. */
+/** Rules under which no bot plays (Bingo's calculator): the top bar counts none. */
+const noBots = computed(() => !!soloGame.value && !!irrelevantOf(CARD_GAMES[soloGame.value], checkedOptions(CARD_GAMES[soloGame.value].options, snapshot.value?.settings.options[soloGame.value])).bots)
 const bots = computed(() => {
   const game = soloGame.value
   if (game && CARD_GAMES[game].crowd) {
@@ -131,7 +133,7 @@ watch(() => session.snapshot?.last, last => {
       <header class="flex items-center gap-1.5 border-b-2 border-foreground/80 pb-1.5 short:pb-1">
         <span class="text-2xl leading-none" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>
-        <button v-if="soloGame" type="button" class="flex h-9 shrink-0 items-center gap-1 border-2 px-2 text-sm font-black tabular-nums hover:border-primary" :class="botsOpen ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/70'" :aria-expanded="botsOpen" :aria-label="t('games.cards.botSettings')" :title="t('games.cards.botSettings')" data-bot-count @click="botsOpen = !botsOpen; tableLog.open = false">⚙ 🤖 <span data-bots-shown>{{ bots }}</span> <span class="text-[0.6rem]" aria-hidden="true">▼</span></button>
+        <button v-if="soloGame" type="button" class="flex h-9 shrink-0 items-center gap-1 border-2 px-2 text-sm font-black tabular-nums hover:border-primary" :class="botsOpen ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/70'" :aria-expanded="botsOpen" :aria-label="t('games.cards.botSettings')" :title="t('games.cards.botSettings')" data-bot-count @click="botsOpen = !botsOpen; tableLog.open = false">⚙<template v-if="!noBots"> 🤖 <span data-bots-shown>{{ bots }}</span></template> <span class="text-[0.6rem]" aria-hidden="true">▼</span></button>
         <!-- What happened, as sentences: the board shows the moves, this tells them all. -->
         <button v-if="snapshot?.match" type="button" class="relative grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary" :class="tableLog.open ? 'border-foreground bg-primary' : 'border-foreground/70'" :aria-expanded="tableLog.open" :aria-label="t('games.cards.log')" :title="t('games.cards.log')" data-log-open @click="openLog">
           📜<span v-if="tableLog.unread && !tableLog.open" class="absolute -top-1.5 -right-1.5 min-w-4 bg-foreground px-0.5 text-[0.6rem] leading-4 font-black text-background tabular-nums" data-log-unread>{{ tableLog.unread > 99 ? '99+' : tableLog.unread }}</span>

@@ -63,6 +63,11 @@ export interface CardGame<S extends BaseState = BaseState, A = unknown> {
   /** Its table uses the whole width of a large screen (Bingo's cards side by side). */
   wide?: boolean
   options: readonly OptionSpec[]
+  /**
+   * What means nothing under [options], so the panels leave it out: options by key, the tokens'
+   * settings, the bots' (Bingo's calculator has neither tokens nor bots).
+   */
+  irrelevant?(options: Options): Irrelevant
   setup(seats: Seat[], options: Options, context: SetupContext): S
   /** Applies [action] by [seat]; the key of the reason when it is not allowed. */
   act(state: S, seat: number, action: A, rng: Rng, now: number): string | undefined | void
@@ -88,6 +93,13 @@ export function note(state: BaseState, key: string, extra: Omit<TableEvent, 'seq
   state.seq++
   state.events.push({ seq: state.seq, key, ...extra })
   if (state.events.length > 8) state.events.splice(0, state.events.length - 8)
+}
+
+export type Irrelevant = { options?: readonly string[]; tokens?: boolean; bots?: boolean }
+
+/** What [game] leaves out under [options]: nothing, unless it says otherwise. */
+export function irrelevantOf(game: { irrelevant?(options: Options): Irrelevant }, options: Options): Irrelevant {
+  return game.irrelevant?.(options) ?? {}
 }
 
 /** The defaults of [specs]. */

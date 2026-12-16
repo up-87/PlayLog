@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BOT_SPEEDS } from '../engine/ai-bots'
 import { REBUY_POLICIES, START_TOKENS } from '../engine/token-manager'
-import { checkedOptions } from '../engine/types'
+import { checkedOptions, irrelevantOf } from '../engine/types'
 import { CARD_GAMES } from '../games'
 import type { LobbySettings } from '../protocol'
 import { host } from '../session'
@@ -14,6 +14,9 @@ const props = withDefaults(defineProps<{ settings: LobbySettings; editable: bool
 const { t, te } = useI18n()
 const game = computed(() => CARD_GAMES[props.settings.game!])
 const options = computed(() => checkedOptions(game.value.options, props.settings.options[game.value.id]))
+/** What the chosen rules make meaningless is left out. */
+const irrelevant = computed(() => irrelevantOf(game.value, options.value))
+const specs = computed(() => game.value.options.filter(spec => !irrelevant.value.options?.includes(spec.key)))
 
 function label(key: string, value: string | number | boolean) {
   const specific = `games.cards.options.${game.value.id}.${key}Values.${String(value)}`
@@ -37,7 +40,7 @@ const customStart = (event: Event) => {
   <section class="grid gap-3 border-2 border-foreground/30 bg-card p-3" data-rules>
     <strong class="text-base">⚙️ {{ t('games.cards.rulesTitle', { game: t(`games.${game.id}.name`) }) }}</strong>
     <p class="m-0 text-sm text-muted-foreground">{{ t(`games.${game.id}.description`) }}</p>
-    <div v-for="spec in game.options" :key="spec.key" class="grid gap-1" :data-option="spec.key">
+    <div v-for="spec in specs" :key="spec.key" class="grid gap-1" :data-option="spec.key">
       <span class="text-sm font-bold">{{ t(`games.cards.options.${game.id}.${spec.key}`) }}</span>
       <div class="flex flex-wrap border border-border" role="group">
         <button
@@ -54,7 +57,7 @@ const customStart = (event: Event) => {
       </div>
     </div>
 
-    <template v-if="game.gambling">
+    <template v-if="game.gambling && !irrelevant.tokens">
       <strong class="mt-1 text-base">🪙 {{ t('games.cards.tokens.title') }}</strong>
       <div class="grid gap-1" data-option="start">
         <span class="text-sm font-bold">{{ t('games.cards.tokens.start') }}</span>
@@ -91,7 +94,7 @@ const customStart = (event: Event) => {
       </div>
     </template>
 
-    <template v-if="bots">
+    <template v-if="bots && !irrelevant.bots">
     <strong class="mt-1 text-base">🤖 {{ t('games.cards.botsTitle') }}</strong>
     <div class="grid gap-1" data-option="botLevel">
       <span class="text-sm font-bold">{{ t('games.cards.botLevel') }}</span>

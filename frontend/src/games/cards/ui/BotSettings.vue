@@ -6,6 +6,7 @@ import type { Snapshot } from '../protocol'
 import { botRange, host } from '../session'
 import RulesPanel from './RulesPanel.vue'
 import { CARD_GAMES } from '../games'
+import { checkedOptions, irrelevantOf } from '../engine/types'
 
 /**
  * Solo, the bots' settings from the top bar: how many (changing it deals anew), how strong, how
@@ -18,13 +19,18 @@ const range = computed(() => (props.snapshot.settings.game ? botRange(props.snap
 const bots = computed(() => props.snapshot.members.filter(member => member.bot))
 /** A game whose bots play inside it without names (Bingo's hall): their number is among its rules. */
 const crowd = computed(() => !!props.snapshot.settings.game && !!CARD_GAMES[props.snapshot.settings.game].crowd)
+/** Rules under which no bot plays (Bingo's calculator): their settings are left out. */
+const noBots = computed(() => {
+  const game = props.snapshot.settings.game
+  return !!game && !!irrelevantOf(CARD_GAMES[game], checkedOptions(CARD_GAMES[game].options, props.snapshot.settings.options[game])).bots
+})
 const rename = (id: string, event: Event) => host()?.rename(id, (event.target as HTMLInputElement).value)
 </script>
 
 <template>
   <section class="grid max-h-[calc(100dvh-4rem)] gap-3 overflow-y-auto overscroll-contain border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.cards.botsTitle')" data-bot-settings @keydown.esc="emit('close')">
     <div class="flex items-center gap-2">
-      <strong class="mr-auto text-base">🤖 {{ t('games.cards.botsTitle') }}</strong>
+      <strong class="mr-auto text-base">{{ noBots ? '⚙' : `🤖 ${t('games.cards.botsTitle')}` }}</strong>
       <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" :aria-label="t('games.close')" data-bot-settings-close @click="emit('close')">✓</button>
     </div>
 
@@ -40,21 +46,21 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
       </div>
     </div>
 
-    <div class="grid gap-1" data-option="botLevel">
+    <div v-if="!noBots" class="grid gap-1" data-option="botLevel">
       <span class="text-sm font-bold">{{ t('games.cards.botLevel') }}</span>
       <div class="flex border border-border" role="group">
         <button v-for="value in (['easy', 'medium', 'hard'] as const)" :key="value" type="button" class="h-9 flex-1 px-2 text-sm font-bold" :class="value === snapshot.settings.botLevel ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'" :aria-pressed="value === snapshot.settings.botLevel" :data-value="value" @click="host()?.configure({ botLevel: value })">{{ t(`games.levels.${value}`) }}</button>
       </div>
     </div>
 
-    <div class="grid gap-1" data-option="botSpeed">
+    <div v-if="!noBots" class="grid gap-1" data-option="botSpeed">
       <span class="text-sm font-bold">{{ t('games.cards.botSpeed') }}</span>
       <div class="flex border border-border" role="group">
         <button v-for="value in BOT_SPEEDS" :key="value" type="button" class="h-9 flex-1 px-2 text-sm font-bold" :class="value === snapshot.settings.botSpeed ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'" :aria-pressed="value === snapshot.settings.botSpeed" :data-value="value" @click="host()?.configure({ botSpeed: value })">{{ t(`games.cards.speeds.${value}`) }}</button>
       </div>
     </div>
 
-    <div v-if="bots.length" class="grid gap-1" data-option="botNames">
+    <div v-if="bots.length && !noBots" class="grid gap-1" data-option="botNames">
       <span class="text-sm font-bold">{{ t('games.cards.botNames') }}</span>
       <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
         <input v-for="bot in bots" :key="bot.id" :value="bot.name" maxlength="24" class="h-8 min-w-0 border border-input bg-background px-2 text-sm font-bold" :aria-label="t('games.cards.renameBot')" :data-bot-name="bot.id" @change="rename(bot.id, $event)" />

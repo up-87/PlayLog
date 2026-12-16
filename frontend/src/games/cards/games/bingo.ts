@@ -644,6 +644,8 @@ export const bingo: CardGame<BingoState, BingoAction> = {
     { key: 'odds', values: [false, true] },
     { key: 'expect', values: [50, 75, 90] },
   ],
+  // The calculator: nobody to play against, nothing bought or won, no caller.
+  irrelevant: options => (options.mode === 'calculator' ? { options: ['crowd', 'price', 'pace', 'jackpot'], tokens: true, bots: true } : {}),
   setup,
   act,
   view,

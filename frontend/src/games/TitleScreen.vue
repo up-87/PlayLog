@@ -47,6 +47,20 @@ function languageName(code: string) {
   }
 }
 
+/**
+ * A table game whose rules, as last set on this device, have no bots (Bingo's calculator): the bots'
+ * strength means nothing then. Read from the table's kept settings, without loading the table.
+ */
+const withoutBots = (() => {
+  if (!props.info.table) return false
+  try {
+    const kept = JSON.parse(localStorage.getItem('playlog.cards.settings') ?? 'null') as { options?: Record<string, Record<string, unknown>> } | null
+    return kept?.options?.[props.info.id]?.mode === 'calculator'
+  } catch {
+    return false
+  }
+})()
+
 const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰▱', hard: '▰▰▰' }
 </script>
 
@@ -62,7 +76,7 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
     </div>
 
     <div class="grid content-start gap-3">
-      <fieldset class="m-0 grid gap-1.5 border-0 p-0" data-title-levels>
+      <fieldset v-if="!withoutBots" class="m-0 grid gap-1.5 border-0 p-0" data-title-levels>
         <legend class="mb-1.5 text-xs font-black tracking-wide text-muted-foreground uppercase">{{ info.table ? t('games.title.botStrength') : t('games.level') }}</legend>
         <div class="grid grid-cols-3 gap-2">
           <button
