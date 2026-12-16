@@ -39,7 +39,11 @@ const range = computed(() => (soloGame.value ? botRange(soloGame.value) : [0, 0]
 /** The bots at the table; in a game whose bots play inside it (Bingo's hall), as many as its rules say. */
 const bots = computed(() => {
   const game = soloGame.value
-  if (game && CARD_GAMES[game].crowd) return Number(checkedOptions(CARD_GAMES[game].options, snapshot.value?.settings.options[game]).crowd ?? 0)
+  if (game && CARD_GAMES[game].crowd) {
+    const options = checkedOptions(CARD_GAMES[game].options, snapshot.value?.settings.options[game])
+    // The calculator plays alone.
+    return options.mode === 'calculator' ? 0 : Number(options.crowd ?? 0)
+  }
   return snapshot.value?.members.filter(member => member.bot).length ?? 0
 })
 /** A change that would drop a game the player has already played in waits for a yes. */
@@ -123,7 +127,7 @@ watch(() => session.snapshot?.last, last => {
 <template>
   <div class="table-layer fixed inset-0 z-[55] overflow-y-auto overscroll-contain bg-background text-foreground" role="dialog" aria-modal="true" :aria-label="title" data-table-layer>
     <!-- At least as tall as the screen, the game in the room left; held sideways or in full screen, the table uses the whole width. -->
-    <div class="relative mx-auto flex min-h-full w-full max-w-2xl flex-col gap-2 px-3 pt-2 pb-2 short:max-w-4xl short:gap-1 short:pt-1 short:pb-1" :class="fullscreen ? 'max-w-4xl' : ''">
+    <div class="relative mx-auto flex min-h-full w-full max-w-2xl flex-col gap-2 px-3 pt-2 pb-2 short:max-w-4xl short:gap-1 short:pt-1 short:pb-1" :class="game && CARD_GAMES[game].wide ? 'max-w-none! sm:px-6 short:max-w-none!' : fullscreen ? 'max-w-4xl' : ''">
       <header class="flex items-center gap-1.5 border-b-2 border-foreground/80 pb-1.5 short:pb-1">
         <span class="text-2xl leading-none" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>

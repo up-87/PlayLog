@@ -732,13 +732,18 @@
         }
       },
       "bingo": {
+        "mode": "Mode",
+        "modeValues": {
+          "hall": "In the hall",
+          "calculator": "Calculator"
+        },
         "crowd": "Players in the hall (bots)",
         "price": "Price of a big card",
         "pace": "Caller's pace (seconds a ball)",
         "paceValues": {
-          "calm": "Calm (8)",
-          "normal": "Normal (6)",
-          "brisk": "Brisk (4)"
+          "calm": "Calm (12)",
+          "normal": "Normal (9)",
+          "brisk": "Brisk (6)"
         },
         "jackpot": "Jackpot for a bingo up to ball",
         "jackpotValues": {
@@ -1268,7 +1273,8 @@
       "by": "{chance}% by ball {ball}",
       "hallJackpot": "Chance of a jackpot in the hall (full row by ball {limit}): {chance}.",
       "yourJackpot": "Your chance of it: {chance}.",
-      "rowsInHall": "Rows in the hall: {count}."
+      "rowsInHall": "Rows in the hall: {count}.",
+      "tap": "Tap to change how likely"
     },
     "events": {
       "called": "{who} calls BINGO!",
@@ -1277,7 +1283,9 @@
     },
     "errors": {
       "tooMany": "Six cards at most.",
-      "tooPoor": "Not enough tokens for that."
+      "tooPoor": "Not enough tokens for that.",
+      "badCards": "Those cards cannot be read: every number must stand in its column.",
+      "noCards": "Type in at least one number first."
     },
     "nick": {
       "1": "Kelly's eye, number one.",
@@ -1432,6 +1440,34 @@
       "jackpot": {
         "0": "JACKPOT! Bingo after only {balls} balls: {amount} tokens each!"
       }
+    },
+    "rowName": "Card {card} · row {row}",
+    "cardShort": "Card {n}",
+    "rowsPerView": "Rows on a view",
+    "viewOptions": "View: stamp, rows, odds",
+    "calc": {
+      "title": "Calculator",
+      "tapBalls": "Tap the balls as they are called.",
+      "undo": "Last ball back",
+      "edit": "Edit cards",
+      "best": "Best: {name}, {count} to go",
+      "soon": "Bingo with the next ball: {next} · within 5: ≈{five} · within 10: ≈{ten}",
+      "full": "{name} is full – BINGO!",
+      "setupHint": "Type in your cards: each row has 3 lines of 9 columns, each number in its column (1–9, 10–19 … 80–90). Then tap the balls as they are called; a second tap takes one back. The cards are kept on this device.",
+      "card": "Card {n}",
+      "rows": "Rows",
+      "fewerRows": "One row less",
+      "moreRows": "One row more",
+      "random": "Fill at random",
+      "clear": "Empty the card",
+      "remove": "Remove the card",
+      "row": "Row {n} · {count} numbers",
+      "cell": "Row {row}, line {line}, column {column}",
+      "wrongColumn": "Some numbers are in the wrong column (marked red).",
+      "addCard": "Add a card",
+      "start": "Start",
+      "toCalculator": "Calculator: your own cards, balls tapped by hand",
+      "toHall": "Back to the hall"
     }
   },
   "fullscreen": "Full screen",

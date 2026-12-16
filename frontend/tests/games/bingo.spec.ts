@@ -195,3 +195,39 @@ describe('bingo', () => {
     expect(bingo.act(state, 0, { type: 'stamp', card: 0, t: 0, x: 1.2, y: 0, ink: 1, color: 'red' }, rng, 0)).toBe('cards.errors.notAllowed')
   })
 })
+
+describe('the bingo calculator', () => {
+  const row = (numbers: number[]) => {
+    const ticket = [Array<number>(9).fill(0), Array<number>(9).fill(0), Array<number>(9).fill(0)]
+    numbers.forEach((n, i) => { ticket[i % 3]![columnOf(n)] = n })
+    return ticket
+  }
+
+  it('takes typed-in cards, no bots, and balls picked by hand, a second pick taking one back', () => {
+    const { state, rng } = hall({ mode: 'calculator', crowd: 48 })
+    expect(state.phase).toBe('setup')
+    expect(state.bots).toHaveLength(0)
+    expect(bingo.deadline!(state)).toBeUndefined()
+    expect(bingo.act(state, 0, { type: 'start' }, rng, 0)).toBe('bingo.errors.noCards')
+    const cards = [[row([5, 17, 23]), row([41, 52])], [row([90, 88])]]
+    expect(bingo.act(state, 0, { type: 'cards', cards }, rng, 0)).toBeUndefined()
+    expect(state.cards[0]).toHaveLength(2)
+    expect(bingo.act(state, 0, { type: 'start' }, rng, 0)).toBeUndefined()
+    bingo.act(state, 0, { type: 'pick', n: 17 }, rng, 0)
+    bingo.act(state, 0, { type: 'pick', n: 41 }, rng, 0)
+    bingo.act(state, 0, { type: 'pick', n: 17 }, rng, 0)
+    expect(state.drawn).toEqual([41])
+    expect(bingo.deadline!(state)).toBeUndefined()
+    bingo.act(state, 0, { type: 'finish' }, rng, 0)
+    const end = bingo.ended(state)!
+    expect(end.winners).toEqual([])
+    expect(end.losers).toEqual([])
+  })
+
+  it('refuses a number in the wrong column', () => {
+    const { state, rng } = hall({ mode: 'calculator' })
+    const wrong = row([5])
+    wrong[0]![1] = 7
+    expect(bingo.act(state, 0, { type: 'cards', cards: [[wrong]] }, rng, 0)).toBe('bingo.errors.badCards')
+  })
+})

@@ -9,7 +9,8 @@ import { shuffle, type Rng } from '../engine/card-engine'
 
 /** A bingo row: 3 lines of 9 columns, 0 for an empty field. */
 export type Ticket = number[][]
-export type CardSize = 'small' | 'big'
+/** Own: a card the player typed in (the calculator), any number of rows. */
+export type CardSize = 'small' | 'big' | 'own'
 export type BingoCard = { id: number; size: CardSize; tickets: Ticket[] }
 
 export const COLUMNS = 9
@@ -21,6 +22,9 @@ export const BALL_COLORS = ['red', 'orange', 'green', 'blue', 'yellow', 'pink'] 
 export type BallColor = (typeof BALL_COLORS)[number]
 export const BALL_HEX: Record<BallColor, string> = { red: '#e2262f', orange: '#f07c12', green: '#1f9d55', blue: '#1e63d6', yellow: '#f5c400', pink: '#e8458b' }
 export const ballColor = (n: number): BallColor => BALL_COLORS[Math.min(5, Math.max(0, Math.floor((n - 1) / 15)))]!
+
+/** Whether [n] may stand in [column]: 1–9 in the first, 80–90 in the last, the tens between. */
+export const fitsColumn = (n: number, column: number) => Number.isInteger(n) && n >= 1 && n <= BALLS && columnOf(n) === column
 
 /** The column a number belongs in: its tens, 90 with the eighties. */
 export const columnOf = (n: number) => Math.min(8, Math.floor(n / 10))

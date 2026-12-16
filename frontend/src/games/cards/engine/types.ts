@@ -60,6 +60,8 @@ export interface CardGame<S extends BaseState = BaseState, A = unknown> {
    * says: solo then seats no bots of the table, and the top bar counts the crowd.
    */
   crowd?: boolean
+  /** Its table uses the whole width of a large screen (Bingo's cards side by side). */
+  wide?: boolean
   options: readonly OptionSpec[]
   setup(seats: Seat[], options: Options, context: SetupContext): S
   /** Applies [action] by [seat]; the key of the reason when it is not allowed. */

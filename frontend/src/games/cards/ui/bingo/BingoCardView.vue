@@ -1,27 +1,36 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BALL_HEX, BALLS, chanceWithin, COLUMNS, LINES, likelyBy, ticketNumbers, type BallColor, type BingoCard } from '../../games/bingo-cards'
+import { BALL_HEX, BALLS, ballColor, chanceWithin, COLUMNS, LINES, likelyBy, ticketNumbers, type BallColor, type Ticket } from '../../games/bingo-cards'
 import type { Stamp } from '../../games/bingo'
 
+/** A row as a view shows it: which card it is on, which row of it, and its numbers. */
+export type ShownRow = { card: number; t: number; ticket: Ticket }
+
 /**
- * One bingo card: its rows (3 lines of 9 columns each) as large as the room allows, one below the
- * other when it is tall, side by side when it is wide. A stamp lands exactly where it is touched;
- * held longer, it takes more ink. Stamps cannot be taken back. With the odds shown, each row tells
- * how many of its numbers are unstamped, by which ball it is likely full, and its jackpot chance.
+ * Some bingo rows (3 lines of 9 columns each), as large as the room allows: one below the other
+ * when it is tall, side by side when it is wide. A stamp lands exactly where it is touched; held
+ * longer, it takes more ink; it cannot be taken back. In the calculator the drawn numbers are
+ * marked by themselves. With the odds shown, each row tells how many of its numbers are left, by
+ * which ball it is likely full, and its jackpot chance; a tap on them changes how likely.
  */
 const props = defineProps<{
-  card: BingoCard
-  stamps: Stamp[]
+  rows: ShownRow[]
+  /** The stamps of every card, by card. */
+  stamps: Stamp[][]
   color: BallColor
   /** Whether stamping is possible now. */
   live: boolean
-  drawn: number
+  drawn: number[]
+  /** The calculator: the drawn numbers are marked, and count as such for the odds. */
+  calculator: boolean
   odds: boolean
   expect: number
   limit: number
+  /** Whether to name the card a row is on. */
+  named: boolean
 }>()
-const emit = defineEmits<{ stamp: [stamp: { t: number; x: number; y: number; ink: number }] }>()
+const emit = defineEmits<{ stamp: [stamp: { card: number; t: number; x: number; y: number; ink: number }]; expect: [] }>()
 const { t } = useI18n()
 
 // ---- Size: the layout whose fields are largest ----
@@ -39,37 +48,51 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 
-/** A label line above each row for its odds, in fields. */
-const label = computed(() => (props.odds ? 0.55 : 0))
+/** A label line above each row, in fields. */
+const LABEL = 0.6
 const GAP = 0.3
 const layout = computed(() => {
-  const count = props.card.tickets.length
+  const count = props.rows.length
   let best = { across: 1, cell: 0 }
-  for (const across of [1, 2, 3]) {
-    if (across > count) continue
+  for (let across = 1; across <= Math.min(count, 4); across++) {
     const down = Math.ceil(count / across)
     const wide = across * COLUMNS + (across - 1) * GAP
-    const tall = down * (LINES + label.value) + (down - 1) * GAP
+    const tall = down * (LINES + LABEL) + (down - 1) * GAP
     // Each row has a border of 2px round it.
     const cell = Math.min((room.value.width - across * 4) / wide, (room.value.height - down * 4) / tall)
     if (cell > best.cell * 1.05) best = { across, cell }
   }
-  return { across: best.across, cell: Math.max(14, Math.floor(Math.min(best.cell, 64))) }
+  return { across: best.across, cell: Math.max(14, Math.floor(Math.min(best.cell, 72))) }
 })
 
 // ---- Stamps: what is stamped, and the stamp being pressed ----
-const stampedOn = computed(() => props.card.tickets.map((_, index) => new Set(props.stamps.filter(stamp => stamp.t === index && stamp.n > 0).map(stamp => stamp.n))))
+const drawnSet = computed(() => new Set(props.drawn))
+/** Numbers that count as marked on a row: the drawn ones in the calculator, else those stamped. */
+function markedOn(row: ShownRow): Set<number> {
+  if (props.calculator) return drawnSet.value
+  return new Set((props.stamps[row.card] ?? []).filter(stamp => stamp.t === row.t && stamp.n > 0).map(stamp => stamp.n))
+}
+const stampsOf = (row: ShownRow) => (props.stamps[row.card] ?? []).filter(stamp => stamp.t === row.t)
+/** The calculator's marks: each drawn number of the row, in its field, in its ball's colour. */
+function marksOf(row: ShownRow) {
+  const marks: { x: number; y: number; ink: number; color: BallColor; n: number }[] = []
+  row.ticket.forEach((line, l) => line.forEach((n, c) => {
+    if (n && drawnSet.value.has(n)) marks.push({ x: (c + 0.5) / COLUMNS, y: (l + 0.5) / LINES, ink: 0.8, color: ballColor(n), n })
+  }))
+  return marks
+}
+
 /** Stamps sent and not yet back from the host. */
-const sent = ref<(Stamp & { key: number })[]>([])
-watch(() => props.stamps.length, () => {
-  sent.value = sent.value.filter(mine => !props.stamps.some(stamp => stamp.t === mine.t && Math.abs(stamp.x - mine.x) < 0.002 && Math.abs(stamp.y - mine.y) < 0.002))
+const sent = ref<(Stamp & { key: number; card: number })[]>([])
+watch(() => props.stamps.map(each => each.length).join(), () => {
+  sent.value = sent.value.filter(mine => !(props.stamps[mine.card] ?? []).some(stamp => stamp.t === mine.t && Math.abs(stamp.x - mine.x) < 0.002 && Math.abs(stamp.y - mine.y) < 0.002))
 })
-const pressing = ref<{ t: number; x: number; y: number; ink: number; since: number; id: number } | null>(null)
+const pressing = ref<{ card: number; t: number; x: number; y: number; ink: number; since: number; id: number } | null>(null)
 let frame = 0
 let key = 0
-const inkAfter = (ms: number) => Math.min(1, 0.3 + ms / 900)
+const inkAfter = (ms: number) => Math.min(1, 0.35 + ms / 800)
 
-function down(event: PointerEvent, ticket: number) {
+function down(event: PointerEvent, row: ShownRow) {
   if (!props.live || pressing.value) return
   const area = (event.currentTarget as HTMLElement).getBoundingClientRect()
   const x = (event.clientX - area.left) / area.width
@@ -77,7 +100,7 @@ function down(event: PointerEvent, ticket: number) {
   if (x < 0 || x >= 1 || y < 0 || y >= 1) return
   event.preventDefault()
   ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
-  pressing.value = { t: ticket, x, y, ink: inkAfter(0), since: performance.now(), id: event.pointerId }
+  pressing.value = { card: row.card, t: row.t, x, y, ink: inkAfter(0), since: performance.now(), id: event.pointerId }
   const grow = () => {
     if (!pressing.value) return
     pressing.value.ink = inkAfter(performance.now() - pressing.value.since)
@@ -92,8 +115,8 @@ function up(event: PointerEvent) {
   cancelAnimationFrame(frame)
   pressing.value = null
   const ink = inkAfter(performance.now() - press.since)
-  sent.value.push({ t: press.t, x: press.x, y: press.y, ink, color: props.color, n: 0, key: ++key })
-  emit('stamp', { t: press.t, x: press.x, y: press.y, ink })
+  sent.value.push({ card: press.card, t: press.t, x: press.x, y: press.y, ink, color: props.color, n: 0, key: ++key })
+  emit('stamp', { card: press.card, t: press.t, x: press.x, y: press.y, ink })
 }
 
 function cancel() {
@@ -102,28 +125,27 @@ function cancel() {
 }
 onBeforeUnmount(() => cancelAnimationFrame(frame))
 
-/** A stamp's look: round, its ink thicker in the middle, the number shining through. */
+/** A stamp's look: round and strong, its ink thickest in the middle, a little uneven at the rim. */
 function stampStyle(stamp: { x: number; y: number; ink: number; color: BallColor }, seed: number) {
-  const size = layout.value.cell * (0.82 + stamp.ink * 0.22)
-  const alpha = Math.round((0.35 + stamp.ink * 0.5) * 255).toString(16).padStart(2, '0')
-  const edge = Math.round((0.2 + stamp.ink * 0.45) * 255).toString(16).padStart(2, '0')
-  const hex = BALL_HEX[stamp.color]
+  const size = layout.value.cell * (0.86 + stamp.ink * 0.2)
+  const hex = (alpha: number) => BALL_HEX[stamp.color] + Math.round(alpha * 255).toString(16).padStart(2, '0')
   return {
     left: `${stamp.x * 100}%`,
     top: `${stamp.y * 100}%`,
     width: `${size}px`,
     height: `${size}px`,
-    background: `radial-gradient(circle at ${45 + (seed % 10)}% ${40 + (seed % 13)}%, ${hex}${alpha} 0 45%, ${hex}${edge} 62%, transparent 71%)`,
+    background: `radial-gradient(circle at ${45 + (seed % 10)}% ${40 + (seed % 13)}%, ${hex(0.7 + stamp.ink * 0.3)} 0 50%, ${hex(0.5 + stamp.ink * 0.4)} 64%, transparent 71%)`,
     transform: `translate(-50%, -50%) rotate(${(seed * 47) % 360}deg)`,
   }
 }
 
 // ---- Odds of each row ----
-function rowOdds(index: number) {
-  const numbers = ticketNumbers(props.card.tickets[index]!)
-  const missing = numbers.filter(n => !stampedOn.value[index]!.has(n)).length
-  const by = likelyBy(missing, props.drawn, props.expect / 100)
-  const jackpot = props.limit > props.drawn ? chanceWithin(missing, BALLS - props.drawn, props.limit - props.drawn) : 0
+function rowOdds(row: ShownRow) {
+  const marked = markedOn(row)
+  const missing = ticketNumbers(row.ticket).filter(n => !marked.has(n)).length
+  const out = props.drawn.length
+  const by = likelyBy(missing, out, props.expect / 100)
+  const jackpot = props.limit > out ? chanceWithin(missing, BALLS - out, props.limit - out) : 0
   return { missing, by, jackpot }
 }
 const percent = (chance: number) => (chance >= 0.01 ? `${Math.round(chance * 100)}%` : chance > 0 ? '<1%' : '0%')
@@ -131,37 +153,58 @@ const percent = (chance: number) => (chance >= 0.01 ? `${Math.round(chance * 100
 
 <template>
   <div ref="box" class="grid min-h-0 place-items-center overflow-hidden" data-bingo-card>
-    <div class="grid" :style="{ gridTemplateColumns: `repeat(${layout.across}, ${layout.cell * COLUMNS}px)`, columnGap: `${layout.cell * GAP}px`, rowGap: `${layout.cell * GAP}px` }">
-      <div v-for="(ticket, index) in card.tickets" :key="index" class="grid" :data-ticket="index">
-        <div v-if="odds" class="flex items-end justify-between gap-1 overflow-hidden px-0.5 leading-none font-bold whitespace-nowrap text-muted-foreground" :style="{ height: `${layout.cell * label}px`, fontSize: `${Math.max(9, layout.cell * 0.36)}px` }" data-row-odds>
-          <span>{{ t('games.bingo.odds.missing', { count: rowOdds(index).missing }) }}</span>
-          <span>{{ t('games.bingo.odds.by', { ball: rowOdds(index).by, chance: expect }) }}</span>
-          <span v-if="limit > drawn">💰 {{ percent(rowOdds(index).jackpot) }}</span>
-        </div>
+    <div class="grid" :style="{ gridTemplateColumns: `repeat(${layout.across}, ${layout.cell * COLUMNS + 4}px)`, columnGap: `${layout.cell * GAP}px`, rowGap: `${layout.cell * GAP}px` }">
+      <div v-for="row in rows" :key="`${row.card}-${row.t}`" class="grid" :data-ticket="row.t" :data-card="row.card">
+        <button
+          type="button"
+          class="flex items-end gap-2 overflow-hidden px-0.5 text-left leading-none font-bold whitespace-nowrap text-muted-foreground"
+          :class="odds ? 'hover:text-foreground' : 'cursor-default'"
+          :style="{ height: `${layout.cell * LABEL}px`, fontSize: `${Math.max(10, layout.cell * 0.36)}px` }"
+          :disabled="!odds"
+          :title="odds ? t('games.bingo.odds.tap') : undefined"
+          data-row-odds
+          @click="emit('expect')"
+        >
+          <span v-if="named" class="text-foreground/70">{{ t('games.bingo.rowName', { card: row.card + 1, row: row.t + 1 }) }}</span>
+          <template v-if="odds">
+            <span :class="rowOdds(row).missing <= 1 ? 'text-primary' : ''">{{ t('games.bingo.odds.missing', { count: rowOdds(row).missing }) }}</span>
+            <span class="ml-auto">{{ t('games.bingo.odds.by', { ball: rowOdds(row).by, chance: expect }) }}</span>
+            <span v-if="limit > drawn.length">💰 {{ percent(rowOdds(row).jackpot) }}</span>
+          </template>
+        </button>
         <div
           class="relative grid touch-none border-2 border-foreground bg-card select-none"
           :class="live ? 'cursor-crosshair' : ''"
           :style="{ gridTemplateColumns: `repeat(${COLUMNS}, ${layout.cell}px)`, gridTemplateRows: `repeat(${LINES}, ${layout.cell}px)` }"
-          @pointerdown="down($event, index)"
+          @pointerdown="down($event, row)"
           @pointerup="up"
           @pointercancel="cancel"
           @contextmenu.prevent
         >
-          <template v-for="(line, l) in ticket" :key="l">
+          <template v-for="(line, l) in row.ticket" :key="l">
             <span
               v-for="(n, c) in line"
               :key="c"
-              class="grid place-items-center border-foreground/25 font-mono font-bold tabular-nums"
-              :class="[c < COLUMNS - 1 ? 'border-r' : '', l < LINES - 1 ? 'border-b' : '', n ? 'text-foreground' : 'bg-muted/60']"
-              :style="{ fontSize: `${layout.cell * 0.46}px` }"
+              class="border-foreground/25"
+              :class="[c < COLUMNS - 1 ? 'border-r' : '', l < LINES - 1 ? 'border-b' : '', n ? '' : 'bg-muted/60']"
               :data-number="n || undefined"
-            >{{ n || '' }}</span>
+            />
           </template>
-          <span v-for="(stamp, s) in stamps.filter(each => each.t === index)" :key="`s${s}`" class="pointer-events-none absolute rounded-full mix-blend-multiply dark:mix-blend-screen" :style="stampStyle(stamp, s + index * 7)" :data-stamp="stamp.n" />
-          <span v-for="stamp in sent.filter(each => each.t === index)" :key="`p${stamp.key}`" class="pointer-events-none absolute rounded-full mix-blend-multiply dark:mix-blend-screen" :style="stampStyle(stamp, stamp.key)" />
-          <span v-if="pressing && pressing.t === index" class="pointer-events-none absolute rounded-full mix-blend-multiply dark:mix-blend-screen" :style="stampStyle({ ...pressing, color }, 3)" data-pressing />
+          <span v-for="(stamp, s) in calculator ? marksOf(row) : stampsOf(row)" :key="`s${s}`" class="pointer-events-none absolute rounded-full" :style="stampStyle(stamp, s + row.t * 7)" :data-stamp="stamp.n" />
+          <span v-for="stamp in sent.filter(each => each.card === row.card && each.t === row.t)" :key="`p${stamp.key}`" class="pointer-events-none absolute rounded-full" :style="stampStyle(stamp, stamp.key)" />
+          <span v-if="pressing && pressing.card === row.card && pressing.t === row.t" class="pointer-events-none absolute rounded-full" :style="stampStyle({ ...pressing, color }, 3)" data-pressing />
+          <!-- The numbers over the ink, readable on every colour. -->
+          <span class="pointer-events-none absolute inset-0 grid" :style="{ gridTemplateColumns: `repeat(${COLUMNS}, ${layout.cell}px)`, gridTemplateRows: `repeat(${LINES}, ${layout.cell}px)` }">
+            <template v-for="(line, l) in row.ticket" :key="l">
+              <span v-for="(n, c) in line" :key="c" class="number grid place-items-center font-mono font-bold tabular-nums text-foreground" :style="{ fontSize: `${layout.cell * 0.46}px` }">{{ n || '' }}</span>
+            </template>
+          </span>
         </div>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.number { text-shadow: 0 0 2px var(--card), 0 0 3px var(--card), 0 0 4px var(--card); }
+</style>

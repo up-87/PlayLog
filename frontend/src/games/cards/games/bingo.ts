@@ -2,7 +2,7 @@ import type { Rng } from '../engine/card-engine'
 import { shuffle } from '../engine/card-engine'
 import { bankView, checkBusts, leaveTable, newBank, rebuy, type BankState } from '../engine/token-manager'
 import { note, type CardGame, type Difficulty, type GameEnd, type Options, type SetupContext } from '../engine/types'
-import { BALL_COLORS, BALLS, COLUMNS, LINES, mistakeFor, newCard, ticketNumbers, type BallColor, type BingoCard, type CardSize } from './bingo-cards'
+import { BALL_COLORS, BALLS, COLUMNS, fitsColumn, LINES, mistakeFor, newCard, ticketNumbers, type BallColor, type BingoCard, type CardSize } from './bingo-cards'
 
 /**
  * 90-ball Bingo in a hall. Everyone first buys cards with the table's tokens (bots get theirs for
@@ -10,6 +10,10 @@ import { BALL_COLORS, BALLS, COLUMNS, LINES, mistakeFor, newCard, ticketNumbers,
  * themselves, wherever they touch, and call BINGO! for a full row: the game stops briefly while
  * it is checked, and anyone who calls before the next ball shares the win. Calling wrongly, or
  * asking for the number again and again, wears out the caller's patience.
+ *
+ * The calculator mode is a helper for a game played elsewhere: one player alone types in their
+ * own cards, then taps the balls as they are called (a second tap takes one back), and sees the
+ * odds of each row. Nobody else plays, nothing is bought or won.
  */
 
 export type Pack = 'small' | 'big' | 'deal'
@@ -40,7 +44,9 @@ export type Call = { seat?: number; bot?: number; at: number; valid?: boolean; n
 
 export type BingoState = BankState & {
   options: Options
-  phase: 'buy' | 'draw' | 'check' | 'won' | 'over'
+  /** The calculator's cards are typed in during 'setup'. */
+  phase: 'setup' | 'buy' | 'draw' | 'check' | 'won' | 'over'
+  calculator: boolean
   level: Difficulty
   speed: number
   drum: number[]
@@ -80,6 +86,12 @@ export type BingoAction =
   | { type: 'repeat' }
   | { type: 'rebuy' }
   | { type: 'leave' }
+  // The calculator.
+  | { type: 'cards'; cards: number[][][][] }
+  | { type: 'start' }
+  | { type: 'pick'; n: number }
+  | { type: 'edit' }
+  | { type: 'finish' }
   // The host's clock.
   | { type: 'begin' }
   | { type: 'draw' }
@@ -89,7 +101,10 @@ export type BingoAction =
 
 export const MAX_CARDS = 6
 const PACK_CARDS: Record<Pack, CardSize[]> = { small: ['small'], big: ['big'], deal: ['big', 'big', 'big'] }
-const PACE_MS: Record<string, number> = { normal: 6000, calm: 8000, brisk: 4000 }
+const PACE_MS: Record<string, number> = { normal: 9000, calm: 12000, brisk: 6000 }
+/** The calculator's limits, only against mistakes: cards, rows on a card. */
+export const MAX_OWN_CARDS = 60
+export const MAX_OWN_ROWS = 12
 const BUY_MS = 60_000
 const START_MS = 4000
 const CHECK_MS = 5000
@@ -159,14 +174,16 @@ function setup(seats: BingoState['seats'], options: Options, context: SetupConte
   const { rng, now } = context
   const bank = newBank(seats, context.tokens)
   const tables = shuffle(Array.from({ length: 99 }, (_, i) => i + 1), rng)
-  const crowd = Number(options.crowd)
+  const calculator = options.mode === 'calculator'
+  const crowd = calculator ? 0 : Number(options.crowd)
   const bots: HallBot[] = []
-  seats.forEach((seat, index) => { if (seat.bot) bots.push(newBot(tables.pop()!, botSizes(rng), rng, index)) })
+  if (!calculator) seats.forEach((seat, index) => { if (seat.bot) bots.push(newBot(tables.pop()!, botSizes(rng), rng, index)) })
   for (let i = 0; i < crowd; i++) bots.push(newBot(tables.pop() ?? 100 + i, botSizes(rng), rng))
   const people = seats.filter(seat => !seat.bot).length
   const state: BingoState = {
     seats, events: [], seq: 0, bank, options,
-    phase: 'buy',
+    phase: calculator ? 'setup' : 'buy',
+    calculator,
     level: context.botLevel ?? 'medium',
     speed: SPEED[context.botSpeed ?? 'normal'] ?? 1,
     drum: shuffle(Array.from({ length: BALLS }, (_, i) => i + 1), rng),
@@ -195,6 +212,7 @@ function setup(seats: BingoState['seats'], options: Options, context: SetupConte
     began: [...bank.stacks],
   }
   // Who cannot afford a small card may buy back in, where the rules allow.
+  if (calculator) return state
   checkBusts(state, prices(options).small)
   say(state, 'welcome', -1, { values: { v: rng.int(1000) } })
   return state
@@ -399,6 +417,7 @@ function act(state: BingoState, seat: number, action: BingoAction, rng: Rng, now
     }
   }
   if (state.seats[seat]?.bot) return 'cards.errors.notAllowed'
+  if (state.calculator) return calculate(state, seat, action)
   const price = prices(state.options)
   switch (action.type) {
     case 'buy': {
@@ -474,10 +493,73 @@ function act(state: BingoState, seat: number, action: BingoAction, rng: Rng, now
   }
 }
 
+/** The calculator: cards typed in, balls picked by hand, nothing else. */
+function calculate(state: BingoState, seat: number, action: BingoAction): string | undefined {
+  switch (action.type) {
+    case 'cards': {
+      if (state.phase !== 'setup') return 'cards.errors.notNow'
+      const cards = ownCards(action.cards, state.nextCard)
+      if (!cards) return 'bingo.errors.badCards'
+      state.nextCard += cards.length
+      state.cards[seat] = cards
+      state.stamps[seat] = cards.map(() => [])
+      return undefined
+    }
+    case 'start':
+      if (state.phase !== 'setup') return 'cards.errors.notNow'
+      if (!state.cards[seat]!.length) return 'bingo.errors.noCards'
+      state.phase = 'draw'
+      return undefined
+    case 'edit':
+      if (state.phase !== 'draw') return 'cards.errors.notNow'
+      state.phase = 'setup'
+      return undefined
+    case 'pick': {
+      const n = Number(action.n)
+      if (state.phase !== 'draw') return 'cards.errors.notNow'
+      if (!Number.isInteger(n) || n < 1 || n > BALLS) return 'cards.errors.notAllowed'
+      const at = state.drawn.indexOf(n)
+      // A second tap takes the ball back.
+      if (at >= 0) state.drawn.splice(at, 1)
+      else state.drawn.push(n)
+      return undefined
+    }
+    case 'finish':
+      state.phase = 'over'
+      return undefined
+    default:
+      return 'cards.errors.notAllowed'
+  }
+}
+
+/** Typed-in cards as the game keeps them: rows of 3 lines of 9 columns, each number in its column; undefined when they are not. */
+function ownCards(input: unknown, firstId: number): BingoCard[] | undefined {
+  if (!Array.isArray(input) || input.length > MAX_OWN_CARDS) return undefined
+  const cards: BingoCard[] = []
+  for (const card of input) {
+    if (!Array.isArray(card) || card.length < 1 || card.length > MAX_OWN_ROWS) return undefined
+    const tickets = []
+    for (const ticket of card) {
+      if (!Array.isArray(ticket) || ticket.length !== LINES) return undefined
+      const rows = []
+      for (const line of ticket) {
+        if (!Array.isArray(line) || line.length !== COLUMNS) return undefined
+        const cells = line.map(Number)
+        if (cells.some((n, column) => n !== 0 && !fitsColumn(n, column))) return undefined
+        rows.push(cells)
+      }
+      tickets.push(rows)
+    }
+    cards.push({ id: firstId + cards.length, size: 'own', tickets })
+  }
+  return cards
+}
+
 /** The next thing the host's clock does: start, draw, a bot's call, the verdict, the end. */
 function deadline(state: BingoState) {
   type Due = { seat: number; deadline: number; action: BingoAction }
   if (state.phase === 'buy') return state.buyUntil ? { seat: -1, deadline: state.buyUntil, action: { type: 'begin' } } as Due : undefined
+  if (state.calculator) return undefined
   if (state.phase === 'won') return { seat: -1, deadline: state.nextAt, action: { type: 'close' } } as Due
   if (state.phase !== 'draw' && state.phase !== 'check') return undefined
   let due: Due = state.phase === 'draw'
@@ -493,6 +575,8 @@ function end(state: BingoState): GameEnd {
   const seats = state.seats
   const ids = (list: number[]) => list.map(seat => seats[seat]!.id)
   const all = seats.map((_, seat) => seat)
+  // The calculator wins and loses nothing.
+  if (state.calculator) return { winners: [], losers: [], ranking: seats.map(seat => seat.id), points: Object.fromEntries(seats.map(seat => [seat.id, 0])) }
   const won = state.winners.map(each => each.seat).filter((seat): seat is number => seat !== undefined)
   const net = all.map(seat => state.bank.stacks[seat]! - state.began[seat]!)
   const order = [...all].sort((a, b) => Number(won.includes(b)) - Number(won.includes(a)) || net[b]! - net[a]!)
@@ -513,6 +597,7 @@ function view(state: BingoState, seat: number) {
   const players = hallPlayers(state)
   return {
     phase: state.phase,
+    calculator: state.calculator,
     drawn: [...state.drawn],
     nextAt: state.nextAt,
     buyUntil: state.buyUntil,
@@ -549,7 +634,9 @@ export const bingo: CardGame<BingoState, BingoAction> = {
   gambling: true,
   players: [1, 8],
   crowd: true,
+  wide: true,
   options: [
+    { key: 'mode', values: ['hall', 'calculator'] },
     { key: 'crowd', values: [0, 4, 12, 24, 48, 96], initial: 12 },
     { key: 'price', values: [10, 20, 50, 100], initial: 20 },
     { key: 'pace', values: ['calm', 'normal', 'brisk'], initial: 'normal' },

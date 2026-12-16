@@ -6,6 +6,7 @@ import BankBar from '../BankBar.vue'
 import { hallChance } from '../../games/bingo-cards'
 import { MAX_CARDS, type BingoView, type Pack } from '../../games/bingo'
 import { act } from '../../session'
+import { canSwitchMode, switchMode } from './mode'
 
 /** Before the first ball: the packages to buy, the cards bought, what a bingo wins and the odds of the jackpot. */
 const props = defineProps<{ view: BingoView; you: number; secondsLeft?: number }>()
@@ -71,7 +72,8 @@ const percent = (chance: number) => (chance >= 0.001 ? `${(chance * 100).toFixed
     <Button v-if="!view.ready" type="button" class="h-12 text-lg font-black" data-bingo-ready @click="act({ type: 'ready' })">
       {{ count ? t('games.bingo.shop.ready') : t('games.bingo.shop.watch') }}
     </Button>
-    <p v-else class="m-0 text-center text-sm font-bold" role="status" data-bingo-waiting>⏳ {{ t('games.bingo.shop.waiting') }}</p>
+    <button v-if="canSwitchMode() && !view.packs.length" type="button" class="justify-self-center text-sm font-bold underline decoration-dotted hover:text-primary" data-to-calculator @click="switchMode('calculator')">🧮 {{ t('games.bingo.calc.toCalculator') }}</button>
+    <p v-if="view.ready" class="m-0 text-center text-sm font-bold" role="status" data-bingo-waiting>⏳ {{ t('games.bingo.shop.waiting') }}</p>
     <p v-if="secondsLeft !== undefined" class="m-0 text-center text-xs text-muted-foreground tabular-nums">{{ t('games.bingo.shop.closesIn', { seconds: secondsLeft }) }}</p>
   </div>
 </template>
