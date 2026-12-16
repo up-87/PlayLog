@@ -96,7 +96,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'ttt', kind: 'board', icon: '❌', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
-    ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'],
+    ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],
   ] as const).map(([id, icon]): GameInfo => ({ id, kind: 'cards', icon, seeded: false, table: true, load: () => cardTable(id) })),
 ]
 

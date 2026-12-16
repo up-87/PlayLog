@@ -3,7 +3,7 @@ import type { Rng } from './card-engine'
 
 /** The games of the card table; each is logged under its id (see games.json). */
 /** The games of the table, in the lobby's order: the card games, then the games of two that take turns. */
-export const CARD_GAME_IDS = ['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'four', 'chess', 'fleet', 'ttt'] as const
+export const CARD_GAME_IDS = ['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'bingo', 'four', 'chess', 'fleet', 'ttt'] as const
 export type CardGameId = (typeof CARD_GAME_IDS)[number]
 
 export type Difficulty = Level
@@ -37,7 +37,8 @@ export type Options = Record<string, string | number | boolean>
 export type Deadline<A> = { seat: number; deadline: number; action: A }
 
 /** What a game is dealt with besides its seats and options. */
-export type SetupContext = { rng: Rng; tokens?: TokenStart; now: number }
+/** [botLevel] and [botSpeed]: the table's bots' settings, for a game whose bots play inside it (Bingo's hall). */
+export type SetupContext = { rng: Rng; tokens?: TokenStart; now: number; botLevel?: Difficulty; botSpeed?: 'slow' | 'normal' | 'fast' }
 
 /** How many tokens each seat starts a gambling game with, and the rules for busting out. */
 export type TokenStart = { stacks: number[]; start: number; rebuys: RebuyPolicy }
@@ -54,6 +55,13 @@ export interface CardGame<S extends BaseState = BaseState, A = unknown> {
   icon: string
   gambling: boolean
   players: readonly [min: number, max: number]
+  /**
+   * Bots without a name or a seat play inside the game (Bingo's hall), as many as its option `crowd`
+   * says: solo then seats no bots of the table, and the top bar counts the crowd.
+   */
+  crowd?: boolean
+  /** Its table uses the whole width of a large screen (Bingo's cards side by side). */
+  wide?: boolean
   options: readonly OptionSpec[]
   setup(seats: Seat[], options: Options, context: SetupContext): S
   /** Applies [action] by [seat]; the key of the reason when it is not allowed. */

@@ -5,6 +5,7 @@ import { BOT_SPEEDS } from '../engine/ai-bots'
 import type { Snapshot } from '../protocol'
 import { botRange, host } from '../session'
 import RulesPanel from './RulesPanel.vue'
+import { CARD_GAMES } from '../games'
 
 /**
  * Solo, the bots' settings from the top bar: how many (changing it deals anew), how strong, how
@@ -15,6 +16,8 @@ const emit = defineEmits<{ count: [count: number]; deal: []; close: [] }>()
 const { t } = useI18n()
 const range = computed(() => (props.snapshot.settings.game ? botRange(props.snapshot.settings.game) : [0, 0]))
 const bots = computed(() => props.snapshot.members.filter(member => member.bot))
+/** A game whose bots play inside it without names (Bingo's hall): their number is among its rules. */
+const crowd = computed(() => !!props.snapshot.settings.game && !!CARD_GAMES[props.snapshot.settings.game].crowd)
 const rename = (id: string, event: Event) => host()?.rename(id, (event.target as HTMLInputElement).value)
 </script>
 
@@ -25,7 +28,7 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
       <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" :aria-label="t('games.close')" data-bot-settings-close @click="emit('close')">✓</button>
     </div>
 
-    <div v-if="range[0] < range[1]" class="grid gap-1" data-option="botCount">
+    <div v-if="range[0] < range[1] && !crowd" class="grid gap-1" data-option="botCount">
       <span class="text-sm font-bold">{{ t('games.cards.botCount') }}</span>
       <div class="flex items-center gap-2">
         <div class="flex h-9 items-center border-2 border-foreground/70" role="group" :aria-label="t('games.cards.botCount')">
@@ -51,7 +54,7 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
       </div>
     </div>
 
-    <div class="grid gap-1" data-option="botNames">
+    <div v-if="bots.length" class="grid gap-1" data-option="botNames">
       <span class="text-sm font-bold">{{ t('games.cards.botNames') }}</span>
       <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
         <input v-for="bot in bots" :key="bot.id" :value="bot.name" maxlength="24" class="h-8 min-w-0 border border-input bg-background px-2 text-sm font-bold" :aria-label="t('games.cards.renameBot')" :data-bot-name="bot.id" @change="rename(bot.id, $event)" />

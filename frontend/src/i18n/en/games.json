@@ -730,6 +730,32 @@
           "15": "15 s",
           "30": "30 s"
         }
+      },
+      "bingo": {
+        "mode": "Mode",
+        "modeValues": {
+          "hall": "In the hall",
+          "calculator": "Calculator"
+        },
+        "crowd": "Players in the hall (bots)",
+        "price": "Price of a big card",
+        "pace": "Caller's pace (seconds a ball)",
+        "paceValues": {
+          "calm": "Calm (12)",
+          "normal": "Normal (9)",
+          "brisk": "Brisk (6)"
+        },
+        "jackpot": "Jackpot for a bingo up to ball",
+        "jackpotValues": {
+          "0": "Off"
+        },
+        "odds": "Show the odds",
+        "expect": "Likely bingo means a chance of",
+        "expectValues": {
+          "50": "50%",
+          "75": "75%",
+          "90": "90%"
+        }
       }
     },
     "blackjack": {
@@ -1189,6 +1215,259 @@
       "easy": "The bots play loosely and make mistakes.",
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."
+    }
+  },
+  "bingo": {
+    "name": "Bingo",
+    "description": "90 balls, your cards, your stamp: call BINGO! for a full row.",
+    "guide": {
+      "goal": "Be the first to fill a whole bingo row (15 numbers) with stamps, and call BINGO!",
+      "how": "Buy cards first: a small one has 3 rows, a big one 6 rows with every number from 1 to 90; three big ones cost one token more than two. Six cards at most. Then the caller draws a ball every few seconds. Stamp the numbers yourself – a stamp lands where you touch and cannot be undone; hold it longer for more ink. When a row is full, press BINGO! – on any card. The call is checked: everyone who calls before the next ball shares the win. A bingo up to the jackpot ball (ball 44 unless the rules say otherwise) wins a fortune.\n⏸ asks the caller for the number again – but not too often. Three false bingos and you leave the hall.\nThe hall's players are bots; how many is among the rules (⚙ in the top bar). To play with friends, open the lobby on the home page.",
+      "easy": "The hall's players are careless: they miss numbers, mix up 6 and 9, and call late.",
+      "medium": "The hall's players make a mistake now and then.",
+      "hard": "The hall's players are sharp and quick to call."
+    },
+    "table": "Table {n}",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "green": "Green",
+      "blue": "Blue",
+      "yellow": "Yellow",
+      "pink": "Pink"
+    },
+    "repeat": "Pause: ask for the number again",
+    "talkTitle": "The hall's talk",
+    "checking": "Checking: {names} … {seconds}s",
+    "jackpot": "JACKPOT!",
+    "winners": "{names} – {amount} tokens each, after {balls} balls",
+    "noWinner": "No winner this time.",
+    "bannedYou": "You were asked to leave the hall. You may still watch.",
+    "called": "Called!",
+    "stampColor": "Colour of your stamp",
+    "views": "Your cards and the balls",
+    "previous": "Previous view",
+    "next": "Next view",
+    "noBallYet": "No ball yet",
+    "drawnCount": "Balls drawn: {count}",
+    "jackpotUntil": "jackpot up to ball {limit}",
+    "shop": {
+      "title": "Cards for sale",
+      "small": "Small card",
+      "big": "Big card",
+      "deal": "3 big cards",
+      "dealBadge": "DEAL",
+      "rows": "{count} rows",
+      "prize": "A bingo wins {amount}",
+      "jackpot": "up to ball {limit}: {amount}",
+      "players": "{count} in the hall",
+      "yourCards": "Your cards: {count}/{max}",
+      "undo": "Take back",
+      "ready": "Ready – eyes down!",
+      "watch": "Just watch",
+      "waiting": "Waiting for the others to buy …",
+      "closesIn": "Sales close in {seconds}s"
+    },
+    "odds": {
+      "missing": "{count} to go",
+      "by": "{chance}% by ball {ball}",
+      "hallJackpot": "Chance of a jackpot in the hall (full row by ball {limit}): {chance}.",
+      "yourJackpot": "Your chance of it: {chance}.",
+      "rowsInHall": "Rows in the hall: {count}.",
+      "tap": "Tap to change how likely"
+    },
+    "events": {
+      "called": "{who} calls BINGO!",
+      "won": "{who} wins {amount}",
+      "banned": "{who} has to leave the hall"
+    },
+    "errors": {
+      "tooMany": "Six cards at most.",
+      "tooPoor": "Not enough tokens for that.",
+      "badCards": "Those cards cannot be read: every number must stand in its column.",
+      "noCards": "Type in at least one number first."
+    },
+    "nick": {
+      "1": "Kelly's eye, number one.",
+      "2": "One little duck, number two.",
+      "3": "Cup of tea, number three.",
+      "4": "Knock at the door, number four.",
+      "5": "Man alive, number five.",
+      "7": "Lucky seven.",
+      "8": "Garden gate, number eight.",
+      "9": "Doctor's orders, number nine.",
+      "11": "Legs eleven!",
+      "13": "Unlucky for some, thirteen.",
+      "16": "Sweet sixteen.",
+      "18": "Coming of age, eighteen.",
+      "21": "Key of the door, twenty-one.",
+      "22": "Two little ducks, twenty-two!",
+      "26": "Pick and mix, twenty-six.",
+      "42": "Forty-two, the answer to everything.",
+      "44": "Droopy drawers, forty-four.",
+      "45": "Halfway there, forty-five.",
+      "50": "Half a century, fifty.",
+      "55": "Snakes alive, fifty-five.",
+      "66": "Clickety click, sixty-six!",
+      "69": "Any way up, sixty-nine.",
+      "76": "Seventy-six trombones.",
+      "77": "Sunset strip, seventy-seven.",
+      "88": "Two fat ladies, eighty-eight!",
+      "89": "Nearly there, eighty-nine.",
+      "90": "Top of the shop, ninety!"
+    },
+    "talk": {
+      "call": {
+        "0": "{n}.",
+        "1": "Number {n}.",
+        "2": "{color}: {n}.",
+        "3": "{digits} – {n}.",
+        "4": "And the next one: {n}.",
+        "5": "Here we go: {n}.",
+        "6": "On its own, {n}."
+      },
+      "quip": {
+        "0": "{n} – my shoe size. In the morning.",
+        "1": "{n}! Someone at the back just sighed.",
+        "2": "{n}. I had a feeling about that one.",
+        "3": "{n}, fresh from the drum.",
+        "4": "{n}. Don't look at me, the drum chose it.",
+        "5": "{n} – stamp it, don't just stare at it.",
+        "6": "{n}. My grandmother's favourite. She had many favourites.",
+        "7": "{n}! Lovely ball, this one, nice and round.",
+        "8": "{n}. If that's on your card, smile.",
+        "9": "{n} – the drum is in a good mood tonight."
+      },
+      "hole": {
+        "0": "{n} – a round one!",
+        "1": "{n}, nice and even, with a hole at the back.",
+        "2": "{n} – zero at the end, like my bank account."
+      },
+      "twin": {
+        "0": "{n} – double trouble!",
+        "1": "{digits}: {n}, the twins!",
+        "2": "{n} – same digit twice, cheers!"
+      },
+      "small": {
+        "0": "Everyone comfortable? Coffee is at the back.",
+        "1": "Lovely crowd tonight.",
+        "2": "Phones on silent, please. Except mine.",
+        "3": "Who brought the lucky pen? Stamps work just as well.",
+        "4": "I've been told I talk too much. Anyway …",
+        "5": "Eyes on your own cards, not your neighbour's!",
+        "6": "The drum was oiled this morning. Listen to it purr."
+      },
+      "welcome": {
+        "0": "Good evening and welcome to the hall! The cards are on sale now.",
+        "1": "Welcome, welcome! Get your cards, the drum is warming up."
+      },
+      "go": {
+        "0": "Eyes down! {players} in the hall, a bingo wins {prize}. Good luck!",
+        "1": "Here we go: {players} players, {prize} for a bingo. Stamps ready!"
+      },
+      "empty": {
+        "0": "Nobody bought a card. Well, the coffee was good."
+      },
+      "drumEmpty": {
+        "0": "The drum is empty. Nobody called? Really?"
+      },
+      "askRepeat": {
+        "0": "Sorry, which number was that?",
+        "1": "Could you repeat that, please?",
+        "2": "Pardon? Which one?"
+      },
+      "repeat": {
+        "0": "Of course: {n}. {digits}.",
+        "1": "Once more: {n}."
+      },
+      "slower": {
+        "0": "{n} again. All right, I'll slow down a little.",
+        "1": "{n}. I'll take it easier from now on, {name}."
+      },
+      "grumble": {
+        "0": "{n}! {n}! Is the hearing aid switched on, {name}?",
+        "1": "Again? {n}. Clean your ears, {name}."
+      },
+      "ignore": {
+        "0": "…",
+        "1": "(The caller pretends not to hear.)",
+        "2": "(The caller keeps drawing, eyes on the drum.)"
+      },
+      "repeatOut": {
+        "0": "That's enough, {name}. Please leave the hall – the others want to play."
+      },
+      "bingoCalled": {
+        "0": "BINGO!",
+        "1": "Bingo! Bingo!",
+        "2": "Here! BINGO!"
+      },
+      "checking": {
+        "0": "Bingo called! Hold on, we're checking …",
+        "1": "Stop the drum! Let's have a look …"
+      },
+      "valid": {
+        "0": "{name}: all numbers correct – that's a BINGO!",
+        "1": "Checked and confirmed: {name} has bingo!"
+      },
+      "wrongNumber": {
+        "0": "Sorry, {name}: {n} hasn't been drawn yet.",
+        "1": "{name}, the {n} isn't out yet. Close, but no."
+      },
+      "notFull": {
+        "0": "{name}, there's no full row stamped on your card.",
+        "1": "{name}, I count the stamps … no, not a full row."
+      },
+      "carryOn": {
+        "0": "No harm done. On we go!",
+        "1": "Happens to the best. Carry on!"
+      },
+      "warn": {
+        "0": "{name}, that's the second time. Once more and you're out.",
+        "1": "Careful, {name}. Next false alarm, you leave."
+      },
+      "banned": {
+        "0": "That's it, {name}. Please leave the hall.",
+        "1": "{name}, three false alarms. Thank you and good night!"
+      },
+      "onwards": {
+        "0": "And on we go!",
+        "1": "The drum turns again …"
+      },
+      "winner": {
+        "0": "We have a bingo after {balls} balls! {amount} tokens for each winner. Congratulations!",
+        "1": "Bingo after {balls} balls – {amount} tokens each. Well stamped!"
+      },
+      "jackpot": {
+        "0": "JACKPOT! Bingo after only {balls} balls: {amount} tokens each!"
+      }
+    },
+    "rowName": "Card {card} · row {row}",
+    "cardShort": "Card {n}",
+    "rowsPerView": "Rows on a view",
+    "viewOptions": "View: stamp, rows, odds",
+    "calc": {
+      "title": "Calculator",
+      "tapBalls": "Tap the balls as they are called.",
+      "undo": "Last ball back",
+      "edit": "Edit cards",
+      "best": "Best: {name}, {count} to go",
+      "soon": "Bingo with the next ball: {next} · within 5: ≈{five} · within 10: ≈{ten}",
+      "full": "{name} is full – BINGO!",
+      "setupHint": "Type in your cards: each row has 3 lines of 9 columns, each number in its column (1–9, 10–19 … 80–90). Then tap the balls as they are called; a second tap takes one back. The cards are kept on this device.",
+      "card": "Card {n}",
+      "rows": "Rows",
+      "fewerRows": "One row less",
+      "moreRows": "One row more",
+      "random": "Fill at random",
+      "clear": "Empty the card",
+      "remove": "Remove the card",
+      "row": "Row {n} · {count} numbers",
+      "cell": "Row {row}, line {line}, column {column}",
+      "wrongColumn": "Some numbers are in the wrong column (marked red).",
+      "addCard": "Add a card",
+      "start": "Start",
+      "toCalculator": "Calculator: your own cards, balls tapped by hand",
+      "toHall": "Back to the hall"
     }
   },
   "fullscreen": "Full screen",
