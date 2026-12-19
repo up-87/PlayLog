@@ -76,8 +76,12 @@ watch(money, (to, from) => {
 })
 watch(handsLeft, (to, from) => { if (to < from) pop(find('[data-hands]')) })
 watch(discardsLeft, (to, from) => { if (to < from) pop(find('[data-discards]')) })
-/** The round's banner as it starts, sliding over the felt. */
+/** The round's banner as it starts, sliding over the felt: once a round, gone when it has passed or a card is picked. */
 const banner = ref(0)
+const bannerOn = ref(false)
+/** How long the banner is in sight; its animation (rogue-banner) lasts as long. */
+const BANNER_MS = 2600
+watch(() => selected.value.length, (count) => { if (count) bannerOn.value = false })
 /** A change floated over a mod outside the scoring, e.g. a growing mod. */
 const modFloat = ref<{ id: number; text: string; key: number }>()
 
@@ -101,7 +105,9 @@ function startRound() {
   handsLeft.value = limit.hands
   discardsLeft.value = limit.discards
   phase.value = 'play'
-  banner.value++
+  const shown = ++banner.value
+  bannerOn.value = true
+  window.setTimeout(() => { if (banner.value === shown) bannerOn.value = false }, BANNER_MS)
   void withFlights(draw, true)
 }
 
@@ -423,7 +429,7 @@ onBeforeUnmount(() => {
 
     <!-- The middle: the hand being scored, the round's payout, or the shop. -->
     <div class="rogue-felt relative grid min-h-[min(13rem,30svh)] content-center gap-2 overflow-hidden p-2" data-table-felt>
-      <div v-if="banner && phase === 'play' && !selected.length" :key="banner" class="rogue-banner pointer-events-none absolute inset-x-0 top-1/3 z-20 grid justify-items-center gap-0.5 py-2 text-center" :class="boss ? 'boss' : ''" aria-hidden="true">
+      <div v-if="bannerOn && phase === 'play'" :key="banner" class="rogue-banner pointer-events-none absolute inset-x-0 top-1/3 z-20 grid justify-items-center gap-0.5 py-2 text-center" :class="boss ? 'boss' : ''" aria-hidden="true">
         <b class="font-mono text-lg tracking-widest uppercase">{{ t('games.rogue.floor', { floor, floors: rules.floors }) }} · {{ t(`games.rogue.stages.${stage}`) }}</b>
         <span class="font-mono text-sm">🎯 {{ goal.toLocaleString() }}<template v-if="boss"> · {{ BOSS_ICONS[boss] }} {{ t(`games.rogue.bosses.${boss}`) }}</template></span>
       </div>

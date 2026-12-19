@@ -89,4 +89,17 @@ describe('Poker Rogue', () => {
     expect(game.findAll('[data-hand] button')).toHaveLength(8)
     game.unmount()
   })
+
+  it('shows the round banner once: a pick ends it, and a discard does not bring it back', async () => {
+    vi.useFakeTimers()
+    const game = mount(PokerRogue, { props: { seed: 'K7F3Q2', level: 'medium', language: 'en' }, global: { plugins: [i18n] }, attachTo: document.body })
+    await flushPromises()
+    expect(game.find('.rogue-banner').exists()).toBe(true)
+    await game.findAll('[data-hand] button')[0]!.trigger('click')
+    expect(game.find('.rogue-banner').exists()).toBe(false)
+    await game.find('[data-discard]').trigger('click')
+    await flushPromises()
+    expect(game.find('.rogue-banner').exists()).toBe(false)
+    game.unmount()
+  })
 })
