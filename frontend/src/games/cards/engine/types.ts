@@ -3,7 +3,7 @@ import type { Rng } from './card-engine'
 
 /** The games of the card table; each is logged under its id (see games.json). */
 /** The games of the table, in the lobby's order: the card games, then the games of two that take turns. */
-export const CARD_GAME_IDS = ['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'bingo', 'four', 'chess', 'fleet', 'ttt', 'checkers', 'reversi', 'mill'] as const
+export const CARD_GAME_IDS = ['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'bingo', 'skat', 'doppelkopf', 'liarsdice', 'fivedice', 'dots', 'sketch', 'four', 'chess', 'fleet', 'ttt', 'checkers', 'reversi', 'mill'] as const
 export type CardGameId = (typeof CARD_GAME_IDS)[number]
 
 export type Difficulty = Level

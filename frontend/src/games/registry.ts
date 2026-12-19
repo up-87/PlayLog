@@ -110,6 +110,7 @@ export const GAMES: readonly GameInfo[] = [
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],
+    ['skat', '♣️'], ['doppelkopf', '👸'], ['liarsdice', '🎲'], ['fivedice', '🎯'], ['dots', '🔳'], ['sketch', '🎨'],
   ] as const).map(([id, icon]): GameInfo => ({ id, kind: 'cards', icon, seeded: false, table: true, load: () => cardTable(id) })),
 ]
 

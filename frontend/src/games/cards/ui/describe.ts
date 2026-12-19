@@ -1,4 +1,6 @@
+import { i18n } from '@/i18n'
 import type { Seat, TableEvent } from '../engine/types'
+import { wordIn } from '../games/sketch-words'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -10,6 +12,9 @@ export function describeEvent(t: Translate, event: TableEvent, seats: Seat[]): s
   if (typeof values.hand === 'string' && values.hand) values.hand = t(`games.cards.hands.${values.hand}`)
   if (typeof values.card === 'string') values.card = colorCardName(t, values.card)
   if (values.total === 'bust') values.total = t('games.cards.bust')
+  if (typeof values.box === 'string') values.box = t(`games.cards.fiveDice.boxes.${values.box}`)
+  if (typeof values.game === 'string') values.game = t(`games.cards.skat.games.${values.game}`)
+  if (typeof values.word === 'number') values.word = wordIn(values.word, String(i18n.global.locale.value))
   return t(`games.${event.key}`, values)
 }
 

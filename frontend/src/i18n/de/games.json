@@ -756,6 +756,36 @@
           "75": "75 %",
           "90": "90 %"
         }
+      },
+      "liarsdice": {
+        "wild": "Einsen sind Joker",
+        "spotOn": "„Genau“ erlaubt",
+        "dice": "Würfel je Spieler"
+      },
+      "dots": {
+        "size": "Feld",
+        "sizeValues": {
+          "3": "3 × 3",
+          "4": "4 × 4",
+          "5": "5 × 5",
+          "6": "6 × 6"
+        }
+      },
+      "skat": {
+        "deals": "Spiele"
+      },
+      "doppelkopf": {
+        "deals": "Spiele",
+        "extras": "Sonderpunkte (Fuchs, Doppelkopf, Karlchen)"
+      },
+      "sketch": {
+        "rounds": "Runden",
+        "seconds": "Zeit zum Malen",
+        "secondsValues": {
+          "45": "45 s",
+          "60": "60 s",
+          "90": "90 s"
+        }
       }
     },
     "blackjack": {
@@ -1019,7 +1049,8 @@
       "tooMany": "Zu viele Spieler für dieses Spiel.",
       "notPlaying": "Du spielst in diesem Spiel nicht mit.",
       "paused": "Das Spiel ist pausiert.",
-      "chooseGame": "Wähle zuerst ein Spiel."
+      "chooseGame": "Wähle zuerst ein Spiel.",
+      "passTwo": "Wähle genau zwei Karten."
     },
     "events": {
       "fold": "{who} passt",
@@ -1081,7 +1112,27 @@
       "draw": "Unentschieden.",
       "sunk": "{who} versenkt ein Schiff von {target} ({size})",
       "mustPass": "{target} hat keinen Zug und setzt aus",
-      "took": "{who} schließt eine Mühle und nimmt einen Stein"
+      "took": "{who} schließt eine Mühle und nimmt einen Stein",
+      "callsLiar": "{who} nennt {target} einen Lügner!",
+      "callsSpot": "{who} sagt „genau“!",
+      "losesDie": "{who} verliert einen Würfel",
+      "bids": "{who} bietet {quantity} × {face}",
+      "scored": "{who} trägt {points} als {box} ein",
+      "boxes": "{who} schließt {count} Kästchen | {who} schließt {count} Kästchen",
+      "allPassed": "Alle passen – neu gegeben",
+      "wonBid": "{who} spielt für {value}",
+      "bidValue": "{who} reizt {value}",
+      "holds": "{who} hält {value}",
+      "pickedSkat": "{who} nimmt den Skat auf",
+      "declared": "{who} spielt {game}",
+      "declarerWon": "{who} gewinnt das Spiel: +{value}",
+      "declarerLost": "{who} verliert das Spiel",
+      "reWins": "Re gewinnt mit {points}",
+      "kontraWins": "Kontra gewinnt – Re hatte {points}",
+      "announceRe": "{who}: Re!",
+      "announceKontra": "{who}: Kontra!",
+      "wordWas": "Es war: {word}",
+      "guessedIt": "{who} hat es!"
     },
     "botSeats": "Bots nehmen die freien Plätze ({count}).",
     "unfitGames": "Spiele, die mit eurer jetzigen Spielerzahl nicht gehen ({count})",
@@ -1133,7 +1184,141 @@
       "rank": "Wert"
     },
     "stack": "Stapel",
-    "stackHint": "Die letzten Züge auf dem Stapel übereinander, oder nur der oberste"
+    "stackHint": "Die letzten Züge auf dem Stapel übereinander, oder nur der oberste",
+    "liars": {
+      "revealed": "{count} × {face} auf dem Tisch (Gebot: {quantity}) – {losers} verliert einen Würfel.",
+      "raiseOrCall": "Erhöhe das Gebot oder deck es auf.",
+      "firstBid": "Du fängst an: Gib das erste Gebot ab.",
+      "round": "Runde {round}",
+      "onTable": "{count} Würfel im Spiel",
+      "onesWild": "Einsen Joker",
+      "bidBy": "Gebot von {name}",
+      "noBid": "Noch kein Gebot",
+      "liarCalled": "{name}: „Lügner!“",
+      "spotCalled": "{name}: „Genau!“",
+      "out": "Du hast keine Würfel mehr.",
+      "face": "Augenzahl",
+      "bid": "Bieten",
+      "liar": "Lügner!",
+      "spot": "Genau!"
+    },
+    "fiveDice": {
+      "round": "Runde {round}/{total}",
+      "keep": "Die {face} behalten",
+      "roll": "Würfeln",
+      "rollAgain": "Noch mal",
+      "rollsLeft": "Noch {count} Wurf | Noch {count} Würfe",
+      "hint": "Tippe Würfel an, um sie zu behalten, und würfle noch mal – oder trag ein.",
+      "mustScore": "Trag in ein Feld ein.",
+      "box": "Feld",
+      "bonus": "Bonus ab {at}",
+      "total": "Summe",
+      "boxes": {
+        "ones": "Einser",
+        "twos": "Zweier",
+        "threes": "Dreier",
+        "fours": "Vierer",
+        "fives": "Fünfer",
+        "sixes": "Sechser",
+        "three": "Dreierpasch",
+        "four": "Viererpasch",
+        "house": "Full House",
+        "small": "Kleine Straße",
+        "large": "Große Straße",
+        "five": "Fünf Gleiche",
+        "chance": "Chance"
+      }
+    },
+    "dots": {
+      "boxes": "{count} Kästchen | {count} Kästchen",
+      "yourTurn": "Du bist dran: Zieh eine Linie.",
+      "board": "Punkte",
+      "line": "Linie {line}"
+    },
+    "skat": {
+      "hand": "Hand",
+      "schneider": "Schneider",
+      "schwarz": "Schwarz",
+      "ouvert": "Ouvert",
+      "games": {
+        "C": "Kreuz",
+        "S": "Pik",
+        "H": "Herz",
+        "D": "Karo",
+        "grand": "Grand",
+        "null": "Null"
+      },
+      "declarer": "Alleinspieler",
+      "forehand": "Vorhand",
+      "askLast": "Keiner hat gereizt: Spielt {name} für 18?",
+      "bidding": "{asker} reizt {listener} ({value})",
+      "answering": "{listener}: {value} halten?",
+      "your": {
+        "skat": "Du spielst: Skat aufnehmen oder Hand spielen?",
+        "discard": "Drücke zwei Karten.",
+        "declare": "Sag dein Spiel an."
+      },
+      "declarerThinks": "{name} wählt das Spiel …",
+      "dealNo": "Spiel {deal}/{deals}",
+      "bidOf": "gereizt {value}",
+      "tricks": "{count} Stich | {count} Stiche",
+      "won": "{name} gewinnt {game}!",
+      "lost": "{name} verliert {game}.",
+      "cardPoints": "{points} Augen",
+      "with": "mit {count}",
+      "without": "ohne {count}",
+      "overbid": "Überreizt: weniger wert als {bid}.",
+      "skatWas": "Skat:",
+      "skat": "Skat",
+      "bid": "{value} reizen",
+      "higher": "Höher",
+      "hold": "{value} halten",
+      "play18": "Für 18 spielen",
+      "pickup": "Skat aufnehmen",
+      "playHand": "Hand spielen",
+      "putAway": "Drücken (noch {count}) | Drücken (noch {count})",
+      "worth": "{name}: {value} wert (gereizt {bid})",
+      "play": "Spielen"
+    },
+    "doko": {
+      "re": "Re",
+      "kontra": "Kontra",
+      "reWon": "Re gewinnt mit {points}!",
+      "kontraWon": "Kontra gewinnt – Re hatte {points}.",
+      "reWere": "Re: {names}",
+      "silent": "stille Hochzeit",
+      "parts": {
+        "won": "gewonnen",
+        "againstQueens": "gegen die Alten",
+        "no90": "keine 90",
+        "no60": "keine 60",
+        "no30": "keine 30",
+        "schwarz": "schwarz",
+        "re": "Re +2",
+        "kontra": "Kontra +2",
+        "doppelkopf": "Doppelkopf",
+        "fox": "Fuchs gefangen",
+        "charlie": "Karlchen"
+      },
+      "gamePoints": "{count} Punkt | {count} Punkte",
+      "youSilent": "Du hast beide Kreuz-Damen: Du spielst allein.",
+      "youAre": "Du spielst {side}",
+      "announce": "{side} ansagen"
+    },
+    "sketch": {
+      "gotIt": "hat es! ✅",
+      "chooseWord": "Wähle ein Wort zum Malen.",
+      "choosing": "{name} wählt ein Wort …",
+      "drawThis": "Male: {word}",
+      "youGotIt": "Du hast es: {word}",
+      "guessWhat": "Was malt {name}?",
+      "itWas": "Es war: {word}",
+      "turnNo": "Zug {turn}/{turns}",
+      "draws": "malt",
+      "pad": "Zeichnung",
+      "guessHere": "Dein Tipp …",
+      "send": "Raten"
+    }
   },
   "blackjack": {
     "name": "Blackjack",
@@ -1877,6 +2062,72 @@
       "easy": "Der Computer spielt meist zufällig, schließt aber eine Mühle, die er sieht.",
       "medium": "Er denkt drei Züge voraus.",
       "hard": "Er denkt fünf Züge voraus."
+    }
+  },
+  "skat": {
+    "name": "Skat",
+    "description": "Der deutsche Klassiker zu dritt: reizen, den Skat aufnehmen und allein gegen zwei spielen.",
+    "guide": {
+      "goal": "Hole über die Spiele die meisten Punkte. Der Alleinspieler gewinnt ein Farbspiel oder einen Grand mit 61 der 120 Augen, ein Nullspiel, wenn er keinen Stich bekommt.",
+      "how": "Mittelhand reizt Vorhand (18, 20, 22 …), danach Hinterhand den, der übrig ist; wer am höchsten reizt, spielt allein. Nimm den Skat auf und drücke zwei Karten, oder spiele Hand. Sag das Spiel an: eine Farbe (ihre Karten und die Buben sind Trumpf), Grand (nur die Buben) oder Null. Ein Spiel ist sein Grundwert (♦ 9, ♥ 10, ♠ 11, ♣ 12, Grand 24) mal Spitzen plus eins wert, dazu je eins für Hand, Schneider und Schwarz. Ist es weniger wert als gereizt, ist es verloren. Gewonnene Spiele zählen ihren Wert, verlorene das Doppelte als Abzug. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots spielen locker und machen Fehler.",
+      "medium": "Die Bots spielen vernünftig.",
+      "hard": "Die Bots spielen ihr Bestes und übersehen wenig."
+    }
+  },
+  "doppelkopf": {
+    "name": "Doppelkopf",
+    "description": "Zwei Decks, vier Spieler, zwei geheime Parteien: Die Kreuz-Damen spielen zusammen.",
+    "guide": {
+      "goal": "Hole über die Spiele die meisten Punkte. Re (die Kreuz-Damen) braucht 121 der 240 Augen; Kontra gewinnt mit 120.",
+      "how": "Wer dein Partner ist, weißt du erst, wenn die Kreuz-Damen fallen oder jemand ansagt. Trümpfe, höchster zuerst: Herz-Zehn, die Damen, die Buben (Kreuz, Pik, Herz, Karo), dann Karo Ass, Zehn, König, Neun. Bediene, wenn du kannst; von zwei gleichen Karten gewinnt die zuerst gespielte. Sag vor deiner zweiten Karte „Re“ oder „Kontra“ an, für 2 Punkte mehr. Extrapunkte für keine 90, 60 oder 30 und (wenn an) für einen gefangenen Fuchs, einen Doppelkopf-Stich mit 40 Augen oder ein Karlchen. Mit beiden Kreuz-Damen spielst du allein gegen drei. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots spielen locker und machen Fehler.",
+      "medium": "Die Bots spielen vernünftig.",
+      "hard": "Die Bots spielen ihr Bestes und übersehen wenig."
+    }
+  },
+  "liarsdice": {
+    "name": "Lügenwürfel",
+    "description": "Verstecke deine Würfel unter dem Becher, biete auf alle – und entlarve den Lügner.",
+    "guide": {
+      "goal": "Sei der Letzte, der noch Würfel hat.",
+      "how": "Alle würfeln heimlich. Der Reihe nach bietest du, wie viele Würfel einer Augenzahl mindestens auf dem ganzen Tisch liegen: mehr Würfel, oder gleich viele einer höheren Zahl. Oder du rufst „Lügner!“: Die Becher werden gehoben, und wer falsch lag, verliert einen Würfel. „Genau“ behauptet, das Gebot stimmt exakt: Stimmt es, verlieren alle anderen einen Würfel; sonst du. Sind Einsen Joker, zählt jede Eins für jede Zahl. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots verschätzen sich.",
+      "medium": "Die Bots kennen die Chancen und bluffen ein wenig.",
+      "hard": "Die Bots rechnen genau und rufen scharf."
+    }
+  },
+  "fivedice": {
+    "name": "Fünf Würfel",
+    "description": "Würfle fünf Würfel bis zu dreimal und fülle deinen Block: Full House, Straßen, fünf Gleiche.",
+    "guide": {
+      "goal": "Die meisten Punkte nach dreizehn Runden.",
+      "how": "Wenn du dran bist, würfle bis zu dreimal; tippe Würfel an, um sie zwischen den Würfen zu behalten. Dann trägst du in ein leeres Feld deines Blocks ein. Einser bis Sechser zählen ihre Augen; 63 dort bringen 35 dazu. Dreier- und Viererpasch zählen alle Würfel, ein Full House 25, eine kleine Straße (vier in Folge) 30, eine große 40, fünf Gleiche 50, die Chance alle Würfel. Ein Feld, das nicht passt, zählt 0. Spiele allein oder gegen Bots und Freunde. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots spielen locker und machen Fehler.",
+      "medium": "Die Bots spielen vernünftig.",
+      "hard": "Die Bots spielen ihr Bestes und übersehen wenig."
+    }
+  },
+  "dots": {
+    "name": "Käsekästchen",
+    "description": "Zieh Linien zwischen Punkten; schließ ein Kästchen, um es zu bekommen, und zieh noch mal.",
+    "guide": {
+      "goal": "Hole die meisten Kästchen.",
+      "how": "Der Reihe nach zieht jeder eine Linie zwischen zwei benachbarten Punkten. Wer die vierte Seite eines Kästchens zieht, bekommt es und muss noch einmal ziehen. Zieh möglichst nicht die dritte Seite eines Kästchens: Der Nächste schnappt es sich. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots nehmen Kästchen und ziehen sonst zufällig.",
+      "medium": "Die Bots verschenken kein Kästchen, solange sie es vermeiden können.",
+      "hard": "Wenn sie Kästchen verschenken müssen, verschenken die Bots die wenigsten."
+    }
+  },
+  "sketch": {
+    "name": "Malen & Raten",
+    "description": "Einer malt, alle raten: Je schneller du es hast, desto mehr Punkte.",
+    "guide": {
+      "goal": "Die meisten Punkte, wenn jeder gemalt hat.",
+      "how": "Wenn du dran bist, wähle eines von drei Wörtern und male es; du bekommst Punkte für jeden, der es errät. Sonst tippst du deine Tipps: Ein richtiger zählt mehr, je schneller er kommt. Wenn die Zeit knapp wird, erscheinen Buchstaben des Worts. Malt ein Bot, wird sein Bild langsam scharf; Bots raten mit. Am schönsten mit Freunden: Öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots raten langsam.",
+      "medium": "Die Bots raten so schnell wie die meisten.",
+      "hard": "Die Bots raten schnell."
     }
   }
 }

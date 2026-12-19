@@ -75,9 +75,9 @@ describe('the table', () => {
 
   it('lists each card game in the menu on its own', () => {
     const ids = GAMES.map(game => game.id)
-    expect(ids).toEqual(expect.arrayContaining(['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'bingo']))
+    expect(ids).toEqual(expect.arrayContaining(['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'bingo', 'skat', 'doppelkopf', 'liarsdice', 'fivedice', 'dots', 'sketch']))
     expect(ids).not.toContain('cards')
-    expect(GAMES.filter(game => game.table)).toHaveLength(10)
+    expect(GAMES.filter(game => game.table)).toHaveLength(16)
   })
 
   it('deals a card game’s page at once, solo against bots, under the account’s name, over the whole page', async () => {
@@ -202,10 +202,10 @@ describe('the table', () => {
     await layer.vm.$nextTick()
     // Three people: the games of two are not offered.
     expect(layer.find('[data-pick="chess"]').exists()).toBe(false)
-    expect(layer.get('[data-unfit-toggle]').text()).toBe("Games that don't work with your current number of players (4)")
+    expect(layer.get('[data-unfit-toggle]').text()).toBe("Games that don't work with your current number of players (7)")
     expect(layer.find('[data-unfit]').exists()).toBe(false)
     await layer.get('[data-unfit-toggle]').trigger('click')
-    expect(layer.findAll('[data-unfit-game]').map(each => each.attributes('data-unfit-game'))).toEqual(['four', 'chess', 'fleet', 'ttt'])
+    expect(layer.findAll('[data-unfit-game]').map(each => each.attributes('data-unfit-game'))).toEqual(['four', 'chess', 'fleet', 'ttt', 'checkers', 'reversi', 'mill'])
     // Hearts needs four: a bot takes the empty seat.
     expect(layer.get('[data-pick="hearts"] [data-bot-seats]').text()).toBe('🤖 +1')
     expect(layer.find('[data-pick="colormatch"] [data-bot-seats]').exists()).toBe(false)
