@@ -1500,7 +1500,7 @@
       "puzzle": "Puzzles",
       "action": "Action",
       "board": "Board games for two",
-      "cards": "Card games"
+      "cards": "Card & table games"
     },
     "players": {
       "solo": "Alone",
@@ -1648,5 +1648,178 @@
     "botStrength": "Bots' strength",
     "rules": "Rules & bots",
     "together": "Play together"
+  },
+  "worm": {
+    "name": "Data Worm",
+    "description": "Steer a worm of data to the packets; it grows with each one. Don’t bite yourself.",
+    "start": "Swipe or press an arrow key to start",
+    "controls": "Swipe on the board, or use the arrow keys or WASD.",
+    "length": "Length {count}",
+    "best": "Best {score}",
+    "guide": {
+      "goal": "Eat as many packets as you can. Each one makes the worm longer, and a little faster.",
+      "how": "Swipe or use the arrow keys to turn. Every fifth packet a golden byte appears for a while: it’s worth five packets. The game ends when the worm bites itself or crashes.",
+      "easy": "Slow, and the worm comes out on the other side of the edge.",
+      "medium": "Faster, and the edge is a wall.",
+      "hard": "Fastest, with walls and firewalls in the way."
+    }
+  },
+  "blocks": {
+    "name": "Block Drop",
+    "description": "Shapes of four blocks fall into the well: fill whole rows to clear them.",
+    "start": "Tap or press a key to start",
+    "controls": "Keys: ← → move, ↑ or X turn, Z turn back, ↓ drop slowly, space drop, C hold. Touch: slide to move, tap to turn, flick down to drop.",
+    "lines": "Lines {count}",
+    "speed": "Speed {level}",
+    "best": "Best {score}",
+    "keys": {
+      "ccw": "Turn back",
+      "left": "Left",
+      "down": "Down",
+      "right": "Right",
+      "cw": "Turn",
+      "hold": "Hold",
+      "drop": "Drop"
+    },
+    "guide": {
+      "goal": "Clear rows for as long as you can. The more rows at once, the more points: four at once score most.",
+      "how": "Move and turn each shape as it falls; a full row disappears. Hold one shape aside for later, and see the next three. It gets faster every ten rows. The game ends when the well overflows.",
+      "easy": "Starts slowly.",
+      "medium": "Starts at speed 3.",
+      "hard": "Starts at speed 6, with five rows of rubble at the bottom."
+    }
+  },
+  "crossing": {
+    "name": "Packet Crossing",
+    "description": "Hop a packet across bus lanes and data streams to the port at the top.",
+    "start": "Swipe or press ↑ to start",
+    "controls": "Swipe or tap to hop forward, or use the arrow keys or WASD.",
+    "lives": "{count} life left | {count} lives left",
+    "stage": "Crossing {stage}",
+    "best": "Best {score}",
+    "arrived": "PORT REACHED!",
+    "lost": {
+      "hit": "FLATTENED!",
+      "drowned": "PACKET LOST!",
+      "off": "CARRIED OFF!",
+      "time": "TIME OUT!"
+    },
+    "guide": {
+      "goal": "Get the packet to the port at the top, again and again: each crossing is new, fuller and faster.",
+      "how": "Each hop is one row. Traffic in the bus lanes flattens you; in the data streams, ride the green frames, or the packet is lost. Every new row scores, a crossing scores more, plus the time left. You have three lives and 40 seconds per crossing.",
+      "easy": "Slow traffic and wide gaps.",
+      "medium": "Faster traffic.",
+      "hard": "Fast, dense traffic and longer groups of lanes."
+    }
+  },
+  "mines": {
+    "name": "Mine Field",
+    "description": "Uncover every safe cell. The numbers tell you how many mines are next to them.",
+    "controls": "Tap to open, long-press or right-click to flag. Tap a number with all its flags set to open the rest around it.",
+    "flagTool": "Flag",
+    "board": "Mine field",
+    "empty": "empty",
+    "flag": "Flag",
+    "closed": "Closed",
+    "wonIn": "Cleared in {seconds} s!",
+    "guide": {
+      "goal": "Open every cell that has no mine.",
+      "how": "A number shows how many of the eight cells around it hide a mine. Flag the cells you know are mines; with the flag tool on, a tap sets a flag. The first cell you open is always safe.",
+      "easy": "8 × 10 with 10 mines.",
+      "medium": "10 × 14 with 24 mines.",
+      "hard": "12 × 18 with 45 mines."
+    }
+  },
+  "pipes": {
+    "name": "Cable Link",
+    "description": "Turn the tiles until every computer is wired to the server.",
+    "controls": "Tap a tile to turn it. Long-press or right-click to lock a tile you’re sure of.",
+    "board": "Network",
+    "tile": "Tile in row {row}, column {column}",
+    "offline": "{count} offline",
+    "moves": "{count} turn | {count} turns",
+    "wonIn": "All online in {count} turn! | All online in {count} turns!",
+    "guide": {
+      "goal": "Wire every computer to the server in the middle, with no loose cable ends.",
+      "how": "Each tap turns a tile a quarter clockwise. Cable that reaches the server lights up yellow. There is exactly one network without loops; every computer has just one cable.",
+      "easy": "5 × 5.",
+      "medium": "7 × 7.",
+      "hard": "9 × 9."
+    }
+  },
+  "nonogram": {
+    "name": "Pixel Logic",
+    "description": "Fill in the pixels from the numbers at the rows and columns to reveal a picture.",
+    "controls": "Tap or drag to fill; switch to ✕ to mark cells you know are empty (or use the right mouse button).",
+    "tool": "Tool",
+    "fill": "Fill",
+    "cross": "Cross",
+    "cell": "Row {row}, column {column}",
+    "guide": {
+      "goal": "Find which cells are filled. The picture lights up when every row and column fits.",
+      "how": "The numbers at each row and column are the runs of filled cells in order, with at least one empty cell between them. Every puzzle can be solved by logic alone, without guessing. Mark empty cells with ✕ to keep track.",
+      "easy": "5 × 5.",
+      "medium": "10 × 10.",
+      "hard": "12 × 12."
+    }
+  },
+  "memory": {
+    "name": "Memory",
+    "description": "Turn over two cards at a time and find all the pairs.",
+    "board": "Cards",
+    "hidden": "Face down",
+    "pairs": "{found}/{total} pairs",
+    "moves": "{count} move | {count} moves",
+    "wonIn": "All pairs in {count} move! | All pairs in {count} moves!",
+    "perfect": "Perfect: every pair at first try!",
+    "guide": {
+      "goal": "Find all the pairs in as few moves as you can.",
+      "how": "Turn over two cards. A matching pair stays face up; otherwise they turn back after a moment (or as soon as you tap the next card).",
+      "easy": "8 pairs.",
+      "medium": "10 pairs.",
+      "hard": "18 pairs."
+    }
+  },
+  "solitaire": {
+    "moves": "{count} move | {count} moves",
+    "runs": "{done}/8 runs",
+    "passes": "{count} pass left | {count} passes left",
+    "finish": "Finish",
+    "stock": "Stock, {count} cards",
+    "wonIn": "Solved in {count} move! | Solved in {count} moves!",
+    "controls": "Tap a card to move it where it fits, or drag it where you want it."
+  },
+  "klondike": {
+    "name": "Klondike",
+    "description": "The classic patience: build the four suits up from the ace.",
+    "guide": {
+      "goal": "Move every card to the four foundations, ace to king by suit.",
+      "how": "In the columns, build down in alternating colours (red on black). Only a king can go into an empty column. Tap the stock to turn cards onto the waste. Tap a card to move it where it fits, or drag it.",
+      "easy": "Turn one card at a time, as often as you like.",
+      "medium": "Turn three cards at a time.",
+      "hard": "Three at a time, and only three passes through the stock."
+    }
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Every card is in sight: use the free cells to sort them all onto the foundations.",
+    "guide": {
+      "goal": "Move every card to the four foundations, ace to king by suit.",
+      "how": "Build down the columns in alternating colours. Any card can go into a free cell or an empty column. You can move several cards at once if there are enough free cells and empty columns to do it card by card.",
+      "easy": "Four free cells.",
+      "medium": "Four free cells.",
+      "hard": "Only three free cells."
+    }
+  },
+  "spider": {
+    "name": "Spider",
+    "description": "Two decks, ten columns: build runs from king to ace to clear them away.",
+    "guide": {
+      "goal": "Build eight runs from king down to ace in one suit; each one leaves the table.",
+      "how": "Any card can go onto one a rank higher, but only runs of one suit move together. Tap the stock to deal one card to every column (no column may be empty then).",
+      "easy": "One suit.",
+      "medium": "Two suits.",
+      "hard": "All four suits."
+    }
   }
 }

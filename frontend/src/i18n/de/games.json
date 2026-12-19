@@ -1500,7 +1500,7 @@
       "puzzle": "Rätsel",
       "action": "Action",
       "board": "Brettspiele zu zweit",
-      "cards": "Kartenspiele"
+      "cards": "Karten- & Tischspiele"
     },
     "players": {
       "solo": "Allein",
@@ -1648,5 +1648,178 @@
     "botStrength": "Stärke der Bots",
     "rules": "Regeln & Bots",
     "together": "Gemeinsam spielen"
+  },
+  "worm": {
+    "name": "Datenwurm",
+    "description": "Steuere einen Wurm aus Daten zu den Paketen; mit jedem wächst er. Beiß dich nicht selbst.",
+    "start": "Wische oder drücke eine Pfeiltaste",
+    "controls": "Wische auf dem Feld, oder nutze die Pfeiltasten oder WASD.",
+    "length": "Länge {count}",
+    "best": "Rekord {score}",
+    "guide": {
+      "goal": "Friss so viele Pakete wie möglich. Jedes macht den Wurm länger und ein wenig schneller.",
+      "how": "Wische oder nutze die Pfeiltasten, um abzubiegen. Bei jedem fünften Paket erscheint eine Weile ein goldenes Byte: Es zählt so viel wie fünf Pakete. Das Spiel endet, wenn der Wurm sich selbst beißt oder aufprallt.",
+      "easy": "Langsam, und der Wurm kommt auf der anderen Seite des Rands wieder heraus.",
+      "medium": "Schneller, und der Rand ist eine Wand.",
+      "hard": "Am schnellsten, mit Wänden und Firewalls im Weg."
+    }
+  },
+  "blocks": {
+    "name": "Blockfall",
+    "description": "Formen aus vier Blöcken fallen in den Schacht: Fülle ganze Reihen, um sie abzuräumen.",
+    "start": "Tippe oder drücke eine Taste",
+    "controls": "Tasten: ← → schieben, ↑ oder X drehen, Z zurückdrehen, ↓ langsam fallen, Leertaste fallen lassen, C zurücklegen. Touch: gleiten zum Schieben, tippen zum Drehen, nach unten schnippen zum Fallenlassen.",
+    "lines": "Reihen {count}",
+    "speed": "Tempo {level}",
+    "best": "Rekord {score}",
+    "keys": {
+      "ccw": "Zurückdrehen",
+      "left": "Links",
+      "down": "Runter",
+      "right": "Rechts",
+      "cw": "Drehen",
+      "hold": "Zurücklegen",
+      "drop": "Fallen lassen"
+    },
+    "guide": {
+      "goal": "Räume so lange wie möglich Reihen ab. Je mehr Reihen auf einmal, desto mehr Punkte: vier auf einmal bringen am meisten.",
+      "how": "Schiebe und drehe jede Form, während sie fällt; eine volle Reihe verschwindet. Lege eine Form für später zurück und sieh die nächsten drei. Alle zehn Reihen wird es schneller. Das Spiel endet, wenn der Schacht überläuft.",
+      "easy": "Beginnt langsam.",
+      "medium": "Beginnt mit Tempo 3.",
+      "hard": "Beginnt mit Tempo 6, mit fünf Reihen Schutt am Boden."
+    }
+  },
+  "crossing": {
+    "name": "Paketüberquerung",
+    "description": "Lass ein Paket über Busspuren und Datenströme zum Port oben hüpfen.",
+    "start": "Wische oder drücke ↑",
+    "controls": "Wische oder tippe, um vorwärts zu hüpfen, oder nutze die Pfeiltasten oder WASD.",
+    "lives": "Noch {count} Leben | Noch {count} Leben",
+    "stage": "Überquerung {stage}",
+    "best": "Rekord {score}",
+    "arrived": "PORT ERREICHT!",
+    "lost": {
+      "hit": "PLATT!",
+      "drowned": "PAKET VERLOREN!",
+      "off": "ABGETRIEBEN!",
+      "time": "ZEIT UM!"
+    },
+    "guide": {
+      "goal": "Bring das Paket zum Port oben, wieder und wieder: Jede Überquerung ist neu, voller und schneller.",
+      "how": "Jeder Hüpfer ist eine Reihe. Der Verkehr auf den Busspuren macht dich platt; in den Datenströmen musst du auf den grünen Frames fahren, sonst geht das Paket verloren. Jede neue Reihe bringt Punkte, eine Überquerung mehr, dazu die übrige Zeit. Du hast drei Leben und 40 Sekunden je Überquerung.",
+      "easy": "Langsamer Verkehr und weite Lücken.",
+      "medium": "Schnellerer Verkehr.",
+      "hard": "Schneller, dichter Verkehr und längere Gruppen von Spuren."
+    }
+  },
+  "mines": {
+    "name": "Minenfeld",
+    "description": "Decke jedes sichere Feld auf. Die Zahlen sagen, wie viele Minen daneben liegen.",
+    "controls": "Tippen öffnet, lang drücken oder Rechtsklick setzt eine Fahne. Tippe auf eine Zahl mit all ihren Fahnen, um den Rest drumherum zu öffnen.",
+    "flagTool": "Fahne",
+    "board": "Minenfeld",
+    "empty": "leer",
+    "flag": "Fahne",
+    "closed": "Verdeckt",
+    "wonIn": "Geräumt in {seconds} s!",
+    "guide": {
+      "goal": "Öffne jedes Feld, unter dem keine Mine liegt.",
+      "how": "Eine Zahl zeigt, unter wie vielen der acht Felder drumherum eine Mine liegt. Markiere die Felder mit Fahnen, von denen du weißt, dass sie Minen sind; mit dem Fahnenwerkzeug setzt ein Tippen eine Fahne. Das erste Feld, das du öffnest, ist immer sicher.",
+      "easy": "8 × 10 mit 10 Minen.",
+      "medium": "10 × 14 mit 24 Minen.",
+      "hard": "12 × 18 mit 45 Minen."
+    }
+  },
+  "pipes": {
+    "name": "Kabelsalat",
+    "description": "Drehe die Kacheln, bis jeder Computer mit dem Server verbunden ist.",
+    "controls": "Tippe auf eine Kachel, um sie zu drehen. Lang drücken oder Rechtsklick sperrt eine Kachel, bei der du sicher bist.",
+    "board": "Netzwerk",
+    "tile": "Kachel in Reihe {row}, Spalte {column}",
+    "offline": "{count} offline",
+    "moves": "{count} Drehung | {count} Drehungen",
+    "wonIn": "Alle online nach {count} Drehung! | Alle online nach {count} Drehungen!",
+    "guide": {
+      "goal": "Verbinde jeden Computer mit dem Server in der Mitte, ohne lose Kabelenden.",
+      "how": "Jedes Tippen dreht eine Kachel eine Vierteldrehung im Uhrzeigersinn. Kabel, das den Server erreicht, leuchtet gelb. Es gibt genau ein Netz ohne Schleifen; jeder Computer hat nur ein Kabel.",
+      "easy": "5 × 5.",
+      "medium": "7 × 7.",
+      "hard": "9 × 9."
+    }
+  },
+  "nonogram": {
+    "name": "Pixel-Logik",
+    "description": "Fülle die Pixel nach den Zahlen an Reihen und Spalten aus und decke ein Bild auf.",
+    "controls": "Tippe oder ziehe zum Füllen; wechsle zu ✕, um Felder zu markieren, die sicher leer sind (oder nutze die rechte Maustaste).",
+    "tool": "Werkzeug",
+    "fill": "Füllen",
+    "cross": "Kreuz",
+    "cell": "Reihe {row}, Spalte {column}",
+    "guide": {
+      "goal": "Finde heraus, welche Felder gefüllt sind. Das Bild leuchtet auf, wenn jede Reihe und Spalte passt.",
+      "how": "Die Zahlen an jeder Reihe und Spalte sind die Folgen gefüllter Felder der Reihe nach, mit mindestens einem leeren Feld dazwischen. Jedes Rätsel ist allein mit Logik lösbar, ohne Raten. Markiere leere Felder mit ✕, um den Überblick zu behalten.",
+      "easy": "5 × 5.",
+      "medium": "10 × 10.",
+      "hard": "12 × 12."
+    }
+  },
+  "memory": {
+    "name": "Memory",
+    "description": "Decke immer zwei Karten auf und finde alle Paare.",
+    "board": "Karten",
+    "hidden": "Verdeckt",
+    "pairs": "{found}/{total} Paare",
+    "moves": "{count} Zug | {count} Züge",
+    "wonIn": "Alle Paare in {count} Zug! | Alle Paare in {count} Zügen!",
+    "perfect": "Perfekt: jedes Paar beim ersten Versuch!",
+    "guide": {
+      "goal": "Finde alle Paare mit so wenigen Zügen wie möglich.",
+      "how": "Decke zwei Karten auf. Ein Paar bleibt offen liegen; sonst drehen sie sich nach einem Moment wieder um (oder sobald du die nächste Karte antippst).",
+      "easy": "8 Paare.",
+      "medium": "10 Paare.",
+      "hard": "18 Paare."
+    }
+  },
+  "solitaire": {
+    "moves": "{count} Zug | {count} Züge",
+    "runs": "{done}/8 Folgen",
+    "passes": "Noch {count} Durchgang | Noch {count} Durchgänge",
+    "finish": "Fertig spielen",
+    "stock": "Stapel, {count} Karten",
+    "wonIn": "Gelöst in {count} Zug! | Gelöst in {count} Zügen!",
+    "controls": "Tippe auf eine Karte, damit sie dorthin geht, wo sie passt, oder ziehe sie, wohin du willst."
+  },
+  "klondike": {
+    "name": "Klondike",
+    "description": "Die klassische Patience: Baue die vier Farben vom Ass an auf.",
+    "guide": {
+      "goal": "Lege alle Karten auf die vier Ablagen, nach Farbe vom Ass bis zum König.",
+      "how": "In den Spalten baust du abwärts in wechselnden Farben (Rot auf Schwarz). Nur ein König darf in eine leere Spalte. Tippe auf den Stapel, um Karten aufzudecken. Tippe auf eine Karte, damit sie dorthin geht, wo sie passt, oder ziehe sie.",
+      "easy": "Eine Karte auf einmal aufdecken, so oft du willst.",
+      "medium": "Drei Karten auf einmal aufdecken.",
+      "hard": "Drei auf einmal, und nur drei Durchgänge durch den Stapel."
+    }
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Alle Karten liegen offen: Sortiere sie mit Hilfe der freien Zellen auf die Ablagen.",
+    "guide": {
+      "goal": "Lege alle Karten auf die vier Ablagen, nach Farbe vom Ass bis zum König.",
+      "how": "Baue in den Spalten abwärts in wechselnden Farben. Jede Karte darf in eine freie Zelle oder eine leere Spalte. Mehrere Karten auf einmal kannst du verschieben, wenn es genug freie Zellen und leere Spalten gibt, um es Karte für Karte zu tun.",
+      "easy": "Vier freie Zellen.",
+      "medium": "Vier freie Zellen.",
+      "hard": "Nur drei freie Zellen."
+    }
+  },
+  "spider": {
+    "name": "Spider",
+    "description": "Zwei Decks, zehn Spalten: Baue Folgen vom König bis zum Ass, um sie abzuräumen.",
+    "guide": {
+      "goal": "Baue acht Folgen vom König bis zum Ass in einer Farbe; jede verlässt den Tisch.",
+      "how": "Jede Karte darf auf eine um eins höhere, aber nur Folgen einer Farbe bewegen sich zusammen. Tippe auf den Stapel, um jeder Spalte eine Karte zu geben (dann darf keine Spalte leer sein).",
+      "easy": "Eine Farbe.",
+      "medium": "Zwei Farben.",
+      "hard": "Alle vier Farben."
+    }
   }
 }
