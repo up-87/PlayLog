@@ -86,6 +86,9 @@ export interface CardGame<S extends BaseState = BaseState, A = unknown> {
   minThinkingMs?(state: S, seat?: number, rng?: Rng): number | undefined
 }
 
+/** How long a pile just cleared or burned stays in sight before a bot plays on, so all see who cleared it. */
+export const CLEARED_MS = 2200
+
 /** Notes [key] in the state's events, which the toasts show; only the last few are kept. */
 export function note(state: BaseState, key: string, extra: Omit<TableEvent, 'seq' | 'key'> = {}) {
   state.seq++

@@ -851,7 +851,19 @@
       "revolution": "Revolution! Niedrig schlägt hoch",
       "openPile": "Freier Stapel – spiele irgendeinen Satz",
       "beat": "Schlage mit {count} höheren oder passe",
-      "lead": "Spiele eine Karte oder einen Satz aus"
+      "lead": "Spiele eine Karte oder einen Satz aus",
+      "cleared": {
+        "two": "{name}s 2 räumt den Stapel",
+        "passed": "Alle haben gepasst – {name} spielt aus"
+      },
+      "swapping": "Karten werden getauscht …",
+      "giveBest": "Deine besten {count} gehen an {name}",
+      "giveChoice": "Wähle {count} für {name}",
+      "waitingSwap": "Warte auf den Tausch …",
+      "give": "{count} an {name} geben",
+      "gave": "Gegeben",
+      "got": "Bekommen",
+      "new": "neu"
     },
     "palace": {
       "faceDown": "{count} verdeckt",
@@ -866,7 +878,8 @@
         "up": "Spiele von deinen offenen Karten",
         "down": "Decke eine verdeckte Karte auf",
         "none": ""
-      }
+      },
+      "burnt": "{name} verbrennt den Stapel"
     },
     "hearts": {
       "handNo": "Hand {hand} · bis {target}",
@@ -1116,7 +1129,9 @@
       "number": "Zahl",
       "suit": "Farbe",
       "rank": "Wert"
-    }
+    },
+    "stack": "Stapel",
+    "stackHint": "Die letzten Züge auf dem Stapel übereinander, oder nur der oberste"
   },
   "blackjack": {
     "name": "Blackjack",
@@ -1178,7 +1193,7 @@
     "description": "Werde deine Karten mit höheren Sätzen los; wer zuerst raus ist, wird Präsident.",
     "guide": {
       "goal": "Werde deine Karten als Erster los und werde Präsident; der Letzte ist das Arschloch und muss nächste Runde seine besten Karten abgeben.",
-      "how": "Schlage den Stapel mit gleich vielen Karten höheren Rangs oder passe. Passen alle, spielt der Letzte neu aus.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
+      "how": "Schlage den Stapel mit gleich vielen Karten höheren Rangs oder passe. Passen alle, spielt der Letzte neu aus. Vor jeder Runde nach der ersten gibt das Arschloch seine besten Karten dem Präsidenten, der Karten seiner Wahl zurückgibt (Vize und Vize-Arschloch je eine); getauscht wird erst, wenn beide bestätigt haben.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen locker und machen Fehler.",
       "medium": "Die Bots spielen vernünftig, mit gelegentlichem Risiko.",
       "hard": "Die Bots spielen ihr Bestes und lassen wenig aus."

@@ -6,6 +6,8 @@ import { ScoreTracker } from '@/games/cards/engine/score-tracker'
 import { TokenManager } from '@/games/cards/engine/token-manager'
 import { CARD_GAME_IDS, defaultOptions, type CardGame, type Difficulty, type Seat } from '@/games/cards/engine/types'
 import { colorMatch, type CmState } from '@/games/cards/games/color-match'
+import { president, power, type PresidentState } from '@/games/cards/games/president'
+import { palace, type PalaceState } from '@/games/cards/games/palace'
 import { decodeSignal, encodeSignal, minifySdp, expandSdp } from '@/games/cards/network/sdp'
 import { Random } from '@/games/random'
 import { TableHost } from '@/games/cards/table'
@@ -279,6 +281,72 @@ describe('Color Match', () => {
   it('plays out whole games with pairs and mirrors by bots', () => {
     const { end } = playOut(colorMatch, 4, 'CM2', 'hard', { ...defaultOptions(colorMatch.options), jumpIn: true, doubles: true, mirrors: 4, stacking: 'all' }, 4000)
     expect(end.winners).toHaveLength(1)
+  })
+})
+
+describe('President', () => {
+  /** A game of four after its first round, with the places given: the swap is open. */
+  function swapping(places = [0, 1, 2, 3]) {
+    const rng = new Random('PRES', 'swap')
+    const state = president.setup(seats(4), defaultOptions(president.options), { rng, now: 0 }) as PresidentState
+    state.lastPlaces = places
+    state.phase = 'roundOver'
+    president.act(state, 0, { type: 'next' }, rng, 0)
+    return { state, rng }
+  }
+
+  it('swaps nothing until every giver has confirmed, the Scum giving its best and the President what it chooses', () => {
+    const { state, rng } = swapping()
+    expect(state.phase).toBe('swap')
+    expect(president.waiting(state).sort()).toEqual([0, 1, 2, 3])
+    const scum = state.trades.find(trade => trade.giver === 3)!
+    const best = [...state.hands[3]!].sort((a, b) => power(state, b.rank!) - power(state, a.rank!)).slice(0, 2)
+    expect(scum).toMatchObject({ taker: 0, count: 2, forced: true })
+    expect(scum.cards.map(id => state.hands[3]!.find(card => card.id === id)!.rank).sort()).toEqual(best.map(card => card.rank).sort())
+    // The Scum may not keep a better card back.
+    const worst = [...state.hands[3]!].sort((a, b) => power(state, a.rank!) - power(state, b.rank!)).slice(0, 2)
+    if (power(state, worst[1]!.rank!) < power(state, best[1]!.rank!)) expect(president.act(state, 3, { type: 'give', cards: worst.map(card => card.id) }, rng, 0)).toBeDefined()
+    // The President gives back its two highest, by choice.
+    const chosen = [...state.hands[0]!].sort((a, b) => power(state, b.rank!) - power(state, a.rank!)).slice(0, 2).map(card => card.id)
+    expect(president.act(state, 0, { type: 'give', cards: chosen }, rng, 0)).toBeUndefined()
+    expect(state.hands[0]!.map(card => card.id)).toEqual(expect.arrayContaining(chosen))
+    for (const seat of [3, 1, 2]) president.act(state, seat, president.bot(state, seat, 'medium', rng) as never, rng, 0)
+    expect(state.phase).toBe('play')
+    expect(state.hands[3]!.map(card => card.id)).toEqual(expect.arrayContaining(chosen))
+    expect(state.received[3]!.sort()).toEqual([...chosen].sort())
+    const view = president.view(state, 0) as { swapped: { gave: { id: number }[]; got: unknown[] } }
+    expect(view.swapped.gave.map(card => card.id).sort()).toEqual([...chosen].sort())
+    expect(view.swapped.got).toHaveLength(2)
+  })
+
+  it('keeps a cleared pile in sight until the next play, and its bots wait a while before leading anew', () => {
+    const rng = new Random('PRES', 'two')
+    const state = president.setup(seats(3), defaultOptions(president.options), { rng, now: 0 }) as PresidentState
+    const seat = state.current
+    state.hands[seat] = [...state.hands[seat]!, { id: 900, rank: 2, suit: 'H', faceUp: false }]
+    president.act(state, seat, { type: 'play', cards: [900] }, rng, 0)
+    expect(state.pile).toEqual([])
+    expect(state.cleared).toMatchObject({ by: seat, why: 'two' })
+    expect(state.cleared!.plays.at(-1)!.cards[0]!.rank).toBe(2)
+    expect(president.minThinkingMs!(state)).toBeGreaterThan(1500)
+    const lead = state.hands[seat]![0]!
+    president.act(state, seat, { type: 'play', cards: [lead.id] }, rng, 0)
+    expect(state.cleared).toBeNull()
+    expect(president.minThinkingMs!(state)).toBeUndefined()
+  })
+})
+
+describe('Palace', () => {
+  it('keeps a burned pile in sight until the next play', () => {
+    const rng = new Random('PAL', 'burn')
+    const options = { ...defaultOptions(palace.options), tableSwap: false }
+    const state = palace.setup(seats(2), options, { rng, now: 0 }) as PalaceState
+    const seat = state.current
+    state.hands[seat] = [...state.hands[seat]!, { id: 900, rank: 10, suit: 'H', faceUp: false }]
+    palace.act(state, seat, { type: 'play', cards: [900] }, rng, 0)
+    expect(state.pile).toEqual([])
+    expect(state.burnt!.by).toBe(seat)
+    expect(palace.minThinkingMs!(state)).toBeGreaterThan(1500)
   })
 })
 

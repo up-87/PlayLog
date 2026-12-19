@@ -9,6 +9,8 @@ import DeckStack from '../DeckStack.vue'
 import SortButtons from '../SortButtons.vue'
 import { useHandSort } from '../handSort'
 import TargetPicker from '../TargetPicker.vue'
+import StackToggle from '../StackToggle.vue'
+import { usePileStack } from '../pileStack'
 import { COLORS, type ColorCard, type ColorName } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
@@ -37,7 +39,8 @@ const byColor = (a: ColorCard, b: ColorCard) => COLOR_ORDER.indexOf(a.color!) - 
 const byNumber = (a: ColorCard, b: ColorCard) => SYMBOL_ORDER.indexOf(a.symbol!) - SYMBOL_ORDER.indexOf(b.symbol!) || COLOR_ORDER.indexOf(a.color!) - COLOR_ORDER.indexOf(b.color!)
 const sorting = useHandSort('colormatch', () => hand.value, { color: byColor, number: byNumber })
 /** The pile: the last cards played under the top one, each a little turned. */
-const recent = computed(() => (view.value.recent?.length ? view.value.recent : [view.value.top]))
+const pileStack = usePileStack('colormatch')
+const recent = computed(() => (view.value.recent?.length && pileStack.stacked.value ? view.value.recent : [view.value.top]))
 const TILT = [-14, 9, -5, 0]
 const myTurn = computed(() => view.value.current === you.value && view.value.winner === null)
 /**
@@ -115,6 +118,7 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
       </SeatStrip>
 
       <section class="relative flex flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
+        <StackToggle :stacked="pileStack.stacked.value" @toggle="pileStack.toggle" />
         <span class="absolute top-1 left-2 text-2xl text-white/80" :title="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-xs font-bold text-white disabled:opacity-60" :disabled="!myTurn || (view.drawn !== null && view.pending === 0)" data-draw-pile @click="act({ type: 'draw' })">
           <DeckStack :count="view.pile"><ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" /></DeckStack>

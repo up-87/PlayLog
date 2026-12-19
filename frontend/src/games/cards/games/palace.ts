@@ -1,5 +1,5 @@
 import { mask, shuffle, standardDeck, type Card, type Rng } from '../engine/card-engine'
-import { checkedOptions, nextSeat, note, type BaseState, type CardGame, type Difficulty, type GameEnd, type Options } from '../engine/types'
+import { CLEARED_MS, checkedOptions, nextSeat, note, type BaseState, type CardGame, type Difficulty, type GameEnd, type Options } from '../engine/types'
 
 export type PalaceState = BaseState & {
   options: Options
@@ -9,6 +9,8 @@ export type PalaceState = BaseState & {
   up: Card[][]
   down: Card[][]
   pile: Card[]
+  /** The pile last burned, and by whom: it stays in sight until the next play, so all see what burned it. */
+  burnt?: { cards: Card[]; by: number } | null
   burned: number
   current: number
   finished: number[]
@@ -55,6 +57,7 @@ function refill(state: PalaceState, seat: number) {
 
 /** Puts [cards] on the pile for [seat]: a 10 or four of a kind burns it and the player goes again. */
 function place(state: PalaceState, seat: number, cards: Card[]) {
+  state.burnt = null
   state.pile.push(...cards.map(card => ({ ...card, faceUp: true })))
   refill(state, seat)
   const rank = cards[0]!.rank!
@@ -62,6 +65,7 @@ function place(state: PalaceState, seat: number, cards: Card[]) {
   note(state, 'cards.events.playedSet', { who: seat, values: { count: cards.length } })
   if (burns) {
     state.burned += state.pile.length
+    state.burnt = { cards: state.pile, by: seat }
     state.pile = []
     note(state, 'cards.events.burned', { who: seat })
   }
@@ -87,6 +91,7 @@ function advance(state: PalaceState, seat: number) {
 }
 
 function pickUp(state: PalaceState, seat: number, extra: Card[] = []) {
+  state.burnt = null
   state.hands[seat]!.push(...state.pile, ...extra)
   note(state, 'cards.events.pickedUp', { who: seat, values: { count: state.pile.length + extra.length } })
   state.pile = []
@@ -194,6 +199,7 @@ export const palace: CardGame<PalaceState, PalaceAction> = {
       up: state.up,
       down: state.down.map(cards => mask(cards, false)),
       pile: state.pile,
+      burnt: state.burnt ?? null,
       deck: state.deck.length,
       burned: state.burned,
       current: state.current,
@@ -211,6 +217,11 @@ export const palace: CardGame<PalaceState, PalaceAction> = {
 
   bot(state, seat, difficulty, rng) {
     return palaceBot(state, seat, difficulty, rng)
+  },
+
+  /** A pile just burned stays in sight a while before a bot plays on. */
+  minThinkingMs(state) {
+    return state.phase === 'play' && state.pile.length === 0 && state.burnt ? CLEARED_MS : undefined
   },
 
   ended(state) {

@@ -6,13 +6,16 @@ import PlayingCard from '../PlayingCard.vue'
 import SeatStrip from '../SeatStrip.vue'
 import CardBacks from '../CardBacks.vue'
 import DeckStack from '../DeckStack.vue'
+import PileStack from '../PileStack.vue'
+import StackToggle from '../StackToggle.vue'
+import { usePileStack } from '../pileStack'
 import type { Card } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
 
 /** Palace: play from the hand, then the face-up cards, then blind; whoever cannot go picks up the pile. */
 type View = {
-  phase: 'swap' | 'play' | 'over'; hands: Card[][]; counts: number[]; up: Card[][]; down: Card[][]; pile: Card[]; deck: number; burned: number
+  phase: 'swap' | 'play' | 'over'; hands: Card[][]; counts: number[]; up: Card[][]; down: Card[][]; pile: Card[]; burnt?: { cards: Card[]; by: number } | null; deck: number; burned: number
   current: number; finished: number[]; ready: boolean[]; source: 'hand' | 'up' | 'down' | 'none'
   rules: { twoReset: boolean; sevenLower: boolean; tenBurn: boolean }
 }
@@ -25,6 +28,10 @@ const up = computed(() => (you.value >= 0 ? view.value.up[you.value] ?? [] : [])
 const down = computed(() => (you.value >= 0 ? view.value.down[you.value] ?? [] : []))
 const myTurn = computed(() => view.value.phase === 'play' && view.value.current === you.value)
 const top = computed(() => view.value.pile[view.value.pile.length - 1])
+const pileStack = usePileStack('palace')
+/** The pile on the table, or, until the next play, the one just burned. */
+const shownPile = computed(() => (view.value.pile.length ? view.value.pile : view.value.burnt?.cards ?? []))
+const faded = computed(() => !view.value.pile.length && !!view.value.burnt)
 const selected = ref<number[]>([])
 const swapping = ref<number | null>(null)
 watch(() => [view.value.current, view.value.pile.length], () => { selected.value = [] })
@@ -64,12 +71,14 @@ function play() {
         </template>
       </SeatStrip>
 
-      <section class="flex min-h-0 flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-2 text-xs font-bold text-white" data-pile>
+      <section class="relative flex min-h-0 flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-2 text-xs font-bold text-white" data-pile>
+        <StackToggle :stacked="pileStack.stacked.value" @toggle="pileStack.toggle" />
         <span class="grid justify-items-center gap-1"><DeckStack :count="view.deck"><PlayingCard :card="{ id: -1, suit: null, rank: null, faceUp: false }" /></DeckStack>{{ t('games.cards.palace.deck', { count: view.deck }) }}</span>
         <span class="grid justify-items-center gap-1">
-          <PlayingCard v-if="top" :card="top" />
+          <PileStack v-if="shownPile.length" :plays="shownPile.map(card => [card])" :stacked="pileStack.stacked.value" :faded="faded" />
           <span v-else class="grid h-[var(--card-h)] w-[var(--card-w)] place-items-center border-2 border-dashed border-white/60">∅</span>
-          {{ t('games.cards.palace.pile', { count: view.pile.length }) }}
+          <span v-if="faded" class="border-2 border-white bg-[#14120c] px-1.5 font-black uppercase" data-burnt>🔥 {{ t('games.cards.palace.burnt', { name: match.seats[view.burnt!.by]?.name }) }}</span>
+          <template v-else>{{ t('games.cards.palace.pile', { count: view.pile.length }) }}</template>
           <span v-if="top?.rank === 7 && view.rules.sevenLower" class="font-black">⬇ {{ t('games.cards.palace.sevenOrLower') }}</span>
         </span>
       </section>

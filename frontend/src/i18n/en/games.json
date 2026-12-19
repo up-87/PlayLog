@@ -851,7 +851,19 @@
       "revolution": "Revolution! Low beats high",
       "openPile": "Open pile – lead any set",
       "beat": "Beat it with {count} higher, or pass",
-      "lead": "Lead any single or set"
+      "lead": "Lead any single or set",
+      "cleared": {
+        "two": "{name}'s 2 clears the pile",
+        "passed": "All passed – {name} leads"
+      },
+      "swapping": "Swapping cards …",
+      "giveBest": "Your best {count} go to {name}",
+      "giveChoice": "Choose {count} to give {name}",
+      "waitingSwap": "Waiting for the swap …",
+      "give": "Give {count} to {name}",
+      "gave": "Gave",
+      "got": "Got",
+      "new": "new"
     },
     "palace": {
       "faceDown": "{count} face down",
@@ -866,7 +878,8 @@
         "up": "Play from your face-up cards",
         "down": "Flip one of your face-down cards",
         "none": ""
-      }
+      },
+      "burnt": "{name} burns the pile"
     },
     "hearts": {
       "handNo": "Hand {hand} · to {target}",
@@ -1116,7 +1129,9 @@
       "number": "Number",
       "suit": "Suit",
       "rank": "Rank"
-    }
+    },
+    "stack": "Stack",
+    "stackHint": "The last plays stacked on the pile, or only the top one"
   },
   "blackjack": {
     "name": "Blackjack",
@@ -1178,7 +1193,7 @@
     "description": "Shed your cards with higher sets; first out is President.",
     "guide": {
       "goal": "Get rid of your cards first to become President; the last one out is the Scum, and swaps the best cards away next round.",
-      "how": "Beat the play on the pile with as many cards of a higher rank, or pass. When everyone passes, the last player leads anew.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
+      "how": "Beat the play on the pile with as many cards of a higher rank, or pass. When everyone passes, the last player leads anew. Before each round after the first, the Scum hands their best cards to the President, who gives back cards of their choice (Vice and Vice-Scum one each); nothing changes hands until both have confirmed.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play loosely and make mistakes.",
       "medium": "The bots play sensibly, with the occasional gamble.",
       "hard": "The bots play their best and miss little."
