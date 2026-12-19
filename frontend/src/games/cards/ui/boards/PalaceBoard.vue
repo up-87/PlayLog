@@ -7,7 +7,6 @@ import SeatStrip from '../SeatStrip.vue'
 import CardBacks from '../CardBacks.vue'
 import DeckStack from '../DeckStack.vue'
 import PileStack from '../PileStack.vue'
-import StackToggle from '../StackToggle.vue'
 import { usePileStack } from '../pileStack'
 import type { Card } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
@@ -72,10 +71,9 @@ function play() {
       </SeatStrip>
 
       <section class="relative flex min-h-0 flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-2 text-xs font-bold text-white" data-pile>
-        <StackToggle :stacked="pileStack.stacked.value" @toggle="pileStack.toggle" />
         <span class="grid justify-items-center gap-1"><DeckStack :count="view.deck"><PlayingCard :card="{ id: -1, suit: null, rank: null, faceUp: false }" /></DeckStack>{{ t('games.cards.palace.deck', { count: view.deck }) }}</span>
         <span class="grid justify-items-center gap-1">
-          <PileStack v-if="shownPile.length" :plays="shownPile.map(card => [card])" :stacked="pileStack.stacked.value" :faded="faded" />
+          <PileStack v-if="shownPile.length" :plays="shownPile.map(card => [card])" :stacked="pileStack.stacked" :faded="faded" />
           <span v-else class="grid h-[var(--card-h)] w-[var(--card-w)] place-items-center border-2 border-dashed border-white/60">∅</span>
           <span v-if="faded" class="border-2 border-white bg-[#14120c] px-1.5 font-black uppercase" data-burnt>🔥 {{ t('games.cards.palace.burnt', { name: match.seats[view.burnt!.by]?.name }) }}</span>
           <template v-else>{{ t('games.cards.palace.pile', { count: view.pile.length }) }}</template>

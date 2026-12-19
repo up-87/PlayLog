@@ -64,11 +64,13 @@ function tap(card: Card) {
         <span v-for="(seat, index) in match.seats" :key="seat.id">{{ seat.name }}: +{{ view.handScores[index] }} → {{ view.scores[index] }}</span>
         <Button v-if="view.phase === 'handOver'" type="button" size="sm" class="mt-1 font-black" data-next @click="act({ type: 'continue' })">{{ t('games.cards.nextHand') }}</Button>
       </section>
+      <div class="relative px-20">
       <p class="m-0 text-center text-sm font-black" role="status">
         {{ passing ? t(`games.cards.hearts.pass.${view.direction}`, { count: 3 - selected.length }) : view.phase === 'pass' ? t('games.cards.hearts.waitingPass') : myTurn ? t('games.cards.yourTurn') : view.phase === 'play' ? t('games.cards.turnOf', { name: match.seats[view.current]?.name }) : '' }}
       </p>
+      <SortButtons class="absolute top-1/2 right-0 -translate-y-1/2" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
+      </div>
       <Button v-if="passing" type="button" class="font-black" :disabled="selected.length !== 3" data-pass-cards @click="act({ type: 'pass', cards: selected }); selected = []">{{ t('games.cards.hearts.passCards') }}</Button>
-      <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
       <section class="fan pt-3" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
         <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="p-0" :disabled="!passing && !(myTurn && view.legal.includes(card.id))" @click="tap(card)">
           <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="myTurn && view.legal.includes(card.id)" :dim="myTurn && !view.legal.includes(card.id)" />

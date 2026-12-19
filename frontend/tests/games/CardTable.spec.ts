@@ -223,14 +223,18 @@ describe('the table', () => {
     await layer.get('[data-bot-count]').trigger('click')
     await layer.get('[data-solo-rules] [data-option="pace"] [data-value="slow"]').trigger('click')
     expect(session.snapshot?.settings.options.colormatch?.pace).toBe('slow')
+    // How the pile shows is the device's, in the settings too: only the top card.
+    await layer.get('[data-option="pileStack"] [data-value="top"]').trigger('click')
     await layer.get('[data-bot-settings-close]').trigger('click')
+    expect(localStorage.getItem('playlog.cards.stack.colormatch')).toBe('off')
 
     // Only the others sit up there, their cards as little backs.
     expect(layer.findAll('[data-seat]')).toHaveLength(3)
     expect(layer.findAll('[data-seat] [data-backs="7"]')).toHaveLength(3)
 
     // The hand by number: the numbers rise, whatever their colour.
-    await layer.get('[data-hand-sort] [data-sort="number"]').trigger('click')
+    await layer.get('[data-hand-sort][data-sort="color"]').trigger('click')
+    expect(layer.get('[data-hand-sort]').attributes('data-sort')).toBe('number')
     const symbols = layer.findAll('[data-my-hand] [data-hand-card]').map(card => card.attributes('data-hand-card')!.split(':')[1]!)
     const order = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2', 'wild', 'wild4']
     expect(symbols.map(symbol => order.indexOf(symbol))).toEqual([...symbols.map(symbol => order.indexOf(symbol))].sort((x, y) => x - y))

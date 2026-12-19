@@ -9,7 +9,6 @@ import DeckStack from '../DeckStack.vue'
 import SortButtons from '../SortButtons.vue'
 import { useHandSort } from '../handSort'
 import TargetPicker from '../TargetPicker.vue'
-import StackToggle from '../StackToggle.vue'
 import { usePileStack } from '../pileStack'
 import { COLORS, type ColorCard, type ColorName } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
@@ -40,7 +39,7 @@ const byNumber = (a: ColorCard, b: ColorCard) => SYMBOL_ORDER.indexOf(a.symbol!)
 const sorting = useHandSort('colormatch', () => hand.value, { color: byColor, number: byNumber })
 /** The pile: the last cards played under the top one, each a little turned. */
 const pileStack = usePileStack('colormatch')
-const recent = computed(() => (view.value.recent?.length && pileStack.stacked.value ? view.value.recent : [view.value.top]))
+const recent = computed(() => (view.value.recent?.length && pileStack.stacked ? view.value.recent : [view.value.top]))
 const TILT = [-14, 9, -5, 0]
 const myTurn = computed(() => view.value.current === you.value && view.value.winner === null)
 /**
@@ -118,7 +117,6 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
       </SeatStrip>
 
       <section class="relative flex flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
-        <StackToggle :stacked="pileStack.stacked.value" @toggle="pileStack.toggle" />
         <span class="absolute top-1 left-2 text-2xl text-white/80" :title="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-xs font-bold text-white disabled:opacity-60" :disabled="!myTurn || (view.drawn !== null && view.pending === 0)" data-draw-pile @click="act({ type: 'draw' })">
           <DeckStack :count="view.pile"><ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" /></DeckStack>
@@ -172,13 +170,13 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
           </button>
         </div>
       </section>
-      <p v-if="myTurn" class="m-0 line-clamp-2 text-center text-sm font-black" role="status">
+      <SortButtons class="absolute right-0 bottom-0" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
+      <p v-if="myTurn" class="m-0 line-clamp-2 px-16 text-center text-sm font-black" role="status">
         {{ view.drawn !== null ? t(view.rules.forcePlay ? 'games.cards.colorMatch.mustPlayDrawn' : 'games.cards.colorMatch.playDrawn') : view.pending ? t('games.cards.colorMatch.stackOrDraw', { count: view.pending }) : t('games.cards.yourTurn') }}
       </p>
-      <p v-else-if="view.winner === null" class="m-0 line-clamp-2 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
+      <p v-else-if="view.winner === null" class="m-0 line-clamp-2 px-16 text-center text-sm text-muted-foreground">{{ t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}<template v-if="view.rules.jumpIn"> · {{ t('games.cards.colorMatch.jumpInHint') }}</template></p>
       </div>
 
-      <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
       <section class="hand fan px-1 pb-2" :class="view.rules.doubles ? 'pt-6' : 'pt-3'" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
         <TransitionGroup name="deal">
           <span v-for="card in sorting.sorted.value" :key="card.id" class="relative shrink-0">

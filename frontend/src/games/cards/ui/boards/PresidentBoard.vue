@@ -7,7 +7,6 @@ import SeatStrip from '../SeatStrip.vue'
 import CardBacks from '../CardBacks.vue'
 import SortButtons from '../SortButtons.vue'
 import PileStack from '../PileStack.vue'
-import StackToggle from '../StackToggle.vue'
 import { usePileStack } from '../pileStack'
 import { useHandSort } from '../handSort'
 import { SUITS, type Card } from '../../engine/card-engine'
@@ -107,9 +106,8 @@ const title = (seat: number) => {
         </template>
       </SeatStrip>
       <section class="relative grid min-h-28 flex-1 content-center justify-items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-pile>
-        <StackToggle :stacked="pileStack.stacked.value" @toggle="pileStack.toggle" />
         <template v-if="shownPile.length">
-          <PileStack :plays="shownPile.map(play => play.cards)" :stacked="pileStack.stacked.value" :faded="faded" />
+          <PileStack :plays="shownPile.map(play => play.cards)" :stacked="pileStack.stacked" :faded="faded" />
           <!-- Who played the top cards; a pile just cleared says why, until the next play. -->
           <span v-if="faded" class="border-2 border-white bg-[#14120c] px-1.5 text-xs font-black uppercase" data-cleared>{{ t(`games.cards.president.cleared.${view.cleared!.why}`, { name: name(view.cleared!.by) }) }}</span>
           <span v-else class="text-xs font-bold">{{ name(top?.seat) }}</span>
@@ -118,10 +116,14 @@ const title = (seat: number) => {
       </section>
     </div>
     <div class="board-side">
+      <!-- The status line, the hand's order in its corner: no row of its own. -->
+      <div class="relative px-20">
       <p v-if="view.phase === 'swap'" class="m-0 text-center text-sm font-black" role="status">
         {{ myTrade ? t(myTrade.forced ? 'games.cards.president.giveBest' : 'games.cards.president.giveChoice', { count: myTrade.count, name: name(myTrade.taker) }) : t('games.cards.president.waitingSwap') }}
       </p>
       <p v-else class="m-0 text-center text-sm font-black" role="status">{{ view.phase === 'roundOver' ? t('games.cards.roundOver') : myTurn ? (top ? t('games.cards.president.beat', { count: top.cards.length }) : t('games.cards.president.lead')) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}</p>
+      <SortButtons class="absolute top-1/2 right-0 -translate-y-1/2" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
+      </div>
       <div v-if="myTurn" class="grid grid-cols-2 gap-1.5">
         <Button type="button" variant="outline" class="font-black" :disabled="!top" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.pass') }}</Button>
         <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
@@ -133,7 +135,6 @@ const title = (seat: number) => {
         <span v-if="swapped.got.length" class="flex items-center gap-1">{{ t('games.cards.president.got') }} <PlayingCard v-for="card in swapped.got" :key="card.id" :card="card" mini /></span>
       </div>
       <Button v-if="view.phase === 'roundOver'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextRound') }}</Button>
-      <SortButtons class="justify-center" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
       <section class="hand fan pt-3" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
         <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="relative p-0" :disabled="myTrade ? myTrade.forced : !myTurn" :data-hand-card="card.id" @click="toggle(card)">
           <PlayingCard :card="card" :selected="myTrade ? giving.includes(card.id) : selected.includes(card.id)" />

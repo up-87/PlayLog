@@ -1,24 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-/** Two or more small buttons that order the hand: by colour, by number, by suit, by rank. */
-defineProps<{ modes: string[]; mode: string }>()
+/** One small button that orders the hand: each tap the next order (by colour, by number, by suit, by rank). */
+const props = defineProps<{ modes: string[]; mode: string }>()
 const emit = defineEmits<{ choose: [mode: string] }>()
 const { t } = useI18n()
+const next = computed(() => props.modes[(props.modes.indexOf(props.mode) + 1) % props.modes.length]!)
 </script>
 
 <template>
-  <div class="flex items-center gap-1 text-xs font-bold" role="group" :aria-label="t('games.cards.sort.title')" data-hand-sort>
-    <span class="text-muted-foreground" aria-hidden="true">⇅</span>
-    <button
-      v-for="each in modes"
-      :key="each"
-      type="button"
-      class="h-7 border-2 px-2"
-      :class="each === mode ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card hover:border-foreground'"
-      :aria-pressed="each === mode"
-      :data-sort="each"
-      @click="emit('choose', each)"
-    >{{ t(`games.cards.sort.${each}`) }}</button>
-  </div>
+  <button
+    type="button"
+    class="h-6 shrink-0 border-2 border-foreground/40 bg-card px-1.5 text-[0.65rem] font-black uppercase hover:border-foreground"
+    :aria-label="`${t('games.cards.sort.title')}: ${t(`games.cards.sort.${mode}`)}`"
+    :title="t('games.cards.sort.title')"
+    data-hand-sort
+    :data-sort="mode"
+    @click="emit('choose', next)"
+  >⇅ {{ t(`games.cards.sort.${mode}`) }}</button>
 </template>

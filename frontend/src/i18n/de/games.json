@@ -1130,8 +1130,9 @@
       "suit": "Farbe",
       "rank": "Wert"
     },
-    "stack": "Stapel",
-    "stackHint": "Die letzten Züge auf dem Stapel übereinander, oder nur der oberste"
+    "stackHint": "Der Ablagestapel",
+    "stackOn": "Letzte Züge gestapelt",
+    "stackOff": "Nur die oberste Karte"
   },
   "blackjack": {
     "name": "Blackjack",

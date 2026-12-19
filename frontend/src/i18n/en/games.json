@@ -1130,8 +1130,9 @@
       "suit": "Suit",
       "rank": "Rank"
     },
-    "stack": "Stack",
-    "stackHint": "The last plays stacked on the pile, or only the top one"
+    "stackHint": "The pile",
+    "stackOn": "Last plays stacked",
+    "stackOff": "Top card only"
   },
   "blackjack": {
     "name": "Blackjack",
