@@ -423,7 +423,7 @@ onBeforeUnmount(() => {
 
     <!-- The middle: the hand being scored, the round's payout, or the shop. -->
     <div class="rogue-felt relative grid min-h-[min(13rem,30svh)] content-center gap-2 overflow-hidden p-2" data-table-felt>
-      <div v-if="banner && phase === 'play'" :key="banner" class="rogue-banner pointer-events-none absolute inset-x-0 top-1/3 z-20 grid justify-items-center gap-0.5 py-2 text-center" :class="boss ? 'boss' : ''" aria-hidden="true">
+      <div v-if="banner && phase === 'play' && !selected.length" :key="banner" class="rogue-banner pointer-events-none absolute inset-x-0 top-1/3 z-20 grid justify-items-center gap-0.5 py-2 text-center" :class="boss ? 'boss' : ''" aria-hidden="true">
         <b class="font-mono text-lg tracking-widest uppercase">{{ t('games.rogue.floor', { floor, floors: rules.floors }) }} · {{ t(`games.rogue.stages.${stage}`) }}</b>
         <span class="font-mono text-sm">🎯 {{ goal.toLocaleString() }}<template v-if="boss"> · {{ BOSS_ICONS[boss] }} {{ t(`games.rogue.bosses.${boss}`) }}</template></span>
       </div>
@@ -588,7 +588,7 @@ onBeforeUnmount(() => {
 .rogue-offer-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; min-height: calc(3 * 1.25em); overflow-wrap: anywhere; hyphens: auto; }
 .rogue-row-in { animation: rogue-row 300ms ease-out backwards; animation-delay: calc(var(--i, 0) * 160ms); }
 .rogue-stamp { animation: rogue-stamp 380ms cubic-bezier(0.2, 0.8, 0.3, 1.4); }
-.rogue-banner { background: color-mix(in srgb, var(--primary) 92%, transparent); color: #14120c; border-block: 3px solid #000; animation: rogue-banner 1400ms ease-in-out forwards; }
+.rogue-banner { background: color-mix(in srgb, var(--primary) 92%, transparent); color: #14120c; border-block: 3px solid #000; animation: rogue-banner 2600ms ease-in-out forwards; }
 .rogue-banner.boss { background: #ff5d73; }
 .rogue-over-icon { display: inline-block; animation: rogue-bounce 900ms ease-out; }
 @media (hover: hover) {
@@ -628,7 +628,7 @@ onBeforeUnmount(() => {
 @keyframes rogue-deal { from { transform: translateY(-1.5rem) rotateY(90deg); opacity: 0; } }
 @keyframes rogue-row { from { transform: translateX(-1.5rem); opacity: 0; } }
 @keyframes rogue-stamp { from { transform: scale(2.2) rotate(-8deg); opacity: 0; } }
-@keyframes rogue-banner { 0% { transform: translateX(-110%); } 18%, 78% { transform: translateX(0); } 100% { transform: translateX(110%); } }
+@keyframes rogue-banner { 0% { transform: translateX(-110%); } 12%, 88% { transform: translateX(0); } 100% { transform: translateX(110%); } }
 @keyframes rogue-bounce { 0% { transform: scale(0); } 50% { transform: scale(1.4) rotate(-10deg); } 70% { transform: scale(0.9) rotate(6deg); } 100% { transform: scale(1); } }
 @keyframes rogue-pop { from { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
