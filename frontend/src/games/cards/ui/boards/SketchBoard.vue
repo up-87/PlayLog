@@ -217,6 +217,6 @@ const status = computed(() => {
 </template>
 
 <style scoped>
-.sketch-pad { aspect-ratio: 4 / 3; box-shadow: 4px 4px 0 var(--hard-shadow); image-rendering: pixelated; }
+.sketch-pad { display: block; aspect-ratio: 4 / 3; max-width: max(16rem, calc((100cqh - 17rem) * 4 / 3)); margin-inline: auto; box-shadow: 4px 4px 0 var(--hard-shadow); image-rendering: pixelated; }
 .sketch-pad.live { cursor: crosshair; }
 </style>

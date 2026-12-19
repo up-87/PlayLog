@@ -1251,7 +1251,7 @@
       "declarer": "Alleinspieler",
       "forehand": "Vorhand",
       "askLast": "Keiner hat gereizt: Spielt {name} für 18?",
-      "bidding": "{asker} reizt {listener} ({value})",
+      "bidding": "{asker} reizt {listener}",
       "answering": "{listener}: {value} halten?",
       "your": {
         "skat": "Du spielst: Skat aufnehmen oder Hand spielen?",

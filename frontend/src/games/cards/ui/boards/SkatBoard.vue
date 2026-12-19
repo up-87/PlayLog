@@ -69,7 +69,7 @@ const status = computed(() => {
   if (v.phase === 'bid') {
     const name = (seat: number) => props.match.seats[seat]?.name ?? ''
     if (b.value.turn === 'last') return t('games.cards.skat.askLast', { name: name(b.value.listener) })
-    return b.value.turn === 'asker' ? t('games.cards.skat.bidding', { asker: name(b.value.asker), listener: name(b.value.listener), value: b.value.value || '–' }) : t('games.cards.skat.answering', { listener: name(b.value.listener), value: b.value.value })
+    return b.value.turn === 'asker' ? t('games.cards.skat.bidding', { asker: name(b.value.asker), listener: name(b.value.listener) }) + (b.value.value ? ` (${b.value.value})` : '') : t('games.cards.skat.answering', { listener: name(b.value.listener), value: b.value.value })
   }
   if (v.phase === 'skat' || v.phase === 'discard' || v.phase === 'declare') return iDeclare.value ? t(`games.cards.skat.your.${v.phase}`) : t('games.cards.skat.declarerThinks', { name: props.match.seats[v.declarer]?.name })
   if (myTurn.value) return t('games.cards.yourTurn')

@@ -1251,7 +1251,7 @@
       "declarer": "declarer",
       "forehand": "forehand",
       "askLast": "Nobody bid: will {name} play for 18?",
-      "bidding": "{asker} bids to {listener} ({value})",
+      "bidding": "{asker} bids to {listener}",
       "answering": "{listener}: hold {value}?",
       "your": {
         "skat": "You play: take up the skat, or play hand?",

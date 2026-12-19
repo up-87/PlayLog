@@ -81,7 +81,7 @@ function endTurn(state: SketchState, now: number) {
   state.phase = 'reveal'
   state.endsAt = now + REVEAL_MS
   state.nextTick = state.endsAt
-  note(state, 'cards.events.wordWas', { values: { word: state.word } })
+  note(state, 'cards.events.wordWas', { values: { word: state.word, fresh: 1 } })
 }
 
 function guessers(state: SketchState) {

@@ -44,10 +44,10 @@ function ends(line: number) {
       <p class="m-0 text-center text-sm font-black" role="status">{{ myTurn ? t('games.cards.dots.yourTurn') : view.phase === 'play' ? t('games.cards.turnOf', { name: match.seats[view.current]?.name }) : '' }}</p>
     </div>
     <div class="board-side">
-      <svg :viewBox="`0 0 ${width} ${height}`" class="dots-board mx-auto w-full max-w-[min(32rem,calc(100svh-15rem))] border-2 border-foreground/80 bg-card select-none" role="grid" :aria-label="t('games.cards.dots.board')">
+      <svg :viewBox="`0 0 ${width} ${height}`" class="dots-board mx-auto w-full max-w-[min(32rem,calc(100svh-15rem))] border-2 border-foreground/80 bg-card text-foreground select-none" role="grid" :aria-label="t('games.cards.dots.board')">
         <rect v-for="(owner, box) in view.boxes" v-show="owner >= 0" :key="`b${box}`" :x="PAD + (box % view.cols) * GAP + 1.5" :y="PAD + Math.floor(box / view.cols) * GAP + 1.5" :width="GAP - 3" :height="GAP - 3" :fill="COLORS[owner]" class="dots-box" :data-box="box" :data-owner="owner" />
         <g v-for="(owner, line) in view.lines" :key="`l${line}`">
-          <line v-bind="ends(line)" :stroke="owner >= 0 ? '#14120c' : 'transparent'" :stroke-width="line === view.last ? 3 : 2" stroke-linecap="square" :class="{ 'dots-new': line === view.last }" />
+          <line v-bind="ends(line)" :stroke="owner >= 0 ? 'currentColor' : 'transparent'" :stroke-width="line === view.last ? 3 : 2" stroke-linecap="square" :class="{ 'dots-new': line === view.last }" />
           <line v-if="line === view.last" v-bind="ends(line)" :stroke="COLORS[owner]" stroke-width="1.2" stroke-linecap="square" />
           <line
             v-if="owner < 0"
@@ -63,7 +63,7 @@ function ends(line: number) {
           />
         </g>
         <template v-for="r in view.rows + 1" :key="`r${r}`">
-          <rect v-for="c in view.cols + 1" :key="`d${r}-${c}`" :x="PAD + (c - 1) * GAP - 1.8" :y="PAD + (r - 1) * GAP - 1.8" width="3.6" height="3.6" fill="#14120c" />
+          <rect v-for="c in view.cols + 1" :key="`d${r}-${c}`" :x="PAD + (c - 1) * GAP - 1.8" :y="PAD + (r - 1) * GAP - 1.8" width="3.6" height="3.6" fill="currentColor" />
         </template>
       </svg>
     </div>

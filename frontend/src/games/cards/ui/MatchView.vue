@@ -110,6 +110,8 @@ watch(() => match.value.events, (events: TableEvent[]) => {
     const text = describeEvent(t, event, match.value.seats)
     const toMe = event.target === you && event.who !== you
     logLine({ seq: event.seq, text, mine: event.who === you || event.target === you })
+    // An event that begins something new (a turn's word revealed) clears the seats' last moves.
+    if (event.values?.fresh) notes.value = {}
     const seat = event.who ?? event.target
     if (seat !== undefined && seat !== you && strips.value > 0) {
       // Each seat's last move stays until its next; only the latest few are kept.
