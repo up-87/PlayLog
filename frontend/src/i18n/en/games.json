@@ -149,6 +149,161 @@
       "hard": "A tight 3 × 3 grid: every move counts. Reach 512."
     }
   },
+  "rogue": {
+    "name": "Poker Rogue",
+    "description": "Climb floor after floor with poker hands: points times mult, mods to buy, bosses with rules of their own.",
+    "wonIn": "All floors cleared with {count} point! | All floors cleared with {count} points!",
+    "reached": "Out on floor {floor} with {score} points.",
+    "floor": "Floor {floor}/{floors}",
+    "stages": {
+      "0": "Small",
+      "1": "Big",
+      "2": "Boss"
+    },
+    "hands": "Hands left",
+    "discards": "Discards left",
+    "money": "Money",
+    "freeSlot": "Free mod slot",
+    "handTable": "Poker hands",
+    "lvl": "lvl {level}",
+    "mult": "mult",
+    "pick": "Pick up to {count} cards",
+    "play": "Play",
+    "discard": "Discard",
+    "sortRank": "Sort by rank",
+    "sortSuit": "Sort by suit",
+    "cleared": "Round cleared!",
+    "handsLeft": "Hand left | {count} hands left",
+    "interest": "Interest ($1 per $5, up to $5)",
+    "cashOut": "Cash out ${amount}",
+    "sell": "Sell ${price}",
+    "reroll": "Reroll ${price}",
+    "next": "Next",
+    "sellHint": "Tap one of your mods to sell it.",
+    "wonRun": "Every floor cleared!",
+    "lostRun": "Out of hands on floor {floor}",
+    "total": "{score} points in all",
+    "bosses": {
+      "muteC": "Clubs score nothing",
+      "muteD": "Diamonds score nothing",
+      "muteH": "Hearts score nothing",
+      "muteS": "Spades score nothing",
+      "muteFace": "Face cards score nothing",
+      "noDiscards": "No discards",
+      "halfBase": "Hands' base points and mult halved",
+      "shortHand": "One card fewer in hand",
+      "fourCards": "At most 4 cards a hand"
+    },
+    "mods": {
+      "overclock": {
+        "name": "Overclock",
+        "text": "+4 mult"
+      },
+      "amplifier": {
+        "name": "Amplifier",
+        "text": "+50 points"
+      },
+      "twin": {
+        "name": "Twin Core",
+        "text": "+8 mult if the hand holds a pair"
+      },
+      "ladder": {
+        "name": "Ladder",
+        "text": "+12 mult for a straight"
+      },
+      "painter": {
+        "name": "Painter",
+        "text": "+10 mult for a flush"
+      },
+      "royalty": {
+        "name": "Royalty",
+        "text": "+3 mult for each scoring face card"
+      },
+      "evens": {
+        "name": "Even Bit",
+        "text": "+4 mult for each scoring 2, 4, 6, 8 or 10"
+      },
+      "odds": {
+        "name": "Odd Bit",
+        "text": "+30 points for each scoring A, 3, 5, 7 or 9"
+      },
+      "ruby": {
+        "name": "Ruby",
+        "text": "+3 mult for each scoring ♦"
+      },
+      "rose": {
+        "name": "Rose",
+        "text": "+3 mult for each scoring ♥"
+      },
+      "clover": {
+        "name": "Clover",
+        "text": "+3 mult for each scoring ♣"
+      },
+      "onyx": {
+        "name": "Onyx",
+        "text": "+3 mult for each scoring ♠"
+      },
+      "lean": {
+        "name": "Lean Build",
+        "text": "×3 mult when 3 cards or fewer are played"
+      },
+      "saver": {
+        "name": "Saver",
+        "text": "+4 mult for each discard left"
+      },
+      "finalPush": {
+        "name": "Final Push",
+        "text": "×2 mult on the round's last hand"
+      },
+      "wallet": {
+        "name": "Wallet",
+        "text": "+1 mult for every $3 you hold"
+      },
+      "aceRoot": {
+        "name": "Ace Root",
+        "text": "×1.5 mult for each scoring ace"
+      },
+      "learner": {
+        "name": "Learning Model",
+        "text": "+1 mult more after each hand played (now +{grown})"
+      },
+      "stack": {
+        "name": "Stack",
+        "text": "×0.25 mult more for each other mod"
+      },
+      "bank": {
+        "name": "Bank",
+        "text": "+$3 for each round cleared"
+      },
+      "extraHand": {
+        "name": "Extra Hand",
+        "text": "+1 hand each round"
+      },
+      "shredder": {
+        "name": "Shredder",
+        "text": "+1 discard each round"
+      },
+      "ram": {
+        "name": "More RAM",
+        "text": "+1 card in hand"
+      },
+      "kicker": {
+        "name": "Kicker",
+        "text": "Every card played scores"
+      },
+      "mirror": {
+        "name": "Mirror",
+        "text": "The first scoring card scores twice"
+      }
+    },
+    "guide": {
+      "goal": "Clear every floor: each has a small round, a big one and a boss. Reach the target before your hands run out.",
+      "how": "Pick up to five cards and play them as a poker hand: its points (blue) times its mult (red) add to the round. Discard to draw new cards. Money from cleared rounds buys mods and poker hand upgrades in the shop.",
+      "easy": "6 floors, lower targets, 5 hands and 4 discards a round.",
+      "medium": "8 floors, 4 hands and 3 discards a round.",
+      "hard": "8 floors, higher targets, only 2 discards a round."
+    }
+  },
   "jam": {
     "name": "Packet Jam",
     "description": "Slide the blocks out of the way and get the packet out through the port.",

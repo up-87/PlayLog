@@ -149,6 +149,161 @@
       "hard": "Ein enges 3 × 3-Feld: Jeder Zug zählt. Erreiche 512."
     }
   },
+  "rogue": {
+    "name": "Poker-Rogue",
+    "description": "Steig mit Pokerhänden Etage um Etage auf: Punkte mal Multi, Mods zum Kaufen, Bosse mit eigenen Regeln.",
+    "wonIn": "Alle Etagen geschafft mit {count} Punkt! | Alle Etagen geschafft mit {count} Punkten!",
+    "reached": "Aus auf Etage {floor} mit {score} Punkten.",
+    "floor": "Etage {floor}/{floors}",
+    "stages": {
+      "0": "Klein",
+      "1": "Groß",
+      "2": "Boss"
+    },
+    "hands": "Hände übrig",
+    "discards": "Abwürfe übrig",
+    "money": "Geld",
+    "freeSlot": "Freier Mod-Platz",
+    "handTable": "Pokerhände",
+    "lvl": "Stufe {level}",
+    "mult": "Multi",
+    "pick": "Wähle bis zu {count} Karten",
+    "play": "Spielen",
+    "discard": "Abwerfen",
+    "sortRank": "Nach Rang sortieren",
+    "sortSuit": "Nach Farbe sortieren",
+    "cleared": "Runde geschafft!",
+    "handsLeft": "Hand übrig | {count} Hände übrig",
+    "interest": "Zinsen (1 $ je 5 $, bis 5 $)",
+    "cashOut": "{amount} $ kassieren",
+    "sell": "Verkaufen: {price} $",
+    "reroll": "Neu würfeln: {price} $",
+    "next": "Weiter",
+    "sellHint": "Tipp auf einen deiner Mods, um ihn zu verkaufen.",
+    "wonRun": "Alle Etagen geschafft!",
+    "lostRun": "Keine Hände mehr auf Etage {floor}",
+    "total": "{score} Punkte insgesamt",
+    "bosses": {
+      "muteC": "Kreuz zählt nichts",
+      "muteD": "Karo zählt nichts",
+      "muteH": "Herz zählt nichts",
+      "muteS": "Pik zählt nichts",
+      "muteFace": "Bildkarten zählen nichts",
+      "noDiscards": "Keine Abwürfe",
+      "halfBase": "Grundpunkte und Multi der Hände halbiert",
+      "shortHand": "Eine Karte weniger auf der Hand",
+      "fourCards": "Höchstens 4 Karten je Hand"
+    },
+    "mods": {
+      "overclock": {
+        "name": "Übertakten",
+        "text": "+4 Multi"
+      },
+      "amplifier": {
+        "name": "Verstärker",
+        "text": "+50 Punkte"
+      },
+      "twin": {
+        "name": "Doppelkern",
+        "text": "+8 Multi, wenn die Hand ein Paar enthält"
+      },
+      "ladder": {
+        "name": "Leiter",
+        "text": "+12 Multi für eine Straße"
+      },
+      "painter": {
+        "name": "Maler",
+        "text": "+10 Multi für einen Flush"
+      },
+      "royalty": {
+        "name": "Hofstaat",
+        "text": "+3 Multi für jede zählende Bildkarte"
+      },
+      "evens": {
+        "name": "Gerades Bit",
+        "text": "+4 Multi für jede zählende 2, 4, 6, 8 oder 10"
+      },
+      "odds": {
+        "name": "Ungerades Bit",
+        "text": "+30 Punkte für jedes zählende A, 3, 5, 7 oder 9"
+      },
+      "ruby": {
+        "name": "Rubin",
+        "text": "+3 Multi für jedes zählende ♦"
+      },
+      "rose": {
+        "name": "Rose",
+        "text": "+3 Multi für jedes zählende ♥"
+      },
+      "clover": {
+        "name": "Klee",
+        "text": "+3 Multi für jedes zählende ♣"
+      },
+      "onyx": {
+        "name": "Onyx",
+        "text": "+3 Multi für jedes zählende ♠"
+      },
+      "lean": {
+        "name": "Schlank",
+        "text": "×3 Multi, wenn höchstens 3 Karten gespielt werden"
+      },
+      "saver": {
+        "name": "Sparer",
+        "text": "+4 Multi für jeden übrigen Abwurf"
+      },
+      "finalPush": {
+        "name": "Endspurt",
+        "text": "×2 Multi auf der letzten Hand der Runde"
+      },
+      "wallet": {
+        "name": "Geldbeutel",
+        "text": "+1 Multi je 3 $, die du hast"
+      },
+      "aceRoot": {
+        "name": "Ass-Wurzel",
+        "text": "×1,5 Multi für jedes zählende Ass"
+      },
+      "learner": {
+        "name": "Lernmodell",
+        "text": "+1 Multi mehr nach jeder gespielten Hand (jetzt +{grown})"
+      },
+      "stack": {
+        "name": "Stapel",
+        "text": "×0,25 Multi mehr für jeden anderen Mod"
+      },
+      "bank": {
+        "name": "Bank",
+        "text": "+3 $ für jede geschaffte Runde"
+      },
+      "extraHand": {
+        "name": "Extrahand",
+        "text": "+1 Hand je Runde"
+      },
+      "shredder": {
+        "name": "Schredder",
+        "text": "+1 Abwurf je Runde"
+      },
+      "ram": {
+        "name": "Mehr RAM",
+        "text": "+1 Karte auf der Hand"
+      },
+      "kicker": {
+        "name": "Beikarte",
+        "text": "Jede gespielte Karte zählt"
+      },
+      "mirror": {
+        "name": "Spiegel",
+        "text": "Die erste zählende Karte zählt doppelt"
+      }
+    },
+    "guide": {
+      "goal": "Schaff alle Etagen: Jede hat eine kleine Runde, eine große und einen Boss. Erreich das Ziel, bevor dir die Hände ausgehen.",
+      "how": "Wähl bis zu fünf Karten und spiel sie als Pokerhand: Ihre Punkte (blau) mal ihr Multi (rot) zählen für die Runde. Wirf ab, um neue Karten zu ziehen. Mit dem Geld aus geschafften Runden kaufst du im Laden Mods und bessere Pokerhände.",
+      "easy": "6 Etagen, niedrigere Ziele, 5 Hände und 4 Abwürfe je Runde.",
+      "medium": "8 Etagen, 4 Hände und 3 Abwürfe je Runde.",
+      "hard": "8 Etagen, höhere Ziele, nur 2 Abwürfe je Runde."
+    }
+  },
   "jam": {
     "name": "Paketstau",
     "description": "Schieb die Blöcke aus dem Weg und bring das Paket durch den Port hinaus.",

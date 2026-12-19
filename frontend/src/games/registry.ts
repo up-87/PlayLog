@@ -86,6 +86,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'runner', kind: 'action', icon: '🏃', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
   { id: 'runner2', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./runner/Runner2.vue') },
   { id: 'bits', kind: 'puzzle', icon: '💾', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },
+  { id: 'rogue', kind: 'puzzle', icon: '♣️', seeded: true, highScores: true, load: () => import('./rogue/PokerRogue.vue') },
   { id: 'jam', kind: 'puzzle', icon: '🚦', seeded: true, editor: true, load: () => import('./jam/PacketJam.vue') },
   { id: 'push', kind: 'puzzle', icon: '🕳️', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
   { id: 'breaker', kind: 'action', icon: '🧱', seeded: true, editor: true, highScores: true, load: () => import('./breaker/ByteBreaker.vue') },
