@@ -51,26 +51,36 @@ function tap(card: Card) {
           <span class="text-[0.65rem]">{{ t('games.cards.hearts.taken', { count: view.taken[seat] }) }}</span>
         </template>
       </SeatStrip>
-      <button type="button" class="grid min-h-32 flex-1 grid-cols-4 items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-xs font-bold text-white" :disabled="view.phase !== 'trickDone' && view.phase !== 'handOver'" data-trick @click="act({ type: 'continue' })">
+      <div class="relative flex min-h-32 flex-1 flex-col">
+      <button type="button" class="grid flex-1 grid-cols-4 items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-xs font-bold text-white" :disabled="view.phase !== 'trickDone' && view.phase !== 'handOver'" data-trick @click="act({ type: 'continue' })">
         <span v-for="(seat, index) in match.seats" :key="seat.id" class="grid justify-items-center gap-1" :class="view.trickWinner === index ? 'scale-105' : ''">
           <PlayingCard v-if="view.trick.find(play => play.seat === index)" :card="view.trick.find(play => play.seat === index)!.card" :selected="view.trickWinner === index" />
+          <!-- No card yet: its place kept, so the table keeps its height. -->
+          <span v-else class="aspect-[1/1.4] w-[clamp(2.4rem,min(11cqw,9.5svh),4.4rem)]" aria-hidden="true" />
           <span class="truncate">{{ seat.name }}</span>
         </span>
       </button>
-    </div>
-    <div class="board-side">
-      <section v-if="view.phase === 'handOver' || view.phase === 'over'" class="grid gap-1 border-2 border-primary bg-card p-3 text-sm" data-hand-scores>
+      <!-- The hand's scores lie over the table, which keeps its size. -->
+      <section v-if="view.phase === 'handOver' || view.phase === 'over'" class="absolute inset-2 z-20 grid content-center gap-1 overflow-y-auto border-2 border-primary bg-card p-3 text-sm shadow-[3px_3px_0_var(--hard-shadow)]" data-hand-scores>
         <strong>{{ t('games.cards.hearts.handScores') }}</strong>
         <span v-for="(seat, index) in match.seats" :key="seat.id">{{ seat.name }}: +{{ view.handScores[index] }} → {{ view.scores[index] }}</span>
         <Button v-if="view.phase === 'handOver'" type="button" size="sm" class="mt-1 font-black" data-next @click="act({ type: 'continue' })">{{ t('games.cards.nextHand') }}</Button>
       </section>
-      <div class="relative px-20">
-      <p class="m-0 text-center text-sm font-black" role="status">
+      </div>
+    </div>
+    <div class="board-side">
+      <!-- A strip of its own height: the button to pass coming and going never makes the table larger or smaller. -->
+      <div class="grid shrink-0 grid-rows-[2.5rem_2.25rem] gap-1" data-action-strip>
+      <div class="relative grid content-center px-20">
+      <p class="m-0 line-clamp-2 text-center text-sm leading-tight font-black" role="status">
         {{ passing ? t(`games.cards.hearts.pass.${view.direction}`, { count: 3 - selected.length }) : view.phase === 'pass' ? t('games.cards.hearts.waitingPass') : myTurn ? t('games.cards.yourTurn') : view.phase === 'play' ? t('games.cards.turnOf', { name: match.seats[view.current]?.name }) : '' }}
       </p>
       <SortButtons class="absolute top-1/2 right-0 -translate-y-1/2" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
       </div>
-      <Button v-if="passing" type="button" class="font-black" :disabled="selected.length !== 3" data-pass-cards @click="act({ type: 'pass', cards: selected }); selected = []">{{ t('games.cards.hearts.passCards') }}</Button>
+      <div class="grid">
+        <Button v-if="passing" type="button" class="font-black" :disabled="selected.length !== 3" data-pass-cards @click="act({ type: 'pass', cards: selected }); selected = []">{{ t('games.cards.hearts.passCards') }}</Button>
+      </div>
+      </div>
       <section class="fan pt-3" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
         <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="p-0" :disabled="!passing && !(myTurn && view.legal.includes(card.id))" @click="tap(card)">
           <PlayingCard :card="card" :selected="selected.includes(card.id)" :playable="myTurn && view.legal.includes(card.id)" :dim="myTurn && !view.legal.includes(card.id)" />

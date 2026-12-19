@@ -33,30 +33,34 @@ const inHand = computed(() => view.value.phase === 'betting' && you.value >= 0 &
       </div>
       <SeatStrip :seats="match.seats" :you="you" :current="view.current" :out="view.bank.out.map((out, seat) => out || view.folded[seat])" :autopilot="match.autopilot" :dealer="view.dealer">
         <template #detail="{ seat }">
-          <span class="font-bold">🪙 {{ view.bank.stacks[seat]?.toLocaleString() }}</span>
-          <span class="text-[0.65rem]">{{ view.folded[seat] ? t('games.cards.poker.folded') : view.seen[seat] ? t('games.cards.brag.seen') : t('games.cards.brag.blind') }}</span>
-          <span v-if="seat !== you && view.hands[seat]?.length" class="flex gap-0.5"><PlayingCard v-for="(card, index) in view.hands[seat]" :key="index" :card="card" small /></span>
-          <span v-if="view.handNames[seat] && view.shown.includes(seat)" class="text-[0.65rem] font-bold">{{ t(`games.cards.hands.${view.handNames[seat]}`) }}</span>
-          <span v-if="view.won[seat]" class="font-black">+{{ view.won[seat] }}</span>
+          <!-- Every line always there, the cards' row too: the seat never grows when hands are shown. -->
+          <span class="font-bold">🪙 {{ view.bank.stacks[seat]?.toLocaleString() }}<span v-if="view.won[seat]" class="ml-1 font-black">+{{ view.won[seat] }}</span></span>
+          <span v-if="view.handNames[seat] && view.shown.includes(seat)" class="max-w-full truncate text-[0.65rem] font-bold">{{ t(`games.cards.hands.${view.handNames[seat]}`) }}</span>
+          <span v-else class="text-[0.65rem]">{{ view.folded[seat] ? t('games.cards.poker.folded') : view.seen[seat] ? t('games.cards.brag.seen') : t('games.cards.brag.blind') }}</span>
+          <span v-if="seat !== you" class="flex min-h-[calc(clamp(1.5rem,min(7cqw,6svh),2.8rem)*1.4)] gap-0.5"><PlayingCard v-for="(card, index) in view.hands[seat] ?? []" :key="index" :card="card" small /></span>
         </template>
       </SeatStrip>
-      <section class="grid flex-1 content-center justify-items-center gap-2 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white">
+      <section class="relative grid flex-1 content-center justify-items-center gap-2 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white">
         <span class="border-2 border-white/70 px-3 py-0.5 font-black" data-pot>{{ t('games.cards.poker.potAmount', { amount: view.pot }) }}</span>
         <div class="fan w-full" :style="{ '--fan-n': (view.hands[you] ?? []).length }" data-my-cards>
           <PlayingCard v-for="(card, index) in view.hands[you] ?? []" :key="index" :card="card" />
         </div>
-        <span v-if="view.handNames[you] && view.shown.includes(you)" class="font-black">{{ t(`games.cards.hands.${view.handNames[you]}`) }}</span>
+        <span class="h-6 font-black">{{ view.handNames[you] && view.shown.includes(you) ? t(`games.cards.hands.${view.handNames[you]}`) : '' }}</span>
+        <!-- One's cards unseen: the button to look lies on them. -->
+        <Button v-if="inHand && !view.seen[you]" type="button" variant="outline" class="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 font-black text-foreground shadow-[2px_2px_0_var(--hard-shadow)]" data-action="look" @click="act({ type: 'look' })">👀 {{ t('games.cards.brag.look') }}</Button>
       </section>
     </div>
     <div class="board-side">
-      <Button v-if="inHand && !view.seen[you]" type="button" variant="outline" class="font-black" data-action="look" @click="act({ type: 'look' })">👀 {{ t('games.cards.brag.look') }}</Button>
+      <!-- A strip of its own height, two rows of buttons: their coming and going never makes the table larger or smaller. -->
+      <div class="h-[4.875rem] shrink-0" data-action-strip>
       <div v-if="myTurn" class="grid grid-cols-2 gap-1.5" data-bet-actions>
         <Button type="button" variant="outline" class="font-black" data-action="fold" @click="act({ type: 'fold' })">{{ t('games.cards.poker.fold') }}</Button>
         <Button type="button" class="font-black" data-action="call" @click="act({ type: 'call' })">{{ t('games.cards.poker.call', { amount: view.price }) }}</Button>
         <Button type="button" class="font-black" data-action="raise" @click="act({ type: 'raise' })">{{ t('games.cards.brag.raise', { amount: (view.stake + view.ante) * (view.seen[you] ? 2 : 1) }) }}</Button>
         <Button v-if="view.canSee" type="button" class="font-black" data-action="see" @click="act({ type: 'see' })">{{ t('games.cards.brag.see', { amount: view.price * 2 }) }}</Button>
       </div>
-      <Button v-if="view.phase === 'between'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextHand') }}</Button>
+      <Button v-else-if="view.phase === 'between'" type="button" class="w-full font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextHand') }}</Button>
+      </div>
       <BankBar :bank="view.bank" :you="you" :can-leave="view.phase === 'between'" />
     </div>
   </div>

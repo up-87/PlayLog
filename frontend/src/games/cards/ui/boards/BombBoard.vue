@@ -70,10 +70,10 @@ const positions = computed(() => {
         <template #detail="{ seat }">
           <CardBacks v-if="view.alive[seat]" kind="action" :count="view.counts[seat] ?? 0" />
           <span v-else class="font-bold">💥</span>
-          <span v-if="seat === view.current && view.turns > 1" class="text-[0.65rem] font-black">{{ t('games.cards.bomb.turns', { count: view.turns }) }}</span>
+          <span class="h-4 text-[0.65rem] leading-4 font-black">{{ seat === view.current && view.turns > 1 ? t('games.cards.bomb.turns', { count: view.turns }) : '' }}</span>
         </template>
       </SeatStrip>
-      <section class="flex flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#3b1f2b] p-3 text-xs font-bold text-white" data-piles>
+      <section class="relative flex flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#3b1f2b] p-3 text-xs font-bold text-white" data-piles>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-white disabled:opacity-60" :disabled="!myTurn" data-draw @click="act({ type: 'draw' })">
           <DeckStack :count="view.deck"><ActionCardView :card="{ id: -1, kind: null, faceUp: false }" /></DeckStack>
           <span>{{ t('games.cards.bomb.deck', { count: view.deck }) }}</span>
@@ -81,25 +81,30 @@ const positions = computed(() => {
         </button>
         <span class="grid justify-items-center gap-1">
           <ActionCardView v-if="view.discardTop" :card="view.discardTop" />
+          <span v-else class="aspect-[1/1.4] w-[clamp(2.6rem,min(12cqw,15svh),4.6rem)] border-2 border-dashed border-white/40" aria-hidden="true" />
           <span>{{ t('games.cards.bomb.discard') }}</span>
         </span>
+        <!-- The cards one peeks at lie over the table, which keeps its size. -->
+        <section v-if="view.peek" class="absolute top-1/2 left-1/2 z-20 grid -translate-x-1/2 -translate-y-1/2 justify-items-center gap-1 border-2 border-foreground bg-card p-2 text-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-peek>
+          <span class="text-xs font-bold">🔭 {{ t('games.cards.bomb.peekTitle') }}</span>
+          <div class="flex gap-1"><ActionCardView v-for="(card, index) in view.peek" :key="index" :card="card" small /></div>
+        </section>
       </section>
     </div>
     <div class="board-side">
-      <section v-if="view.peek" class="grid justify-items-center gap-1 border-2 border-dashed border-foreground/50 p-2" data-peek>
-        <span class="text-xs font-bold">🔭 {{ t('games.cards.bomb.peekTitle') }}</span>
-        <div class="flex gap-1"><ActionCardView v-for="(card, index) in view.peek" :key="index" :card="card" small /></div>
-      </section>
-
-      <p class="m-0 text-center text-sm font-black" role="status">
+      <!-- A strip of its own height: the buttons coming and going never make the table larger or smaller. -->
+      <div class="grid shrink-0 grid-rows-[2.5rem_2.25rem] gap-1" data-action-strip>
+      <p class="m-0 line-clamp-2 self-center text-center text-sm leading-tight font-black" role="status">
         {{ giving ? t('games.cards.bomb.give', { name: match.seats[view.favor!.from]?.name }) : hiding ? t('games.cards.bomb.hide') : myTurn ? t('games.cards.bomb.yourTurn') : !view.alive[you] && you >= 0 ? t('games.cards.bomb.exploded') : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}
       </p>
-      <div v-if="hiding" class="grid grid-cols-2 gap-1.5" data-hide>
-        <Button v-for="option in positions" :key="option.label" type="button" variant="outline" class="font-black" @click="act({ type: 'hide', position: option.position })">{{ option.label }}</Button>
+      <div v-if="hiding" class="grid grid-cols-5 gap-1" data-hide>
+        <Button v-for="option in positions" :key="option.label" type="button" variant="outline" class="h-9 min-w-0 px-0.5 text-xs font-black" @click="act({ type: 'hide', position: option.position })"><span class="truncate">{{ option.label }}</span></Button>
       </div>
-      <div v-if="myTurn" class="grid grid-cols-2 gap-1.5">
+      <div v-else-if="myTurn" class="grid grid-cols-2 gap-1.5">
         <Button type="button" variant="outline" class="font-black" :disabled="!playable" data-play @click="needsTarget ? (picking = true) : play()">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
         <Button type="button" class="font-black" data-draw-card @click="act({ type: 'draw' })">{{ t('games.cards.bomb.drawEnd') }}</Button>
+      </div>
+      <div v-else />
       </div>
       <section class="hand fan pt-3" :style="{ '--fan-n': hand.length }" data-my-hand>
         <button v-for="card in hand" :key="card.id" type="button" class="p-0" :disabled="!myTurn && !giving" @click="tap(card)">
