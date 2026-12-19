@@ -4,6 +4,9 @@ import * as chessRules from '../../chess/logic'
 import * as fleetRules from '../../fleet/logic'
 import * as fourRules from '../../four/logic'
 import * as tttRules from '../../ttt/logic'
+import * as reversiRules from '../../reversi/logic'
+import * as checkersRules from '../../checkers/logic'
+import * as millRules from '../../mill/logic'
 import type { Rng } from '../engine/card-engine'
 import { note, type BaseState, type CardGame, type GameEnd, type Seat } from '../engine/types'
 
@@ -264,6 +267,107 @@ export const fleet: CardGame<FleetState, FleetAction> = {
     const marks = state.marks[seat]!
     return { type: 'shoot', cell: fleetRules.computerShot(marks, fleetRules.afloat(state.fleets[1 - seat]!, marks), level, random) }
   },
+  ended: state => (state.over ? duelEnd(state.seats, state.winner) : undefined),
+  finish: state => duelEnd(state.seats, state.over ? state.winner : undefined),
+}
+
+// ---- Reversi ----
+
+export type ReversiState = DuelState & { board: number[]; last?: number; passed?: boolean }
+
+export const reversi: CardGame<ReversiState, { move: number }> = {
+  id: 'reversi',
+  icon: '⚫',
+  gambling: false,
+  players: [2, 2],
+  options: [],
+  setup: (seats, _options, { rng }) => ({ ...duelBase(seats, rng), board: reversiRules.startBoard() }),
+  act(state, seat, action) {
+    const problem = notYourTurn(state, seat)
+    if (problem) return problem
+    const player = piece(state, seat)
+    const cell = Number(action?.move)
+    if (!reversiRules.legalMoves(state.board, player).includes(cell)) return 'cards.errors.notAllowed'
+    state.board = reversiRules.play(state.board, player, cell)
+    state.last = cell
+    state.seq++
+    const next = reversiRules.nextPlayer(state.board, player)
+    state.passed = next === player
+    if (next === undefined) {
+      const winner = reversiRules.winner(state.board)
+      won(state, winner ? seatOf(state, winner) : undefined)
+    } else if (next === player) note(state, 'cards.events.mustPass', { target: 1 - seat })
+    else state.turn = 1 - seat
+    return undefined
+  },
+  view: state => state,
+  waiting: state => (state.over ? [] : [state.turn]),
+  bot: (state, seat, level, rng) => ({ move: reversiRules.computerMove(state.board, piece(state, seat), level, randomOf(rng)) }),
+  ended: state => (state.over ? duelEnd(state.seats, state.winner) : undefined),
+  finish: state => duelEnd(state.seats, state.over ? state.winner : undefined),
+}
+
+// ---- Checkers ----
+
+export type CheckersState = DuelState & { board: number[]; last?: checkersRules.Move; quiet: number }
+
+export const checkers: CardGame<CheckersState, checkersRules.Move> = {
+  id: 'checkers',
+  icon: '⛀',
+  gambling: false,
+  players: [2, 2],
+  options: [],
+  setup: (seats, _options, { rng }) => ({ ...duelBase(seats, rng), board: checkersRules.startBoard(), quiet: 0 }),
+  act(state, seat, action) {
+    const problem = notYourTurn(state, seat)
+    if (problem) return problem
+    const player = piece(state, seat)
+    const move = checkersRules.legalMoves(state.board, player).find(each => each.from === action?.from && Array.isArray(action?.path) && each.path.join() === action.path.join())
+    if (!move) return 'cards.errors.notAllowed'
+    state.board = checkersRules.play(state.board, move)
+    state.last = move
+    state.quiet = move.captures.length ? 0 : state.quiet + 1
+    state.seq++
+    if (!checkersRules.legalMoves(state.board, player === 1 ? 2 : 1).length) won(state, seat)
+    else if (state.quiet >= checkersRules.QUIET_LIMIT) won(state, undefined)
+    else state.turn = 1 - seat
+    return undefined
+  },
+  view: state => state,
+  waiting: state => (state.over ? [] : [state.turn]),
+  bot: (state, seat, level, rng) => checkersRules.computerMove(state.board, piece(state, seat), level, randomOf(rng)),
+  ended: state => (state.over ? duelEnd(state.seats, state.winner) : undefined),
+  finish: state => duelEnd(state.seats, state.over ? state.winner : undefined),
+}
+
+// ---- Mill ----
+
+export type MillState = DuelState & { position: millRules.Position; last?: millRules.Move }
+
+export const mill: CardGame<MillState, millRules.Move> = {
+  id: 'mill',
+  icon: '⭕',
+  gambling: false,
+  players: [2, 2],
+  options: [],
+  setup: (seats, _options, { rng }) => ({ ...duelBase(seats, rng), position: millRules.start() }),
+  act(state, seat, action) {
+    const problem = notYourTurn(state, seat)
+    if (problem) return problem
+    const move = millRules.legalMoves(state.position).find(each => millRules.sameMove(each, { from: action?.from ?? undefined, to: Number(action?.to), remove: action?.remove ?? undefined }))
+    if (!move) return 'cards.errors.notAllowed'
+    state.position = millRules.play(state.position, move)
+    state.last = move
+    state.seq++
+    if (move.remove !== undefined) note(state, 'cards.events.took', { who: seat, target: 1 - seat })
+    const result = millRules.outcome(state.position)
+    if (result !== undefined) won(state, result ? seatOf(state, result) : undefined)
+    else state.turn = 1 - seat
+    return undefined
+  },
+  view: state => state,
+  waiting: state => (state.over ? [] : [state.turn]),
+  bot: (state, _seat, level, rng) => millRules.computerMove(state.position, level, randomOf(rng)),
   ended: state => (state.over ? duelEnd(state.seats, state.winner) : undefined),
   finish: state => duelEnd(state.seats, state.over ? state.winner : undefined),
 }

@@ -1079,7 +1079,9 @@
         "favor": "{who} bittet {target} um einen Gefallen"
       },
       "draw": "Unentschieden.",
-      "sunk": "{who} versenkt ein Schiff von {target} ({size})"
+      "sunk": "{who} versenkt ein Schiff von {target} ({size})",
+      "mustPass": "{target} hat keinen Zug und setzt aus",
+      "took": "{who} schließt eine Mühle und nimmt einen Stein"
     },
     "botSeats": "Bots nehmen die freien Plätze ({count}).",
     "unfitGames": "Spiele, die mit eurer jetzigen Spielerzahl nicht gehen ({count})",
@@ -1820,6 +1822,61 @@
       "easy": "Eine Farbe.",
       "medium": "Zwei Farben.",
       "hard": "Alle vier Farben."
+    }
+  },
+  "reversi": {
+    "name": "Reversi",
+    "description": "Schließe die Steine des anderen zwischen deinen ein, um sie umzudrehen. Die meisten Steine gewinnen.",
+    "board": "Reversi-Brett",
+    "cell": "Feld {cell}",
+    "disc": "Stein von Spieler {player}",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "passed": "Kein Zug – ausgesetzt.",
+    "guide": {
+      "goal": "Habe mehr Steine deiner Farbe auf dem Brett als der andere, wenn keiner mehr ziehen kann.",
+      "how": "Setze einen Stein so, dass eine gerade Reihe von Steinen des anderen zwischen ihm und einem deiner Steine liegt: Sie wechseln alle zu deiner Farbe. Jeder Zug muss mindestens einen Stein umdrehen; kannst du das nicht, setzt du aus. Gelb beginnt. Gegen den Computer wird ausgelost, welche Farbe du spielst. Zwei Spieler können sich an diesem Gerät abwechseln oder über die Lobby auf der Startseite jeder am eigenen Handy spielen.",
+      "easy": "Der Computer spielt meist zufällig.",
+      "medium": "Er weiß, welche Felder sich lohnen: vor allem die Ecken.",
+      "hard": "Er denkt fünf Züge voraus."
+    }
+  },
+  "checkers": {
+    "name": "Dame",
+    "description": "Überspringe die Steine des anderen schräg, um sie zu schlagen; erreiche die andere Seite, um Dame zu werden.",
+    "board": "Damebrett",
+    "square": "Feld {cell}",
+    "piece": "Stein von Spieler {player} | Dame von Spieler {player}",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "guide": {
+      "goal": "Schlage alle Steine des anderen oder lass ihm keinen Zug.",
+      "how": "Steine ziehen ein Feld schräg vorwärts auf den dunklen Feldern. Überspringe einen Stein des anderen auf das freie Feld dahinter, um ihn zu schlagen, und springe weiter, wenn du kannst. Wenn du schlagen kannst, musst du. Ein Stein, der die letzte Reihe erreicht, wird zur Dame und zieht vorwärts und rückwärts (je ein Feld). 40 Züge ohne Schlagen sind ein Remis. Gelb beginnt. Gegen den Computer wird ausgelost, welche Farbe du spielst. Zwei Spieler können sich an diesem Gerät abwechseln oder über die Lobby auf der Startseite jeder am eigenen Handy spielen.",
+      "easy": "Der Computer spielt meist zufällig.",
+      "medium": "Er denkt drei Züge voraus.",
+      "hard": "Er denkt sechs Züge voraus."
+    }
+  },
+  "mill": {
+    "name": "Mühle",
+    "description": "Drei in einer Reihe nehmen dem anderen einen Stein weg.",
+    "board": "Mühlebrett",
+    "point": "Punkt {point}",
+    "piece": "Stein von Spieler {player}",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "take": "Mühle! Tippe einen Stein zum Wegnehmen an.",
+    "phase": {
+      "place": "setzen",
+      "move": "ziehen",
+      "fly": "springen"
+    },
+    "guide": {
+      "goal": "Lass den anderen mit weniger als drei Steinen zurück oder ohne Zug.",
+      "how": "Zuerst setzt ihr abwechselnd eure neun Steine auf die Punkte, dann zieht ihr sie entlang der Linien auf einen freien Nachbarpunkt. Drei in einer Reihe auf einer Linie sind eine Mühle: Nimm einen Stein des anderen weg, der nicht in einer Mühle steht (außer alle stehen in Mühlen). Mit nur noch drei Steinen darfst du auf jeden freien Punkt springen. 50 Züge ohne Wegnehmen sind ein Remis. Gelb beginnt. Gegen den Computer wird ausgelost, welche Farbe du spielst. Zwei Spieler können sich an diesem Gerät abwechseln oder über die Lobby auf der Startseite jeder am eigenen Handy spielen.",
+      "easy": "Der Computer spielt meist zufällig, schließt aber eine Mühle, die er sieht.",
+      "medium": "Er denkt drei Züge voraus.",
+      "hard": "Er denkt fünf Züge voraus."
     }
   }
 }

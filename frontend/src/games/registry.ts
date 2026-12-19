@@ -104,6 +104,9 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'fleet', kind: 'board', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
   { id: 'chess', kind: 'board', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },
   { id: 'ttt', kind: 'board', icon: '❌', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
+  { id: 'checkers', kind: 'board', icon: '⛀', seeded: false, load: () => import('./checkers/CheckersGame.vue') },
+  { id: 'reversi', kind: 'board', icon: '⚫', seeded: false, load: () => import('./reversi/ReversiGame.vue') },
+  { id: 'mill', kind: 'board', icon: '⭕', seeded: false, load: () => import('./mill/MillGame.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],

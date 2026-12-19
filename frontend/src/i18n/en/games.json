@@ -1079,7 +1079,9 @@
         "favor": "{who} asks {target} for a favor"
       },
       "draw": "A draw.",
-      "sunk": "{who} sinks a ship of {target} ({size})"
+      "sunk": "{who} sinks a ship of {target} ({size})",
+      "mustPass": "{target} has no move and passes",
+      "took": "{who} closes a mill and takes a piece"
     },
     "botSeats": "Bots take the empty seats ({count}).",
     "unfitGames": "Games that don't work with your current number of players ({count})",
@@ -1820,6 +1822,61 @@
       "easy": "One suit.",
       "medium": "Two suits.",
       "hard": "All four suits."
+    }
+  },
+  "reversi": {
+    "name": "Reversi",
+    "description": "Shut the other’s discs in between yours to turn them over. Most discs wins.",
+    "board": "Reversi board",
+    "cell": "Field {cell}",
+    "disc": "Disc of player {player}",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "passed": "No move – passed.",
+    "guide": {
+      "goal": "Have more discs of your colour on the board than the other when neither can move.",
+      "how": "Place a disc so that a straight line of the other’s discs lies between it and one of yours: they all turn to your colour. Every move must turn at least one disc; if you can’t, you pass. Yellow starts. Against the computer, which colour you play is drawn. Two players can take turns on this device, or each play on their own phone from the lobby on the home page.",
+      "easy": "The computer mostly plays at random.",
+      "medium": "It knows which fields are worth holding: corners most of all.",
+      "hard": "It looks five moves ahead."
+    }
+  },
+  "checkers": {
+    "name": "Checkers",
+    "description": "Jump over the other’s pieces diagonally to take them; reach the far side to be crowned.",
+    "board": "Checkers board",
+    "square": "Square {cell}",
+    "piece": "Piece of player {player} | King of player {player}",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "guide": {
+      "goal": "Take all the other’s pieces, or leave them without a move.",
+      "how": "Pieces move one square diagonally forward on the dark squares. Jump over a piece of the other’s onto the free square behind it to take it, and keep jumping if you can. When you can jump, you must. A piece that reaches the far row becomes a king and moves forward and back. 40 moves without a jump are a draw. Yellow starts. Against the computer, which colour you play is drawn. Two players can take turns on this device, or each play on their own phone from the lobby on the home page.",
+      "easy": "The computer mostly plays at random.",
+      "medium": "It looks three moves ahead.",
+      "hard": "It looks six moves ahead."
+    }
+  },
+  "mill": {
+    "name": "Mill",
+    "description": "Nine Men’s Morris: three in a row take a piece of the other’s.",
+    "board": "Mill board",
+    "point": "Point {point}",
+    "piece": "Piece of player {player}",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "take": "Mill! Tap a piece to take.",
+    "phase": {
+      "place": "place",
+      "move": "move",
+      "fly": "jump"
+    },
+    "guide": {
+      "goal": "Leave the other with fewer than three pieces, or with no move.",
+      "how": "First you take turns placing your nine pieces on the points, then you move them along the lines to a free point next to them. Three in a row on a line make a mill: take a piece of the other’s that is not in a mill (unless all are). With only three pieces left, you may jump to any free point. 50 moves without taking are a draw. Yellow starts. Against the computer, which colour you play is drawn. Two players can take turns on this device, or each play on their own phone from the lobby on the home page.",
+      "easy": "The computer mostly plays at random, but closes a mill it sees.",
+      "medium": "It looks three moves ahead.",
+      "hard": "It looks five moves ahead."
     }
   }
 }
