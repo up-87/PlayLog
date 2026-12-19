@@ -43,10 +43,19 @@ const BOARDS: Record<CardGameId, ReturnType<typeof defineAsyncComponent>> = {
   hearts: defineAsyncComponent(() => import('./boards/HeartsBoard.vue')),
   bombdraw: defineAsyncComponent(() => import('./boards/BombBoard.vue')),
   bingo: defineAsyncComponent(() => import('./boards/BingoBoard.vue')),
+  skat: defineAsyncComponent(() => import('./boards/SkatBoard.vue')),
+  doppelkopf: defineAsyncComponent(() => import('./boards/DoppelkopfBoard.vue')),
+  liarsdice: defineAsyncComponent(() => import('./boards/LiarsBoard.vue')),
+  fivedice: defineAsyncComponent(() => import('./boards/FiveDiceBoard.vue')),
+  dots: defineAsyncComponent(() => import('./boards/DotsBoard.vue')),
+  sketch: defineAsyncComponent(() => import('./boards/SketchBoard.vue')),
   four: defineAsyncComponent(() => import('./boards/FourBoard.vue')),
   chess: defineAsyncComponent(() => import('./boards/ChessBoard.vue')),
   fleet: defineAsyncComponent(() => import('./boards/FleetBoard.vue')),
   ttt: defineAsyncComponent(() => import('./boards/TttBoard.vue')),
+  checkers: defineAsyncComponent(() => import('./boards/CheckersTable.vue')),
+  reversi: defineAsyncComponent(() => import('./boards/ReversiTable.vue')),
+  mill: defineAsyncComponent(() => import('./boards/MillTable.vue')),
 }
 
 // ---- The clock of a turn that runs out ----
@@ -101,6 +110,8 @@ watch(() => match.value.events, (events: TableEvent[]) => {
     const text = describeEvent(t, event, match.value.seats)
     const toMe = event.target === you && event.who !== you
     logLine({ seq: event.seq, text, mine: event.who === you || event.target === you })
+    // An event that begins something new (a turn's word revealed) clears the seats' last moves.
+    if (event.values?.fresh) notes.value = {}
     const seat = event.who ?? event.target
     if (seat !== undefined && seat !== you && strips.value > 0) {
       // Each seat's last move stays until its next; only the latest few are kept.

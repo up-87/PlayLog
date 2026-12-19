@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
 import type { Card, PokerHand } from '../cards/engine/card-engine'
 import PlayingCard from '../cards/ui/PlayingCard.vue'
+import { flyCards, notePlaces } from '../cards/ui/flights'
+import { countUp, drop, flyTo, pop, reduced, shake, throwAway } from './motion'
 import {
   BOSS_ICONS, bossOf, deckFor, evaluate, firstLevels, HAND_VALUES, handValue, MOD_SLOTS, MODS, payout, REROLL_COST,
   muted, roundLimits, RULES, runningAfter, score, sellPrice, shopOffers, sortCards, target,
@@ -54,10 +56,37 @@ const won = ref(false)
 const boss = computed<Boss | undefined>(() => (stage.value === 2 ? bossOf(props.seed, props.level, floor.value) : undefined))
 const goal = computed(() => target(floor.value, stage.value, rules))
 const limits = computed(() => roundLimits(rules, mods.value, boss.value))
-const progress = computed(() => Math.min(100, (roundScore.value / goal.value) * 100))
+const progress = computed(() => Math.min(100, (shownScore.value / goal.value) * 100))
 
 let alive = true
 const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
+
+// ---- Motion ----
+const root = ref<HTMLElement>()
+const find = (selector: string) => root.value?.querySelector<HTMLElement>(selector) ?? null
+const findAll = (selector: string) => [...(root.value?.querySelectorAll<HTMLElement>(selector) ?? [])]
+/** The round's score and the money as shown: they count up to the real ones. */
+const shownScore = ref(0)
+const shownMoney = ref(rules.money)
+watch(roundScore, (to, from) => (to < from ? (shownScore.value = to) : countUp(from, to, 600, (value) => (shownScore.value = value), () => alive)))
+watch(money, (to, from) => {
+  countUp(from, to, 400, (value) => (shownMoney.value = value), () => alive)
+  pop(find('[data-money]'))
+})
+watch(handsLeft, (to, from) => { if (to < from) pop(find('[data-hands]')) })
+watch(discardsLeft, (to, from) => { if (to < from) pop(find('[data-discards]')) })
+/** The round's banner as it starts, sliding over the felt. */
+const banner = ref(0)
+/** A change floated over a mod outside the scoring, e.g. a growing mod. */
+const modFloat = ref<{ id: number; text: string; key: number }>()
+
+/** Cards fly from where they were before [change] to where it puts them: dealt, drawn, played. */
+async function withFlights(change: () => void, dealing = false) {
+  const before = notePlaces(root.value)
+  change()
+  await nextTick()
+  flyCards(root.value, before, undefined, 0, dealing)
+}
 
 function startRound() {
   const limit = limits.value
@@ -70,8 +99,9 @@ function startRound() {
   roundScore.value = 0
   handsLeft.value = limit.hands
   discardsLeft.value = limit.discards
-  draw()
   phase.value = 'play'
+  banner.value++
+  void withFlights(draw, true)
 }
 
 function draw() {
@@ -108,51 +138,86 @@ async function playHand() {
     mods: mods.value, levels: levels.value, boss: boss.value,
     handsLeft: handsLeft.value, discardsLeft: discardsLeft.value, money: money.value,
   })
-  hand.value = hand.value.filter((card) => !selected.value.includes(card.id))
-  selected.value = []
-  played.value = cards
   scored.value = result
   stepIndex.value = 0
   totalShown.value = undefined
   phase.value = 'scoring'
+  await withFlights(() => {
+    hand.value = hand.value.filter((card) => !selected.value.includes(card.id))
+    selected.value = []
+    played.value = cards
+  })
   await wait(STEP_MS * 1.5)
   for (let i = 1; i <= result.steps.length && alive; i++) {
     stepIndex.value = i
+    await nextTick()
+    hit(result.steps[i - 1]!)
     await wait(STEP_MS)
   }
   if (!alive) return
   totalShown.value = result.total
-  await wait(STEP_MS * 2.5)
+  await wait(STEP_MS * 2)
   if (!alive) return
+  // The total flies into the round's bar, which counts up; the played cards are thrown away.
+  await flyTo(find('[data-total] span'), find('[data-progress]'), 420)
+  if (!alive) return
+  totalShown.value = undefined
   roundScore.value += result.total
   runTotal.value += result.total
-  for (const mod of mods.value) if (mod.key === 'learner') mod.grown++
+  const learner = mods.value.find((mod) => mod.key === 'learner')
+  if (learner) {
+    learner.grown++
+    modFloat.value = { id: learner.id, text: '+1', key: Date.now() }
+  }
+  throwAway(findAll('[data-played] [data-card-id]'))
   played.value = []
   scored.value = undefined
-  totalShown.value = undefined
+  await wait(STEP_MS * 2)
+  if (!alive) return
   if (roundScore.value >= goal.value) {
     cashed.value = payout(stage.value, handsLeft.value, money.value, mods.value)
     phase.value = 'cleared'
   } else if (handsLeft.value <= 0) {
-    finish(false)
+    drop(findAll('[data-hand] .playing-card'))
+    await wait(reduced() ? 0 : 900)
+    if (alive) finish(false)
   } else {
-    draw()
     phase.value = 'play'
+    void withFlights(draw)
   }
+}
+
+/** A step of the scoring as it happens: its card or mod wiggles, the number it changes pops. */
+function hit(shown: Step) {
+  const element = shown.source === 'card' ? find(`[data-played-id="${shown.id}"]`) : find(`[data-mod-id="${shown.id}"]`)
+  if (shown.muted) {
+    shake(element)
+    return
+  }
+  pop(element, true)
+  if (shown.points) pop(find('[data-points]'))
+  if (shown.mult || shown.times) pop(find('[data-mult]'))
 }
 
 function discard() {
   if (phase.value !== 'play' || !chosen.value.length || discardsLeft.value <= 0) return
   discardsLeft.value--
-  hand.value = hand.value.filter((card) => !selected.value.includes(card.id))
-  selected.value = []
-  draw()
+  throwAway(selected.value.map((id) => find(`[data-hand] [data-card-id="${id}"]`)).filter((element) => !!element), 1, 40)
+  void withFlights(() => {
+    hand.value = hand.value.filter((card) => !selected.value.includes(card.id))
+    selected.value = []
+    draw()
+  })
 }
 
 const cashTotal = computed(() => (cashed.value ? cashed.value.reward + cashed.value.hands + cashed.value.interest + cashed.value.bank : 0))
 
-function cashOut() {
-  money.value += cashTotal.value
+async function cashOut() {
+  if (!cashed.value) return
+  const amount = cashTotal.value
+  await flyTo(find('[data-cash-out]'), find('[data-money]'), 450)
+  if (!alive) return
+  money.value += amount
   cashed.value = undefined
   if (floor.value === rules.floors && stage.value === 2) {
     finish(true)
@@ -160,6 +225,7 @@ function cashOut() {
   }
   rerolls.value = 0
   picked.value = undefined
+  pickedOffer.value = undefined
   offers.value = shopOffers(props.seed, props.level, floor.value, stage.value, 0, mods.value)
   phase.value = 'shop'
 }
@@ -176,6 +242,7 @@ function nextRound() {
   floor.value = next.floor
   stage.value = next.stage
   picked.value = undefined
+  pickedOffer.value = undefined
   startRound()
 }
 
@@ -184,6 +251,7 @@ function reroll() {
   if (money.value < rerollCost.value) return
   money.value -= rerollCost.value
   rerolls.value++
+  pickedOffer.value = undefined
   offers.value = shopOffers(props.seed, props.level, floor.value, stage.value, rerolls.value, mods.value)
 }
 
@@ -191,19 +259,40 @@ function canBuy(offer: Offer & { sold?: boolean }) {
   return !offer.sold && money.value >= offer.cost && (offer.kind !== 'mod' || mods.value.length < MOD_SLOTS)
 }
 
-function buy(offer: Offer & { sold?: boolean }) {
-  if (!canBuy(offer)) return
+async function buy(offer: Offer & { sold?: boolean }, index: number) {
+  if (!canBuy(offer)) {
+    shake(find(`[data-offer-index="${index}"]`))
+    return
+  }
   money.value -= offer.cost
   offer.sold = true
-  if (offer.kind === 'mod') mods.value.push({ id: nextModId++, key: offer.key, grown: 0 })
-  else levels.value[offer.hand]++
+  pickedOffer.value = undefined
+  const icon = find(`[data-offer-index="${index}"] [data-offer-icon]`)
+  if (offer.kind === 'mod') {
+    const mod: Mod = { id: nextModId++, key: offer.key, grown: 0 }
+    mods.value.push(mod)
+    await nextTick()
+    const slot = find(`[data-mod-id="${mod.id}"]`)
+    slot?.style.setProperty('visibility', 'hidden')
+    await flyTo(icon, slot, 500)
+    slot?.style.removeProperty('visibility')
+    pop(slot, true)
+  } else {
+    levels.value[offer.hand]++
+    await flyTo(icon, find('[data-hand-table]'), 500)
+    pop(find('[data-hand-table]'), true)
+  }
 }
 
-function sell(mod: Mod) {
-  if (phase.value !== 'shop') return
+const selling = ref<number>()
+async function sell(mod: Mod) {
+  if (phase.value !== 'shop' || selling.value !== undefined) return
+  selling.value = mod.id
+  picked.value = undefined
+  await wait(reduced() ? 0 : 260)
+  selling.value = undefined
   money.value += sellPrice(mod.key)
   mods.value = mods.value.filter((owned) => owned.id !== mod.id)
-  picked.value = undefined
 }
 
 function finish(cleared: boolean) {
@@ -228,6 +317,20 @@ function stepLabel(shown: Step): string {
 const stepKind = (shown: Step) => (shown.muted ? 'muted' : shown.points ? 'points' : 'mult')
 
 const pickedMod = computed(() => mods.value.find((mod) => mod.id === picked.value))
+/** An offer in the shop whose whole text is shown, as a card has room for three lines only. */
+const pickedOffer = ref<number>()
+const offerInfo = computed(() => {
+  const offer = pickedOffer.value === undefined ? undefined : offers.value[pickedOffer.value]
+  return offer?.kind === 'mod' ? offer : undefined
+})
+function pickOffer(index: number) {
+  picked.value = undefined
+  pickedOffer.value = pickedOffer.value === index ? undefined : index
+}
+function pickMod(id: number | undefined) {
+  pickedOffer.value = undefined
+  picked.value = picked.value === id ? undefined : id
+}
 const modName = (key: ModKey) => t(`games.rogue.mods.${key}.name`)
 const modText = (mod: { key: ModKey; grown?: number }) => t(`games.rogue.mods.${mod.key}.text`, { grown: mod.grown ?? 0 })
 const handName = (made: PokerHand) => t(`games.cards.hands.${made}`)
@@ -251,6 +354,7 @@ onMounted(() => {
   startRound()
   window.addEventListener('keydown', onKey)
 })
+watch(modFloat, (shown) => { if (shown) window.setTimeout(() => { if (modFloat.value === shown) modFloat.value = undefined }, 800) })
 onBeforeUnmount(() => {
   alive = false
   window.removeEventListener('keydown', onKey)

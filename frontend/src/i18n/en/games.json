@@ -911,6 +911,36 @@
           "75": "75%",
           "90": "90%"
         }
+      },
+      "liarsdice": {
+        "wild": "Ones are wild",
+        "spotOn": "“Spot on” allowed",
+        "dice": "Dice each"
+      },
+      "dots": {
+        "size": "Board",
+        "sizeValues": {
+          "3": "3 × 3",
+          "4": "4 × 4",
+          "5": "5 × 5",
+          "6": "6 × 6"
+        }
+      },
+      "skat": {
+        "deals": "Deals"
+      },
+      "doppelkopf": {
+        "deals": "Deals",
+        "extras": "Extra points (fox, Doppelkopf, Charlie)"
+      },
+      "sketch": {
+        "rounds": "Rounds",
+        "seconds": "Time to draw",
+        "secondsValues": {
+          "45": "45 s",
+          "60": "60 s",
+          "90": "90 s"
+        }
       }
     },
     "blackjack": {
@@ -1173,7 +1203,8 @@
       "tooMany": "Too many players for this game.",
       "notPlaying": "You are not playing in this game.",
       "paused": "The game is paused.",
-      "chooseGame": "Choose a game first."
+      "chooseGame": "Choose a game first.",
+      "passTwo": "Choose exactly two cards."
     },
     "events": {
       "fold": "{who} folds",
@@ -1233,7 +1264,29 @@
         "favor": "{who} asks {target} for a favor"
       },
       "draw": "A draw.",
-      "sunk": "{who} sinks a ship of {target} ({size})"
+      "sunk": "{who} sinks a ship of {target} ({size})",
+      "mustPass": "{target} has no move and passes",
+      "took": "{who} closes a mill and takes a piece",
+      "callsLiar": "{who} calls {target} a liar!",
+      "callsSpot": "{who} says “spot on”!",
+      "losesDie": "{who} loses a die",
+      "bids": "{who} bids {quantity} × {face}",
+      "scored": "{who} scores {points} as {box}",
+      "boxes": "{who} closes {count} box | {who} closes {count} boxes",
+      "allPassed": "All passed – dealt again",
+      "wonBid": "{who} plays for {value}",
+      "bidValue": "{who} bids {value}",
+      "holds": "{who} holds {value}",
+      "pickedSkat": "{who} takes up the skat",
+      "declared": "{who} plays {game}",
+      "declarerWon": "{who} wins the game: +{value}",
+      "declarerLost": "{who} loses the game",
+      "reWins": "Re wins with {points}",
+      "kontraWins": "Kontra wins – Re had {points}",
+      "announceRe": "{who}: Re!",
+      "announceKontra": "{who}: Kontra!",
+      "wordWas": "It was: {word}",
+      "guessedIt": "{who} got it!"
     },
     "botSeats": "Bots take the empty seats ({count}).",
     "unfitGames": "Games that don't work with your current number of players ({count})",
@@ -1286,7 +1339,141 @@
     },
     "stackHint": "The pile",
     "stackOn": "Last plays stacked",
-    "stackOff": "Top card only"
+    "stackOff": "Top card only",
+    "liars": {
+      "revealed": "{count} × {face} on the table (bid: {quantity}) – {losers} loses a die.",
+      "raiseOrCall": "Raise the bid, or call it.",
+      "firstBid": "You start: make the first bid.",
+      "round": "Round {round}",
+      "onTable": "{count} dice in play",
+      "onesWild": "ones wild",
+      "bidBy": "Bid by {name}",
+      "noBid": "No bid yet",
+      "liarCalled": "{name}: “Liar!”",
+      "spotCalled": "{name}: “Spot on!”",
+      "out": "You’re out of dice.",
+      "face": "Face",
+      "bid": "Bid",
+      "liar": "Liar!",
+      "spot": "Spot on!"
+    },
+    "fiveDice": {
+      "round": "Round {round}/{total}",
+      "keep": "Keep the {face}",
+      "roll": "Roll",
+      "rollAgain": "Roll again",
+      "rollsLeft": "{count} roll left | {count} rolls left",
+      "hint": "Tap dice to keep them, then roll again – or score in a box.",
+      "mustScore": "Score in a box.",
+      "box": "Box",
+      "bonus": "Bonus at {at}",
+      "total": "Total",
+      "boxes": {
+        "ones": "Ones",
+        "twos": "Twos",
+        "threes": "Threes",
+        "fours": "Fours",
+        "fives": "Fives",
+        "sixes": "Sixes",
+        "three": "3 of a kind",
+        "four": "4 of a kind",
+        "house": "Full house",
+        "small": "Small straight",
+        "large": "Large straight",
+        "five": "5 of a kind",
+        "chance": "Chance"
+      }
+    },
+    "dots": {
+      "boxes": "{count} box | {count} boxes",
+      "yourTurn": "Your turn: draw a line.",
+      "board": "Dots",
+      "line": "Line {line}"
+    },
+    "skat": {
+      "hand": "hand",
+      "schneider": "schneider",
+      "schwarz": "schwarz",
+      "ouvert": "ouvert",
+      "games": {
+        "C": "Clubs",
+        "S": "Spades",
+        "H": "Hearts",
+        "D": "Diamonds",
+        "grand": "Grand",
+        "null": "Null"
+      },
+      "declarer": "declarer",
+      "forehand": "forehand",
+      "askLast": "Nobody bid: will {name} play for 18?",
+      "bidding": "{asker} bids to {listener}",
+      "answering": "{listener}: hold {value}?",
+      "your": {
+        "skat": "You play: take up the skat, or play hand?",
+        "discard": "Lay two cards away.",
+        "declare": "Name your game."
+      },
+      "declarerThinks": "{name} is choosing the game …",
+      "dealNo": "Deal {deal}/{deals}",
+      "bidOf": "bid {value}",
+      "tricks": "{count} trick | {count} tricks",
+      "won": "{name} wins {game}!",
+      "lost": "{name} loses {game}.",
+      "cardPoints": "{points} card points",
+      "with": "with {count}",
+      "without": "without {count}",
+      "overbid": "Overbid: worth less than {bid}.",
+      "skatWas": "Skat:",
+      "skat": "Skat",
+      "bid": "Bid {value}",
+      "higher": "Higher",
+      "hold": "Hold {value}",
+      "play18": "Play for 18",
+      "pickup": "Take up the skat",
+      "playHand": "Play hand",
+      "putAway": "Lay away ({count} more) | Lay away ({count} more)",
+      "worth": "{name}: worth {value} (bid {bid})",
+      "play": "Play"
+    },
+    "doko": {
+      "re": "Re",
+      "kontra": "Kontra",
+      "reWon": "Re wins with {points}!",
+      "kontraWon": "Kontra wins – Re had {points}.",
+      "reWere": "Re: {names}",
+      "silent": "silent wedding",
+      "parts": {
+        "won": "won",
+        "againstQueens": "against the queens",
+        "no90": "no 90",
+        "no60": "no 60",
+        "no30": "no 30",
+        "schwarz": "schwarz",
+        "re": "Re +2",
+        "kontra": "Kontra +2",
+        "doppelkopf": "Doppelkopf",
+        "fox": "fox caught",
+        "charlie": "Charlie"
+      },
+      "gamePoints": "{count} game point | {count} game points",
+      "youSilent": "You hold both queens of clubs: you play alone.",
+      "youAre": "You play {side}",
+      "announce": "Announce {side}"
+    },
+    "sketch": {
+      "gotIt": "got it! ✅",
+      "chooseWord": "Choose a word to draw.",
+      "choosing": "{name} is choosing a word …",
+      "drawThis": "Draw: {word}",
+      "youGotIt": "You got it: {word}",
+      "guessWhat": "What is {name} drawing?",
+      "itWas": "It was: {word}",
+      "turnNo": "Turn {turn}/{turns}",
+      "draws": "draws",
+      "pad": "Drawing",
+      "guessHere": "Your guess …",
+      "send": "Guess"
+    }
   },
   "blackjack": {
     "name": "Blackjack",
@@ -1655,7 +1842,7 @@
       "puzzle": "Puzzles",
       "action": "Action",
       "board": "Board games for two",
-      "cards": "Card games"
+      "cards": "Card & table games"
     },
     "players": {
       "solo": "Alone",
@@ -1803,5 +1990,299 @@
     "botStrength": "Bots' strength",
     "rules": "Rules & bots",
     "together": "Play together"
+  },
+  "worm": {
+    "name": "Data Worm",
+    "description": "Steer a worm of data to the packets; it grows with each one. Don’t bite yourself.",
+    "start": "Swipe or press an arrow key to start",
+    "controls": "Swipe on the board, or use the arrow keys or WASD.",
+    "length": "Length {count}",
+    "best": "Best {score}",
+    "guide": {
+      "goal": "Eat as many packets as you can. Each one makes the worm longer, and a little faster.",
+      "how": "Swipe or use the arrow keys to turn. Every fifth packet a golden byte appears for a while: it’s worth five packets. The game ends when the worm bites itself or crashes.",
+      "easy": "Slow, and the worm comes out on the other side of the edge.",
+      "medium": "Faster, and the edge is a wall.",
+      "hard": "Fastest, with walls and firewalls in the way."
+    }
+  },
+  "blocks": {
+    "name": "Block Drop",
+    "description": "Shapes of four blocks fall into the well: fill whole rows to clear them.",
+    "start": "Tap or press a key to start",
+    "controls": "Keys: ← → move, ↑ or X turn, Z turn back, ↓ drop slowly, space drop, C hold. Touch: slide to move, tap to turn, flick down to drop.",
+    "lines": "Lines {count}",
+    "speed": "Speed {level}",
+    "best": "Best {score}",
+    "keys": {
+      "ccw": "Turn back",
+      "left": "Left",
+      "down": "Down",
+      "right": "Right",
+      "cw": "Turn",
+      "hold": "Hold",
+      "drop": "Drop"
+    },
+    "guide": {
+      "goal": "Clear rows for as long as you can. The more rows at once, the more points: four at once score most.",
+      "how": "Move and turn each shape as it falls; a full row disappears. Hold one shape aside for later, and see the next three. It gets faster every ten rows. The game ends when the well overflows.",
+      "easy": "Starts slowly.",
+      "medium": "Starts at speed 3.",
+      "hard": "Starts at speed 6, with five rows of rubble at the bottom."
+    }
+  },
+  "crossing": {
+    "name": "Packet Crossing",
+    "description": "Hop a packet across bus lanes and data streams to the port at the top.",
+    "start": "Swipe or press ↑ to start",
+    "controls": "Swipe or tap to hop forward, or use the arrow keys or WASD.",
+    "lives": "{count} life left | {count} lives left",
+    "stage": "Crossing {stage}",
+    "best": "Best {score}",
+    "arrived": "PORT REACHED!",
+    "lost": {
+      "hit": "FLATTENED!",
+      "drowned": "PACKET LOST!",
+      "off": "CARRIED OFF!",
+      "time": "TIME OUT!"
+    },
+    "guide": {
+      "goal": "Get the packet to the port at the top, again and again: each crossing is new, fuller and faster.",
+      "how": "Each hop is one row. Traffic in the bus lanes flattens you; in the data streams, ride the green frames, or the packet is lost. Every new row scores, a crossing scores more, plus the time left. You have three lives and 40 seconds per crossing.",
+      "easy": "Slow traffic and wide gaps.",
+      "medium": "Faster traffic.",
+      "hard": "Fast, dense traffic and longer groups of lanes."
+    }
+  },
+  "mines": {
+    "name": "Mine Field",
+    "description": "Uncover every safe cell. The numbers tell you how many mines are next to them.",
+    "controls": "Tap to open, long-press or right-click to flag. Tap a number with all its flags set to open the rest around it.",
+    "flagTool": "Flag",
+    "board": "Mine field",
+    "empty": "empty",
+    "flag": "Flag",
+    "closed": "Closed",
+    "wonIn": "Cleared in {seconds} s!",
+    "guide": {
+      "goal": "Open every cell that has no mine.",
+      "how": "A number shows how many of the eight cells around it hide a mine. Flag the cells you know are mines; with the flag tool on, a tap sets a flag. The first cell you open is always safe.",
+      "easy": "8 × 10 with 10 mines.",
+      "medium": "10 × 14 with 24 mines.",
+      "hard": "12 × 18 with 45 mines."
+    }
+  },
+  "pipes": {
+    "name": "Cable Link",
+    "description": "Turn the tiles until every computer is wired to the server.",
+    "controls": "Tap a tile to turn it. Long-press or right-click to lock a tile you’re sure of.",
+    "board": "Network",
+    "tile": "Tile in row {row}, column {column}",
+    "offline": "{count} offline",
+    "moves": "{count} turn | {count} turns",
+    "wonIn": "All online in {count} turn! | All online in {count} turns!",
+    "guide": {
+      "goal": "Wire every computer to the server in the middle, with no loose cable ends.",
+      "how": "Each tap turns a tile a quarter clockwise. Cable that reaches the server lights up yellow. There is exactly one network without loops; every computer has just one cable.",
+      "easy": "5 × 5.",
+      "medium": "7 × 7.",
+      "hard": "9 × 9."
+    }
+  },
+  "nonogram": {
+    "name": "Pixel Logic",
+    "description": "Fill in the pixels from the numbers at the rows and columns to reveal a picture.",
+    "controls": "Tap or drag to fill; switch to ✕ to mark cells you know are empty (or use the right mouse button).",
+    "tool": "Tool",
+    "fill": "Fill",
+    "cross": "Cross",
+    "cell": "Row {row}, column {column}",
+    "guide": {
+      "goal": "Find which cells are filled. The picture lights up when every row and column fits.",
+      "how": "The numbers at each row and column are the runs of filled cells in order, with at least one empty cell between them. Every puzzle can be solved by logic alone, without guessing. Mark empty cells with ✕ to keep track.",
+      "easy": "5 × 5.",
+      "medium": "10 × 10.",
+      "hard": "12 × 12."
+    }
+  },
+  "memory": {
+    "name": "Memory",
+    "description": "Turn over two cards at a time and find all the pairs.",
+    "board": "Cards",
+    "hidden": "Face down",
+    "pairs": "{found}/{total} pairs",
+    "moves": "{count} move | {count} moves",
+    "wonIn": "All pairs in {count} move! | All pairs in {count} moves!",
+    "perfect": "Perfect: every pair at first try!",
+    "guide": {
+      "goal": "Find all the pairs in as few moves as you can.",
+      "how": "Turn over two cards. A matching pair stays face up; otherwise they turn back after a moment (or as soon as you tap the next card).",
+      "easy": "8 pairs.",
+      "medium": "10 pairs.",
+      "hard": "18 pairs."
+    }
+  },
+  "solitaire": {
+    "moves": "{count} move | {count} moves",
+    "runs": "{done}/8 runs",
+    "passes": "{count} pass left | {count} passes left",
+    "finish": "Finish",
+    "stock": "Stock, {count} cards",
+    "wonIn": "Solved in {count} move! | Solved in {count} moves!",
+    "controls": "Tap a card to move it where it fits, or drag it where you want it."
+  },
+  "klondike": {
+    "name": "Klondike",
+    "description": "The classic patience: build the four suits up from the ace.",
+    "guide": {
+      "goal": "Move every card to the four foundations, ace to king by suit.",
+      "how": "In the columns, build down in alternating colours (red on black). Only a king can go into an empty column. Tap the stock to turn cards onto the waste. Tap a card to move it where it fits, or drag it.",
+      "easy": "Turn one card at a time, as often as you like.",
+      "medium": "Turn three cards at a time.",
+      "hard": "Three at a time, and only three passes through the stock."
+    }
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Every card is in sight: use the free cells to sort them all onto the foundations.",
+    "guide": {
+      "goal": "Move every card to the four foundations, ace to king by suit.",
+      "how": "Build down the columns in alternating colours. Any card can go into a free cell or an empty column. You can move several cards at once if there are enough free cells and empty columns to do it card by card.",
+      "easy": "Four free cells.",
+      "medium": "Four free cells.",
+      "hard": "Only three free cells."
+    }
+  },
+  "spider": {
+    "name": "Spider",
+    "description": "Two decks, ten columns: build runs from king to ace to clear them away.",
+    "guide": {
+      "goal": "Build eight runs from king down to ace in one suit; each one leaves the table.",
+      "how": "Any card can go onto one a rank higher, but only runs of one suit move together. Tap the stock to deal one card to every column (no column may be empty then).",
+      "easy": "One suit.",
+      "medium": "Two suits.",
+      "hard": "All four suits."
+    }
+  },
+  "reversi": {
+    "name": "Reversi",
+    "description": "Shut the other’s discs in between yours to turn them over. Most discs wins.",
+    "board": "Reversi board",
+    "cell": "Field {cell}",
+    "disc": "Disc of player {player}",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "passed": "No move – passed.",
+    "guide": {
+      "goal": "Have more discs of your colour on the board than the other when neither can move.",
+      "how": "Place a disc so that a straight line of the other’s discs lies between it and one of yours: they all turn to your colour. Every move must turn at least one disc; if you can’t, you pass. Yellow starts. Against the computer, which colour you play is drawn. Two players can take turns on this device, or each play on their own phone from the lobby on the home page.",
+      "easy": "The computer mostly plays at random.",
+      "medium": "It knows which fields are worth holding: corners most of all.",
+      "hard": "It looks five moves ahead."
+    }
+  },
+  "checkers": {
+    "name": "Checkers",
+    "description": "Jump over the other’s pieces diagonally to take them; reach the far side to be crowned.",
+    "board": "Checkers board",
+    "square": "Square {cell}",
+    "piece": "Piece of player {player} | King of player {player}",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "guide": {
+      "goal": "Take all the other’s pieces, or leave them without a move.",
+      "how": "Pieces move one square diagonally forward on the dark squares. Jump over a piece of the other’s onto the free square behind it to take it, and keep jumping if you can. When you can jump, you must. A piece that reaches the far row becomes a king and moves forward and back. 40 moves without a jump are a draw. Yellow starts. Against the computer, which colour you play is drawn. Two players can take turns on this device, or each play on their own phone from the lobby on the home page.",
+      "easy": "The computer mostly plays at random.",
+      "medium": "It looks three moves ahead.",
+      "hard": "It looks six moves ahead."
+    }
+  },
+  "mill": {
+    "name": "Mill",
+    "description": "Nine Men’s Morris: three in a row take a piece of the other’s.",
+    "board": "Mill board",
+    "point": "Point {point}",
+    "piece": "Piece of player {player}",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "take": "Mill! Tap a piece to take.",
+    "phase": {
+      "place": "place",
+      "move": "move",
+      "fly": "jump"
+    },
+    "guide": {
+      "goal": "Leave the other with fewer than three pieces, or with no move.",
+      "how": "First you take turns placing your nine pieces on the points, then you move them along the lines to a free point next to them. Three in a row on a line make a mill: take a piece of the other’s that is not in a mill (unless all are). With only three pieces left, you may jump to any free point. 50 moves without taking are a draw. Yellow starts. Against the computer, which colour you play is drawn. Two players can take turns on this device, or each play on their own phone from the lobby on the home page.",
+      "easy": "The computer mostly plays at random, but closes a mill it sees.",
+      "medium": "It looks three moves ahead.",
+      "hard": "It looks five moves ahead."
+    }
+  },
+  "skat": {
+    "name": "Skat",
+    "description": "The German classic for three: bid, take up the skat, and play alone against two.",
+    "guide": {
+      "goal": "Score the most over the deals. The declarer wins a suit game or grand with 61 of the 120 card points, null by taking no trick at all.",
+      "how": "Middlehand bids to forehand (18, 20, 22 …), then rearhand to whoever is left; the highest bidder plays alone. Take up the skat and lay two cards away, or play hand. Name the game: a suit (its cards and the jacks are trumps), grand (only the jacks) or null. A game is worth its base (♦ 9, ♥ 10, ♠ 11, ♣ 12, grand 24) times the matadors plus one, plus one each for hand, schneider and schwarz. If it is worth less than the bid, it’s lost. Won games count their value, lost ones twice it, taken off. The game is dealt at once against bots. To play with friends, open the lobby on the home page.",
+      "easy": "The bots play loosely and make mistakes.",
+      "medium": "The bots play sensibly.",
+      "hard": "The bots play their best and miss little."
+    }
+  },
+  "doppelkopf": {
+    "name": "Doppelkopf",
+    "description": "Two decks, four players, two secret teams: the queens of clubs play together.",
+    "guide": {
+      "goal": "Win the game points over the deals. Re (the queens of clubs) needs 121 of the 240 card points; Kontra wins with 120.",
+      "how": "You don’t know who your partner is until the queens of clubs are played, or someone announces. Trumps, highest first: ten of hearts, the queens, the jacks (clubs, spades, hearts, diamonds), then diamonds ace, ten, king, nine. Follow suit if you can; of two equal cards the first played wins. Announce “Re” or “Kontra” before your second card for 2 more points. Extra points for staying under 90, 60 or 30, and (if on) for catching a fox, a Doppelkopf trick of 40 points or a Charlie. Holding both queens of clubs, you play alone against three. The game is dealt at once against bots. To play with friends, open the lobby on the home page.",
+      "easy": "The bots play loosely and make mistakes.",
+      "medium": "The bots play sensibly.",
+      "hard": "The bots play their best and miss little."
+    }
+  },
+  "liarsdice": {
+    "name": "Liar’s Dice",
+    "description": "Hide your dice under the cup, bid on everyone’s – and call the liar.",
+    "guide": {
+      "goal": "Be the last with dice left.",
+      "how": "Everyone rolls in secret. In turn, bid how many dice of a face are on the whole table, at least: more dice, or as many of a higher face. Or call “Liar!”: the cups come up, and whoever was wrong loses a die. “Spot on” claims the bid is exact: right, and everyone else loses a die; wrong, and you do. With ones wild, every one counts as any face. The game is dealt at once against bots. To play with friends, open the lobby on the home page.",
+      "easy": "The bots misjudge the odds.",
+      "medium": "The bots know the odds and bluff a little.",
+      "hard": "The bots reckon closely and call sharply."
+    }
+  },
+  "fivedice": {
+    "name": "Five Dice",
+    "description": "Roll five dice up to three times and fill your score sheet: full house, straights, five of a kind.",
+    "guide": {
+      "goal": "The most points after thirteen rounds.",
+      "how": "On your turn, roll up to three times; tap dice to keep them between rolls. Then score in one empty box of your sheet. Ones to sixes count their face; 63 there earn 35 more. Three and four of a kind count all dice, a full house 25, a small straight (four in a row) 30, a large one 40, five of a kind 50, chance all dice. A box that doesn’t fit scores 0. Play alone, or against bots and friends. The game is dealt at once against bots. To play with friends, open the lobby on the home page.",
+      "easy": "The bots play loosely and make mistakes.",
+      "medium": "The bots play sensibly.",
+      "hard": "The bots play their best and miss little."
+    }
+  },
+  "dots": {
+    "name": "Dots & Boxes",
+    "description": "Draw lines between dots; close a box to own it and draw again.",
+    "guide": {
+      "goal": "Own the most boxes.",
+      "how": "In turn, draw one line between two neighbouring dots. Whoever draws the fourth side of a box owns it and must draw again. Try not to draw the third side of a box: the next player takes it. The game is dealt at once against bots. To play with friends, open the lobby on the home page.",
+      "easy": "The bots take boxes and draw at random.",
+      "medium": "The bots avoid giving a box away while they can.",
+      "hard": "When they must give boxes away, the bots give the fewest."
+    }
+  },
+  "sketch": {
+    "name": "Draw & Guess",
+    "description": "One draws, everyone guesses: the sooner you get it, the more points.",
+    "guide": {
+      "goal": "The most points after everyone has drawn.",
+      "how": "When it’s your turn, pick one of three words and draw it; you score for everyone who gets it. Otherwise type your guesses: a right one scores more the sooner it comes. Letters of the word show up as time runs out. When a bot draws, its picture comes slowly into focus; bots guess along. Best with friends: open the lobby on the home page.",
+      "easy": "The bots guess slowly.",
+      "medium": "The bots guess as quick as most.",
+      "hard": "The bots are quick at guessing."
+    }
   }
 }

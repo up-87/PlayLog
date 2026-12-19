@@ -177,6 +177,9 @@ body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 @media (width < 54rem) {
   :root[data-mobile-navigation] { --mobile-navigation-height: calc(4rem + env(safe-area-inset-bottom)); }
 }
+/* In a game (a game, a quiz, the card table) the bottom navigation is gone: the game has the whole screen. */
+html:is(.play-open, .table-open) [data-mobile-navigation] { display: none; }
+:root[data-mobile-navigation]:is(.play-open, .table-open) { --mobile-navigation-height: 0px; }
 
 /* Accordion panels slide open and closed; reka-ui provides the measured height. */
 .accordion-content[data-state='open'] { animation: accordion-down .2s ease-out; }

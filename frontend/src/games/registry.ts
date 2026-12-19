@@ -48,8 +48,10 @@ export type GameInfo = {
   highScores?: boolean
   /** Played at the table (alone with bots, or with phones paired): no level, seed or new game of its own; the table logs each game. */
   table?: boolean
-  /** What kind of game it is, for the menu's groups: a puzzle, an action game, a board game of two or a card game. */
+  /** What kind of game it is, for the menu's groups: a puzzle, an action game, a board game of two or a game of the table. */
   kind: GameKind
+  /** How many play it, where its kind does not say (a card game played alone, e.g. Klondike). */
+  players?: Players
   /** The game's component: a module (an import) or the component itself. */
   load: () => Promise<{ default: Component } | Component>
 }
@@ -59,7 +61,7 @@ export const KINDS: readonly GameKind[] = ['puzzle', 'action', 'board', 'cards']
 
 /** How many play a game: alone, two (on one device or two phones), or a group at the card table. */
 export type Players = 'solo' | 'two' | 'group'
-export const playersOf = (game: GameInfo): Players => (game.kind === 'board' ? 'two' : game.kind === 'cards' ? 'group' : 'solo')
+export const playersOf = (game: GameInfo): Players => game.players ?? (game.kind === 'board' ? 'two' : game.kind === 'cards' ? 'group' : 'solo')
 
 /** When each game was last opened on this device, for the menu's "recently played". */
 const PLAYED_KEY = 'playlog.lastPlayed'
@@ -91,13 +93,25 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'push', kind: 'puzzle', icon: '🕳️', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
   { id: 'breaker', kind: 'action', icon: '🧱', seeded: true, editor: true, highScores: true, load: () => import('./breaker/ByteBreaker.vue') },
   { id: 'swarm', kind: 'action', icon: '👾', seeded: true, editor: true, highScores: true, load: () => import('./swarm/BugSwarm.vue') },
+  { id: 'mines', kind: 'puzzle', icon: '🚩', seeded: true, load: () => import('./mines/MineField.vue') },
+  { id: 'pipes', kind: 'puzzle', icon: '🔌', seeded: true, load: () => import('./pipes/CableLink.vue') },
+  { id: 'nonogram', kind: 'puzzle', icon: '🖼️', seeded: true, load: () => import('./nonogram/PixelLogic.vue') },
+  { id: 'memory', kind: 'puzzle', icon: '🧠', seeded: true, load: () => import('./memory/MemoryGame.vue') },
+  { id: 'worm', kind: 'action', icon: '🐛', seeded: true, highScores: true, load: () => import('./worm/DataWorm.vue') },
+  { id: 'blocks', kind: 'action', icon: '🟦', seeded: true, highScores: true, load: () => import('./blocks/BlockDrop.vue') },
+  { id: 'crossing', kind: 'action', icon: '📦', seeded: true, highScores: true, load: () => import('./crossing/PacketCrossing.vue') },
+  ...(['klondike', 'freecell', 'spider'] as const).map((id): GameInfo => ({ id, kind: 'cards', players: 'solo', icon: { klondike: '🂡', freecell: '🗃️', spider: '🕷️' }[id], seeded: true, load: () => solitaire(id) })),
   { id: 'four', kind: 'board', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
   { id: 'fleet', kind: 'board', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
   { id: 'chess', kind: 'board', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },
   { id: 'ttt', kind: 'board', icon: '❌', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
+  { id: 'checkers', kind: 'board', icon: '⛀', seeded: false, load: () => import('./checkers/CheckersGame.vue') },
+  { id: 'reversi', kind: 'board', icon: '⚫', seeded: false, load: () => import('./reversi/ReversiGame.vue') },
+  { id: 'mill', kind: 'board', icon: '⭕', seeded: false, load: () => import('./mill/MillGame.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],
+    ['skat', '♣️'], ['doppelkopf', '👸'], ['liarsdice', '🎲'], ['fivedice', '🎯'], ['dots', '🔳'], ['sketch', '🎨'],
   ] as const).map(([id, icon]): GameInfo => ({ id, kind: 'cards', icon, seeded: false, table: true, load: () => cardTable(id) })),
 ]
 
@@ -108,6 +122,12 @@ export const GAMES: readonly GameInfo[] = [
 async function cardTable(game: string): Promise<Component> {
   const hub = (await import('./cards/CardHub.vue')).default
   return (defineComponent({ name: `CardTable-${game}`, inheritAttrs: false, setup: () => () => h(hub, { game }) }))
+}
+
+/** A patience game's page: the one component, dealing [variant]. */
+async function solitaire(variant: 'klondike' | 'freecell' | 'spider'): Promise<Component> {
+  const game = (await import('./solitaire/Solitaire.vue')).default
+  return defineComponent({ name: `Solitaire-${variant}`, inheritAttrs: false, setup: (_, { attrs }) => () => h(game as Component, { ...attrs, variant }) })
 }
 
 export function gameById(id: string): GameInfo | undefined {

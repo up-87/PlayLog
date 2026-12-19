@@ -911,6 +911,36 @@
           "75": "75 %",
           "90": "90 %"
         }
+      },
+      "liarsdice": {
+        "wild": "Einsen sind Joker",
+        "spotOn": "„Genau“ erlaubt",
+        "dice": "Würfel je Spieler"
+      },
+      "dots": {
+        "size": "Feld",
+        "sizeValues": {
+          "3": "3 × 3",
+          "4": "4 × 4",
+          "5": "5 × 5",
+          "6": "6 × 6"
+        }
+      },
+      "skat": {
+        "deals": "Spiele"
+      },
+      "doppelkopf": {
+        "deals": "Spiele",
+        "extras": "Sonderpunkte (Fuchs, Doppelkopf, Karlchen)"
+      },
+      "sketch": {
+        "rounds": "Runden",
+        "seconds": "Zeit zum Malen",
+        "secondsValues": {
+          "45": "45 s",
+          "60": "60 s",
+          "90": "90 s"
+        }
       }
     },
     "blackjack": {
@@ -1173,7 +1203,8 @@
       "tooMany": "Zu viele Spieler für dieses Spiel.",
       "notPlaying": "Du spielst in diesem Spiel nicht mit.",
       "paused": "Das Spiel ist pausiert.",
-      "chooseGame": "Wähle zuerst ein Spiel."
+      "chooseGame": "Wähle zuerst ein Spiel.",
+      "passTwo": "Wähle genau zwei Karten."
     },
     "events": {
       "fold": "{who} passt",
@@ -1233,7 +1264,29 @@
         "favor": "{who} bittet {target} um einen Gefallen"
       },
       "draw": "Unentschieden.",
-      "sunk": "{who} versenkt ein Schiff von {target} ({size})"
+      "sunk": "{who} versenkt ein Schiff von {target} ({size})",
+      "mustPass": "{target} hat keinen Zug und setzt aus",
+      "took": "{who} schließt eine Mühle und nimmt einen Stein",
+      "callsLiar": "{who} nennt {target} einen Lügner!",
+      "callsSpot": "{who} sagt „genau“!",
+      "losesDie": "{who} verliert einen Würfel",
+      "bids": "{who} bietet {quantity} × {face}",
+      "scored": "{who} trägt {points} als {box} ein",
+      "boxes": "{who} schließt {count} Kästchen | {who} schließt {count} Kästchen",
+      "allPassed": "Alle passen – neu gegeben",
+      "wonBid": "{who} spielt für {value}",
+      "bidValue": "{who} reizt {value}",
+      "holds": "{who} hält {value}",
+      "pickedSkat": "{who} nimmt den Skat auf",
+      "declared": "{who} spielt {game}",
+      "declarerWon": "{who} gewinnt das Spiel: +{value}",
+      "declarerLost": "{who} verliert das Spiel",
+      "reWins": "Re gewinnt mit {points}",
+      "kontraWins": "Kontra gewinnt – Re hatte {points}",
+      "announceRe": "{who}: Re!",
+      "announceKontra": "{who}: Kontra!",
+      "wordWas": "Es war: {word}",
+      "guessedIt": "{who} hat es!"
     },
     "botSeats": "Bots nehmen die freien Plätze ({count}).",
     "unfitGames": "Spiele, die mit eurer jetzigen Spielerzahl nicht gehen ({count})",
@@ -1286,7 +1339,141 @@
     },
     "stackHint": "Der Ablagestapel",
     "stackOn": "Letzte Züge gestapelt",
-    "stackOff": "Nur die oberste Karte"
+    "stackOff": "Nur die oberste Karte",
+    "liars": {
+      "revealed": "{count} × {face} auf dem Tisch (Gebot: {quantity}) – {losers} verliert einen Würfel.",
+      "raiseOrCall": "Erhöhe das Gebot oder deck es auf.",
+      "firstBid": "Du fängst an: Gib das erste Gebot ab.",
+      "round": "Runde {round}",
+      "onTable": "{count} Würfel im Spiel",
+      "onesWild": "Einsen Joker",
+      "bidBy": "Gebot von {name}",
+      "noBid": "Noch kein Gebot",
+      "liarCalled": "{name}: „Lügner!“",
+      "spotCalled": "{name}: „Genau!“",
+      "out": "Du hast keine Würfel mehr.",
+      "face": "Augenzahl",
+      "bid": "Bieten",
+      "liar": "Lügner!",
+      "spot": "Genau!"
+    },
+    "fiveDice": {
+      "round": "Runde {round}/{total}",
+      "keep": "Die {face} behalten",
+      "roll": "Würfeln",
+      "rollAgain": "Noch mal",
+      "rollsLeft": "Noch {count} Wurf | Noch {count} Würfe",
+      "hint": "Tippe Würfel an, um sie zu behalten, und würfle noch mal – oder trag ein.",
+      "mustScore": "Trag in ein Feld ein.",
+      "box": "Feld",
+      "bonus": "Bonus ab {at}",
+      "total": "Summe",
+      "boxes": {
+        "ones": "Einser",
+        "twos": "Zweier",
+        "threes": "Dreier",
+        "fours": "Vierer",
+        "fives": "Fünfer",
+        "sixes": "Sechser",
+        "three": "Dreierpasch",
+        "four": "Viererpasch",
+        "house": "Full House",
+        "small": "Kleine Straße",
+        "large": "Große Straße",
+        "five": "Fünf Gleiche",
+        "chance": "Chance"
+      }
+    },
+    "dots": {
+      "boxes": "{count} Kästchen | {count} Kästchen",
+      "yourTurn": "Du bist dran: Zieh eine Linie.",
+      "board": "Punkte",
+      "line": "Linie {line}"
+    },
+    "skat": {
+      "hand": "Hand",
+      "schneider": "Schneider",
+      "schwarz": "Schwarz",
+      "ouvert": "Ouvert",
+      "games": {
+        "C": "Kreuz",
+        "S": "Pik",
+        "H": "Herz",
+        "D": "Karo",
+        "grand": "Grand",
+        "null": "Null"
+      },
+      "declarer": "Alleinspieler",
+      "forehand": "Vorhand",
+      "askLast": "Keiner hat gereizt: Spielt {name} für 18?",
+      "bidding": "{asker} reizt {listener}",
+      "answering": "{listener}: {value} halten?",
+      "your": {
+        "skat": "Du spielst: Skat aufnehmen oder Hand spielen?",
+        "discard": "Drücke zwei Karten.",
+        "declare": "Sag dein Spiel an."
+      },
+      "declarerThinks": "{name} wählt das Spiel …",
+      "dealNo": "Spiel {deal}/{deals}",
+      "bidOf": "gereizt {value}",
+      "tricks": "{count} Stich | {count} Stiche",
+      "won": "{name} gewinnt {game}!",
+      "lost": "{name} verliert {game}.",
+      "cardPoints": "{points} Augen",
+      "with": "mit {count}",
+      "without": "ohne {count}",
+      "overbid": "Überreizt: weniger wert als {bid}.",
+      "skatWas": "Skat:",
+      "skat": "Skat",
+      "bid": "{value} reizen",
+      "higher": "Höher",
+      "hold": "{value} halten",
+      "play18": "Für 18 spielen",
+      "pickup": "Skat aufnehmen",
+      "playHand": "Hand spielen",
+      "putAway": "Drücken (noch {count}) | Drücken (noch {count})",
+      "worth": "{name}: {value} wert (gereizt {bid})",
+      "play": "Spielen"
+    },
+    "doko": {
+      "re": "Re",
+      "kontra": "Kontra",
+      "reWon": "Re gewinnt mit {points}!",
+      "kontraWon": "Kontra gewinnt – Re hatte {points}.",
+      "reWere": "Re: {names}",
+      "silent": "stille Hochzeit",
+      "parts": {
+        "won": "gewonnen",
+        "againstQueens": "gegen die Alten",
+        "no90": "keine 90",
+        "no60": "keine 60",
+        "no30": "keine 30",
+        "schwarz": "schwarz",
+        "re": "Re +2",
+        "kontra": "Kontra +2",
+        "doppelkopf": "Doppelkopf",
+        "fox": "Fuchs gefangen",
+        "charlie": "Karlchen"
+      },
+      "gamePoints": "{count} Punkt | {count} Punkte",
+      "youSilent": "Du hast beide Kreuz-Damen: Du spielst allein.",
+      "youAre": "Du spielst {side}",
+      "announce": "{side} ansagen"
+    },
+    "sketch": {
+      "gotIt": "hat es! ✅",
+      "chooseWord": "Wähle ein Wort zum Malen.",
+      "choosing": "{name} wählt ein Wort …",
+      "drawThis": "Male: {word}",
+      "youGotIt": "Du hast es: {word}",
+      "guessWhat": "Was malt {name}?",
+      "itWas": "Es war: {word}",
+      "turnNo": "Zug {turn}/{turns}",
+      "draws": "malt",
+      "pad": "Zeichnung",
+      "guessHere": "Dein Tipp …",
+      "send": "Raten"
+    }
   },
   "blackjack": {
     "name": "Blackjack",
@@ -1655,7 +1842,7 @@
       "puzzle": "Rätsel",
       "action": "Action",
       "board": "Brettspiele zu zweit",
-      "cards": "Kartenspiele"
+      "cards": "Karten- & Tischspiele"
     },
     "players": {
       "solo": "Allein",
@@ -1803,5 +1990,299 @@
     "botStrength": "Stärke der Bots",
     "rules": "Regeln & Bots",
     "together": "Gemeinsam spielen"
+  },
+  "worm": {
+    "name": "Datenwurm",
+    "description": "Steuere einen Wurm aus Daten zu den Paketen; mit jedem wächst er. Beiß dich nicht selbst.",
+    "start": "Wische oder drücke eine Pfeiltaste",
+    "controls": "Wische auf dem Feld, oder nutze die Pfeiltasten oder WASD.",
+    "length": "Länge {count}",
+    "best": "Rekord {score}",
+    "guide": {
+      "goal": "Friss so viele Pakete wie möglich. Jedes macht den Wurm länger und ein wenig schneller.",
+      "how": "Wische oder nutze die Pfeiltasten, um abzubiegen. Bei jedem fünften Paket erscheint eine Weile ein goldenes Byte: Es zählt so viel wie fünf Pakete. Das Spiel endet, wenn der Wurm sich selbst beißt oder aufprallt.",
+      "easy": "Langsam, und der Wurm kommt auf der anderen Seite des Rands wieder heraus.",
+      "medium": "Schneller, und der Rand ist eine Wand.",
+      "hard": "Am schnellsten, mit Wänden und Firewalls im Weg."
+    }
+  },
+  "blocks": {
+    "name": "Blockfall",
+    "description": "Formen aus vier Blöcken fallen in den Schacht: Fülle ganze Reihen, um sie abzuräumen.",
+    "start": "Tippe oder drücke eine Taste",
+    "controls": "Tasten: ← → schieben, ↑ oder X drehen, Z zurückdrehen, ↓ langsam fallen, Leertaste fallen lassen, C zurücklegen. Touch: gleiten zum Schieben, tippen zum Drehen, nach unten schnippen zum Fallenlassen.",
+    "lines": "Reihen {count}",
+    "speed": "Tempo {level}",
+    "best": "Rekord {score}",
+    "keys": {
+      "ccw": "Zurückdrehen",
+      "left": "Links",
+      "down": "Runter",
+      "right": "Rechts",
+      "cw": "Drehen",
+      "hold": "Zurücklegen",
+      "drop": "Fallen lassen"
+    },
+    "guide": {
+      "goal": "Räume so lange wie möglich Reihen ab. Je mehr Reihen auf einmal, desto mehr Punkte: vier auf einmal bringen am meisten.",
+      "how": "Schiebe und drehe jede Form, während sie fällt; eine volle Reihe verschwindet. Lege eine Form für später zurück und sieh die nächsten drei. Alle zehn Reihen wird es schneller. Das Spiel endet, wenn der Schacht überläuft.",
+      "easy": "Beginnt langsam.",
+      "medium": "Beginnt mit Tempo 3.",
+      "hard": "Beginnt mit Tempo 6, mit fünf Reihen Schutt am Boden."
+    }
+  },
+  "crossing": {
+    "name": "Paketüberquerung",
+    "description": "Lass ein Paket über Busspuren und Datenströme zum Port oben hüpfen.",
+    "start": "Wische oder drücke ↑",
+    "controls": "Wische oder tippe, um vorwärts zu hüpfen, oder nutze die Pfeiltasten oder WASD.",
+    "lives": "Noch {count} Leben | Noch {count} Leben",
+    "stage": "Überquerung {stage}",
+    "best": "Rekord {score}",
+    "arrived": "PORT ERREICHT!",
+    "lost": {
+      "hit": "PLATT!",
+      "drowned": "PAKET VERLOREN!",
+      "off": "ABGETRIEBEN!",
+      "time": "ZEIT UM!"
+    },
+    "guide": {
+      "goal": "Bring das Paket zum Port oben, wieder und wieder: Jede Überquerung ist neu, voller und schneller.",
+      "how": "Jeder Hüpfer ist eine Reihe. Der Verkehr auf den Busspuren macht dich platt; in den Datenströmen musst du auf den grünen Frames fahren, sonst geht das Paket verloren. Jede neue Reihe bringt Punkte, eine Überquerung mehr, dazu die übrige Zeit. Du hast drei Leben und 40 Sekunden je Überquerung.",
+      "easy": "Langsamer Verkehr und weite Lücken.",
+      "medium": "Schnellerer Verkehr.",
+      "hard": "Schneller, dichter Verkehr und längere Gruppen von Spuren."
+    }
+  },
+  "mines": {
+    "name": "Minenfeld",
+    "description": "Decke jedes sichere Feld auf. Die Zahlen sagen, wie viele Minen daneben liegen.",
+    "controls": "Tippen öffnet, lang drücken oder Rechtsklick setzt eine Fahne. Tippe auf eine Zahl mit all ihren Fahnen, um den Rest drumherum zu öffnen.",
+    "flagTool": "Fahne",
+    "board": "Minenfeld",
+    "empty": "leer",
+    "flag": "Fahne",
+    "closed": "Verdeckt",
+    "wonIn": "Geräumt in {seconds} s!",
+    "guide": {
+      "goal": "Öffne jedes Feld, unter dem keine Mine liegt.",
+      "how": "Eine Zahl zeigt, unter wie vielen der acht Felder drumherum eine Mine liegt. Markiere die Felder mit Fahnen, von denen du weißt, dass sie Minen sind; mit dem Fahnenwerkzeug setzt ein Tippen eine Fahne. Das erste Feld, das du öffnest, ist immer sicher.",
+      "easy": "8 × 10 mit 10 Minen.",
+      "medium": "10 × 14 mit 24 Minen.",
+      "hard": "12 × 18 mit 45 Minen."
+    }
+  },
+  "pipes": {
+    "name": "Kabelsalat",
+    "description": "Drehe die Kacheln, bis jeder Computer mit dem Server verbunden ist.",
+    "controls": "Tippe auf eine Kachel, um sie zu drehen. Lang drücken oder Rechtsklick sperrt eine Kachel, bei der du sicher bist.",
+    "board": "Netzwerk",
+    "tile": "Kachel in Reihe {row}, Spalte {column}",
+    "offline": "{count} offline",
+    "moves": "{count} Drehung | {count} Drehungen",
+    "wonIn": "Alle online nach {count} Drehung! | Alle online nach {count} Drehungen!",
+    "guide": {
+      "goal": "Verbinde jeden Computer mit dem Server in der Mitte, ohne lose Kabelenden.",
+      "how": "Jedes Tippen dreht eine Kachel eine Vierteldrehung im Uhrzeigersinn. Kabel, das den Server erreicht, leuchtet gelb. Es gibt genau ein Netz ohne Schleifen; jeder Computer hat nur ein Kabel.",
+      "easy": "5 × 5.",
+      "medium": "7 × 7.",
+      "hard": "9 × 9."
+    }
+  },
+  "nonogram": {
+    "name": "Pixel-Logik",
+    "description": "Fülle die Pixel nach den Zahlen an Reihen und Spalten aus und decke ein Bild auf.",
+    "controls": "Tippe oder ziehe zum Füllen; wechsle zu ✕, um Felder zu markieren, die sicher leer sind (oder nutze die rechte Maustaste).",
+    "tool": "Werkzeug",
+    "fill": "Füllen",
+    "cross": "Kreuz",
+    "cell": "Reihe {row}, Spalte {column}",
+    "guide": {
+      "goal": "Finde heraus, welche Felder gefüllt sind. Das Bild leuchtet auf, wenn jede Reihe und Spalte passt.",
+      "how": "Die Zahlen an jeder Reihe und Spalte sind die Folgen gefüllter Felder der Reihe nach, mit mindestens einem leeren Feld dazwischen. Jedes Rätsel ist allein mit Logik lösbar, ohne Raten. Markiere leere Felder mit ✕, um den Überblick zu behalten.",
+      "easy": "5 × 5.",
+      "medium": "10 × 10.",
+      "hard": "12 × 12."
+    }
+  },
+  "memory": {
+    "name": "Memory",
+    "description": "Decke immer zwei Karten auf und finde alle Paare.",
+    "board": "Karten",
+    "hidden": "Verdeckt",
+    "pairs": "{found}/{total} Paare",
+    "moves": "{count} Zug | {count} Züge",
+    "wonIn": "Alle Paare in {count} Zug! | Alle Paare in {count} Zügen!",
+    "perfect": "Perfekt: jedes Paar beim ersten Versuch!",
+    "guide": {
+      "goal": "Finde alle Paare mit so wenigen Zügen wie möglich.",
+      "how": "Decke zwei Karten auf. Ein Paar bleibt offen liegen; sonst drehen sie sich nach einem Moment wieder um (oder sobald du die nächste Karte antippst).",
+      "easy": "8 Paare.",
+      "medium": "10 Paare.",
+      "hard": "18 Paare."
+    }
+  },
+  "solitaire": {
+    "moves": "{count} Zug | {count} Züge",
+    "runs": "{done}/8 Folgen",
+    "passes": "Noch {count} Durchgang | Noch {count} Durchgänge",
+    "finish": "Fertig spielen",
+    "stock": "Stapel, {count} Karten",
+    "wonIn": "Gelöst in {count} Zug! | Gelöst in {count} Zügen!",
+    "controls": "Tippe auf eine Karte, damit sie dorthin geht, wo sie passt, oder ziehe sie, wohin du willst."
+  },
+  "klondike": {
+    "name": "Klondike",
+    "description": "Die klassische Patience: Baue die vier Farben vom Ass an auf.",
+    "guide": {
+      "goal": "Lege alle Karten auf die vier Ablagen, nach Farbe vom Ass bis zum König.",
+      "how": "In den Spalten baust du abwärts in wechselnden Farben (Rot auf Schwarz). Nur ein König darf in eine leere Spalte. Tippe auf den Stapel, um Karten aufzudecken. Tippe auf eine Karte, damit sie dorthin geht, wo sie passt, oder ziehe sie.",
+      "easy": "Eine Karte auf einmal aufdecken, so oft du willst.",
+      "medium": "Drei Karten auf einmal aufdecken.",
+      "hard": "Drei auf einmal, und nur drei Durchgänge durch den Stapel."
+    }
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Alle Karten liegen offen: Sortiere sie mit Hilfe der freien Zellen auf die Ablagen.",
+    "guide": {
+      "goal": "Lege alle Karten auf die vier Ablagen, nach Farbe vom Ass bis zum König.",
+      "how": "Baue in den Spalten abwärts in wechselnden Farben. Jede Karte darf in eine freie Zelle oder eine leere Spalte. Mehrere Karten auf einmal kannst du verschieben, wenn es genug freie Zellen und leere Spalten gibt, um es Karte für Karte zu tun.",
+      "easy": "Vier freie Zellen.",
+      "medium": "Vier freie Zellen.",
+      "hard": "Nur drei freie Zellen."
+    }
+  },
+  "spider": {
+    "name": "Spider",
+    "description": "Zwei Decks, zehn Spalten: Baue Folgen vom König bis zum Ass, um sie abzuräumen.",
+    "guide": {
+      "goal": "Baue acht Folgen vom König bis zum Ass in einer Farbe; jede verlässt den Tisch.",
+      "how": "Jede Karte darf auf eine um eins höhere, aber nur Folgen einer Farbe bewegen sich zusammen. Tippe auf den Stapel, um jeder Spalte eine Karte zu geben (dann darf keine Spalte leer sein).",
+      "easy": "Eine Farbe.",
+      "medium": "Zwei Farben.",
+      "hard": "Alle vier Farben."
+    }
+  },
+  "reversi": {
+    "name": "Reversi",
+    "description": "Schließe die Steine des anderen zwischen deinen ein, um sie umzudrehen. Die meisten Steine gewinnen.",
+    "board": "Reversi-Brett",
+    "cell": "Feld {cell}",
+    "disc": "Stein von Spieler {player}",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "passed": "Kein Zug – ausgesetzt.",
+    "guide": {
+      "goal": "Habe mehr Steine deiner Farbe auf dem Brett als der andere, wenn keiner mehr ziehen kann.",
+      "how": "Setze einen Stein so, dass eine gerade Reihe von Steinen des anderen zwischen ihm und einem deiner Steine liegt: Sie wechseln alle zu deiner Farbe. Jeder Zug muss mindestens einen Stein umdrehen; kannst du das nicht, setzt du aus. Gelb beginnt. Gegen den Computer wird ausgelost, welche Farbe du spielst. Zwei Spieler können sich an diesem Gerät abwechseln oder über die Lobby auf der Startseite jeder am eigenen Handy spielen.",
+      "easy": "Der Computer spielt meist zufällig.",
+      "medium": "Er weiß, welche Felder sich lohnen: vor allem die Ecken.",
+      "hard": "Er denkt fünf Züge voraus."
+    }
+  },
+  "checkers": {
+    "name": "Dame",
+    "description": "Überspringe die Steine des anderen schräg, um sie zu schlagen; erreiche die andere Seite, um Dame zu werden.",
+    "board": "Damebrett",
+    "square": "Feld {cell}",
+    "piece": "Stein von Spieler {player} | Dame von Spieler {player}",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "guide": {
+      "goal": "Schlage alle Steine des anderen oder lass ihm keinen Zug.",
+      "how": "Steine ziehen ein Feld schräg vorwärts auf den dunklen Feldern. Überspringe einen Stein des anderen auf das freie Feld dahinter, um ihn zu schlagen, und springe weiter, wenn du kannst. Wenn du schlagen kannst, musst du. Ein Stein, der die letzte Reihe erreicht, wird zur Dame und zieht vorwärts und rückwärts (je ein Feld). 40 Züge ohne Schlagen sind ein Remis. Gelb beginnt. Gegen den Computer wird ausgelost, welche Farbe du spielst. Zwei Spieler können sich an diesem Gerät abwechseln oder über die Lobby auf der Startseite jeder am eigenen Handy spielen.",
+      "easy": "Der Computer spielt meist zufällig.",
+      "medium": "Er denkt drei Züge voraus.",
+      "hard": "Er denkt sechs Züge voraus."
+    }
+  },
+  "mill": {
+    "name": "Mühle",
+    "description": "Drei in einer Reihe nehmen dem anderen einen Stein weg.",
+    "board": "Mühlebrett",
+    "point": "Punkt {point}",
+    "piece": "Stein von Spieler {player}",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "take": "Mühle! Tippe einen Stein zum Wegnehmen an.",
+    "phase": {
+      "place": "setzen",
+      "move": "ziehen",
+      "fly": "springen"
+    },
+    "guide": {
+      "goal": "Lass den anderen mit weniger als drei Steinen zurück oder ohne Zug.",
+      "how": "Zuerst setzt ihr abwechselnd eure neun Steine auf die Punkte, dann zieht ihr sie entlang der Linien auf einen freien Nachbarpunkt. Drei in einer Reihe auf einer Linie sind eine Mühle: Nimm einen Stein des anderen weg, der nicht in einer Mühle steht (außer alle stehen in Mühlen). Mit nur noch drei Steinen darfst du auf jeden freien Punkt springen. 50 Züge ohne Wegnehmen sind ein Remis. Gelb beginnt. Gegen den Computer wird ausgelost, welche Farbe du spielst. Zwei Spieler können sich an diesem Gerät abwechseln oder über die Lobby auf der Startseite jeder am eigenen Handy spielen.",
+      "easy": "Der Computer spielt meist zufällig, schließt aber eine Mühle, die er sieht.",
+      "medium": "Er denkt drei Züge voraus.",
+      "hard": "Er denkt fünf Züge voraus."
+    }
+  },
+  "skat": {
+    "name": "Skat",
+    "description": "Der deutsche Klassiker zu dritt: reizen, den Skat aufnehmen und allein gegen zwei spielen.",
+    "guide": {
+      "goal": "Hole über die Spiele die meisten Punkte. Der Alleinspieler gewinnt ein Farbspiel oder einen Grand mit 61 der 120 Augen, ein Nullspiel, wenn er keinen Stich bekommt.",
+      "how": "Mittelhand reizt Vorhand (18, 20, 22 …), danach Hinterhand den, der übrig ist; wer am höchsten reizt, spielt allein. Nimm den Skat auf und drücke zwei Karten, oder spiele Hand. Sag das Spiel an: eine Farbe (ihre Karten und die Buben sind Trumpf), Grand (nur die Buben) oder Null. Ein Spiel ist sein Grundwert (♦ 9, ♥ 10, ♠ 11, ♣ 12, Grand 24) mal Spitzen plus eins wert, dazu je eins für Hand, Schneider und Schwarz. Ist es weniger wert als gereizt, ist es verloren. Gewonnene Spiele zählen ihren Wert, verlorene das Doppelte als Abzug. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots spielen locker und machen Fehler.",
+      "medium": "Die Bots spielen vernünftig.",
+      "hard": "Die Bots spielen ihr Bestes und übersehen wenig."
+    }
+  },
+  "doppelkopf": {
+    "name": "Doppelkopf",
+    "description": "Zwei Decks, vier Spieler, zwei geheime Parteien: Die Kreuz-Damen spielen zusammen.",
+    "guide": {
+      "goal": "Hole über die Spiele die meisten Punkte. Re (die Kreuz-Damen) braucht 121 der 240 Augen; Kontra gewinnt mit 120.",
+      "how": "Wer dein Partner ist, weißt du erst, wenn die Kreuz-Damen fallen oder jemand ansagt. Trümpfe, höchster zuerst: Herz-Zehn, die Damen, die Buben (Kreuz, Pik, Herz, Karo), dann Karo Ass, Zehn, König, Neun. Bediene, wenn du kannst; von zwei gleichen Karten gewinnt die zuerst gespielte. Sag vor deiner zweiten Karte „Re“ oder „Kontra“ an, für 2 Punkte mehr. Extrapunkte für keine 90, 60 oder 30 und (wenn an) für einen gefangenen Fuchs, einen Doppelkopf-Stich mit 40 Augen oder ein Karlchen. Mit beiden Kreuz-Damen spielst du allein gegen drei. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots spielen locker und machen Fehler.",
+      "medium": "Die Bots spielen vernünftig.",
+      "hard": "Die Bots spielen ihr Bestes und übersehen wenig."
+    }
+  },
+  "liarsdice": {
+    "name": "Lügenwürfel",
+    "description": "Verstecke deine Würfel unter dem Becher, biete auf alle – und entlarve den Lügner.",
+    "guide": {
+      "goal": "Sei der Letzte, der noch Würfel hat.",
+      "how": "Alle würfeln heimlich. Der Reihe nach bietest du, wie viele Würfel einer Augenzahl mindestens auf dem ganzen Tisch liegen: mehr Würfel, oder gleich viele einer höheren Zahl. Oder du rufst „Lügner!“: Die Becher werden gehoben, und wer falsch lag, verliert einen Würfel. „Genau“ behauptet, das Gebot stimmt exakt: Stimmt es, verlieren alle anderen einen Würfel; sonst du. Sind Einsen Joker, zählt jede Eins für jede Zahl. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots verschätzen sich.",
+      "medium": "Die Bots kennen die Chancen und bluffen ein wenig.",
+      "hard": "Die Bots rechnen genau und rufen scharf."
+    }
+  },
+  "fivedice": {
+    "name": "Fünf Würfel",
+    "description": "Würfle fünf Würfel bis zu dreimal und fülle deinen Block: Full House, Straßen, fünf Gleiche.",
+    "guide": {
+      "goal": "Die meisten Punkte nach dreizehn Runden.",
+      "how": "Wenn du dran bist, würfle bis zu dreimal; tippe Würfel an, um sie zwischen den Würfen zu behalten. Dann trägst du in ein leeres Feld deines Blocks ein. Einser bis Sechser zählen ihre Augen; 63 dort bringen 35 dazu. Dreier- und Viererpasch zählen alle Würfel, ein Full House 25, eine kleine Straße (vier in Folge) 30, eine große 40, fünf Gleiche 50, die Chance alle Würfel. Ein Feld, das nicht passt, zählt 0. Spiele allein oder gegen Bots und Freunde. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots spielen locker und machen Fehler.",
+      "medium": "Die Bots spielen vernünftig.",
+      "hard": "Die Bots spielen ihr Bestes und übersehen wenig."
+    }
+  },
+  "dots": {
+    "name": "Käsekästchen",
+    "description": "Zieh Linien zwischen Punkten; schließ ein Kästchen, um es zu bekommen, und zieh noch mal.",
+    "guide": {
+      "goal": "Hole die meisten Kästchen.",
+      "how": "Der Reihe nach zieht jeder eine Linie zwischen zwei benachbarten Punkten. Wer die vierte Seite eines Kästchens zieht, bekommt es und muss noch einmal ziehen. Zieh möglichst nicht die dritte Seite eines Kästchens: Der Nächste schnappt es sich. Das Spiel beginnt sofort gegen Bots. Um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots nehmen Kästchen und ziehen sonst zufällig.",
+      "medium": "Die Bots verschenken kein Kästchen, solange sie es vermeiden können.",
+      "hard": "Wenn sie Kästchen verschenken müssen, verschenken die Bots die wenigsten."
+    }
+  },
+  "sketch": {
+    "name": "Malen & Raten",
+    "description": "Einer malt, alle raten: Je schneller du es hast, desto mehr Punkte.",
+    "guide": {
+      "goal": "Die meisten Punkte, wenn jeder gemalt hat.",
+      "how": "Wenn du dran bist, wähle eines von drei Wörtern und male es; du bekommst Punkte für jeden, der es errät. Sonst tippst du deine Tipps: Ein richtiger zählt mehr, je schneller er kommt. Wenn die Zeit knapp wird, erscheinen Buchstaben des Worts. Malt ein Bot, wird sein Bild langsam scharf; Bots raten mit. Am schönsten mit Freunden: Öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots raten langsam.",
+      "medium": "Die Bots raten so schnell wie die meisten.",
+      "hard": "Die Bots raten schnell."
+    }
   }
 }
