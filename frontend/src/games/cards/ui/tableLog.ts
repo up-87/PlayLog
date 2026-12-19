@@ -9,18 +9,14 @@ export type LogLine = { seq: number; text: string; mine: boolean }
 export const tableLog = reactive({
   lines: [] as LogLine[],
   open: false,
-  /** Lines come since the log was last open. */
-  unread: 0,
 })
 
 export function logLine(line: LogLine) {
   tableLog.lines = [...tableLog.lines.slice(-79), line]
-  if (!tableLog.open) tableLog.unread++
 }
 
 export function clearLog() {
   tableLog.lines = []
-  tableLog.unread = 0
   tableLog.open = false
 }
 

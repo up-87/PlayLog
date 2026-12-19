@@ -1007,6 +1007,7 @@
       "openPile": "Freier Stapel – spiele irgendeinen Satz",
       "beat": "Schlage mit {count} höheren oder passe",
       "lead": "Spiele eine Karte oder einen Satz aus",
+      "yourLead": "Du spielst aus!",
       "cleared": {
         "two": "{name}s 2 räumt den Stapel",
         "passed": "Alle haben gepasst – {name} spielt aus"
@@ -1016,8 +1017,6 @@
       "giveChoice": "Wähle {count} für {name}",
       "waitingSwap": "Warte auf den Tausch …",
       "give": "{count} an {name} geben",
-      "gave": "Gegeben",
-      "got": "Bekommen",
       "new": "neu"
     },
     "palace": {

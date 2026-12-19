@@ -1007,6 +1007,7 @@
       "openPile": "Open pile – lead any set",
       "beat": "Beat it with {count} higher, or pass",
       "lead": "Lead any single or set",
+      "yourLead": "Your lead!",
       "cleared": {
         "two": "{name}'s 2 clears the pile",
         "passed": "All passed – {name} leads"
@@ -1016,8 +1017,6 @@
       "giveChoice": "Choose {count} to give {name}",
       "waitingSwap": "Waiting for the swap …",
       "give": "Give {count} to {name}",
-      "gave": "Gave",
-      "got": "Got",
       "new": "new"
     },
     "palace": {

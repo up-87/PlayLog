@@ -30,7 +30,7 @@ const top = computed(() => view.value.pile[view.value.pile.length - 1])
 const pileStack = usePileStack('palace')
 /** The pile on the table, or, until the next play, the one just burned. */
 const shownPile = computed(() => (view.value.pile.length ? view.value.pile : view.value.burnt?.cards ?? []))
-const faded = computed(() => !view.value.pile.length && !!view.value.burnt)
+const burnt = computed(() => !view.value.pile.length && !!view.value.burnt)
 const selected = ref<number[]>([])
 const swapping = ref<number | null>(null)
 watch(() => [view.value.current, view.value.pile.length], () => { selected.value = [] })
@@ -64,34 +64,37 @@ function play() {
         <template #detail="{ seat }">
           <template v-if="seat !== you">
             <span class="flex items-center gap-1 font-bold"><CardBacks :count="view.counts[seat] ?? 0" :max="10" :width="4" /> <span class="font-normal" :title="t('games.cards.palace.faceDown', { count: view.down[seat]?.length ?? 0 })">· ▢ {{ view.down[seat]?.length ?? 0 }}</span></span>
-            <span class="hand flex"><PlayingCard v-for="card in view.up[seat]" :key="card.id" :card="card" small /></span>
+            <span class="hand flex min-h-[calc(clamp(1.5rem,min(7cqw,6svh),2.8rem)*1.4)]"><PlayingCard v-for="card in view.up[seat]" :key="card.id" :card="card" small /></span>
           </template>
-          <span v-if="view.finished.includes(seat)" class="text-[0.65rem] font-black">#{{ view.finished.indexOf(seat) + 1 }}</span>
+          <span class="h-4 text-[0.65rem] leading-4 font-black">{{ view.finished.includes(seat) ? `#${view.finished.indexOf(seat) + 1}` : '' }}</span>
         </template>
       </SeatStrip>
 
       <section class="relative flex min-h-0 flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#1f6f43] p-2 text-xs font-bold text-white" data-pile>
         <span class="grid justify-items-center gap-1"><DeckStack :count="view.deck"><PlayingCard :card="{ id: -1, suit: null, rank: null, faceUp: false }" /></DeckStack>{{ t('games.cards.palace.deck', { count: view.deck }) }}</span>
         <span class="grid justify-items-center gap-1">
-          <PileStack v-if="shownPile.length" :plays="shownPile.map(card => [card])" :stacked="pileStack.stacked" :faded="faded" />
+          <PileStack v-if="shownPile.length" :plays="shownPile.map(card => [card])" :stacked="pileStack.stacked" />
           <span v-else class="grid h-[var(--card-h)] w-[var(--card-w)] place-items-center border-2 border-dashed border-white/60">∅</span>
-          <span v-if="faded" class="border-2 border-white bg-[#14120c] px-1.5 font-black uppercase" data-burnt>🔥 {{ t('games.cards.palace.burnt', { name: match.seats[view.burnt!.by]?.name }) }}</span>
-          <template v-else>{{ t('games.cards.palace.pile', { count: view.pile.length }) }}</template>
+          <span v-if="burnt" class="h-5 border-2 border-white bg-[#14120c] px-1.5 leading-4 font-black uppercase" data-burnt>🔥 {{ t('games.cards.palace.burnt', { name: match.seats[view.burnt!.by]?.name }) }}</span>
+          <span v-else class="h-5 leading-5">{{ t('games.cards.palace.pile', { count: view.pile.length }) }}</span>
           <span v-if="top?.rank === 7 && view.rules.sevenLower" class="font-black">⬇ {{ t('games.cards.palace.sevenOrLower') }}</span>
         </span>
       </section>
 
     </div>
     <div class="board-side">
-      <p class="m-0 text-center text-sm font-black" role="status">
-        {{ view.phase === 'swap' ? t('games.cards.palace.swapHint') : myTurn ? t(`games.cards.palace.from.${view.source}`) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}
-      </p>
-      <div v-if="view.phase === 'swap' && !view.ready[you]" class="grid">
-        <Button type="button" class="font-black" data-ready @click="act({ type: 'ready' })">{{ t('games.cards.palace.ready') }}</Button>
-      </div>
-      <div v-if="myTurn && view.source !== 'down'" class="grid grid-cols-2 gap-1.5">
-        <Button type="button" variant="outline" class="font-black" :disabled="!view.pile.length" data-pick-up @click="act({ type: 'pickUp' })">{{ t('games.cards.palace.pickUp') }}</Button>
-        <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
+      <!-- A strip of its own height between the table and one's cards, both rows always there: the buttons coming and going never make the table larger or smaller. -->
+      <div class="grid shrink-0 grid-rows-[2.5rem_2.25rem] gap-1" data-action-strip>
+        <p class="m-0 line-clamp-2 self-center text-center text-sm leading-tight font-black" role="status">
+          {{ view.phase === 'swap' ? t('games.cards.palace.swapHint') : myTurn ? t(`games.cards.palace.from.${view.source}`) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}
+        </p>
+        <div class="grid">
+          <Button v-if="view.phase === 'swap' && !view.ready[you]" type="button" class="font-black" data-ready @click="act({ type: 'ready' })">{{ t('games.cards.palace.ready') }}</Button>
+          <div v-else-if="myTurn && view.source !== 'down'" class="grid grid-cols-2 gap-1.5">
+            <Button type="button" variant="outline" class="font-black" :disabled="!view.pile.length" data-pick-up @click="act({ type: 'pickUp' })">{{ t('games.cards.palace.pickUp') }}</Button>
+            <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
+          </div>
+        </div>
       </div>
 
       <!-- Face down and face up side by side, the hand under them. -->

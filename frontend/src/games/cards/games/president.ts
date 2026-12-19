@@ -251,6 +251,7 @@ export const president: CardGame<PresidentState, PresidentAction> = {
       passed: state.passed,
       finished: state.finished,
       revolution: state.revolution,
+      equalSkip: state.options.equalSkip === true,
       round: state.round,
       rounds: Number(state.options.rounds),
       scores: state.scores,

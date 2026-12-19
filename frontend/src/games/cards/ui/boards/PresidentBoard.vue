@@ -12,17 +12,18 @@ import { useHandSort } from '../handSort'
 import { SUITS, type Card } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
+import { presidentValid, type PresidentState } from '../../games/president'
 
 /**
  * President: beat the last play with as many cards of a higher rank, or pass; first out is President.
- * Before a round the places swap cards: who gives confirms what goes, and sees it again during the round.
+ * Before a round the places swap cards: who gives confirms what goes; the cards one got are marked in the hand.
  */
 type Play = { seat: number; cards: Card[] }
 type Trade = { giver: number; taker: number; count: number; cards: number[]; forced: boolean; ready: boolean }
 type View = {
   phase: string; hands: Card[][]; counts: number[]; pile: Play[]; current: number; passed: boolean[]
-  finished: number[]; revolution: boolean; round: number; rounds: number; scores: number[]; lastPlaces: number[]
-  cleared?: { plays: Play[]; by: number; why: 'two' | 'passed' } | null; received?: number[]; swapped?: { gave: Card[]; got: Card[] } | null; trades?: Trade[]
+  finished: number[]; revolution: boolean; equalSkip?: boolean; round: number; rounds: number; scores: number[]; lastPlaces: number[]
+  cleared?: { plays: Play[]; by: number; why: 'two' | 'passed' } | null; received?: number[]; trades?: Trade[]
 }
 const props = defineProps<{ match: MatchView }>()
 const { t } = useI18n()
@@ -37,11 +38,16 @@ const sorting = useHandSort('president', () => hand.value, {
 const myTurn = computed(() => view.value.phase === 'play' && view.value.current === you.value)
 const top = computed(() => view.value.pile[view.value.pile.length - 1])
 const selected = ref<number[]>([])
+/** The cards chosen, if the rules let them go on the pile now: only then is there a button to play them. */
+const legal = computed(() => {
+  const cards = selected.value.map(id => hand.value.find(card => card.id === id)).filter((card): card is Card => !!card)
+  return myTurn.value && presidentValid({ pile: view.value.pile, revolution: view.value.revolution, options: { equalSkip: view.value.equalSkip } } as unknown as PresidentState, cards)
+})
 watch(() => hand.value.length, () => { selected.value = selected.value.filter(id => hand.value.some(card => card.id === id)) })
 const pileStack = usePileStack('president')
 /** The pile on the table: the plays since it was last cleared, or, until the next play, those just cleared. */
 const shownPile = computed(() => (view.value.pile.length ? view.value.pile : view.value.cleared?.plays ?? []))
-const faded = computed(() => !view.value.pile.length && !!view.value.cleared)
+const cleared = computed(() => !view.value.pile.length && !!view.value.cleared)
 const name = (seat: number | undefined) => (seat === undefined ? '' : props.match.seats[seat]?.name ?? '')
 
 /** The swap: the trade one still has to confirm, the cards it gives (chosen for a forced one, preset to one's lowest otherwise). */
@@ -50,7 +56,6 @@ const giving = ref<number[]>([])
 // Preset once per swap; later snapshots (others confirming) keep one's choice.
 watch(() => (myTrade.value ? `${view.value.round}:${myTrade.value.taker}` : ''), () => { giving.value = myTrade.value ? [...myTrade.value.cards] : [] }, { immediate: true })
 const received = computed(() => view.value.received ?? [])
-const swapped = computed(() => (view.value.phase !== 'swap' && (view.value.swapped?.gave.length || view.value.swapped?.got.length) ? view.value.swapped : null))
 
 function give() {
   act({ type: 'give', cards: giving.value })
@@ -93,49 +98,55 @@ const title = (seat: number) => {
 <template>
   <div class="flex flex-col gap-2" data-president>
     <div class="board-side">
-      <div class="flex justify-between text-xs font-bold text-muted-foreground">
-        <span>{{ t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) }}</span>
-        <span v-if="view.revolution" class="font-black text-destructive">🔄 {{ t('games.cards.president.revolution') }}</span>
-      </div>
-      <SeatStrip :seats="match.seats" :you="you" :current="view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
+      <SeatStrip others :seats="match.seats" :you="you" :current="view.current" :out="match.seats.map((_, seat) => view.finished.includes(seat))" :autopilot="match.autopilot">
         <template #detail="{ seat }">
           <CardBacks :count="view.counts[seat] ?? 0" />
-          <span v-if="title(seat)" class="text-[0.65rem] font-black">{{ title(seat) }}</span>
-          <span v-if="view.passed[seat]" class="text-[0.65rem] uppercase">{{ t('games.cards.passed') }}</span>
+          <!-- The title's line is there before there is a title, and a pass is a sticker over the cards: the seat never grows. -->
+          <span class="h-4 max-w-full truncate text-[0.65rem] leading-4 font-black">{{ title(seat) }}</span>
+          <span v-if="view.passed[seat]" class="absolute top-6 left-1/2 z-10 -translate-x-1/2 -rotate-3 border-2 border-foreground bg-[#14120c] px-1 text-[0.65rem] font-black whitespace-nowrap text-white uppercase shadow-[2px_2px_0_var(--hard-shadow)]" data-passed>{{ t('games.cards.passed') }}</span>
           <span class="text-[0.65rem]">{{ t('games.cards.points', { count: view.scores[seat] }) }}</span>
         </template>
       </SeatStrip>
-      <section class="relative grid min-h-28 flex-1 content-center justify-items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-pile>
+      <!-- As tall as its largest cards with the line under them, whether it holds cards or not. -->
+      <section class="relative grid min-h-[calc(max(3.4rem,min(6.2rem,13.3svh))+3.5rem)] flex-1 content-center justify-items-center gap-1 border-2 border-foreground/40 bg-[#1f6f43] p-3 text-white" data-pile>
+        <span v-if="view.revolution" class="absolute top-1.5 left-1.5 -rotate-3 border-2 border-foreground bg-destructive px-1 text-[0.65rem] font-black text-white uppercase shadow-[2px_2px_0_var(--hard-shadow)]" data-revolution>🔄 {{ t('games.cards.president.revolution') }}</span>
         <template v-if="shownPile.length">
-          <PileStack :plays="shownPile.map(play => play.cards)" :stacked="pileStack.stacked" :faded="faded" />
+          <PileStack :plays="shownPile.map(play => play.cards)" :stacked="pileStack.stacked" />
           <!-- Who played the top cards; a pile just cleared says why, until the next play. -->
-          <span v-if="faded" class="border-2 border-white bg-[#14120c] px-1.5 text-xs font-black uppercase" data-cleared>{{ t(`games.cards.president.cleared.${view.cleared!.why}`, { name: name(view.cleared!.by) }) }}</span>
-          <span v-else class="text-xs font-bold">{{ name(top?.seat) }}</span>
+          <span v-if="cleared" class="h-5 border-2 border-white bg-[#14120c] px-1.5 text-xs leading-4 font-black uppercase" data-cleared>{{ t(`games.cards.president.cleared.${view.cleared!.why}`, { name: name(view.cleared!.by) }) }}</span>
+          <span v-else class="h-5 text-xs leading-5 font-bold">{{ name(top?.seat) }}</span>
         </template>
+        <!-- One's own lead on an empty table, a new round's above all: a sticker one cannot miss. -->
+        <span v-else-if="myTurn" class="turn-sticker self-center -rotate-3 border-2 border-foreground bg-primary px-3 py-1 text-xl font-black text-primary-foreground uppercase shadow-[3px_3px_0_var(--hard-shadow)]" data-your-lead>{{ t('games.cards.president.yourLead') }}</span>
         <span v-else class="self-center text-sm font-bold">{{ view.phase === 'swap' ? t('games.cards.president.swapping') : t('games.cards.president.openPile') }}</span>
       </section>
     </div>
     <div class="board-side">
-      <!-- The status line, the hand's order in its corner: no row of its own. -->
-      <div class="relative px-20">
-      <p v-if="view.phase === 'swap'" class="m-0 text-center text-sm font-black" role="status">
-        {{ myTrade ? t(myTrade.forced ? 'games.cards.president.giveBest' : 'games.cards.president.giveChoice', { count: myTrade.count, name: name(myTrade.taker) }) : t('games.cards.president.waitingSwap') }}
-      </p>
-      <p v-else class="m-0 text-center text-sm font-black" role="status">{{ view.phase === 'roundOver' ? t('games.cards.roundOver') : myTurn ? (top ? t('games.cards.president.beat', { count: top.cards.length }) : t('games.cards.president.lead')) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}</p>
-      <SortButtons class="absolute top-1/2 right-0 -translate-y-1/2" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
+      <!-- A strip of its own height between the table and the hand, each row always there: what comes and goes in it (the buttons) never makes the table larger or smaller. -->
+      <div class="grid shrink-0 grid-rows-[2.5rem_2.25rem] gap-1" data-action-strip>
+        <!-- The status line; in its corners, neither with a row of its own, the round with one's title and points, and the hand's order. -->
+        <div class="relative grid content-center px-20">
+          <span class="absolute top-1/2 left-0 grid w-19 -translate-y-1/2 text-[0.65rem] leading-tight font-bold text-muted-foreground" data-my-score>
+            <span class="truncate">{{ t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) }}</span>
+            <span v-if="you >= 0" class="truncate text-foreground">{{ [title(you), t('games.cards.points', { count: view.scores[you] })].filter(Boolean).join(' · ') }}</span>
+          </span>
+          <p v-if="view.phase === 'swap'" class="m-0 line-clamp-2 text-center text-sm leading-tight font-black" role="status">
+            {{ myTrade ? t(myTrade.forced ? 'games.cards.president.giveBest' : 'games.cards.president.giveChoice', { count: myTrade.count, name: name(myTrade.taker) }) : t('games.cards.president.waitingSwap') }}
+          </p>
+          <p v-else class="m-0 line-clamp-2 justify-self-center text-center text-sm leading-tight font-black" :class="myTurn && 'turn-banner -rotate-1 border-2 border-foreground bg-primary px-2 py-0.5 text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]'" role="status">{{ view.phase === 'roundOver' ? t('games.cards.roundOver') : myTurn ? (top ? t('games.cards.president.beat', { count: top.cards.length }) : t('games.cards.president.lead')) : t('games.cards.turnOf', { name: match.seats[view.current]?.name }) }}</p>
+          <SortButtons class="absolute top-1/2 right-0 -translate-y-1/2" :modes="sorting.names" :mode="sorting.mode.value" @choose="sorting.choose" />
+        </div>
+        <div class="grid">
+          <!-- Play only when the cards chosen may go on the pile; Pass only when there is a pile to pass on. -->
+          <div v-if="myTurn" class="grid auto-cols-fr grid-flow-col gap-1.5">
+            <Button v-if="top" type="button" variant="outline" class="font-black" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.pass') }}</Button>
+            <Button v-if="legal" type="button" class="font-black" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
+          </div>
+          <Button v-else-if="myTrade" type="button" class="font-black" :disabled="giving.length !== myTrade.count" data-give @click="give">{{ t('games.cards.president.give', { count: myTrade.count, name: name(myTrade.taker) }) }}</Button>
+          <Button v-else-if="view.phase === 'roundOver'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextRound') }}</Button>
+        </div>
       </div>
-      <div v-if="myTurn" class="grid grid-cols-2 gap-1.5">
-        <Button type="button" variant="outline" class="font-black" :disabled="!top" data-pass @click="act({ type: 'pass' })">{{ t('games.cards.pass') }}</Button>
-        <Button type="button" class="font-black" :disabled="!selected.length" data-play @click="play">{{ t('games.cards.playCards', { count: selected.length }) }}</Button>
-      </div>
-      <Button v-if="myTrade" type="button" class="font-black" :disabled="giving.length !== myTrade.count" data-give @click="give">{{ t('games.cards.president.give', { count: myTrade.count, name: name(myTrade.taker) }) }}</Button>
-      <!-- What one gave and got in the swap, for the whole round. -->
-      <div v-if="swapped" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-bold" data-swapped>
-        <span v-if="swapped.gave.length" class="flex items-center gap-1">{{ t('games.cards.president.gave') }} <PlayingCard v-for="card in swapped.gave" :key="card.id" :card="card" mini /></span>
-        <span v-if="swapped.got.length" class="flex items-center gap-1">{{ t('games.cards.president.got') }} <PlayingCard v-for="card in swapped.got" :key="card.id" :card="card" mini /></span>
-      </div>
-      <Button v-if="view.phase === 'roundOver'" type="button" class="font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextRound') }}</Button>
-      <section class="hand fan pt-3" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
+      <section class="hand fan pt-3" :class="myTurn && 'my-turn'" :style="{ '--fan-n': sorting.sorted.value.length }" data-my-hand>
         <button v-for="card in sorting.sorted.value" :key="card.id" type="button" class="relative p-0" :disabled="myTrade ? myTrade.forced : !myTurn" :data-hand-card="card.id" @click="toggle(card)">
           <PlayingCard :card="card" :selected="myTrade ? giving.includes(card.id) : selected.includes(card.id)" />
           <!-- Got in the swap: marked until one first plays. -->
@@ -145,3 +156,12 @@ const title = (seat: number) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* One's turn: the hand lit and framed, the status line a banner that pops in. */
+.my-turn { background: color-mix(in srgb, var(--primary) 18%, transparent); box-shadow: inset 0 0 0 2px var(--primary); }
+.turn-banner { animation: turn-pop 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.4); }
+.turn-sticker { animation: turn-pop 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.4); }
+@keyframes turn-pop { from { opacity: 0; transform: scale(0.6) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .turn-banner, .turn-sticker { animation: none; } }
+</style>
