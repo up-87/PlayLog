@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
 import type { Card, PokerHand } from '../cards/engine/card-engine'
 import PlayingCard from '../cards/ui/PlayingCard.vue'
+import SortButtons from '../cards/ui/SortButtons.vue'
 import { flyCards, notePlaces } from '../cards/ui/flights'
 import { countUp, drop, flyTo, pop, reduced, shake, throwAway } from './motion'
 import {
@@ -362,7 +363,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="rogue mx-auto flex w-full max-w-[40rem] flex-col gap-2 select-none" data-rogue>
+  <div ref="root" class="rogue mx-auto flex w-full max-w-[40rem] flex-col gap-2 select-none" data-rogue>
     <!-- The round: floor and stage, target and score, hands, discards and money. -->
     <div class="grid grid-cols-[1fr_auto] gap-2">
       <div class="rogue-panel grid gap-1 px-2 py-1.5" :class="boss ? 'rogue-boss' : ''" data-round>
@@ -374,7 +375,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="relative h-5 border-2 border-foreground/70 bg-background" data-progress>
           <div class="rogue-bar absolute inset-y-0 left-0" :style="{ width: `${progress}%` }" />
-          <span class="absolute inset-0 grid place-items-center font-mono text-xs font-black tabular-nums mix-blend-difference text-white">{{ roundScore.toLocaleString() }}</span>
+          <span class="absolute inset-0 grid place-items-center font-mono text-xs font-black tabular-nums mix-blend-difference text-white">{{ shownScore.toLocaleString() }}</span>
         </div>
         <p v-if="boss" class="m-0 text-xs font-bold" data-boss>
           <span class="mr-1 inline-grid size-5 place-items-center bg-[#ff5d73] text-[11px] text-black">{{ BOSS_ICONS[boss] }}</span>{{ t(`games.rogue.bosses.${boss}`) }}
@@ -383,7 +384,7 @@ onBeforeUnmount(() => {
       <div class="grid grid-cols-3 gap-1 text-center font-mono">
         <div class="rogue-stat" :title="t('games.rogue.hands')"><span>✋</span><b class="text-[#4da3ff]" data-hands>{{ handsLeft }}</b></div>
         <div class="rogue-stat" :title="t('games.rogue.discards')"><span>🗑️</span><b class="text-[#ff5d73]" data-discards>{{ discardsLeft }}</b></div>
-        <div class="rogue-stat" :title="t('games.rogue.money')"><span>💰</span><b class="text-primary" data-money>${{ money }}</b></div>
+        <div class="rogue-stat" :title="t('games.rogue.money')"><span>💰</span><b class="text-primary" data-money>${{ shownMoney }}</b></div>
       </div>
     </div>
 
@@ -394,11 +395,12 @@ onBeforeUnmount(() => {
         :key="slot"
         type="button"
         class="rogue-mod relative grid h-[min(3rem,7svh)] place-items-center text-xl"
-        :class="{ empty: !mods[slot - 1], picked: mods[slot - 1] && picked === mods[slot - 1]!.id, active: step && step.source === 'mod' && mods[slot - 1]?.id === step.id }"
+        :class="{ empty: !mods[slot - 1], picked: mods[slot - 1] && picked === mods[slot - 1]!.id, active: step && step.source === 'mod' && mods[slot - 1]?.id === step.id, selling: mods[slot - 1] && selling === mods[slot - 1]!.id }"
         :disabled="!mods[slot - 1]"
         :aria-label="mods[slot - 1] ? modName(mods[slot - 1]!.key) : t('games.rogue.freeSlot')"
         :data-mod="mods[slot - 1]?.key"
-        @click="picked = picked === mods[slot - 1]?.id ? undefined : mods[slot - 1]?.id"
+        :data-mod-id="mods[slot - 1]?.id"
+        @click="pickMod(mods[slot - 1]?.id)"
       >
         <template v-if="mods[slot - 1]">
           <span>{{ MODS[mods[slot - 1]!.key].icon }}</span>
@@ -409,13 +411,27 @@ onBeforeUnmount(() => {
             class="rogue-float pointer-events-none absolute -top-3 left-1/2 z-10 font-mono text-sm font-black whitespace-nowrap"
             :class="stepKind(step)"
           >{{ stepLabel(step) }}</span>
+          <span
+            v-if="modFloat && modFloat.id === mods[slot - 1]!.id"
+            :key="modFloat.key"
+            class="rogue-float mult pointer-events-none absolute -top-3 left-1/2 z-10 font-mono text-sm font-black whitespace-nowrap"
+          >{{ modFloat.text }}</span>
         </template>
       </button>
       <button type="button" class="rogue-mod grid place-items-center px-2 text-lg" :aria-label="t('games.rogue.handTable')" :title="t('games.rogue.handTable')" data-hand-table @click="showHands = !showHands">📊</button>
     </div>
 
     <!-- The middle: the hand being scored, the round's payout, or the shop. -->
-    <div class="rogue-felt relative grid min-h-[min(13rem,30svh)] content-center gap-2 p-2">
+    <div class="rogue-felt relative grid min-h-[min(13rem,30svh)] content-center gap-2 overflow-hidden p-2" data-table-felt>
+      <div v-if="banner && phase === 'play'" :key="banner" class="rogue-banner pointer-events-none absolute inset-x-0 top-1/3 z-20 grid justify-items-center gap-0.5 py-2 text-center" :class="boss ? 'boss' : ''" aria-hidden="true">
+        <b class="font-mono text-lg tracking-widest uppercase">{{ t('games.rogue.floor', { floor, floors: rules.floors }) }} · {{ t(`games.rogue.stages.${stage}`) }}</b>
+        <span class="font-mono text-sm">🎯 {{ goal.toLocaleString() }}<template v-if="boss"> · {{ BOSS_ICONS[boss] }} {{ t(`games.rogue.bosses.${boss}`) }}</template></span>
+      </div>
+      <div v-if="offerInfo" class="rogue-panel absolute inset-x-1 top-1 z-30 flex items-center gap-2 px-2 py-1 text-sm text-foreground" data-offer-info>
+        <span class="text-lg">{{ MODS[offerInfo.key].icon }}</span>
+        <span class="min-w-0 flex-1"><b>{{ modName(offerInfo.key) }}</b> — {{ modText({ key: offerInfo.key }) }}</span>
+        <button type="button" class="rogue-button shrink-0 bg-card" @click="pickedOffer = undefined">✕</button>
+      </div>
       <div v-if="pickedMod" class="rogue-panel absolute inset-x-1 top-1 z-30 flex items-center gap-2 px-2 py-1 text-sm text-foreground" data-mod-info>
         <span class="text-lg">{{ MODS[pickedMod.key].icon }}</span>
         <span class="min-w-0 flex-1"><b>{{ modName(pickedMod.key) }}</b> — {{ modText(pickedMod) }}</span>
@@ -448,7 +464,7 @@ onBeforeUnmount(() => {
           </p>
         </div>
         <div class="flex h-[calc(var(--cw)*1.4+1rem)] items-end justify-center gap-1" data-played>
-          <div v-for="card in played" :key="card.id" class="relative" :class="scored?.scoring.includes(card.id) ? 'rogue-scoring' : 'opacity-50'">
+          <div v-for="card in played" :key="card.id" class="relative" :class="scored?.scoring.includes(card.id) ? 'rogue-scoring' : 'opacity-50'" :data-played-id="card.id">
             <PlayingCard :card="card" :selected="step?.source === 'card' && step.id === card.id" />
             <span
               v-if="step && step.source === 'card' && step.id === card.id"
@@ -461,32 +477,41 @@ onBeforeUnmount(() => {
       </template>
 
       <div v-else-if="phase === 'cleared' && cashed" class="grid gap-1 font-mono text-sm" data-cleared>
-        <p class="m-0 text-center text-lg font-black text-primary">{{ t('games.rogue.cleared') }}</p>
-        <div class="rogue-row"><span>🎯 {{ t(`games.rogue.stages.${stage}`) }}</span><b>{{ '●'.repeat(cashed.reward) }} ${{ cashed.reward }}</b></div>
-        <div v-if="cashed.hands" class="rogue-row"><span>✋ {{ t('games.rogue.handsLeft', { count: cashed.hands }) }}</span><b>${{ cashed.hands }}</b></div>
-        <div v-if="cashed.interest" class="rogue-row"><span>📈 {{ t('games.rogue.interest') }}</span><b>${{ cashed.interest }}</b></div>
-        <div v-if="cashed.bank" class="rogue-row"><span>🏦 {{ modName('bank') }}</span><b>${{ cashed.bank }}</b></div>
-        <button type="button" class="rogue-button mt-1 justify-self-center bg-primary px-6 py-2 text-base text-primary-foreground" data-cash-out @click="cashOut">{{ t('games.rogue.cashOut', { amount: cashTotal }) }}</button>
+        <p class="rogue-stamp m-0 text-center text-lg font-black text-primary">{{ t('games.rogue.cleared') }}</p>
+        <div class="rogue-row" style="--i: 1"><span>🎯 {{ t(`games.rogue.stages.${stage}`) }}</span><b>{{ '●'.repeat(cashed.reward) }} ${{ cashed.reward }}</b></div>
+        <div v-if="cashed.hands" class="rogue-row" style="--i: 2"><span>✋ {{ t('games.rogue.handsLeft', { count: cashed.hands }) }}</span><b>${{ cashed.hands }}</b></div>
+        <div v-if="cashed.interest" class="rogue-row" style="--i: 3"><span>📈 {{ t('games.rogue.interest') }}</span><b>${{ cashed.interest }}</b></div>
+        <div v-if="cashed.bank" class="rogue-row" style="--i: 4"><span>🏦 {{ modName('bank') }}</span><b>${{ cashed.bank }}</b></div>
+        <button type="button" class="rogue-button rogue-row-in mt-1 justify-self-center bg-primary px-6 py-2 text-base text-primary-foreground" style="--i: 5" data-cash-out @click="cashOut">{{ t('games.rogue.cashOut', { amount: cashTotal }) }}</button>
       </div>
 
       <div v-else-if="phase === 'shop'" class="grid gap-2" data-shop>
         <div class="grid grid-cols-3 gap-2">
-          <div v-for="(offer, index) in offers" :key="index" class="rogue-offer grid content-start gap-1 p-1.5 text-center" :class="{ sold: offer.sold }" :data-offer="offer.kind === 'mod' ? offer.key : `upgrade-${offer.hand}`">
+          <div
+            v-for="(offer, index) in offers"
+            :key="`${rerolls}-${index}`"
+            class="rogue-offer grid grid-rows-[auto_auto_1fr_auto] gap-1 p-1.5 text-center"
+            :class="{ sold: offer.sold, picked: pickedOffer === index }"
+            :style="{ '--i': index }"
+            :data-offer="offer.kind === 'mod' ? offer.key : `upgrade-${offer.hand}`"
+            :data-offer-index="index"
+            @click="offer.kind === 'mod' && pickOffer(index)"
+          >
             <template v-if="offer.kind === 'mod'">
-              <span class="text-3xl">{{ MODS[offer.key].icon }}</span>
-              <b class="text-xs leading-tight">{{ modName(offer.key) }}</b>
-              <span class="text-[11px] leading-tight text-muted-foreground">{{ modText({ key: offer.key }) }}</span>
+              <span class="text-3xl leading-none" data-offer-icon>{{ MODS[offer.key].icon }}</span>
+              <b class="line-clamp-1 text-xs leading-tight">{{ modName(offer.key) }}</b>
+              <span class="rogue-offer-text text-[11px] leading-tight text-muted-foreground">{{ modText({ key: offer.key }) }}</span>
             </template>
             <template v-else>
-              <span class="text-3xl">📈</span>
-              <b class="text-xs leading-tight">{{ handName(offer.hand) }}</b>
-              <span class="text-[11px] leading-tight text-muted-foreground">
+              <span class="text-3xl leading-none" data-offer-icon>📈</span>
+              <b class="line-clamp-1 text-xs leading-tight">{{ handName(offer.hand) }}</b>
+              <span class="rogue-offer-text text-[11px] leading-tight text-muted-foreground">
                 {{ t('games.rogue.lvl', { level: levels[offer.hand] + 1 }) }}:
                 <span class="text-[#4da3ff]">+{{ HAND_VALUES[offer.hand].addPoints }}</span> /
                 <span class="text-[#ff5d73]">+{{ HAND_VALUES[offer.hand].addMult }} {{ t('games.rogue.mult') }}</span>
               </span>
             </template>
-            <button type="button" class="rogue-button mt-auto bg-primary text-primary-foreground" :disabled="!canBuy(offer)" data-buy @click="buy(offer)">
+            <button type="button" class="rogue-button bg-primary px-1 text-primary-foreground" :disabled="offer.sold" :class="{ 'opacity-40': !offer.sold && !canBuy(offer) }" data-buy @click.stop="buy(offer, index)">
               {{ offer.sold ? '✓' : `$${offer.cost}` }}
             </button>
           </div>
@@ -503,7 +528,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-else-if="phase === 'over'" class="grid justify-items-center gap-1 text-center" data-over>
-        <span class="text-4xl">{{ won ? '🏆' : '💥' }}</span>
+        <span class="rogue-over-icon text-4xl">{{ won ? '🏆' : '💥' }}</span>
         <p class="m-0 text-lg font-black">{{ won ? t('games.rogue.wonRun') : t('games.rogue.lostRun', { floor }) }}</p>
         <p class="m-0 font-mono text-primary">{{ t('games.rogue.total', { score: runTotal.toLocaleString() }) }}</p>
       </div>
@@ -511,7 +536,7 @@ onBeforeUnmount(() => {
 
     <!-- The hand: one row of cards, as large as the width allows. -->
     <template v-if="phase === 'play' || phase === 'scoring'">
-      <div class="rogue-hand flex justify-center" :style="{ '--n': hand.length || 1 }" data-hand>
+      <TransitionGroup tag="div" move-class="rogue-move" class="rogue-hand flex justify-center" :style="{ '--n': hand.length || 1 }" data-hand>
         <button
           v-for="(card, index) in hand"
           :key="card.id"
@@ -523,13 +548,12 @@ onBeforeUnmount(() => {
         >
           <PlayingCard :card="card" :selected="selected.includes(card.id)" :dim="phase === 'play' && muted(card, boss)" />
         </button>
-      </div>
+      </TransitionGroup>
       <div class="flex items-center gap-2">
         <button type="button" class="rogue-button bg-[#4da3ff] text-black" :disabled="phase !== 'play' || !selected.length" data-play @click="playHand">{{ t('games.rogue.play') }}</button>
         <button type="button" class="rogue-button bg-[#ff5d73] text-black" :disabled="phase !== 'play' || !selected.length || discardsLeft <= 0" data-discard @click="discard">{{ t('games.rogue.discard') }}</button>
         <span class="ml-auto font-mono text-xs text-muted-foreground" data-deck>🂠 {{ deck.length }}</span>
-        <button type="button" class="rogue-button px-2 text-xs" :class="sortBy === 'rank' ? 'bg-foreground text-background' : 'bg-card'" :aria-label="t('games.rogue.sortRank')" @click="sort('rank')">A K Q</button>
-        <button type="button" class="rogue-button px-2 text-xs" :class="sortBy === 'suit' ? 'bg-foreground text-background' : 'bg-card'" :aria-label="t('games.rogue.sortSuit')" @click="sort('suit')">♠♥♣♦</button>
+        <SortButtons :modes="['rank', 'suit']" :mode="sortBy" @choose="(mode) => sort(mode as 'rank' | 'suit')" />
       </div>
     </template>
   </div>
@@ -555,7 +579,21 @@ onBeforeUnmount(() => {
 .rogue-bar { background: repeating-linear-gradient(45deg, var(--primary) 0 8px, color-mix(in srgb, var(--primary) 75%, #000) 8px 16px); transition: width 400ms ease-out; }
 .rogue-mod.empty { border-style: dashed; opacity: 0.45; box-shadow: none; }
 .rogue-mod.picked { outline: 3px solid var(--primary); outline-offset: 1px; }
-.rogue-mod.active { animation: rogue-bump 240ms ease-out; border-color: var(--primary); }
+.rogue-mod.active { border-color: var(--primary); }
+.rogue-mod.selling { animation: rogue-sell 260ms ease-in forwards; }
+.rogue-move { transition: transform 260ms cubic-bezier(0.2, 0.75, 0.3, 1); }
+.rogue-offer { cursor: pointer; animation: rogue-deal 360ms cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards; animation-delay: calc(var(--i) * 90ms); }
+.rogue-offer.picked { outline: 3px solid var(--primary); outline-offset: 1px; }
+/* Three lines at most, the same height in every card: the whole text shows when the card is tapped. */
+.rogue-offer-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; min-height: calc(3 * 1.25em); overflow-wrap: anywhere; hyphens: auto; }
+.rogue-row-in { animation: rogue-row 300ms ease-out backwards; animation-delay: calc(var(--i, 0) * 160ms); }
+.rogue-stamp { animation: rogue-stamp 380ms cubic-bezier(0.2, 0.8, 0.3, 1.4); }
+.rogue-banner { background: color-mix(in srgb, var(--primary) 92%, transparent); color: #14120c; border-block: 3px solid #000; animation: rogue-banner 1400ms ease-in-out forwards; }
+.rogue-banner.boss { background: #ff5d73; }
+.rogue-over-icon { display: inline-block; animation: rogue-bounce 900ms ease-out; }
+@media (hover: hover) {
+  .rogue-card:hover :deep(.playing-card:not(.selected)) { transform: translateY(-0.25rem); }
+}
 .rogue-felt {
   border: 2px solid color-mix(in srgb, var(--foreground) 80%, transparent);
   background:
@@ -573,7 +611,7 @@ onBeforeUnmount(() => {
 .rogue-float { animation: rogue-float 600ms ease-out forwards; text-shadow: 2px 2px 0 #000; transform: translateX(-50%); }
 .rogue-scoring { transform: translateY(-0.4rem); }
 .rogue-total { animation: rogue-pop 300ms ease-out; }
-.rogue-row { display: flex; justify-content: space-between; border-bottom: 1px dashed rgb(255 255 255 / 0.25); padding: 0.15rem 0.25rem; }
+.rogue-row { animation: rogue-row 300ms ease-out backwards; animation-delay: calc(var(--i, 0) * 160ms); display: flex; justify-content: space-between; border-bottom: 1px dashed rgb(255 255 255 / 0.25); padding: 0.15rem 0.25rem; }
 .rogue-row b { color: var(--primary); }
 .rogue-offer { color: var(--foreground); }
 .rogue-offer.sold { opacity: 0.45; }
@@ -586,10 +624,17 @@ onBeforeUnmount(() => {
 .rogue-button:disabled { opacity: 0.4; box-shadow: none; }
 .rogue-button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hard-shadow); }
 @keyframes rogue-float { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -1.4rem); opacity: 0; } }
-@keyframes rogue-bump { 50% { transform: scale(1.15) rotate(-3deg); } }
+@keyframes rogue-sell { to { transform: scale(0) rotate(20deg); opacity: 0; } }
+@keyframes rogue-deal { from { transform: translateY(-1.5rem) rotateY(90deg); opacity: 0; } }
+@keyframes rogue-row { from { transform: translateX(-1.5rem); opacity: 0; } }
+@keyframes rogue-stamp { from { transform: scale(2.2) rotate(-8deg); opacity: 0; } }
+@keyframes rogue-banner { 0% { transform: translateX(-110%); } 18%, 78% { transform: translateX(0); } 100% { transform: translateX(110%); } }
+@keyframes rogue-bounce { 0% { transform: scale(0); } 50% { transform: scale(1.4) rotate(-10deg); } 70% { transform: scale(0.9) rotate(6deg); } 100% { transform: scale(1); } }
 @keyframes rogue-pop { from { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .rogue-float, .rogue-mod.active, .rogue-total { animation: none; }
+  .rogue-float, .rogue-total, .rogue-mod.selling, .rogue-offer, .rogue-row, .rogue-row-in, .rogue-stamp, .rogue-over-icon { animation: none; }
+  .rogue-move { transition: none; }
+  .rogue-banner { display: none; }
   .rogue-bar { transition: none; }
 }
 </style>
