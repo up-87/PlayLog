@@ -206,7 +206,8 @@ function noteStart() {
 function onGameKey(event: KeyboardEvent) {
   if (titleShown.value) return
   const target = event.target as Element | null
-  if (target?.closest?.('input, textarea, select, details, [role="dialog"]') || event.metaKey || event.ctrlKey || event.altKey) return
+  // A field a game types into itself (data-game-input) is the game's, not the page's.
+  if (target?.closest?.('input:not([data-game-input]), textarea, select, details, [role="dialog"]') || event.metaKey || event.ctrlKey || event.altKey) return
   if (['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return
   started.value = true
 }

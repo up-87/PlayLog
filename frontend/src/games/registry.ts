@@ -131,6 +131,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'captcha', kind: 'puzzle', icon: '🤖', seeded: true, highScores: true, load: () => import('./captcha/CaptchaGame.vue') },
   { id: 'stonks', kind: 'action', icon: '📈', seeded: true, highScores: true, load: () => import('./stonks/StonksGame.vue') },
   { id: 'cat', kind: 'action', icon: '🐈', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./cat/CatKeyboard.vue') },
+  { id: 'spam', kind: 'action', icon: '📧', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./spam/SpamSiege.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   ...(['klondike', 'freecell', 'spider'] as const).map((id): GameInfo => ({ id, kind: 'cards', players: 'solo', icon: { klondike: '🂡', freecell: '🗃️', spider: '🕷️' }[id], seeded: true, load: () => solitaire(id) })),

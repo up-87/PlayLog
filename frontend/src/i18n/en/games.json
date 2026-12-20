@@ -3185,5 +3185,37 @@
       "medium": "60 seconds, slower leaps, and now and then a back paw presses a key beside the one you aimed at.",
       "hard": "60 seconds, the slowest leaps and the clumsiest paws."
     }
+  },
+  "spam": {
+    "name": "Spam Siege",
+    "description": "You’re the last mail server. Spam crawls at you, each carrying a word: type it to shred it before it gets through.",
+    "start": "Type any letter, or tap, to start",
+    "controls": "Type the word on a spam to shred it. Esc or ⌫ lets go of one; Enter fires a purge.",
+    "waveShort": "Wave {wave}",
+    "wave": "Wave {wave}",
+    "chainWave": "Wave {wave}: a chain letter is coming!",
+    "held": "Wave {wave} held! +{bonus}",
+    "choose": "Type a patch to install it:",
+    "integrity": "{count} integrity left | {count} integrity left",
+    "best": "Best {score}",
+    "purged": "PURGED!",
+    "purge": "Purge ×{count}",
+    "down": "SERVER DOWN",
+    "result": "Fell in wave {wave}: {score} points",
+    "tapToType": "Tap to type",
+    "typeHere": "Type here",
+    "patches": {
+      "repair": "+1 integrity",
+      "coffee": "Spam crawls slower next wave",
+      "filter": "Shorter words next wave",
+      "purge": "Wipe the screen once (Enter or 💣)"
+    },
+    "guide": {
+      "goal": "Hold out against as many waves of spam as you can.",
+      "how": "Each spam carries a word. Type its first letter to lock on (the nearest one with that letter), then the rest to shred it. A wrong letter breaks your combo; every 10 right letters in a row raise your multiplier, up to ×5. Esc or ⌫ lets go of a word.\nSpam that reaches the server costs integrity; with none left, the server is down. Every fifth wave ends with a chain letter: a whole sentence, spaces included, worth double and hurting double.\nAfter each wave, type the name of one of two patches: repair, coffee (slower spam), filter (shorter words) or purge (one screen wipe with Enter).",
+      "easy": "5 integrity, slow spam, lots of time between them.",
+      "medium": "4 integrity, faster spam, closer together.",
+      "hard": "3 integrity, fast spam in quick succession."
+    }
   }
 }
