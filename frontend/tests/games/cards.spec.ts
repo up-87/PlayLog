@@ -104,13 +104,15 @@ describe('the card engine', () => {
 
 describe('every card game', () => {
   // Chess at its full strength thinks for seconds a move: it is played apart, below.
-  it.each(CARD_GAME_IDS.filter(id => id !== 'chess'))('%s plays to its end with bots alone, at every level', id => {
+  it.each(CARD_GAME_IDS.filter(id => id !== 'chess'))('%s plays to its end with bots alone, at every level', async id => {
     const game = CARD_GAMES[id]
     const [min, max] = game.players
     for (const [count, level] of [[min, 'easy'], [Math.min(max, 4), 'medium'], [max, 'hard']] as const) {
       for (const seed of ['K7F3Q2', 'ABCD']) {
         const { end } = playOut(game, Math.max(min, count), seed, level)
         expect(end.ranking).toHaveLength(Math.max(min, count))
+        // A breath between games: a long one without would keep the worker from reporting to vitest in time.
+        await new Promise(resolve => setTimeout(resolve))
       }
     }
   }, 120_000)
