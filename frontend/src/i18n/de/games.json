@@ -2312,6 +2312,111 @@
       "hard": "Alle vier Farben."
     }
   },
+  "colony": {
+    "name": "Server-Kolonie",
+    "description": "Besiedle eine Karte aus Glasfaserfeldern, Kraftwerken und Kaffeeplantagen: würfle um Rohstoffe, handle mit drei Bots, verlege Kabel und baue Knoten und Rechenzentren. Wer zuerst 10 Uptime-Punkte hat, gewinnt.",
+    "board": "Die Karte der Kolonie",
+    "guide": {
+      "goal": "Erreiche als Erste oder Erster 10 Uptime-Punkte in deinem eigenen Zug.",
+      "how": "Jedes Feld bringt seinen Rohstoff, wenn die zwei Würfel seine Zahl zeigen: jeder Knoten an seinen Ecken bekommt einen, ein Rechenzentrum zwei. Ein Kabel kostet 🧵⚡, ein Knoten 🧵⚡☕💧 (auf einer freien Ecke, die dein Kabel erreicht, nie direkt neben einem anderen Knoten), ein Rechenzentrum ☕☕🪨🪨🪨 (baut einen deiner Knoten aus), eine Patch-Karte 🪨☕💧. Ein Knoten zählt 1 Punkt, ein Rechenzentrum 2, das längste Kabel (ab 5) und die größte Firewall (ab 3 gespielten) je 2, Uptime-Karten je 1. Zu Beginn setzt jeder zwei Knoten mit je einem Kabel; der zweite Knoten bringt sofort seine Felder. Eine 7 ruft den Hacker: Wer mehr als 7 Karten hat, wirft die Hälfte ab, der Hacker blockiert ein Feld und stiehlt jemandem dort eine Karte. Handle mit den Bots (sie sagen Ja oder Nein in einer Blase) oder mit der Bank 4:1, an den Häfen 3:1 oder 2:1. Das Spiel wird nach jedem Zug auf diesem Gerät gesichert.",
+      "easy": "Die Bots bauen sorglos, handeln großzügig und selten mit der Bank.",
+      "medium": "Die Bots bauen vernünftig und handeln nicht mehr mit dir, wenn du kurz vor dem Sieg stehst.",
+      "hard": "Die Bots wählen die besten Ecken, nutzen Bank und Karten gut und handeln hart."
+    },
+    "seats": {
+      "0": "Du",
+      "1": "Blau",
+      "2": "Lila",
+      "3": "Türkis"
+    },
+    "res": {
+      "fibre": "Glasfaser",
+      "power": "Strom",
+      "coffee": "Kaffee",
+      "water": "Kühlwasser",
+      "silicon": "Silizium"
+    },
+    "build": {
+      "cable": "Kabel",
+      "node": "Knoten",
+      "centre": "Rechenzentrum",
+      "card": "Patch-Karte"
+    },
+    "cards": {
+      "firewall": {
+        "name": "Firewall",
+        "text": "Versetze den Hacker und stiehl eine Karte. Drei gespielte Firewalls ergeben die größte Firewall (2 Punkte). Darf vor dem Würfeln gespielt werden."
+      },
+      "uptime": {
+        "name": "Uptime",
+        "text": "Ein Uptime-Punkt, sofort gezählt und vor den anderen verborgen."
+      },
+      "crew": {
+        "name": "Kabeltrupp",
+        "text": "Verlege zwei Kabel umsonst."
+      },
+      "drop": {
+        "name": "Nachschub",
+        "text": "Nimm dir zwei beliebige Rohstoffe von der Bank."
+      },
+      "scrape": {
+        "name": "Scraper",
+        "text": "Nenne einen Rohstoff: Alle anderen geben dir alles davon."
+      }
+    },
+    "place": {
+      "cable": "Tippe auf eine Kante für dein Kabel.",
+      "node": "Tippe auf eine Ecke für deinen Knoten.",
+      "centre": "Tippe auf einen deiner Knoten, um ihn zum Rechenzentrum auszubauen."
+    },
+    "setupNode": "Setze einen Knoten auf eine freie Ecke.",
+    "setupCable": "Verlege ein Kabel von deinem neuen Knoten.",
+    "yourRoll": "Du bist dran: würfle.",
+    "yourMain": "Baue, handle oder beende deinen Zug.",
+    "botTurn": "{player} spielt …",
+    "discard": "Eine 7! Wirf {count} Karten ab.",
+    "discardButton": "Abwerfen ({count}/{owed})",
+    "moveHacker": "Versetze den Hacker auf ein anderes Feld.",
+    "steal": "Tippe auf den Platz, von dem du stehlen willst.",
+    "crew": "Freie Kabel übrig: {count}",
+    "youWon": "🏆 10 Uptime-Punkte: Du gewinnst!",
+    "botWon": "{player} gewinnt.",
+    "wonText": "Deine Kolonie hat in Runde {round} 10 Uptime-Punkte erreicht.",
+    "lostText": "{player} hatte zuerst 10 Uptime-Punkte; du hattest {points}.",
+    "roll": "Würfeln",
+    "endTurn": "Zug beenden",
+    "trade": "Handeln",
+    "give": "Du gibst",
+    "want": "Du willst",
+    "ask": "Bots fragen",
+    "bank": "Bank",
+    "deal": "Handeln",
+    "tradeHint": "Die Bank gibt eine Karte für 4 gleiche (3 oder 2 an deinen Häfen, unter jedem Rohstoff angezeigt).",
+    "close": "Schließen",
+    "patchCards": "Patch-Karten",
+    "fresh": "neu",
+    "play": "Spielen",
+    "noCards": "Noch keine Patch-Karten.",
+    "cardsHint": "Eine Karte pro Zug, nie eine, die in diesem Zug gekauft wurde.",
+    "logTitle": "Was geschah",
+    "handCount": "{count} Karten auf der Hand",
+    "log": {
+      "rolled": "{player} würfelt {n}.",
+      "got": "{player} bekommt {got}.",
+      "built": "{player} baut: {build}.",
+      "bought": "{player} kauft eine Patch-Karte.",
+      "played": "{player} spielt {card}.",
+      "hacker": "{player} versetzt den Hacker.",
+      "stole": "{player} stiehlt {got} von {other}.",
+      "stoleHidden": "{player} stiehlt {other} eine Karte.",
+      "bank": "{player} tauscht {gave} bei der Bank gegen {got}.",
+      "traded": "{player} tauscht {gave} mit {other} gegen {got}.",
+      "discarded": "{player} verliert {gave}.",
+      "longest": "{player} hat das längste Kabel.",
+      "biggest": "{player} hat die größte Firewall.",
+      "won": "{player} gewinnt mit {n} Punkten."
+    }
+  },
   "reversi": {
     "name": "Reversi",
     "description": "Schließe die Steine des anderen zwischen deinen ein, um sie umzudrehen. Die meisten Steine gewinnen.",

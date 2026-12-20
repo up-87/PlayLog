@@ -2312,6 +2312,111 @@
       "hard": "All four suits."
     }
   },
+  "colony": {
+    "name": "Server Colony",
+    "description": "Settle a map of fibre fields, power plants and coffee farms: roll for resources, trade with three bots, run cables and build nodes and data centres. First to 10 uptime points wins.",
+    "board": "The colony map",
+    "guide": {
+      "goal": "Be the first to reach 10 uptime points on your own turn.",
+      "how": "Each tile yields its resource when the two dice show its number: every node on its corners gets one, a data centre two. A cable costs 🧵⚡, a node 🧵⚡☕💧 (on a free corner your cable reaches, never right next to another node), a data centre ☕☕🪨🪨🪨 (raises one of your nodes), a patch card 🪨☕💧. A node is worth 1 point, a data centre 2, the longest cable (5 or more) and the biggest firewall (3 or more played) 2 each, uptime cards 1. At the start everyone places two nodes with a cable each; the second node yields its tiles at once. A 7 brings the hacker: whoever holds more than 7 cards drops half, the hacker blocks a tile and steals a card from someone there. Trade with the bots (they say yes or no in a bubble) or with the bank at 4:1, 3:1 or 2:1 at the ports. The game is kept on this device after every move.",
+      "easy": "The bots build carelessly, trade generously and rarely trade with the bank.",
+      "medium": "The bots build sensibly and stop trading with you when you are close to winning.",
+      "hard": "The bots pick the best corners, use the bank and their cards well, and drive hard bargains."
+    },
+    "seats": {
+      "0": "You",
+      "1": "Blue",
+      "2": "Purple",
+      "3": "Teal"
+    },
+    "res": {
+      "fibre": "Fibre",
+      "power": "Power",
+      "coffee": "Coffee",
+      "water": "Cooling water",
+      "silicon": "Silicon"
+    },
+    "build": {
+      "cable": "Cable",
+      "node": "Node",
+      "centre": "Data centre",
+      "card": "Patch card"
+    },
+    "cards": {
+      "firewall": {
+        "name": "Firewall",
+        "text": "Move the hacker and steal a card. Three firewalls played make the biggest firewall (2 points). May be played before rolling."
+      },
+      "uptime": {
+        "name": "Uptime",
+        "text": "One uptime point, counted at once and kept hidden from the others."
+      },
+      "crew": {
+        "name": "Cable crew",
+        "text": "Lay two cables for free."
+      },
+      "drop": {
+        "name": "Supply drop",
+        "text": "Take any two resources from the bank."
+      },
+      "scrape": {
+        "name": "Scraper",
+        "text": "Name a resource: every other player hands you all of theirs."
+      }
+    },
+    "place": {
+      "cable": "Tap an edge for your cable.",
+      "node": "Tap a corner for your node.",
+      "centre": "Tap one of your nodes to make it a data centre."
+    },
+    "setupNode": "Place a node on a free corner.",
+    "setupCable": "Lay a cable from your new node.",
+    "yourRoll": "Your turn: roll the dice.",
+    "yourMain": "Build, trade or end your turn.",
+    "botTurn": "{player} is playing…",
+    "discard": "A 7! Drop {count} cards.",
+    "discardButton": "Drop ({count}/{owed})",
+    "moveHacker": "Move the hacker to another tile.",
+    "steal": "Tap the seat of the one to steal from.",
+    "crew": "Free cables left: {count}",
+    "youWon": "🏆 10 uptime points: you win!",
+    "botWon": "{player} wins.",
+    "wonText": "Your colony reached 10 uptime points in round {round}.",
+    "lostText": "{player} reached 10 uptime points first; you had {points}.",
+    "roll": "Roll",
+    "endTurn": "End turn",
+    "trade": "Trade",
+    "give": "You give",
+    "want": "You want",
+    "ask": "Ask the bots",
+    "bank": "Bank",
+    "deal": "Deal",
+    "tradeHint": "The bank gives one card for 4 of one kind (3 or 2 at your ports, shown under each resource).",
+    "close": "Close",
+    "patchCards": "Patch cards",
+    "fresh": "new",
+    "play": "Play",
+    "noCards": "No patch cards yet.",
+    "cardsHint": "One card a turn, never one bought this turn.",
+    "logTitle": "What happened",
+    "handCount": "{count} cards in hand",
+    "log": {
+      "rolled": "{player} rolled {n}.",
+      "got": "{player} got {got}.",
+      "built": "{player} built: {build}.",
+      "bought": "{player} bought a patch card.",
+      "played": "{player} played {card}.",
+      "hacker": "{player} moved the hacker.",
+      "stole": "{player} stole {got} from {other}.",
+      "stoleHidden": "{player} stole a card from {other}.",
+      "bank": "{player} traded {gave} with the bank for {got}.",
+      "traded": "{player} traded {gave} with {other} for {got}.",
+      "discarded": "{player} lost {gave}.",
+      "longest": "{player} has the longest cable.",
+      "biggest": "{player} has the biggest firewall.",
+      "won": "{player} won with {n} points."
+    }
+  },
   "reversi": {
     "name": "Reversi",
     "description": "Shut the other’s discs in between yours to turn them over. Most discs wins.",
