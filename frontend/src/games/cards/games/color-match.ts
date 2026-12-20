@@ -421,7 +421,8 @@ function favourite(hand: ColorCard[], rng: Rng): ColorName {
 
 /**
  * A Color Match bot: it catches an opponent who forgot to call, calls its own last card (hard
- * always, easy now and then forgets), jumps in with an identical card, keeps its wilds and mirror
+ * always, easy now and then forgets), jumps in with an identical card (on hard a +2 or +4 on cards
+ * owed mostly only once they are drawn), keeps its wilds and mirror
  * cards for when they matter on hard, throws a pair at once where it may, never wins with a 0 it
  * would have to hand over, and swaps with whoever has the fewest cards.
  */
@@ -434,6 +435,7 @@ export function colorMatchBot(state: CmState, seat: number, difficulty: Difficul
   if (mustCall && sure({ easy: 0.5, medium: 0.85, hard: 1 })) return { type: 'callLast' }
   if (seat !== state.current) {
     const twin = hand.find(card => card.symbol !== 'mirror' && playable(state, seat, card))
+    if (twin && state.pending > 0 && difficulty === 'hard' && !quickThrowIn(state, seat)) return undefined
     if (twin) return sure({ easy: 0.2, medium: 0.5, hard: 0.9 }) ? playCard(state, seat, twin, difficulty, rng) : undefined
     // A mirror card jumps in to pass on an attack, or to go out.
     const mirror = hand.find(card => card.symbol === 'mirror' && playable(state, seat, card))
@@ -471,6 +473,19 @@ export function colorMatchBot(state: CmState, seat: number, difficulty: Difficul
     choice = [...safe].sort((a, b) => score(b) - score(a))[0]!
   }
   return playCard(state, seat, choice, difficulty, rng)
+}
+
+/**
+ * Whether a hard bot throws its +2 or +4 in at once, on cards still owed: that lets the one who owes
+ * off and puts it all on the player after the bot. Waiting until they are drawn and then throwing in
+ * hits two players instead, so it does so only where the stack would land on the one who owes anyway
+ * (two at the table), or the player after it is about to win and the one who owes is not.
+ */
+function quickThrowIn(state: CmState, seat: number): boolean {
+  const owes = state.current
+  const after = nextSeat(seat, state.seats.length, state.direction)
+  if (after === owes) return true
+  return state.hands[after]!.length <= 2 && state.hands[owes]!.length > 2
 }
 
 /** Whether playing [count] of [card] as the last cards would hand the win to someone else. */

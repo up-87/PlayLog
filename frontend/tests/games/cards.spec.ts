@@ -322,6 +322,33 @@ describe('Color Match', () => {
     expect([slow.current, slow.pending]).toEqual([0, 4])
   })
 
+  it('lets a hard bot wait with its +4 until the cards owed are drawn, to hit two players, unless the one after it is about to win', () => {
+    const state = fresh({ jumpIn: true, stacking: 'all' })
+    state.seats.push({ ...state.seats[2]!, id: 'p3' })
+    state.hands.push([])
+    state.called.push(false)
+    give(state, 0, ['wild', 'wild4'], ['red', '1'], ['red', '9'], ['green', '9'])
+    give(state, 2, ['wild', 'wild4'], ['blue', '2'], ['blue', '3'], ['blue', '4'])
+    give(state, 3, ['red', '5'], ['red', '6'], ['red', '7'], ['red', '8'])
+    colorMatch.act(state, 0, { type: 'play', card: 1000, color: 'red' }, rng, 0)
+    const bot = new Random('b', 't')
+    // Seat 1 owes four: the hard bot at seat 2 waits.
+    expect(colorMatch.bot(state, 2, 'hard', bot)).toBeUndefined()
+    colorMatch.act(state, 1, { type: 'draw' }, rng, 0)
+    // Drawn: now its +4 hits seat 3.
+    expect(colorMatch.bot(state, 2, 'hard', bot)).toEqual(expect.objectContaining({ type: 'play', card: 1040 }))
+    // Seat 3 about to win: it throws in at once, while seat 1 still owes.
+    const close = fresh({ jumpIn: true, stacking: 'all' })
+    Object.assign(close, { seats: state.seats, called: [false, false, false, false] })
+    close.hands = [[], [], [], []]
+    give(close, 0, ['wild', 'wild4'], ['red', '1'], ['red', '9'], ['green', '9'])
+    give(close, 1, ['red', '2'], ['red', '3'], ['red', '4'])
+    give(close, 2, ['wild', 'wild4'], ['blue', '2'], ['blue', '3'], ['blue', '4'])
+    give(close, 3, ['red', '5'], ['red', '6'])
+    colorMatch.act(close, 0, { type: 'play', card: 1000, color: 'red' }, rng, 0)
+    expect(colorMatch.bot(close, 2, 'hard', bot)).toEqual(expect.objectContaining({ type: 'play', card: 1040 }))
+  })
+
   it('lets a bot that owes cards wait before drawing, for a throw-in', () => {
     const state = fresh({ jumpIn: true, stacking: 'all' })
     const pace = new Random('o', 'w')
