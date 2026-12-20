@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { GameProps, GameResult } from '../registry'
+import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { cleared, flood, layField, neighbours, RULES, type Field } from './logic'
 
 const props = defineProps<GameProps>()
+const paused = useGamePaused()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
@@ -27,7 +28,7 @@ function reveal(cell: number) {
   if (over.value || flags.value[cell]) return
   if (!field) {
     field = layField(rules, props.seed, props.level, cell)
-    clock = window.setInterval(() => { seconds.value++ }, 1000)
+    clock = window.setInterval(() => { if (!paused.value) seconds.value++ }, 1000)
   }
   if (open.value[cell]) return chord(cell)
   if (field.mines[cell]) return lose(cell)

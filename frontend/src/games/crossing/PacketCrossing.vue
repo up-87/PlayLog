@@ -4,10 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { bestScore, swipeHandlers, useDirectionKeys, type Direction } from '../controls'
 import { sprite, usePixelScreen } from '../pixels'
 import { Random } from '../random'
-import type { GameProps, GameResult } from '../registry'
+import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { COLS, CROSSING_POINTS, fate, layout, LIVES, placeOf, ROWS, STEP_POINTS, TIME, type Lane } from './logic'
 
 const props = defineProps<GameProps>()
+const paused = useGamePaused()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
@@ -69,6 +70,8 @@ function loseLife(what: string) {
 function tick(now: number) {
   const seconds = Math.min((now - last) / 1000, 0.05)
   last = now
+  // On hold behind the title: nothing moves until the game goes on.
+  if (paused.value) { frame = requestAnimationFrame(tick); return }
   time += seconds
   if (lost) {
     lost.left -= seconds

@@ -17,6 +17,8 @@ export type CmState = BaseState & {
   called: boolean[]
   /** A player down to one card without calling it, until the next player finishes a turn. */
   catchable: number | null
+  /** Whose turn made [catchable] so (itself, or who swapped a single card to it): that turn ending does not end the catching. */
+  catchFrom?: number
   winner: number | null
 }
 
@@ -122,7 +124,7 @@ export function playable(state: CmState, seat: number, card: ColorCard): boolean
 /** The turn goes on [steps] seats from [seat]: one, or more past those skipped. */
 function endTurn(state: CmState, seat: number, steps = 1): undefined {
   // The next player finished a turn: the one who forgot to call can no longer be caught.
-  if (state.catchable !== null && state.catchable !== seat) state.catchable = null
+  if (state.catchable !== null && seat !== (state.catchFrom ?? state.catchable)) state.catchable = null
   state.drawn = null
   state.current = nextSeat(seat, state.seats.length, state.direction * steps)
 }
@@ -136,10 +138,29 @@ function checkWin(state: CmState): boolean {
   return true
 }
 
-/** After hands change places, nobody can be caught for a single card they could not call. */
-function afterExchange(state: CmState) {
-  state.called = state.hands.map(hand => hand.length === 1)
+/**
+ * After hands change places by [seat]'s card, whoever is left with a single card has to call it (a rule, on by default), as
+ * after playing down to one: the first such player in turn after [seat] can be caught until the
+ * next turn after this one ends; any other calls before playing, in its own turn.
+ */
+function afterExchange(state: CmState, seat: number) {
   state.catchable = null
+  // Without that rule, a single card got in a swap counts as called: nobody is caught for a card they could not call.
+  if (!on(state, 'callAfterSwap')) {
+    state.called = state.hands.map(hand => hand.length === 1)
+    return
+  }
+  state.called = state.hands.map(() => false)
+  if (!on(state, 'lastCardPenalty')) return
+  const count = state.seats.length
+  for (let step = 1; step <= count; step++) {
+    const each = nextSeat(seat, count, state.direction * step)
+    if (state.hands[each]!.length === 1) {
+      state.catchable = each
+      state.catchFrom = seat
+      return
+    }
+  }
 }
 
 /**
@@ -173,19 +194,22 @@ function play(state: CmState, seat: number, action: Extract<CmAction, { type: 'p
   const name = `${acts.color}:${acts.symbol}`
   if (card.symbol === 'mirror') note(state, 'cards.events.mirrored', { who: seat, values: { card: name, count: played.length } })
   else note(state, played.length > 1 ? 'cards.events.playedTwo' : 'cards.events.played', { who: seat, values: { card: name } })
-  if (state.hands[seat]!.length === 1 && !state.called[seat] && on(state, 'lastCardPenalty')) state.catchable = seat
+  if (state.hands[seat]!.length === 1 && !state.called[seat] && on(state, 'lastCardPenalty')) {
+    state.catchable = seat
+    state.catchFrom = seat
+  }
   if (swaps) {
     const target = action.target!
     ;[state.hands[seat], state.hands[target]] = [state.hands[target]!, state.hands[seat]!]
     note(state, 'cards.events.swapped', { who: seat, target })
-    afterExchange(state)
+    afterExchange(state, seat)
   } else if (acts.symbol === '7' && on(state, 'sevenRotate')) {
     const count = state.seats.length
     const rotated: ColorCard[][] = Array.from({ length: count }, () => [])
     state.hands.forEach((cards, from) => { rotated[nextSeat(from, count, state.direction)] = cards })
     state.hands = rotated
     note(state, 'cards.events.rotated', { who: seat })
-    afterExchange(state)
+    afterExchange(state, seat)
   }
   if (checkWin(state)) return undefined
   const count = state.seats.length
@@ -255,14 +279,17 @@ export const colorMatch: CardGame<CmState, CmAction> = {
     { key: 'noTwoOnFour', values: [true, false] },
     { key: 'jumpIn', values: [false, true] },
     { key: 'doubles', values: [false, true] },
-    { key: 'mirrors', values: [0, 2, 4, 8] },
-    { key: 'stacking', values: ['off', 'twos', 'twosColor', 'all'] },
+    { key: 'mirrors', values: [0, 2, 4, 8], initial: 8 },
+    { key: 'stacking', values: ['off', 'twos', 'twosColor', 'all'], initial: 'twosColor' },
     { key: 'drawUntilPlayable', values: [false, true] },
     { key: 'sevenRotate', values: [false, true] },
     { key: 'forcePlay', values: [false, true] },
     { key: 'lastCardPenalty', values: [true, false] },
+    { key: 'callAfterSwap', values: [true, false] },
     { key: 'pace', values: ['human', 'auto', 'quick', 'calm', 'slow'] },
   ],
+  // Calling after a swap matters only where hands change places.
+  irrelevant: options => (options.zeroSwap !== true && options.sevenRotate !== true ? { options: ['callAfterSwap'] } : {}),
 
   setup(seats, options, { rng }) {
     const checked = checkedOptions(this.options, options)

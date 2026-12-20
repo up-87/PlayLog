@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { GameProps, GameResult } from '../registry'
+import { GO_ON, RESULT_ACTION, useGameSave, type GameProps, type GameResult } from '../registry'
 import type { Card, PokerHand } from '../cards/engine/card-engine'
 import PlayingCard from '../cards/ui/PlayingCard.vue'
 import SortButtons from '../cards/ui/SortButtons.vue'
 import { flyCards, notePlaces } from '../cards/ui/flights'
 import { countUp, drop, flyTo, pop, reduced, shake, throwAway } from './motion'
 import {
-  BOSS_ICONS, bossOf, deckFor, evaluate, firstLevels, HAND_VALUES, handValue, MOD_SLOTS, MODS, payout, REROLL_COST,
+  BOSS_ICONS, bossOf, deckFor, evaluate, firstLevels, fullDeck, HAND_VALUES, handValue, MOD_SLOTS, MODS, payout, REROLL_COST,
   muted, roundLimits, RULES, runningAfter, score, sellPrice, shopOffers, sortCards, target,
   type Boss, type HandLevels, type Mod, type ModKey, type Offer, type Scored, type Stage, type Step,
 } from './logic'
 
-const props = defineProps<GameProps>()
+/** [endless]: no last floor; the run is played for its best single hand. */
+const props = defineProps<GameProps & { endless?: boolean }>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
@@ -29,6 +30,8 @@ const money = ref(rules.money)
 const mods = ref<Mod[]>([])
 const levels = ref<HandLevels>(firstLevels())
 const runTotal = ref(0)
+/** The best single hand of the run: endless play's score. */
+const bestHand = ref(0)
 let nextModId = 1000
 
 // The round.
@@ -54,6 +57,7 @@ const picked = ref<number>()
 const showHands = ref(false)
 const won = ref(false)
 
+const floorLabel = computed(() => (props.endless ? t('games.rogue.floorEndless', { floor: floor.value }) : t('games.rogue.floor', { floor: floor.value, floors: rules.floors })))
 const boss = computed<Boss | undefined>(() => (stage.value === 2 ? bossOf(props.seed, props.level, floor.value) : undefined))
 const goal = computed(() => target(floor.value, stage.value, rules))
 const limits = computed(() => roundLimits(rules, mods.value, boss.value))
@@ -109,6 +113,7 @@ function startRound() {
   bannerOn.value = true
   window.setTimeout(() => { if (banner.value === shown) bannerOn.value = false }, BANNER_MS)
   void withFlights(draw, true)
+  persist()
 }
 
 function draw() {
@@ -126,6 +131,7 @@ function toggle(card: Card) {
 function sort(by: 'rank' | 'suit') {
   sortBy.value = by
   hand.value = sortCards(hand.value, by)
+  if (phase.value === 'play') persist()
 }
 
 const chosen = computed(() => hand.value.filter((card) => selected.value.includes(card.id)))
@@ -144,6 +150,17 @@ async function playHand() {
   const result = score(cards, {
     mods: mods.value, levels: levels.value, boss: boss.value,
     handsLeft: handsLeft.value, discardsLeft: discardsLeft.value, money: money.value,
+  })
+  bestHand.value = Math.max(bestHand.value, result.total)
+  // Kept as it will be once the scoring has been shown, so leaving midway changes nothing.
+  const after = roundScore.value + result.total
+  const kept = hand.value.filter((card) => !selected.value.includes(card.id))
+  persist({
+    hand: kept.map((card) => card.id),
+    roundScore: after,
+    runTotal: runTotal.value + result.total,
+    mods: mods.value.map((mod) => (mod.key === 'learner' ? { ...mod, grown: mod.grown + 1 } : { ...mod })),
+    phase: after >= goal.value ? 'cleared' : 'play',
   })
   scored.value = result
   stepIndex.value = 0
@@ -215,6 +232,7 @@ function discard() {
     selected.value = []
     draw()
   })
+  persist()
 }
 
 const cashTotal = computed(() => (cashed.value ? cashed.value.reward + cashed.value.hands + cashed.value.interest + cashed.value.bank : 0))
@@ -226,7 +244,7 @@ async function cashOut() {
   if (!alive) return
   money.value += amount
   cashed.value = undefined
-  if (floor.value === rules.floors && stage.value === 2) {
+  if (!props.endless && floor.value === rules.floors && stage.value === 2) {
     finish(true)
     return
   }
@@ -235,6 +253,7 @@ async function cashOut() {
   pickedOffer.value = undefined
   offers.value = shopOffers(props.seed, props.level, floor.value, stage.value, 0, mods.value)
   phase.value = 'shop'
+  persist()
 }
 
 /** The round after the shop. */
@@ -260,6 +279,7 @@ function reroll() {
   rerolls.value++
   pickedOffer.value = undefined
   offers.value = shopOffers(props.seed, props.level, floor.value, stage.value, rerolls.value, mods.value)
+  persist()
 }
 
 function canBuy(offer: Offer & { sold?: boolean }) {
@@ -278,6 +298,7 @@ async function buy(offer: Offer & { sold?: boolean }, index: number) {
   if (offer.kind === 'mod') {
     const mod: Mod = { id: nextModId++, key: offer.key, grown: 0 }
     mods.value.push(mod)
+    persist()
     await nextTick()
     const slot = find(`[data-mod-id="${mod.id}"]`)
     slot?.style.setProperty('visibility', 'hidden')
@@ -286,6 +307,7 @@ async function buy(offer: Offer & { sold?: boolean }, index: number) {
     pop(slot, true)
   } else {
     levels.value[offer.hand]++
+    persist()
     await flyTo(icon, find('[data-hand-table]'), 500)
     pop(find('[data-hand-table]'), true)
   }
@@ -300,11 +322,17 @@ async function sell(mod: Mod) {
   selling.value = undefined
   money.value += sellPrice(mod.key)
   mods.value = mods.value.filter((owned) => owned.id !== mod.id)
+  persist()
 }
 
 function finish(cleared: boolean) {
   won.value = cleared
   phase.value = 'over'
+  if (props.endless) {
+    emit('finished', { outcome: 'DONE', score: bestHand.value, text: t('games.rogue.endlessOut', { floor: floor.value, best: bestHand.value.toLocaleString(), score: runTotal.value.toLocaleString() }) })
+    return
+  }
+  if (cleared) offerEndless()
   emit('finished', cleared
     ? { outcome: 'WON', score: runTotal.value }
     : { outcome: 'DONE', score: runTotal.value, text: t('games.rogue.reached', { floor: floor.value, score: runTotal.value.toLocaleString() }) })
@@ -343,6 +371,104 @@ const modText = (mod: { key: ModKey; grown?: number }) => t(`games.rogue.mods.${
 const handName = (made: PokerHand) => t(`games.cards.hands.${made}`)
 const formatMult = (mult: number) => (Number.isInteger(mult) ? String(mult) : mult.toFixed(1))
 
+// ---- Kept on this device, to go on with later ----
+
+/** The run at a settled point: in a round (its hand drawn up again as it goes on), its payout waiting, or the shop. */
+type Snapshot = {
+  v: 1
+  phase: 'play' | 'cleared' | 'shop'
+  floor: number
+  stage: Stage
+  money: number
+  mods: Mod[]
+  levels: HandLevels
+  runTotal: number
+  bestHand: number
+  nextModId: number
+  deck: number[]
+  hand: number[]
+  roundScore: number
+  handsLeft: number
+  discardsLeft: number
+  sortBy: 'rank' | 'suit'
+  offers: (Offer & { sold?: boolean })[]
+  rerolls: number
+}
+const keeper = useGameSave<Snapshot>()
+
+function persist(over: Partial<Snapshot> = {}) {
+  const settled = phase.value === 'play' || phase.value === 'scoring' ? 'play' : phase.value
+  if (settled !== 'over') keeper.save(snapshot({ phase: settled, ...over }))
+}
+function snapshot(over: Partial<Snapshot> & Pick<Snapshot, 'phase'>): Snapshot {
+  return JSON.parse(JSON.stringify({
+    v: 1,
+    floor: floor.value,
+    stage: stage.value,
+    money: money.value,
+    mods: mods.value,
+    levels: levels.value,
+    runTotal: runTotal.value,
+    bestHand: bestHand.value,
+    nextModId,
+    deck: deck.value.map((card) => card.id),
+    hand: hand.value.map((card) => card.id),
+    roundScore: roundScore.value,
+    handsLeft: handsLeft.value,
+    discardsLeft: discardsLeft.value,
+    sortBy: sortBy.value,
+    offers: offers.value,
+    rerolls: rerolls.value,
+    ...over,
+  } satisfies Snapshot)) as Snapshot
+}
+
+/** A run won goes on as endless play, from the shop after the last boss. */
+const goOn = inject(GO_ON, undefined)
+const offerResult = inject(RESULT_ACTION, undefined)
+function offerEndless() {
+  if (props.endless || !goOn || !offerResult) return
+  const state = snapshot({ phase: 'shop', offers: shopOffers(props.seed, props.level, floor.value, stage.value, 0, mods.value), rerolls: 0 })
+  offerResult({ label: `∞ ${t('games.rogue.goOn')}`, run: () => goOn('rogue-endless', state) })
+}
+/** Back where [kept] left off; false if it is not a run this game can read. */
+function restore(kept: Snapshot | undefined): boolean {
+  if (kept?.v !== 1) return false
+  const cards = new Map(fullDeck().map((card) => [card.id, card]))
+  const byId = (ids: number[]) => ids.map((id) => cards.get(id)).filter((card): card is Card => !!card)
+  floor.value = kept.floor
+  stage.value = kept.stage
+  money.value = kept.money
+  shownMoney.value = kept.money
+  mods.value = kept.mods
+  levels.value = { ...firstLevels(), ...kept.levels }
+  runTotal.value = kept.runTotal
+  bestHand.value = kept.bestHand ?? 0
+  nextModId = kept.nextModId
+  sortBy.value = kept.sortBy
+  deck.value = byId(kept.deck)
+  hand.value = sortCards(byId(kept.hand), kept.sortBy)
+  roundScore.value = kept.roundScore
+  shownScore.value = kept.roundScore
+  handsLeft.value = kept.handsLeft
+  discardsLeft.value = kept.discardsLeft
+  offers.value = kept.offers
+  rerolls.value = kept.rerolls
+  if (kept.phase === 'cleared') {
+    cashed.value = payout(stage.value, handsLeft.value, money.value, mods.value)
+    phase.value = 'cleared'
+  } else if (kept.phase === 'shop') {
+    phase.value = 'shop'
+  } else if (handsLeft.value <= 0 && roundScore.value < goal.value) {
+    // Left while its last hand was scored, short of the target: the run is over.
+    finish(false)
+  } else {
+    phase.value = 'play'
+    draw()
+  }
+  return true
+}
+
 function onKey(event: KeyboardEvent) {
   if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey) return
   if (phase.value !== 'play') return
@@ -358,7 +484,7 @@ function onKey(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  startRound()
+  if (!restore(keeper.restored)) startRound()
   window.addEventListener('keydown', onKey)
 })
 watch(modFloat, (shown) => { if (shown) window.setTimeout(() => { if (modFloat.value === shown) modFloat.value = undefined }, 800) })
@@ -374,7 +500,7 @@ onBeforeUnmount(() => {
     <div class="grid grid-cols-[1fr_auto] gap-2">
       <div class="rogue-panel grid gap-1 px-2 py-1.5" :class="boss ? 'rogue-boss' : ''" data-round>
         <div class="flex items-baseline gap-2 font-mono text-xs font-bold tracking-wider uppercase">
-          <span>{{ t('games.rogue.floor', { floor, floors: rules.floors }) }}</span>
+          <span>{{ floorLabel }}</span>
           <span class="text-muted-foreground">·</span>
           <span :class="boss ? 'text-[#ff5d73]' : 'text-primary'">{{ t(`games.rogue.stages.${stage}`) }}</span>
           <span class="ml-auto text-muted-foreground">🎯 {{ goal.toLocaleString() }}</span>
@@ -430,7 +556,7 @@ onBeforeUnmount(() => {
     <!-- The middle: the hand being scored, the round's payout, or the shop. -->
     <div class="rogue-felt relative grid min-h-[min(13rem,30svh)] content-center gap-2 overflow-hidden p-2" data-table-felt>
       <div v-if="bannerOn && phase === 'play'" :key="banner" class="rogue-banner pointer-events-none absolute inset-x-0 top-1/3 z-20 grid justify-items-center gap-0.5 py-2 text-center" :class="boss ? 'boss' : ''" aria-hidden="true">
-        <b class="font-mono text-lg tracking-widest uppercase">{{ t('games.rogue.floor', { floor, floors: rules.floors }) }} · {{ t(`games.rogue.stages.${stage}`) }}</b>
+        <b class="font-mono text-lg tracking-widest uppercase">{{ floorLabel }} · {{ t(`games.rogue.stages.${stage}`) }}</b>
         <span class="font-mono text-sm">🎯 {{ goal.toLocaleString() }}<template v-if="boss"> · {{ BOSS_ICONS[boss] }} {{ t(`games.rogue.bosses.${boss}`) }}</template></span>
       </div>
       <div v-if="offerInfo" class="rogue-panel absolute inset-x-1 top-1 z-30 flex items-center gap-2 px-2 py-1 text-sm text-foreground" data-offer-info>
@@ -537,6 +663,7 @@ onBeforeUnmount(() => {
         <span class="rogue-over-icon text-4xl">{{ won ? '🏆' : '💥' }}</span>
         <p class="m-0 text-lg font-black">{{ won ? t('games.rogue.wonRun') : t('games.rogue.lostRun', { floor }) }}</p>
         <p class="m-0 font-mono text-primary">{{ t('games.rogue.total', { score: runTotal.toLocaleString() }) }}</p>
+        <p v-if="bestHand" class="m-0 font-mono text-sm" data-best-hand>{{ t('games.rogue.bestHand', { score: bestHand.toLocaleString() }) }}</p>
       </div>
     </div>
 

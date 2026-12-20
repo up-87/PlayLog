@@ -10,6 +10,9 @@ import ChatPanel from '@/games/cards/ui/ChatPanel.vue'
 import { act, close, host, session } from '@/games/cards/session'
 import { openTable, tableDoor } from '@/games/table-door'
 import { GAMES } from '@/games/registry'
+import { CARD_GAMES } from '@/games/cards/games'
+import { encodeRules, groupedCode } from '@/games/cards/engine/rulesCode'
+import { defaultOptions } from '@/games/cards/engine/types'
 import type { CmState } from '@/games/cards/games/color-match'
 
 // Room codes need the server; without it the offline ways remain.
@@ -213,6 +216,71 @@ describe('the table', () => {
     expect(layer.get('[data-bot-note]').text()).toContain('Bots take the empty seats (1).')
   })
 
+  it('opens the settings first, as a page of their own, and deals only when they close', async () => {
+    tableDoor.settings = true
+    open()
+    const layer = table()
+    await vi.waitFor(() => expect(layer.find('[data-bot-settings]').exists()).toBe(true))
+    expect(session.snapshot?.match).toBeNull()
+    // Fewer bots take their seats; still nothing is dealt.
+    await layer.get('[data-bots-down]').trigger('click')
+    expect(session.snapshot?.match).toBeNull()
+    expect(session.snapshot?.members.filter(member => member.bot)).toHaveLength(2)
+    await layer.get('[data-bot-settings-close]').trigger('click')
+    expect(session.snapshot?.match).not.toBeNull()
+    expect(session.snapshot?.match?.seats).toHaveLength(3)
+    // Open again during the game, the table is out of sight behind them.
+    await vi.dynamicImportSettled()
+    await vi.waitFor(() => expect(layer.find('[data-color-match]').isVisible()).toBe(true))
+    await layer.get('[data-bot-count]').trigger('click')
+    expect(layer.find('[data-color-match]').isVisible()).toBe(false)
+  })
+
+  it('takes the rules of a shared link, and keeps, uses and enters rules by their code', async () => {
+    const specs = CARD_GAMES.colormatch.options
+    const noMirrors = encodeRules(specs, { ...defaultOptions(specs), mirrors: 0 })
+    tableDoor.rules = noMirrors
+    tableDoor.settings = true
+    open()
+    const layer = table()
+    await vi.waitFor(() => expect(layer.find('[data-bot-settings]').exists()).toBe(true))
+    expect(session.snapshot?.settings.options.colormatch?.mirrors).toBe(0)
+    expect(tableDoor.rules).toBe('')
+    expect(layer.get('[data-rules-code]').text()).toBe(groupedCode(noMirrors))
+
+    // Kept under a name, then the rules changed: the set brings them back.
+    await layer.get('[data-rules-save]').trigger('click')
+    await layer.get('[data-rules-name]').setValue('No mirrors')
+    await layer.get('[data-rules-save-confirm]').trigger('submit')
+    expect(layer.get('[data-rule-set="No mirrors"] [data-rule-set-current]').exists()).toBe(true)
+    await layer.get('[data-solo-rules] [data-option="mirrors"] [data-value="8"]').trigger('click')
+    expect(session.snapshot?.settings.options.colormatch?.mirrors).toBe(8)
+    await layer.get('[data-rule-set="No mirrors"] [data-rule-set-use]').trigger('click')
+    expect(session.snapshot?.settings.options.colormatch?.mirrors).toBe(0)
+    expect(JSON.parse(localStorage.getItem('playlog.cards.ruleSets.colormatch')!)).toEqual([{ name: 'No mirrors', code: noMirrors }])
+
+    // A code typed in: a wrong one is refused, a right one taken.
+    await layer.get('[data-rules-enter]').trigger('click')
+    await layer.get('[data-rules-code-input]').setValue('ZZZZ')
+    await layer.get('[data-rules-code-input]').element.form!.dispatchEvent(new Event('submit'))
+    await layer.vm.$nextTick()
+    expect(layer.find('[data-rules-code-wrong]').exists()).toBe(true)
+    const defaults = encodeRules(specs, defaultOptions(specs))
+    await layer.get('[data-rules-code-input]').setValue(groupedCode(defaults).toLowerCase())
+    await layer.get('[data-rules-code-input]').element.form!.dispatchEvent(new Event('submit'))
+    await layer.vm.$nextTick()
+    expect(session.snapshot?.settings.options.colormatch?.mirrors).toBe(8)
+
+    await layer.get('[data-rule-set="No mirrors"] [data-rule-set-remove]').trigger('click')
+    expect(layer.find('[data-rule-set="No mirrors"]').exists()).toBe(false)
+
+    // A house rule variation in one tap: its rules set, the button marked.
+    await layer.get('[data-preset="chaos"]').trigger('click')
+    expect(session.snapshot?.settings.options.colormatch).toMatchObject({ handSize: 10, doubles: true, stacking: 'all' })
+    expect(layer.get('[data-preset="chaos"]').attributes('aria-pressed')).toBe('true')
+    expect(layer.get('[data-preset="pieper"]').attributes('aria-pressed')).toBe('false')
+  })
+
   it('plays Color Match against bots, with the LAST CARD! button, logs the game when it ends, and deals again', async () => {
     open()
     const layer = table()
@@ -225,6 +293,20 @@ describe('the table', () => {
     expect(session.snapshot?.settings.options.colormatch?.pace).toBe('slow')
     // How the pile shows is the device's, in the settings too: only the top card.
     await layer.get('[data-option="pileStack"] [data-value="top"]').trigger('click')
+    // The top card has no ring in the colour in play, unless chosen there.
+    expect(layer.find('[data-ring]').exists()).toBe(false)
+    await layer.get('[data-option="colorRing"] [data-value="on"]').trigger('click')
+    expect(['red', 'yellow', 'green', 'blue']).toContain(layer.get('[data-ring]').attributes('data-ring'))
+    expect(localStorage.getItem('playlog.cards.colorRing')).toBe('on')
+    await layer.get('[data-option="colorRing"] [data-value="off"]').trigger('click')
+    expect(layer.find('[data-ring]').exists()).toBe(false)
+    // The cards that may be played are lifted, the rest dimmed, unless turned off there: then none stands out.
+    await layer.get('[data-option="colorHints"] [data-value="off"]').trigger('click')
+    expect(localStorage.getItem('playlog.cards.colorHints')).toBe('off')
+    expect(layer.findAll('[data-my-hand] .color-card.playable, [data-my-hand] .color-card.dim')).toHaveLength(0)
+    // On one's turn the hand is lit and the line above it a banner, as at the other tables.
+    expect(layer.get('[data-my-hand]').classes('my-turn')).toBe(layer.find('[data-your-turn]').exists())
+    await layer.get('[data-option="colorHints"] [data-value="on"]').trigger('click')
     await layer.get('[data-bot-settings-close]').trigger('click')
     expect(localStorage.getItem('playlog.cards.stack.colormatch')).toBe('off')
 
@@ -236,7 +318,7 @@ describe('the table', () => {
     await layer.get('[data-hand-sort][data-sort="color"]').trigger('click')
     expect(layer.get('[data-hand-sort]').attributes('data-sort')).toBe('number')
     const symbols = layer.findAll('[data-my-hand] [data-hand-card]').map(card => card.attributes('data-hand-card')!.split(':')[1]!)
-    const order = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2', 'wild', 'wild4']
+    const order = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2', 'wild', 'wild4', 'mirror']
     expect(symbols.map(symbol => order.indexOf(symbol))).toEqual([...symbols.map(symbol => order.indexOf(symbol))].sort((x, y) => x - y))
 
     // A bot's move: a bubble at its seat and a line in the log, no toast.

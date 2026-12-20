@@ -15,7 +15,7 @@ import StartScreen from './ui/StartScreen.vue'
 import { tableLog } from './ui/tableLog'
 import { CARD_GAMES } from './games'
 import { checkedOptions, irrelevantOf, type CardGameId } from './engine/types'
-import { againSolo, botRange, close, listen, playerId, readLink, session, soloBots } from './session'
+import { againSolo, botRange, close, holdTable, listen, playerId, readLink, seatSoloBots, session, soloBots } from './session'
 
 /**
  * The table over the whole page. Solo, a game's page deals its game at once, the bots counted in
@@ -51,6 +51,8 @@ const bots = computed(() => {
 /** A change that would drop a game the player has already played in waits for a yes. */
 const pending = ref<number | null>(null)
 const botsOpen = ref(false)
+// While the settings lie over the table, the game waits: no bot plays on behind them.
+watch(() => botsOpen.value && !!soloGame.value, open => holdTable(open), { immediate: true })
 // The title screen's ⚙: the table opens with its settings and rules shown.
 watch(() => [tableDoor.settings, soloGame.value] as const, ([asked, game]) => {
   if (asked && game) {
@@ -63,13 +65,20 @@ function changeBots(count: number) {
   ask(count)
 }
 function ask(count: number) {
-  if (snapshot.value?.match && session.soloPlayed) pending.value = count
+  // No game on: other bots only take their seats; the deal waits for the settings to close.
+  if (!snapshot.value?.match && count >= 0) seatSoloBots(count)
+  else if (snapshot.value?.match && session.soloPlayed) pending.value = count
   else againSolo(count < 0 ? undefined : count)
 }
 function confirmed() {
   const count = pending.value
   pending.value = null
   if (count !== null) againSolo(count < 0 ? undefined : count)
+}
+/** The settings closed: a game not dealt yet (they came first) is dealt now. */
+function closeSettings() {
+  botsOpen.value = false
+  if (solo.value && !snapshot.value?.match && !last.value) againSolo()
 }
 function openLog() {
   tableLog.open = !tableLog.open
@@ -93,6 +102,7 @@ onMounted(() => {
   window.addEventListener('beforeunload', warn)
 })
 onBeforeUnmount(() => {
+  holdTable(false)
   window.clearTimeout(noticeTimer)
   document.documentElement.classList.remove('table-open')
   void exitFullscreen()
@@ -130,9 +140,9 @@ watch(() => session.snapshot?.last, last => {
     <!-- At least as tall as the screen, the game in the room left; held sideways or in full screen, the table uses the whole width. -->
     <div class="relative mx-auto flex min-h-full w-full flex-col gap-2 px-3 pt-2 pb-2 sm:px-6 short:gap-1 short:pt-1 short:pb-1">
       <header class="flex items-center gap-1.5 border-b-2 border-foreground/80 pb-1.5 short:pb-1">
-        <span class="text-2xl leading-none" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
+        <span class="hidden text-2xl leading-none sm:inline" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>
-        <button v-if="soloGame" type="button" class="flex h-9 shrink-0 items-center gap-1 border-2 px-2 text-sm font-black tabular-nums hover:border-primary" :class="botsOpen ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/70'" :aria-expanded="botsOpen" :aria-label="t('games.cards.botSettings')" :title="t('games.cards.botSettings')" data-bot-count @click="botsOpen = !botsOpen; tableLog.open = false">⚙<template v-if="!noBots"> 🤖 <span data-bots-shown>{{ bots }}</span></template> <span class="text-[0.6rem]" aria-hidden="true">▼</span></button>
+        <button v-if="soloGame" type="button" class="flex h-9 shrink-0 items-center gap-1 border-2 px-2 text-sm font-black tabular-nums hover:border-primary" :class="botsOpen ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/70'" :aria-expanded="botsOpen" :aria-label="t('games.cards.botSettings')" :title="t('games.cards.botSettings')" data-bot-count @click="botsOpen ? closeSettings() : (botsOpen = true); tableLog.open = false"><span class="text-base leading-none">⚙</span><!-- On a phone the bar keeps to the gear: the title has the room. --><span v-if="!noBots" class="hidden sm:inline"> 🤖 <span data-bots-shown>{{ bots }}</span></span> <span class="hidden text-[0.6rem] sm:inline" aria-hidden="true">▼</span></button>
         <!-- What happened, as sentences: the board shows the moves, this tells them all. -->
         <button v-if="snapshot?.match" type="button" class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary" :class="tableLog.open ? 'border-foreground bg-primary' : 'border-foreground/70'" :aria-expanded="tableLog.open" :aria-label="t('games.cards.log')" :title="t('games.cards.log')" data-log-open @click="openLog">
           📜
@@ -141,8 +151,7 @@ watch(() => session.snapshot?.last, last => {
         <FullscreenButton />
         <button v-if="!session.role || solo" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.close')" data-table-close @click="close">×</button>
       </header>
-      <!-- The bots' settings open over the table, under the top bar. -->
-      <BotSettings v-if="soloGame && botsOpen && snapshot" class="absolute inset-x-3 top-12 z-40 sm:left-auto sm:w-96 short:top-11" :snapshot="snapshot" @count="changeBots" @deal="botsOpen = false; ask(-1)" @close="botsOpen = false" />
+
       <section v-if="tableLog.open && snapshot?.match" class="absolute inset-x-3 top-12 z-40 grid max-h-[min(70dvh,30rem)] grid-rows-[auto_1fr] border-2 border-foreground bg-card shadow-[4px_4px_0_var(--hard-shadow)] sm:left-auto sm:w-96 short:top-11" :aria-label="t('games.cards.log')" data-log @keydown.esc="tableLog.open = false">
         <div class="flex items-center gap-2 border-b-2 border-foreground/15 p-2">
           <strong class="mr-auto text-base">📜 {{ t('games.cards.log') }}</strong>
@@ -154,9 +163,11 @@ watch(() => session.snapshot?.last, last => {
         </ol>
       </section>
       <p v-if="notice" class="sticky top-0 z-30 m-0 border-2 border-foreground bg-card px-3 py-2 text-sm font-bold shadow-[3px_3px_0_var(--hard-shadow)]" role="alert" data-notice>{{ notice }}</p>
-      <MatchView v-if="snapshot?.match" :key="snapshot.match.startedAt" class="min-h-0 flex-1" :snapshot="snapshot" />
+      <!-- The settings are a page of their own, in the table's place: the game waits out of sight, as it was. -->
+      <BotSettings v-if="soloGame && botsOpen && snapshot" class="mx-auto w-full max-w-md" :snapshot="snapshot" @count="changeBots" @deal="botsOpen = false; ask(-1)" @close="closeSettings" />
+      <MatchView v-if="snapshot?.match" v-show="!botsOpen" :key="snapshot.match.startedAt" class="min-h-0 flex-1" :snapshot="snapshot" />
       <!-- Solo, between games: how the last ended, and the next deal. -->
-      <section v-else-if="snapshot && solo" class="mx-auto grid w-full max-w-md content-start gap-3 py-2" data-solo-end>
+      <section v-else-if="snapshot && solo" v-show="!botsOpen" class="mx-auto grid w-full max-w-md content-start gap-3 py-2" data-solo-end>
         <div v-if="last" class="grid gap-2 border-2 border-primary bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-summary>
           <strong class="text-base">🏁 {{ t('games.cards.summary', { game: t(`games.${last.game}.name`) }) }}</strong>
           <ol class="m-0 grid gap-1 pl-5 text-sm">

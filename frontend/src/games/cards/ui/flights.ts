@@ -61,6 +61,31 @@ function fly(element: Element, start: string, delay: number, spin = 0) {
   )
 }
 
+const SLIDE_MS = 260
+
+/**
+ * [element] slides from [was] to [now], where it already is, if it moved along the row: the hand is
+ * one row, and a card lifted or set down (selected, hovered) does so by its own transition.
+ */
+function slide(element: Element, was: DOMRect, now: DOMRect) {
+  const dx = was.x - now.x
+  if (Math.abs(dx) < 1) return
+  element.animate(
+    [{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0)' }],
+    { duration: SLIDE_MS, easing: EASE, composite: 'add' },
+  )
+}
+
+/** The cards of the own hand slide from where they were in [before] to where they are now: after it was sorted anew. */
+export function slideHand(root: HTMLElement | null | undefined, before: Places) {
+  if (!root || reduced() || typeof Element.prototype.animate !== 'function') return
+  for (const element of root.querySelectorAll<HTMLElement>('[data-card-id]')) {
+    const old = before.cards.get(element.dataset.cardId!)
+    const rect = element.getBoundingClientRect()
+    if (old?.zone === 'hand' && zoneOf(element) === 'hand' && visible(rect)) slide(element, old.rect, rect)
+  }
+}
+
 /** A back that flies from the deck to a seat and is gone: the seat shows the card already. */
 function ghost(root: HTMLElement, model: Element, target: DOMRect, deck: DOMRect, delay: number) {
   const copy = model.cloneNode(true) as HTMLElement
@@ -99,6 +124,8 @@ export function flyCards(root: HTMLElement | undefined, before: Places, who: num
     if (old) {
       // From the hand to the table, or back: the card itself goes there.
       if (old.zone !== zone) fly(element, from(old.rect, rect, 1), 0, zone === 'table' ? -8 : 0)
+      // Moved within the hand (the hand closing up, or sorted): it slides to its new place.
+      else if (zone === 'hand') slide(element, old.rect, rect)
       continue
     }
     if (zone === 'hand') {

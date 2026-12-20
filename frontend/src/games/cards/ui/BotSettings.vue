@@ -7,7 +7,8 @@ import { botRange, host } from '../session'
 import RulesPanel from './RulesPanel.vue'
 import { CARD_GAMES } from '../games'
 import { checkedOptions, irrelevantOf } from '../engine/types'
-import { PILE_GAMES, usePileStack } from './pileStack'
+import { PILE_GAMES, useColorRing, usePileStack, usePlayableHints } from './pileStack'
+import { seatNotes, showSeatNotes } from './tableLog'
 
 /**
  * Solo, the bots' settings from the top bar: how many (changing it deals anew), how strong, how
@@ -26,6 +27,10 @@ const noBots = computed(() => {
   return !!game && !!irrelevantOf(CARD_GAMES[game], checkedOptions(CARD_GAMES[game].options, props.snapshot.settings.options[game])).bots
 })
 /** How this device shows the pile, for games with one: the last plays stacked, or only the top. */
+/** Color Match only: whether the top card is ringed in the colour in play. */
+const colorRing = computed(() => (props.snapshot.settings.game === 'colormatch' ? useColorRing() : undefined))
+/** Color Match only: whether the cards that may be played are lifted and the rest dimmed. */
+const hints = computed(() => (props.snapshot.settings.game === 'colormatch' ? usePlayableHints() : undefined))
 const pile = computed(() => (props.snapshot.settings.game && PILE_GAMES.includes(props.snapshot.settings.game) ? usePileStack(props.snapshot.settings.game) : undefined))
 const rename = (id: string, event: Event) => host()?.rename(id, (event.target as HTMLInputElement).value)
 </script>
@@ -69,10 +74,28 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
         <input v-for="bot in bots" :key="bot.id" :value="bot.name" maxlength="24" class="h-8 min-w-0 border border-input bg-background px-2 text-sm font-bold" :aria-label="t('games.cards.renameBot')" :data-bot-name="bot.id" @change="rename(bot.id, $event)" />
       </div>
     </div>
+    <div class="grid gap-1" data-option="seatNotes">
+      <span class="text-sm font-bold">{{ t('games.cards.seatNotesHint') }}</span>
+      <div class="flex border border-border" role="group">
+        <button v-for="value in [true, false]" :key="String(value)" type="button" class="h-9 flex-1 px-2 text-sm font-bold" :class="value === seatNotes.on ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'" :aria-pressed="value === seatNotes.on" :data-value="value ? 'on' : 'off'" @click="showSeatNotes(value)">{{ t(value ? 'games.cards.seatNotesOn' : 'games.cards.seatNotesOff') }}</button>
+      </div>
+    </div>
     <div v-if="pile" class="grid gap-1" data-option="pileStack">
       <span class="text-sm font-bold">{{ t('games.cards.stackHint') }}</span>
       <div class="flex border border-border" role="group">
         <button v-for="value in [true, false]" :key="String(value)" type="button" class="h-9 flex-1 px-2 text-sm font-bold" :class="value === pile.stacked ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'" :aria-pressed="value === pile.stacked" :data-value="value ? 'stacked' : 'top'" @click="pile.set(value)">{{ t(value ? 'games.cards.stackOn' : 'games.cards.stackOff') }}</button>
+      </div>
+    </div>
+    <div v-if="colorRing" class="grid gap-1" data-option="colorRing">
+      <span class="text-sm font-bold">{{ t('games.cards.colorRingHint') }}</span>
+      <div class="flex border border-border" role="group">
+        <button v-for="value in [true, false]" :key="String(value)" type="button" class="h-9 flex-1 px-2 text-sm font-bold" :class="value === colorRing.on ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'" :aria-pressed="value === colorRing.on" :data-value="value ? 'on' : 'off'" @click="colorRing.set(value)">{{ t(value ? 'games.cards.colorRingOn' : 'games.cards.colorRingOff') }}</button>
+      </div>
+    </div>
+    <div v-if="hints" class="grid gap-1" data-option="colorHints">
+      <span class="text-sm font-bold">{{ t('games.cards.colorHintsHint') }}</span>
+      <div class="flex border border-border" role="group">
+        <button v-for="value in [true, false]" :key="String(value)" type="button" class="h-9 flex-1 px-2 text-sm font-bold" :class="value === hints.on ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'" :aria-pressed="value === hints.on" :data-value="value ? 'on' : 'off'" @click="hints.set(value)">{{ t(value ? 'games.cards.colorHintsOn' : 'games.cards.colorHintsOff') }}</button>
       </div>
     </div>
     <!-- The game's rules, solo as in a lobby: they hold from the next deal. -->

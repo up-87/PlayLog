@@ -39,6 +39,8 @@ export class TableHost {
   private rev = 0
   private bots: AIBotRunner<BaseState, unknown> | null = null
   private clock: ReturnType<typeof setTimeout> | undefined
+  /** Held while the solo player has the settings open over the table. */
+  private held = false
   private readonly host: string
   private readonly solo: boolean
   private readonly publish: (member: string, snapshot: Snapshot) => void
@@ -240,6 +242,22 @@ export class TableHost {
     this.changed()
   }
 
+  /**
+   * Solo, while the settings lie over the table: no bot moves and no clock runs; let go, the game
+   * goes on (a bot thinks afresh, a pause between tricks that ran out ends at once).
+   */
+  hold(on: boolean) {
+    if (this.held === on) return
+    this.held = on
+    if (on) {
+      this.bots?.stop()
+      clearTimeout(this.clock)
+    } else if (this.match && !this.match.paused.length) {
+      this.bots?.poke()
+      this.schedule()
+    }
+  }
+
   /** The host ends the game where it stands; it counts as played. */
   endMatch() {
     if (!this.match) return
@@ -300,8 +318,8 @@ export class TableHost {
     if (match) {
       const end = match.game.ended(match.state)
       if (end) return this.conclude(end)
-      // Paused, nobody moves and no clock runs.
-      if (!match.paused.length) {
+      // Paused or held, nobody moves and no clock runs.
+      if (!match.paused.length && !this.held) {
         this.bots?.poke()
         this.schedule()
       }

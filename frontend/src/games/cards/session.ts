@@ -5,7 +5,8 @@ import { ClientHub, HostHub, type LinkStatus, type PeerLink } from './network/we
 import { closeRoom, fetchOffer, leaveAnswer, openRoom, relayAvailable, renewRoom, takeAnswer, type Room } from './network/relay'
 import { decodeSignal } from './network/sdp'
 import { openTable, tableDoor } from '../table-door'
-import type { CardGameId, Difficulty } from './engine/types'
+import type { CardGameId, Difficulty, Options } from './engine/types'
+import { decodeRules } from './engine/rulesCode'
 import { CARD_GAMES } from './games'
 import { newId } from '../random'
 
@@ -117,6 +118,28 @@ export function notify(key: string) {
 
 // ---- Starting ----
 
+/** The rules of a shared link for [game], once: decoded, or undefined (none, another game's, or not a code). */
+function linkRules(game: string | undefined): Options | undefined {
+  const code = tableDoor.rules
+  if (!code || !game || !(game in CARD_GAMES)) return undefined
+  tableDoor.rules = ''
+  const options = decodeRules(CARD_GAMES[game as CardGameId].options, code)
+  notify(options ? 'cards.rulesCode.fromLink' : 'cards.rulesCode.wrong')
+  return options
+}
+
+/** [settings] with the rules of a shared link for its game, if there are any. */
+function withLinkRules<T extends { game: CardGameId | null; options?: Partial<Record<CardGameId, Options>> }>(settings: T): T {
+  const options = linkRules(settings.game ?? undefined)
+  return options && settings.game ? { ...settings, options: { ...settings.options, [settings.game]: options } } : settings
+}
+
+/** A solo game of [game] taken up again: the rules of a shared link hold from its next deal. */
+export function takeLinkRules(game: CardGameId) {
+  const options = linkRules(game)
+  if (options && table) table.configure({ options: { [game]: options } })
+}
+
 function hostTable(name: string, solo: boolean, game?: string) {
   const me = { id: playerId(), name: cleanName(name), bot: false, connected: true }
   session.name = me.name
@@ -125,7 +148,7 @@ function hostTable(name: string, solo: boolean, game?: string) {
     host: me,
     solo,
     // A lobby is made first and the game chosen in it; a game's page chooses its own.
-    settings: { ...storedSettings(), game: game && game in CARD_GAMES ? (game as CardGameId) : null },
+    settings: withLinkRules({ ...storedSettings(), game: game && game in CARD_GAMES ? (game as CardGameId) : null }),
     publish: (member, snapshot) => {
       if (member === me.id) {
         session.snapshot = structuredClone(snapshot)
@@ -164,28 +187,39 @@ export function soloName(fallback: string): string {
 }
 
 /**
- * Solo: this phone and the computer's bots, no connection needed. The game is dealt at once; when
- * it ends, the same game is dealt again by [againSolo].
+ * Solo: this phone and the computer's bots, no connection needed. The game is dealt at once, unless
+ * [deal] is false (the settings come first); when it ends, the same game is dealt again by [againSolo].
  */
-export function startSolo(name: string, game: CardGameId) {
+export function startSolo(name: string, game: CardGameId, deal = true) {
   leave()
   openTable(game)
   session.role = 'solo'
   const host = hostTable(name, true, game)
   host.setBots(soloBots(game))
-  host.start()
+  if (deal) host.start()
   session.soloPlayed = false
+}
+
+/** [bots] within what [game] seats, kept for next time. */
+function keepBots(game: CardGameId, bots: number): number {
+  const [min, max] = botRange(game)
+  const kept = Math.min(max, Math.max(min, bots))
+  remember(STORAGE_BOTS + game, String(kept))
+  return kept
+}
+
+/** Solo, with no game on: [bots] bots at the table for the next deal, nothing dealt. */
+export function seatSoloBots(bots: number) {
+  const game = table?.settings.game as CardGameId | undefined
+  if (session.role !== 'solo' || !table || !game || table.match) return
+  table.setBots(keepBots(game, bots))
 }
 
 /** Solo: the game anew with [bots] bots, the one on dropped unscored; the number is kept for next time. */
 export function againSolo(bots?: number) {
   const game = table?.settings.game
   if (session.role !== 'solo' || !table || !game) return
-  if (bots !== undefined) {
-    const [min, max] = botRange(game)
-    bots = Math.min(max, Math.max(min, bots))
-    remember(STORAGE_BOTS + game, String(bots))
-  }
+  if (bots !== undefined) bots = keepBots(game as CardGameId, bots)
   table.abandon()
   table.setBots(bots ?? soloBots(game))
   table.start()
@@ -412,6 +446,11 @@ export function say(text: string) {
   if (session.role === 'client') {
     if (!clientHub?.link?.send({ type: 'CHAT', text })) notify('cards.pair.errors.offline')
   } else table?.say(playerId(), text)
+}
+
+/** Solo, the game waits while [on]: the settings are open over the table. */
+export function holdTable(on: boolean) {
+  if (session.role === 'solo') table?.hold(on)
 }
 
 /** The host's own controls of the lobby and the game; a player's phone has none. */

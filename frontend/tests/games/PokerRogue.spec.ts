@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
 import type { Card, Suit } from '@/games/cards/engine/card-engine'
 import PokerRogue from '@/games/rogue/PokerRogue.vue'
+import { GO_ON, RESULT_ACTION, SAVE_GAME, type ResultAction } from '@/games/registry'
 import { bossOf, deckFor, evaluate, firstLevels, payout, RULES, score, shopOffers, target, type Mod, type ModKey } from '@/games/rogue/logic'
 
 let nextId = 0
@@ -100,6 +101,76 @@ describe('Poker Rogue', () => {
     await game.find('[data-discard]').trigger('click')
     await flushPromises()
     expect(game.find('.rogue-banner').exists()).toBe(false)
+    game.unmount()
+  })
+
+  it('saves the run at each settled point and goes on from there', async () => {
+    vi.useFakeTimers()
+    const saves: unknown[] = []
+    const keeper = { restored: undefined as unknown, save: (state: unknown) => saves.push(state) }
+    const props = { seed: 'K7F3Q2', level: 'medium' as const, language: 'en' }
+    const game = mount(PokerRogue, { props, global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: keeper } }, attachTo: document.body })
+    await flushPromises()
+    expect(saves).toHaveLength(1)
+    await game.findAll('[data-hand] button')[0]!.trigger('click')
+    await game.find('[data-play]').trigger('click')
+    // Kept at once as it will be once scored: one hand fewer, its points in the round.
+    const kept = saves.at(-1) as { handsLeft: number; roundScore: number; hand: number[] }
+    expect(kept.handsLeft).toBe(3)
+    expect(kept.roundScore).toBeGreaterThan(0)
+    expect(kept.hand).toHaveLength(7)
+    game.unmount()
+
+    keeper.restored = kept
+    const again = mount(PokerRogue, { props, global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: keeper } }, attachTo: document.body })
+    await flushPromises()
+    expect(again.find('[data-hands]').text()).toBe('3')
+    expect(again.findAll('[data-hand] button')).toHaveLength(8)
+    again.unmount()
+  })
+
+  const lastBossCleared = {
+    v: 1, phase: 'cleared', floor: 8, stage: 2, money: 4, mods: [], levels: firstLevels(), runTotal: 9000, bestHand: 1234,
+    nextModId: 1000, deck: [], hand: [], roundScore: 999999, handsLeft: 1, discardsLeft: 0, sortBy: 'rank', offers: [], rerolls: 0,
+  }
+
+  it('offers to keep going once a run is won, from the shop after the last boss', async () => {
+    const finished = vi.fn()
+    let offered: ResultAction | undefined
+    const goOn = vi.fn()
+    const game = mount(PokerRogue, {
+      props: { seed: 'K7F3Q2', level: 'medium', language: 'en', onFinished: finished },
+      global: { plugins: [i18n], provide: {
+        [SAVE_GAME as symbol]: { restored: lastBossCleared, save: () => {} },
+        [RESULT_ACTION as symbol]: (action?: ResultAction) => { offered = action },
+        [GO_ON as symbol]: goOn,
+      } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await game.find('[data-cash-out]').trigger('click')
+    await vi.waitFor(() => expect(finished).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'WON' })))
+    expect(offered?.label).toContain('∞')
+    offered!.run()
+    expect(goOn).toHaveBeenCalledWith('rogue-endless', expect.objectContaining({ phase: 'shop', floor: 8, stage: 2, bestHand: 1234, money: 4 + 5 + 1 + 0 }))
+    expect((goOn.mock.calls[0]![1] as { offers: unknown[] }).offers).toHaveLength(3)
+    game.unmount()
+  })
+
+  it('goes on past the last floor when endless, scored by its best hand', async () => {
+    const finished = vi.fn()
+    const game = mount(PokerRogue, {
+      props: { seed: 'K7F3Q2', level: 'medium', language: 'en', endless: true, onFinished: finished },
+      global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: { restored: lastBossCleared, save: () => {} } } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(game.text()).toContain('∞')
+    await game.find('[data-cash-out]').trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await flushPromises()
+    expect(finished).not.toHaveBeenCalled()
+    expect(game.find('[data-offer-index="0"]').exists()).toBe(true)
     game.unmount()
   })
 })

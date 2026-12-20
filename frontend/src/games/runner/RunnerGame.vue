@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { GameProps, GameResult } from '../registry'
+import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { COIN_POINTS, COIN_SIZE, collects, Course, DATABASE_WIDTH, FALL_DEPTH, floorUnder, GRAVITY, hits, JUMP_SPEED, keepToSlope, LEDGE_HEIGHT, roadAt, RUNNER, SPEEDS, takeOff, worldOf } from './logic'
 
 /** [terrain]: Runner 2, whose road has gaps and ledges. */
 const props = defineProps<GameProps & { terrain?: boolean }>()
+const paused = useGamePaused()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
@@ -91,6 +92,8 @@ function tick(now: number) {
   // A frame's time can lie just before the start: never a step back.
   const seconds = Math.max(0, Math.min((now - last) / 1000, 0.05))
   last = Math.max(last, now)
+  // On hold behind the title: nothing moves until the game goes on.
+  if (paused.value) { frame = requestAnimationFrame(safeTick); return }
   speed = Math.min(speeds.max, speed + speeds.gain * seconds)
   distance += speed * seconds
   rising -= (ducking && !grounded ? GRAVITY * 2.5 : GRAVITY) * seconds

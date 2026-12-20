@@ -4,10 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { sprite, themeColor, usePixelScreen } from '../pixels'
 import { Random } from '../random'
 import EditorBar from '../EditorBar.vue'
-import { RESULT_ACTION, type GameProps, type GameResult } from '../registry'
+import { RESULT_ACTION, useGamePaused, type GameProps, type GameResult } from '../registry'
 import { beat, BUG, firewalls, formation, LANDING, levelPattern, LIVES, march, MAX_ROWS, MAX_WAVES, overlaps, patternCode, patternOf, PLAYER, RULES, SCREEN, WALL, worth, type Pattern } from './logic'
 
 const props = defineProps<GameProps>()
+const paused = useGamePaused()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
@@ -51,6 +52,8 @@ function start() {
 function tick(now: number) {
   const seconds = Math.min((now - last) / 1000, 0.04)
   last = now
+  // On hold behind the title: nothing moves until the game goes on.
+  if (paused.value) { frame = requestAnimationFrame(tick); return }
   if (pause > 0) {
     pause -= seconds
     screen.draw()

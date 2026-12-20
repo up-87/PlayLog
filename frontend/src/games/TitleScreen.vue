@@ -8,7 +8,8 @@ import { LEVELS, type GameInfo, type Level } from './registry'
  * What a game opens on, before anything is dealt: its name and what it is about, the level (the
  * bots' strength at the card table) with what each changes, the language of a game with words,
  * and the way in: play, or a code, the stages, the high scores, how to play; at the card table its
- * rules and bots, or a table with others.
+ * rules and bots, or a table with others. With a game on hold behind it: back into that game, or a
+ * new one; anything else that leaves the title ends the game on hold.
  */
 const props = defineProps<{
   info: GameInfo
@@ -16,14 +17,24 @@ const props = defineProps<{
   language?: string
   /** The board's code (a shared link's too), which Play deals. */
   challenge?: string
+  /** How long the game on hold has been played (e.g. 1:23); none while no game waits. */
+  onHold?: string
+  /** Whether another game of this one is kept on this device, which a game begun here replaces. */
+  replacesSave?: boolean
+  /** A run kept of the game this one goes on as once won (e.g. endless play): its name, and how long it has been played. */
+  goOn?: { name: string; time: string }
 }>()
 const emit = defineEmits<{
   level: [level: Level]
   language: [code: string]
   play: []
+  resume: []
+  newGame: []
+  share: []
   code: [seed: string]
   open: [what: 'help' | 'scores' | 'stages']
   rules: []
+  goOn: []
   together: []
 }>()
 const { t } = useI18n()
@@ -70,9 +81,13 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
       <span class="title-icon grid size-24 place-items-center border-2 border-foreground bg-primary text-6xl shadow-[6px_6px_0_var(--hard-shadow)] sm:size-28 short:size-20 short:text-5xl" aria-hidden="true">{{ info.icon }}</span>
       <h2 class="m-0 mt-2 text-3xl font-black tracking-tight sm:text-4xl short:text-2xl">{{ t(`games.${info.id}.name`) }}</h2>
       <p class="m-0 max-w-sm text-sm text-muted-foreground">{{ t(`games.${info.id}.description`) }}</p>
-      <p v-if="challenge" class="m-0 border-2 border-dashed border-foreground/40 px-2 py-0.5 text-xs font-bold text-muted-foreground" data-challenge>
-        {{ t('games.code') }} <span class="font-mono">{{ challenge }}</span>
-      </p>
+      <!-- The board's code, to pass on: sharing sends the link that deals it. -->
+      <div v-if="challenge" class="flex items-stretch gap-1.5">
+        <p class="m-0 grid place-items-center border-2 border-dashed border-foreground/40 px-2 py-0.5 text-xs font-bold text-muted-foreground" data-challenge>
+          <span>{{ t('games.code') }} <span class="font-mono text-foreground">{{ challenge }}</span></span>
+        </p>
+        <button type="button" class="border-2 border-foreground/70 bg-card px-2 text-xs font-bold hover:border-primary" data-title-share @click="emit('share')">↗ {{ t('games.share') }}</button>
+      </div>
     </div>
 
     <div class="grid content-start gap-3">
@@ -110,9 +125,23 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
         >{{ languageName(option) }}</button>
       </div>
 
-      <button type="button" class="play h-14 border-2 border-foreground bg-primary text-xl font-black text-primary-foreground shadow-[5px_5px_0_var(--hard-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--hard-shadow)]" data-title-play @click="emit('play')">
+      <!-- A game on hold: back into it first, a new one beside. -->
+      <template v-if="onHold">
+        <p class="m-0 text-center text-xs font-bold text-muted-foreground" data-on-hold>⏸ {{ t('games.title.onHold', { time: onHold }) }}</p>
+        <div class="grid grid-cols-[2fr_1fr] gap-2">
+          <button type="button" class="play h-14 border-2 border-foreground bg-primary text-xl font-black text-primary-foreground shadow-[5px_5px_0_var(--hard-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--hard-shadow)]" data-title-resume @click="emit('resume')">
+            ▶ {{ t('games.title.resume') }}
+          </button>
+          <button type="button" class="h-14 border-2 border-foreground/70 bg-card px-2 font-black hover:border-primary" data-title-new-game @click="emit('newGame')">{{ t('games.newGame') }}</button>
+        </div>
+      </template>
+      <button v-else type="button" class="play h-14 border-2 border-foreground bg-primary text-xl font-black text-primary-foreground shadow-[5px_5px_0_var(--hard-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--hard-shadow)]" data-title-play @click="emit('play')">
         ▶ {{ t('games.title.play') }}
       </button>
+      <button v-if="goOn" type="button" class="h-11 border-2 border-foreground/70 bg-card px-2 font-black hover:border-primary" data-title-go-on @click="emit('goOn')">
+        ▶ {{ t('games.title.goOn', goOn) }}
+      </button>
+      <p v-if="replacesSave && !onHold" class="m-0 text-center text-xs text-muted-foreground" data-replaces-save>💾 {{ t('games.title.replacesSave') }}</p>
 
       <div class="grid grid-cols-2 gap-2 text-sm font-bold sm:grid-cols-3">
         <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-help @click="emit('open', 'help')">? {{ t('games.howToPlay') }}</button>

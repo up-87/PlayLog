@@ -1,4 +1,4 @@
-import { defineComponent, h, type Component, type InjectionKey, type Ref } from 'vue'
+import { defineComponent, h, inject, ref, type Component, type InjectionKey, type Ref } from 'vue'
 
 /** Given by the play page to its game: plays [seed] at once, e.g. a code the game made, without asking to leave. */
 export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol('playCode')
@@ -10,10 +10,29 @@ export const RESULT_ACTION: InjectionKey<(action: ResultAction | undefined) => v
 /** Given by the play page to an editor: whether someone is signed in, and saving [code] as a stage under [title]; true if it was new. */
 export const SAVE_STAGE: InjectionKey<{ signedIn: Ref<boolean>; save: (code: string, title: string) => Promise<boolean> }> = Symbol('saveStage')
 
-/** Given by the play page to its game: hides the levels where they mean nothing, e.g. for two players on one device. */
-export const SHOW_LEVELS: InjectionKey<(shown: boolean) => void> = Symbol('showLevels')
 /** Back to the game's title screen, as a game of the card table does when its table is closed. */
 export const SHOW_TITLE: InjectionKey<() => void> = Symbol('showTitle')
+
+/** Given by the play page to its game: true while the game is on hold behind its title screen. */
+export const GAME_PAUSED: InjectionKey<Readonly<Ref<boolean>>> = Symbol('gamePaused')
+/** Whether this game is on hold: a game that runs by itself stands still meanwhile. */
+export function useGamePaused(): Readonly<Ref<boolean>> {
+  return inject(GAME_PAUSED, ref(false))
+}
+
+/**
+ * Given by the play page to a game that keeps itself ([GameInfo.saves]): the state it saved last
+ * time at this address, if any, and saving its state now. A game saves at each settled point (not
+ * midway through a move shown), so it goes on later from there; the page clears it at the end.
+ */
+export type GameSave<T> = { restored: T | undefined; save: (state: T) => void }
+export const SAVE_GAME: InjectionKey<GameSave<unknown>> = Symbol('saveGame')
+export function useGameSave<T>(): GameSave<T> {
+  return inject(SAVE_GAME, { restored: undefined, save: () => {} }) as GameSave<T>
+}
+
+/** Given by the play page to a game won: goes on as [game] (one whose [GameInfo.of] it is), from [state], at the same seed and level. */
+export const GO_ON: InjectionKey<(game: string, state: unknown) => void> = Symbol('goOn')
 
 /** How hard a game is dealt; every game knows all three. */
 export type Level = 'easy' | 'medium' | 'hard'
@@ -42,6 +61,13 @@ export type GameInfo = {
   seeded: boolean
   /** The languages of a game with words, which the address names, as the seed deals another word in each. */
   languages?: readonly string[]
+  /**
+   * The game this one goes on from once won (e.g. Poker Rogue's endless play): not in the menu,
+   * reached only from a run won there, with high scores of its own shown beside that game's.
+   */
+  of?: string
+  /** Whether a game begun is kept on this device (see [useGameSave]), to go on with later. */
+  saves?: boolean
   /** Whether it has an editor, whose boards can be saved as stages for everyone. */
   editor?: boolean
   /** Whether it is played for points, more being better, with global high scores. */
@@ -88,7 +114,9 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'runner', kind: 'action', icon: '🏃', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
   { id: 'runner2', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./runner/Runner2.vue') },
   { id: 'bits', kind: 'puzzle', icon: '💾', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },
-  { id: 'rogue', kind: 'puzzle', icon: '♣️', seeded: true, highScores: true, load: () => import('./rogue/PokerRogue.vue') },
+  { id: 'rogue', kind: 'puzzle', icon: '♣️', seeded: true, highScores: true, saves: true, load: () => import('./rogue/PokerRogue.vue') },
+  // A Poker Rogue run won, played on without a last floor: its high score is the best single hand.
+  { id: 'rogue-endless', of: 'rogue', kind: 'puzzle', icon: '♾️', seeded: true, highScores: true, saves: true, load: () => endlessRogue() },
   { id: 'jam', kind: 'puzzle', icon: '🚦', seeded: true, editor: true, load: () => import('./jam/PacketJam.vue') },
   { id: 'push', kind: 'puzzle', icon: '🕳️', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
   { id: 'breaker', kind: 'action', icon: '🧱', seeded: true, editor: true, highScores: true, load: () => import('./breaker/ByteBreaker.vue') },
@@ -129,6 +157,18 @@ async function solitaire(variant: 'klondike' | 'freecell' | 'spider'): Promise<C
   const game = (await import('./solitaire/Solitaire.vue')).default
   return defineComponent({ name: `Solitaire-${variant}`, inheritAttrs: false, setup: (_, { attrs }) => () => h(game as Component, { ...attrs, variant }) })
 }
+
+/** Poker Rogue played on and on. */
+async function endlessRogue(): Promise<Component> {
+  const game = (await import('./rogue/PokerRogue.vue')).default
+  return defineComponent({ name: 'PokerRogueEndless', inheritAttrs: false, setup: (_, { attrs }) => () => h(game as Component, { ...attrs, endless: true }) })
+}
+
+/** The games the menu lists: those reached only from another are not among them. */
+export const MENU_GAMES: readonly GameInfo[] = GAMES.filter(game => !game.of)
+
+/** The game [id] goes on as once won, if any. */
+export const sequelOf = (id: string): GameInfo | undefined => GAMES.find(game => game.of === id)
 
 export function gameById(id: string): GameInfo | undefined {
   return GAMES.find(game => game.id === id)

@@ -11,7 +11,8 @@ import { skipNextTitle, takeTitleSkip } from '../games/title'
 import { openTable, tableDoor } from '../games/table-door'
 import { json } from '../games/stages'
 import { useAuth } from '../composables/useAuth'
-import { gameById, isLevel, notePlayed, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_STAGE, SHOW_LEVELS, SHOW_TITLE, type GameResult, type Level, type ResultAction } from '../games/registry'
+import { clearSave, loadSave, savedHere, writeSave } from '../games/saves'
+import { gameById, isLevel, sequelOf, notePlayed, GAME_PAUSED, GO_ON, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_GAME, SAVE_STAGE, SHOW_TITLE, type GameResult, type Level, type ResultAction } from '../games/registry'
 import { newId, newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -27,19 +28,33 @@ const playLog = usePlayLog()
 const notice = useNotice()
 
 const info = gameById(props.game)
-const seed = normalizeSeed(String(route.query.seed ?? ''))
-const level: Level = isLevel(route.query.level) ? route.query.level : lastLevel()
+/** The game kept on this device, if this one keeps itself: the game's page without a code opens it again. */
+const kept = info?.saves ? loadSave(info.id) : undefined
+const reopen = !!kept && !route.query.seed
+const seed = normalizeSeed(String(route.query.seed ?? (reopen ? kept.seed : '')))
+const level: Level = isLevel(route.query.level) ? route.query.level : reopen ? kept.level : lastLevel()
 /** The language of a game with words: the address's, else the one last chosen for it, else the reader's where the game has it. */
 const language = info?.languages ? chosenLanguage(info.languages) : undefined
-const ready = !!info && !!seed && route.query.level === level && route.query.lang === language
+/** A game reached only from another (Poker Rogue's endless play) opens only its kept run: any other address deals the game it goes on from. */
+const elsewhere = !!info?.of && !savedHere(kept, seed, level, language)
+if (elsewhere) void router.replace({ path: `/play/${info.of}`, query: { level, seed, lang: language } })
+const ready = !!info && !!seed && route.query.level === level && route.query.lang === language && !elsewhere
 const GameComponent = shallowRef(info && ready ? defineAsyncComponent(info.load) : undefined)
+/** Whether the player asked for this game from the last one: then it starts at once, a kept one too. */
+const skipped = !elsewhere && takeTitleSkip()
 /** The title screen comes first, unless the player asked for this game from the last one. */
-const titleShown = ref(!takeTitleSkip())
+const titleShown = ref(!skipped)
+/** The kept game, when it was dealt at this address: it waits behind the title, to go on with. */
+const restoring = ready && savedHere(kept, seed, level, language)
+/** What the game gets back at its start; none after a new try. */
+let restoredState: unknown = restoring ? kept.state : undefined
+/** What the game saved last; kept on this device until the game ends or is given up. */
+let lastState: unknown = restoredState
 /** The board's code, which a shared link brings along: Play deals that one. */
 const challenge = info?.seeded ? seed : undefined
 
 function chosenLanguage(languages: readonly string[]): string {
-  const asked = String(route.query.lang ?? '')
+  const asked = String(route.query.lang ?? (reopen ? kept?.language ?? '' : ''))
   if (languages.includes(asked)) return asked
   let stored: string | null = null
   try { stored = localStorage.getItem(`playlog.lang.${props.game}`) } catch { /* Then the reader's. */ }
@@ -59,7 +74,12 @@ function lastLevel(): Level {
 
 // Every game is dealt by an address with its seed and level, so it can be shared as it is.
 // An invite link's #offer=… stays, for the card table to read.
-if (info && !ready) void router.replace({ query: { ...route.query, level, seed: seed ?? newSeed(), lang: language }, hash: route.hash })
+// A card game's rules code from a shared link (?rules=…): the table takes it when it opens, and the
+// address loses it, so a reload does not set those rules again over ones chosen since.
+const linkRules = info?.table && typeof route.query.rules === 'string' ? route.query.rules : ''
+if (linkRules) tableDoor.rules = linkRules
+const { rules: _linkRules, ...addressQuery } = route.query
+if (info && !elsewhere && (!ready || linkRules)) void router.replace({ query: { ...addressQuery, level, seed: seed ?? newSeed(), lang: language }, hash: route.hash })
 
 /** Opens [game]'s address with [changes]: another level, seed or language; at once, or [title] first. */
 function open(changes: { level?: Level; seed?: string; lang?: string }, title = false) {
@@ -73,20 +93,11 @@ function open(changes: { level?: Level; seed?: string; lang?: string }, title = 
   void router.push({ query: { level: changes.level ?? level, seed: changes.seed ?? seed, lang: changes.lang ?? language } })
 }
 
-/** A language as it calls itself, e.g. Deutsch. */
-function languageName(code: string) {
-  try {
-    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
-    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
-  } catch {
-    return code
-  }
-}
 
 // ---- The clock: only time actually played counts, not a tab in the background or a break. ----
 const IDLE_AFTER = 60_000
-let startedAt = new Date()
-const playedMs = ref(0)
+let startedAt = restoring ? new Date(kept.startedAt) : new Date()
+const playedMs = ref(restoring ? kept.playedMs : 0)
 /** Counts the tries of this board: a new try deals it afresh, as a game of its own. */
 const attempt = ref(0)
 const result = ref<GameResult>()
@@ -131,6 +142,8 @@ function playStage(code: string) {
 
 /** The same board once more, from the start; logged as a game of its own. */
 function tryAgain() {
+  restoredState = undefined
+  lastState = undefined
   result.value = undefined
   resultHidden.value = false
   resultAction.value = undefined
@@ -143,6 +156,7 @@ function tryAgain() {
 
 function finished(outcome: GameResult) {
   tick()
+  forget()
   result.value = outcome
   log(outcome)
 }
@@ -165,6 +179,10 @@ function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: nu
 
 /** A game left before its end is logged as given up, if it was played for a while at all; a game of games logs its own. */
 function leave() {
+  if (keeps()) {
+    persist()
+    return
+  }
   if (info?.table || result.value || seconds.value < 10) return
   tick()
   log({ outcome: 'ABANDONED' })
@@ -180,7 +198,13 @@ let leaving = false
 /** Whether the navigation waiting for a yes was a new game from this one, which skips the title. */
 let pendingSkip = false
 
+/** A tap in the game begins it; one on the title (a level, a language) does not. */
+function noteStart() {
+  if (!titleShown.value) started.value = true
+}
+
 function onGameKey(event: KeyboardEvent) {
+  if (titleShown.value) return
   const target = event.target as Element | null
   if (target?.closest?.('input, textarea, select, details, [role="dialog"]') || event.metaKey || event.ctrlKey || event.altKey) return
   if (['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return
@@ -189,6 +213,11 @@ function onGameKey(event: KeyboardEvent) {
 
 const removeGuard = router.beforeEach((to) => {
   if (leaving || !unfinished() || to.fullPath === route.fullPath) return true
+  // A kept game waits for the player's return; only another game of this one (a new board, level or language) replaces it.
+  if (keeps() && to.path !== route.path) {
+    persist()
+    return true
+  }
   pendingLeave.value = to.fullPath
   // Held up: whether it skips the title is decided when the player says yes.
   pendingSkip = takeTitleSkip()
@@ -204,9 +233,49 @@ function runResultAction() {
   resultAction.value?.run()
 }
 
-/** Whether the levels show: a game of two on one device hides them. */
-const levelsShown = ref(true)
-provide(SHOW_LEVELS, (shown: boolean) => { levelsShown.value = shown })
+// ---- Keeping a game on this device, to go on with later ----
+/** Whether the game in play is kept: it keeps itself, and saved since it began. */
+const keeps = () => !!info?.saves && lastState !== undefined && !result.value
+function persist() {
+  if (!info || !seed || !keeps()) return
+  tick()
+  writeSave(info.id, { seed, level, language, state: lastState, playedMs: playedMs.value, startedAt: startedAt.toISOString(), savedAt: new Date().toISOString() })
+}
+/** The kept game is over or given up. */
+function forget() {
+  if (!info?.saves || lastState === undefined) return
+  lastState = undefined
+  clearSave(info.id)
+}
+provide(SAVE_GAME, {
+  get restored() { return restoredState },
+  save: (state: unknown) => {
+    lastState = state
+    persist()
+  },
+})
+/** A game won goes on as another, at once: what it is given is kept for that game, which opens it. */
+provide(GO_ON, (game: string, state: unknown) => {
+  if (!seed) return
+  const now = new Date().toISOString()
+  writeSave(game, { seed, level, language, state, playedMs: 0, startedAt: now, savedAt: now })
+  skipNextTitle()
+  leaving = true
+  void router.push({ path: `/play/${game}`, query: { level, seed, lang: language } })
+})
+/** The game this one goes on as once won, and its run kept on this device: the title offers to go on with it. */
+const sequel = info ? sequelOf(info.id) : undefined
+const sequelSave = sequel ? loadSave(sequel.id) : undefined
+function goOnSequel() {
+  if (!sequel || !sequelSave) return
+  skipNextTitle()
+  void router.push({ path: `/play/${sequel.id}`, query: { level: sequelSave.level, seed: sequelSave.seed, lang: sequelSave.language } })
+}
+/** Another game kept, which this one replaces once it saves. */
+const replacesSave = !!kept && !restoring
+function onHidden() {
+  if (document.visibilityState === 'hidden' && keeps()) persist()
+}
 
 provide(PLAY_CODE, (code: string) => {
   leaving = true
@@ -231,15 +300,33 @@ function play(settings = false) {
   startedAt = new Date()
   playedMs.value = 0
 }
-/** Back to the title: a game begun is given up (asked first); a seeded game deals anew. */
+/**
+ * A game begun waits behind the title, its clock and all that moves in it standing still, until
+ * the player goes back into it; whatever else leaves the title ends it (asked first).
+ */
+const onHold = ref(restoring && !skipped)
+if (restoring) started.value = true
+provide(GAME_PAUSED, titleShown)
+/** Back to the title: a game begun is put on hold; one finished or not begun is set aside. */
 function toTitle() {
-  if (unfinished()) {
-    pendingLeave.value = TITLE
+  overlay.value = undefined
+  if (!info?.table && unfinished()) {
+    persist()
+    onHold.value = true
+    titleShown.value = true
     return
   }
   showTitle()
 }
-const TITLE = '#title'
+function resume() {
+  overlay.value = undefined
+  onHold.value = false
+  titleShown.value = false
+}
+/** While the game waits, its keys stay with the title (a dialog's still reach it). */
+function holdKeys(event: KeyboardEvent) {
+  if (onHold.value && titleShown.value && !pendingLeave.value) event.stopPropagation()
+}
 function showTitle() {
   overlay.value = undefined
   if (started.value || result.value) freshTitle()
@@ -265,18 +352,19 @@ provide(SHOW_TITLE, showTitle)
 function confirmLeave() {
   const target = pendingLeave.value
   pendingLeave.value = undefined
-  if (target === TITLE) {
-    leave()
-    freshTitle()
-    return
-  }
   if (!target) return
   if (pendingSkip) skipNextTitle()
+  // Given up: logged as such as the page goes.
+  forget()
   leaving = true
   void router.push(target)
 }
 
 function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (keeps()) {
+    persist()
+    return
+  }
   if (!unfinished()) return
   event.preventDefault()
   event.returnValue = ''
@@ -288,28 +376,33 @@ onMounted(() => {
   if (info) notePlayed(info.id)
   timer = window.setInterval(tick, 1000)
   window.addEventListener('keydown', onGameKey, true)
+  // The games listen on the window: stopped on its way there.
+  document.addEventListener('keydown', holdKeys)
+  document.addEventListener('keyup', holdKeys)
   window.addEventListener('beforeunload', onBeforeUnload)
   window.addEventListener('keydown', onInput, true)
   window.addEventListener('pointerdown', onInput, true)
   window.addEventListener('pagehide', leave)
+  document.addEventListener('visibilitychange', onHidden)
 })
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('play-open')
   void exitFullscreen()
   removeGuard()
   window.removeEventListener('keydown', onGameKey, true)
+  document.removeEventListener('keydown', holdKeys)
+  document.removeEventListener('keyup', holdKeys)
   window.removeEventListener('beforeunload', onBeforeUnload)
   window.clearInterval(timer)
   window.removeEventListener('keydown', onInput, true)
   window.removeEventListener('pointerdown', onInput, true)
   window.removeEventListener('pagehide', leave)
+  document.removeEventListener('visibilitychange', onHidden)
   leave()
 })
 
 // ---- Sharing ----
 const shareUrl = computed(() => `${window.location.origin}/play/${props.game}?level=${level}&seed=${seed}${language ? `&lang=${language}` : ''}`)
-const codeInput = ref('')
-const codeError = ref(false)
 
 async function share() {
   const title = t(`games.${props.game}.name`)
@@ -330,12 +423,6 @@ async function share() {
   } catch {
     notice.notify(shareUrl.value)
   }
-}
-
-function playCode() {
-  const entered = normalizeSeed(codeInput.value)
-  codeError.value = !entered
-  if (entered) open({ seed: entered })
 }
 
 const resultText = computed(() => {
@@ -367,8 +454,9 @@ const resultText = computed(() => {
         <button v-else type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" :title="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
         <span v-if="!titleShown" class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
+        <!-- The stages and the high scores open from the title screen too; in a game, only what helps while playing. -->
         <button
-          v-if="info.editor"
+          v-if="info.editor && titleShown"
           type="button"
           class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary"
           :class="overlay === 'stages' ? 'border-primary bg-primary' : 'border-foreground/70'"
@@ -379,7 +467,7 @@ const resultText = computed(() => {
           @click="toggle('stages')"
         >🗂️</button>
         <button
-          v-if="info.highScores"
+          v-if="info.highScores && titleShown"
           type="button"
           class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary"
           :class="overlay === 'scores' ? 'border-primary bg-primary' : 'border-foreground/70'"
@@ -390,7 +478,9 @@ const resultText = computed(() => {
           @click="toggle('scores')"
         >🏆</button>
         <FullscreenButton />
+        <!-- How to play is on the title, where a game on hold waits too; not while playing. -->
         <button
+          v-if="titleShown"
           type="button"
           class="grid size-9 shrink-0 place-items-center border-2 text-base font-black hover:border-primary hover:text-primary"
           :class="helpOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/70'"
@@ -401,44 +491,6 @@ const resultText = computed(() => {
           @click="toggle('help')"
         >?</button>
       </header>
-      <div v-if="!info.table && !fullscreen && !titleShown" class="flex flex-wrap items-center gap-2 px-3 py-2 short:py-1">
-        <div v-if="levelsShown" class="flex border border-border" role="group" :aria-label="t('games.level')">
-          <button
-            v-for="option in LEVELS"
-            :key="option"
-            type="button"
-            class="h-8 px-2.5 text-sm font-bold"
-            :class="option === level ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'"
-            :aria-pressed="option === level"
-            :data-level="option"
-            @click="option !== level && open({ level: option })"
-          >{{ t(`games.levels.${option}`) }}</button>
-        </div>
-        <div v-if="info.languages" class="flex border border-border" role="group" :aria-label="t('games.wordLanguage')">
-          <button
-            v-for="option in info.languages"
-            :key="option"
-            type="button"
-            class="h-8 px-2.5 text-sm font-bold"
-            :class="option === language ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'"
-            :aria-pressed="option === language"
-            :title="languageName(option)"
-            :data-language="option"
-            @click="option !== language && open({ lang: option })"
-          >{{ option.toUpperCase() }}</button>
-        </div>
-        <Button type="button" variant="outline" size="sm" data-new-game @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
-        <Button v-if="info.seeded" type="button" variant="outline" size="sm" data-share @click="share">{{ t('games.share') }}</Button>
-        <details v-if="info.seeded" class="relative ml-auto">
-          <summary class="cursor-pointer list-none text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">{{ t('games.code') }} <span class="font-mono font-bold text-foreground" data-seed>{{ seed }}</span></summary>
-          <form class="absolute right-0 z-10 mt-2 grid w-64 gap-2 border border-border bg-card p-3 shadow-xl" @submit.prevent="playCode">
-            <label for="seed-input" class="text-sm font-bold">{{ t('games.enterCode') }}</label>
-            <input id="seed-input" v-model="codeInput" class="h-9 border border-input bg-background px-2 font-mono uppercase" autocomplete="off" spellcheck="false" maxlength="16" />
-            <p v-if="codeError" class="m-0 text-xs text-destructive">{{ t('games.invalidCode') }}</p>
-            <Button type="submit" size="sm">{{ t('games.playCode') }}</Button>
-          </form>
-        </details>
-      </div>
       <div v-if="helpOpen" id="game-help" class="absolute inset-x-3 top-14 z-30 grid max-h-[75%] gap-2 overflow-y-auto border-2 border-primary bg-card p-4 text-sm shadow-[4px_4px_0_var(--hard-shadow)]" data-help-text>
         <div class="flex items-start gap-2">
           <strong class="mr-auto text-base">{{ t('games.howToPlay') }}</strong>
@@ -462,35 +514,50 @@ const resultText = computed(() => {
         <p v-if="!isAuthenticated" class="m-0" data-sign-in-needed>{{ t('games.stages.signIn') }} <a href="/" class="font-bold underline">{{ t('games.signInToLog') }}</a></p>
         <StagesPanel v-else-if="overlay === 'stages'" :game="info.id" @play="playStage" />
         <HighScoresPanel v-else :key="level" :game="info.id" :level="level" />
+        <!-- The game it goes on as once won keeps high scores of its own, shown here, as it has no menu entry. -->
+        <template v-if="overlay === 'scores' && isAuthenticated && sequel">
+          <strong class="mt-2 text-base" data-sequel-scores>{{ sequel.icon }} {{ t(`games.${sequel.id}.name`) }}</strong>
+          <HighScoresPanel :key="`${sequel.id}-${level}`" :game="sequel.id" :level="level" />
+        </template>
       </div>
       <!-- The game takes the room left, and sizes itself to it (container units); only what does not fit scrolls, here alone. -->
-      <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="started = true">
+      <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="noteStart">
         <TitleScreen
           v-if="titleShown"
           :info="info"
           :level="titleLevel"
           :language="language"
           :challenge="challenge"
+          :on-hold="onHold ? formatDuration(seconds) : undefined"
+          :replaces-save="replacesSave && !onHold"
+          :go-on="sequel && sequelSave ? { name: t(`games.${sequel.id}.name`), time: formatDuration(Math.floor(sequelSave.playedMs / 1000)) } : undefined"
           @level="chooseLevel"
           @language="lang => open({ lang }, true)"
           @play="play()"
+          @resume="resume"
+          @new-game="open({ seed: newSeed() })"
+          @share="share"
           @code="code => open({ seed: code })"
           @open="what => toggle(what)"
           @rules="play(true)"
           @together="openTable()"
+          @go-on="goOnSequel"
         />
-        <component :is="GameComponent" v-else-if="GameComponent" :key="attempt" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
+        <!-- A game on hold stays as it was, out of sight. -->
+        <component :is="GameComponent" v-if="GameComponent && (!titleShown || onHold)" v-show="!titleShown" :key="attempt" :seed="seed!" :level="level" :language="language ?? locale" @finished="finished" />
         <Transition name="result">
-          <section v-if="result && !resultHidden" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
+          <section v-if="result && !resultHidden && !titleShown" class="sticky bottom-0 z-20 mt-3 grid gap-3 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="status" data-result>
             <p class="m-0 text-xl font-black">{{ resultText }}</p>
         <p class="m-0 text-sm text-muted-foreground">
           {{ t('games.playedFor', { time: formatDuration(seconds) }) }}
+          <!-- The board's code, to play it again or pass it on. -->
+          <template v-if="info.seeded && seed"> · {{ t('games.code') }} <span class="font-mono font-bold text-foreground" data-result-code>{{ seed }}</span></template>
           <template v-if="logged"> · {{ t('games.logged') }}</template>
           <template v-else> · <a href="/" class="underline">{{ t('games.signInToLog') }}</a></template>
         </p>
         <div class="flex flex-wrap gap-2">
           <Button type="button" data-play-again @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
-          <Button v-if="info.seeded" type="button" variant="outline" data-try-again @click="tryAgain">↻ {{ t('games.tryAgain') }}</Button>
+          <Button v-if="info.seeded && !info.of" type="button" variant="outline" data-try-again @click="tryAgain">↻ {{ t('games.tryAgain') }}</Button>
           <Button v-if="info.seeded" type="button" variant="outline" @click="share">{{ t('games.challenge') }}</Button>
           <Button v-if="resultAction" type="button" variant="outline" data-result-action @click="runResultAction">{{ resultAction.label }}</Button>
         </div>

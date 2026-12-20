@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import App from '@/App.vue'
 import { i18n } from '@/i18n'
 import { router } from '@/router'
+import { tableDoor } from '@/games/table-door'
 
 /** What the API answers: a profile, and an empty list for everything else. */
 const answer = vi.hoisted(() => (url: string): unknown => {
@@ -198,6 +199,21 @@ describe('App', () => {
     wrapper.unmount()
   })
 
+  it('hands a card game\'s rules code from a link to the table, and drops it from the address', async () => {
+    i18n.global.locale.value = 'en'
+    await router.push('/play/colormatch?rules=ABCD')
+    await router.isReady()
+    const wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    try {
+      await vi.waitFor(() => expect(router.currentRoute.value.query.seed).toBeDefined())
+      expect(tableDoor.rules).toBe('ABCD')
+      expect(router.currentRoute.value.query.rules).toBeUndefined()
+    } finally {
+      tableDoor.rules = ''
+      wrapper.unmount()
+    }
+  })
+
   it('explains every game: its goal, how it is played and what each level changes', async () => {
     i18n.global.locale.value = 'en'
     await router.push('/play/codebreaker?level=hard&seed=K7F3Q2')
@@ -207,14 +223,16 @@ describe('App', () => {
       // Each level says what it changes on the title screen too.
       await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
       expect(wrapper.get('[data-level-hint]').text()).toBe('5 of 8 colours, which may repeat, 10 rows.')
-      await wrapper.get('[data-title-play]').trigger('click')
-      await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
+      // How to play opens from the title; in a game there is no help button.
       expect(wrapper.find('[data-help-text]').exists()).toBe(false)
-      await wrapper.get('[data-game-help]').trigger('click')
+      await wrapper.get('[data-title-help]').trigger('click')
       const help = wrapper.get('[data-help-text]').text()
       expect(help).toContain('Find the hidden colour code')
       expect(help).toContain('A hollow square: one colour is in the code, but elsewhere.')
       expect(wrapper.get('[data-help-level="hard"]').text()).toBe('5 of 8 colours, which may repeat, 10 rows.')
+      await wrapper.get('[data-title-play]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
+      expect(wrapper.find('[data-game-help]').exists()).toBe(false)
     } finally {
       wrapper.unmount()
     }
@@ -225,7 +243,7 @@ describe('App', () => {
     }
   })
 
-  it('asks before leaving a game begun, or changing its level, and lets one play on', async () => {
+  it('puts a game begun on hold behind its title, and asks before the title leaves it', async () => {
     i18n.global.locale.value = 'en'
     await router.push('/play/codebreaker?level=medium&seed=K7F3Q2')
     await router.isReady()
@@ -233,33 +251,132 @@ describe('App', () => {
     try {
       // On the title screen the level changes at once, and the title stays.
       await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      // A tap as a finger makes it (pointer down, then click): the title is no game begun.
+      await wrapper.get('[data-title-screen] [data-level="hard"]').trigger('pointerdown')
       await wrapper.get('[data-title-screen] [data-level="hard"]').trigger('click')
       await vi.waitFor(() => expect(router.currentRoute.value.query.level).toBe('hard'))
+      expect(document.body.textContent).not.toContain('Leave this game?')
       await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
       await wrapper.get('[data-title-play]').trigger('click')
       await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
 
       await wrapper.get('[data-game-area]').trigger('pointerdown')
       await wrapper.get('[data-color="0"]').trigger('click')
-      await wrapper.get('[data-level="easy"]').trigger('click')
-      await vi.waitFor(() => expect(document.body.textContent).toContain('Leave this game?'))
-      expect(router.currentRoute.value.query.level).toBe('hard')
+      // In a game there are no levels to change. Back puts the game on hold behind the title, as it was.
+      expect(wrapper.find('[data-level]').exists()).toBe(false)
+      const board = wrapper.get('[data-codebreaker]').html()
+      await wrapper.get('[data-back]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-title-resume]').exists()).toBe(true))
+      expect(document.body.textContent).not.toContain('Leave this game?')
+      expect(wrapper.get('[data-challenge]').text()).toContain('K7F3Q2')
+      expect(wrapper.find('[data-title-share]').exists()).toBe(true)
+      await wrapper.get('[data-title-resume]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(false))
+      expect(wrapper.get('[data-codebreaker]').html()).toBe(board)
 
+      // Leaving the title ends the game on hold: asked first, and one may stay.
+      await wrapper.get('[data-back]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-title-resume]').exists()).toBe(true))
+      await wrapper.get('[data-title-screen] [data-level="easy"]').trigger('click')
+      await vi.waitFor(() => expect(document.body.textContent).toContain('Leave this game?'))
       const button = (label: string) => [...document.querySelectorAll('button')].find(b => b.textContent?.trim() === label)!
       button('Keep playing').click()
       await flushPromises()
       expect(document.body.textContent).not.toContain('Leave this game?')
+      expect(wrapper.find('[data-title-resume]').exists()).toBe(true)
       expect(router.currentRoute.value.query.level).toBe('hard')
 
-      // Back from a game begun asks too, and leads to the title screen with a new board.
-      await wrapper.get('[data-back]').trigger('click')
+      // A new game from the title: asked too, then a new board at once.
+      await wrapper.get('[data-title-new-game]').trigger('click')
       await vi.waitFor(() => expect(document.body.textContent).toContain('Leave this game?'))
       button('Leave game').click()
-      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
-      expect(router.currentRoute.value.path).toBe('/play/codebreaker')
-      expect(router.currentRoute.value.query.seed).not.toBe('K7F3Q2')
+      await vi.waitFor(() => expect(router.currentRoute.value.query.seed).not.toBe('K7F3Q2'))
+      await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
+      expect(wrapper.find('[data-title-screen]').exists()).toBe(false)
     } finally {
       wrapper.unmount()
+    }
+  })
+
+  it('keeps a Poker Rogue run begun on this device: leaving asks nothing, and its page opens it again', async () => {
+    i18n.global.locale.value = 'en'
+    localStorage.removeItem('playlog.save.rogue')
+    await router.push('/play/rogue?level=hard&seed=K7F3Q2')
+    await router.isReady()
+    let wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    try {
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      await wrapper.get('[data-title-play]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-hand] button').exists()).toBe(true))
+      await wrapper.get('[data-game-area]').trigger('pointerdown')
+      await wrapper.get('[data-discard]').trigger('click')
+      await wrapper.findAll('[data-hand] button')[0]!.trigger('click')
+      await wrapper.get('[data-discard]').trigger('click')
+      // To the games: no question, the run is kept.
+      await router.push('/')
+      await flushPromises()
+      expect(document.body.textContent).not.toContain('Leave this game?')
+      expect(router.currentRoute.value.path).toBe('/')
+      expect(JSON.parse(localStorage.getItem('playlog.save.rogue')!)).toMatchObject({ seed: 'K7F3Q2', level: 'hard', state: { discardsLeft: 1 } })
+    } finally {
+      wrapper.unmount()
+    }
+
+    // The game's page without a code: the kept run, waiting behind the title.
+    await router.push('/play/rogue')
+    wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    try {
+      await vi.waitFor(() => expect(wrapper.find('[data-title-resume]').exists()).toBe(true))
+      expect(router.currentRoute.value.query).toMatchObject({ seed: 'K7F3Q2', level: 'hard' })
+      await wrapper.get('[data-title-resume]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(false))
+      expect(wrapper.get('[data-discards]').text()).toBe('1')
+      // Another board of it replaces the kept run: asked first.
+      await wrapper.get('[data-back]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-title-new-game]').exists()).toBe(true))
+      await wrapper.get('[data-title-new-game]').trigger('click')
+      await vi.waitFor(() => expect(document.body.textContent).toContain('Leave this game?'))
+      ;[...document.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Leave game')!.click()
+      await vi.waitFor(() => expect(router.currentRoute.value.query.seed).not.toBe('K7F3Q2'))
+      // The new board, kept in its place.
+      await vi.waitFor(() => expect(JSON.parse(localStorage.getItem('playlog.save.rogue')!).seed).toBe(router.currentRoute.value.query.seed))
+    } finally {
+      wrapper.unmount()
+      localStorage.removeItem('playlog.save.rogue')
+    }
+  })
+
+  it('opens endless Poker Rogue only from a run won: its kept run goes on from the title, any other address deals Poker Rogue', async () => {
+    i18n.global.locale.value = 'en'
+    localStorage.removeItem('playlog.save.rogue')
+    await router.push('/play/rogue-endless?level=medium&seed=K7F3Q2')
+    await router.isReady()
+    let wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    try {
+      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/play/rogue'))
+      expect(router.currentRoute.value.query).toMatchObject({ seed: 'K7F3Q2', level: 'medium' })
+    } finally {
+      wrapper.unmount()
+    }
+
+    const now = new Date().toISOString()
+    localStorage.setItem('playlog.save.rogue-endless', JSON.stringify({
+      seed: 'K7F3Q2', level: 'medium', playedMs: 61_000, startedAt: now, savedAt: now,
+      state: { v: 1, phase: 'shop', floor: 8, stage: 2, money: 20, mods: [], levels: {}, runTotal: 9000, bestHand: 1234, nextModId: 1000, deck: [], hand: [], roundScore: 0, handsLeft: 1, discardsLeft: 0, sortBy: 'rank', offers: [{ kind: 'upgrade', hand: 'pair', cost: 3 }], rerolls: 0 },
+    }))
+    await router.push('/play/rogue')
+    wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    try {
+      await vi.waitFor(() => expect(wrapper.find('[data-title-go-on]').exists()).toBe(true))
+      expect(wrapper.get('[data-title-go-on]').text()).toContain('1:01')
+      await wrapper.get('[data-title-go-on]').trigger('click')
+      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/play/rogue-endless'))
+      // Straight back into the endless run, at its shop.
+      await vi.waitFor(() => expect(wrapper.find('[data-offer-index="0"]').exists()).toBe(true))
+      expect(wrapper.find('[data-title-screen]').exists()).toBe(false)
+    } finally {
+      wrapper.unmount()
+      localStorage.removeItem('playlog.save.rogue-endless')
     }
   })
 

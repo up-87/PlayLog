@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import { inject, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { SHOW_LEVELS, type Level } from '../registry'
+import type { Level } from '../registry'
 import { rememberedMode, rememberMode, type Mode } from './duel'
 
 /** Before a game of two: against the computer, at the level's strength, or two players on this device. Two phones meet in the lobby on the home page. */
 const props = defineProps<{ level: Level; game: string }>()
 const emit = defineEmits<{ choose: [mode: Mode] }>()
 const { t } = useI18n()
-const showLevels = inject(SHOW_LEVELS, undefined)
-
-/** Two on one device play without levels: the page hides them until the next game. */
+/** How to play this match, remembered for the next. */
 function choose(mode: Mode) {
-  showLevels?.(mode === 'computer')
   rememberMode(props.game, mode)
   emit('choose', mode)
 }

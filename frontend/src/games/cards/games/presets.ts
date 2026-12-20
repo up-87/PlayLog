@@ -1,0 +1,50 @@
+import type { CardGameId, Options } from '../engine/types'
+
+/**
+ * House rule variations as a shorthand: a few well-known ways to play some of the games, each the
+ * game's defaults with only these rules set otherwise. Their names and a line on each are in the
+ * texts under games.cards.presets.<game>.<key>.
+ */
+export type Preset = { key: string; options: Options }
+
+export const PRESETS: Partial<Record<CardGameId, readonly Preset[]>> = {
+  colormatch: [
+    // PlayLog's own rules, as they were tuned at this table: the game's defaults, nothing changed.
+    { key: 'pieper', options: {} },
+    // What many families play: draws stack, 0 and 7 move hands, the same card jumps in, draw until it fits.
+    { key: 'kitchen', options: { zeroSwap: true, sevenRotate: true, jumpIn: true, mirrors: 0, stacking: 'all', drawUntilPlayable: true } },
+    // Everything on: mirror cards, pairs, ten cards each.
+    { key: 'chaos', options: { handSize: 10, zeroSwap: true, sevenRotate: true, jumpIn: true, doubles: true, mirrors: 8, stacking: 'all' } },
+    // Five cards, a drawn card that fits must go: short games.
+    { key: 'quick', options: { handSize: 5, mirrors: 2, forcePlay: true } },
+  ],
+  president: [
+    { key: 'classic', options: { revolution: false, twosClear: true, equalSkip: false, swap: 2 } },
+    { key: 'full', options: { revolution: true, twosClear: true, equalSkip: true, swap: 2 } },
+    { key: 'gentle', options: { revolution: false, twosClear: false, equalSkip: false, swap: 1 } },
+  ],
+  palace: [
+    { key: 'classic', options: { twoReset: true, sevenLower: true, tenBurn: true, fourBurn: true, tableSwap: true } },
+    { key: 'simple', options: { twoReset: true, sevenLower: false, tenBurn: true, fourBurn: false, tableSwap: false } },
+  ],
+  hearts: [
+    { key: 'classic', options: { target: 100, jackBonus: false, queenBreaks: true } },
+    { key: 'omnibus', options: { target: 100, jackBonus: true, queenBreaks: true } },
+    { key: 'short', options: { target: 50, jackBonus: false, queenBreaks: true } },
+  ],
+  liarsdice: [
+    { key: 'classic', options: { wild: true, spotOn: true, dice: 5 } },
+    { key: 'purist', options: { wild: false, spotOn: false, dice: 5 } },
+    { key: 'short', options: { wild: true, spotOn: true, dice: 3 } },
+  ],
+  blackjack: [
+    { key: 'friendly', options: { decks: 1, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: true } },
+    { key: 'casino', options: { decks: 6, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: false } },
+    { key: 'tough', options: { decks: 8, soft17: 'H17', payout: '6:5', doubleAfterSplit: false, surrender: false } },
+  ],
+  holdem: [
+    { key: 'cash', options: { limit: 'nolimit', blindTimer: 0 } },
+    { key: 'tournament', options: { limit: 'nolimit', blindTimer: 10, turnTimer: 30 } },
+    { key: 'friendly', options: { limit: 'fixed', blinds: '5/10', blindTimer: 0 } },
+  ],
+}

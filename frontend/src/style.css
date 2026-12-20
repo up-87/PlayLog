@@ -255,3 +255,11 @@ html.play-open, html.play-open body { overflow: hidden; overscroll-behavior: non
 }
 .fan > * + * { margin-left: min(0.3rem, calc((100cqw - var(--fan-n) * var(--fan-w)) / max(var(--fan-n) - 1, 1))); }
 .fan :is(.playing-card, .action-card, .color-card):not(.small, .mini) { --w: var(--fan-w) !important; }
+/* A card that can be tapped rises under the pointer and gives a little as it is pressed. */
+@media (hover: hover) {
+  .fan button:not(:disabled):hover :is(.playing-card, .action-card, .color-card):not(.selected) { transform: translateY(-0.5rem); }
+}
+.fan button:not(:disabled):active :is(.playing-card, .action-card, .color-card) { transform: translateY(-0.3rem) scale(0.95); }
+@media (prefers-reduced-motion: reduce) {
+  .fan button:not(:disabled):is(:hover, :active) :is(.playing-card, .action-card, .color-card):not(.selected) { transform: none; }
+}

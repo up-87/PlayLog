@@ -298,10 +298,25 @@
     },
     "guide": {
       "goal": "Clear every floor: each has a small round, a big one and a boss. Reach the target before your hands run out.",
-      "how": "Pick up to five cards and play them as a poker hand: its points (blue) times its mult (red) add to the round. Discard to draw new cards. Money from cleared rounds buys mods and poker hand upgrades in the shop.",
+      "how": "Pick up to five cards and play them as a poker hand: its points (blue) times its mult (red) add to the round. Discard to draw new cards. Money from cleared rounds buys mods and poker hand upgrades in the shop. Win a run to keep going without a last floor: endless play, scored by your best single hand.",
       "easy": "6 floors, lower targets, 5 hands and 4 discards a round.",
       "medium": "8 floors, 4 hands and 3 discards a round.",
       "hard": "8 floors, higher targets, only 2 discards a round."
+    },
+    "floorEndless": "Floor {floor} · ∞",
+    "bestHand": "Best hand: {score} points",
+    "endlessOut": "Out on floor {floor}. Best hand: {best} points ({score} in all).",
+    "goOn": "Keep going"
+  },
+  "rogue-endless": {
+    "name": "Poker Rogue Endless",
+    "description": "A Poker Rogue run won, played on without a last floor: climb as far as you can, and score the biggest single hand.",
+    "guide": {
+      "goal": "Go as high as you can: the floors never end, and their targets keep growing. Your score is your best single hand.",
+      "how": "Played like Poker Rogue: pick up to five cards and play them as a poker hand, its points (blue) times its mult (red). Discard to draw new cards. Money from cleared rounds buys mods and poker hand upgrades in the shop. Build mods that make one hand huge.",
+      "easy": "Lower targets, 5 hands and 4 discards a round.",
+      "medium": "4 hands and 3 discards a round.",
+      "hard": "Higher targets, only 2 discards a round."
     }
   },
   "jam": {
@@ -848,6 +863,7 @@
         "sevenRotate": "7 rotates all hands",
         "forcePlay": "Must play a drawn card that fits",
         "lastCardPenalty": "LAST CARD! call and penalty",
+        "callAfterSwap": "Call LAST CARD! after a swap too",
         "pace": "Bots' pace",
         "paceValues": {
           "human": "Human (calm, varied)",
@@ -1019,7 +1035,7 @@
       "playDrawn": "Play the card you drew, or keep it.",
       "mustPlayDrawn": "Play the card you drew.",
       "stackOrDraw": "Stack a draw card, or draw {count}.",
-      "jumpInHint": "the very same card may jump in – play goes on from you",
+      "jumpInHint": "Same card? Throw it in!",
       "chooseColor": "Choose a colour",
       "throwBoth": "Throw both {card} at once",
       "chooseSwap": "Swap hands with …",
@@ -1340,6 +1356,133 @@
     "stackHint": "The pile",
     "stackOn": "Last plays stacked",
     "stackOff": "Top card only",
+    "presets": {
+      "colormatch": {
+        "pieper": {
+          "name": "Pieper Rules",
+          "text": "As tuned here: mirror cards, +2 on +2 of its colour, 0 swaps, call after a swap"
+        },
+        "kitchen": {
+          "name": "Kitchen table",
+          "text": "Stack draws, 0 and 7 swap, jump in, draw till it fits"
+        },
+        "chaos": {
+          "name": "Chaos",
+          "text": "Mirrors, pairs, ten cards, all on"
+        },
+        "quick": {
+          "name": "Quick round",
+          "text": "Five cards, a fitting draw must go"
+        }
+      },
+      "president": {
+        "classic": {
+          "name": "Classic",
+          "text": "2s clear the pile, no revolution"
+        },
+        "full": {
+          "name": "All rules",
+          "text": "Revolution and skipping on equal cards"
+        },
+        "gentle": {
+          "name": "Gentle",
+          "text": "Swap one card, no clearing 2s"
+        }
+      },
+      "palace": {
+        "classic": {
+          "name": "Classic",
+          "text": "2 resets, after a 7 play lower, 10 and four of a kind burn"
+        },
+        "simple": {
+          "name": "Simple",
+          "text": "Only 2 resets and 10 burns"
+        }
+      },
+      "hearts": {
+        "classic": {
+          "name": "Classic",
+          "text": "To 100, queen breaks hearts"
+        },
+        "omnibus": {
+          "name": "Omnibus",
+          "text": "The jack of diamonds takes 10 off"
+        },
+        "short": {
+          "name": "Short",
+          "text": "To 50"
+        }
+      },
+      "liarsdice": {
+        "classic": {
+          "name": "Classic",
+          "text": "Ones are wild, call spot on"
+        },
+        "purist": {
+          "name": "Purist",
+          "text": "No wild ones, no spot on"
+        },
+        "short": {
+          "name": "Short",
+          "text": "Three dice each"
+        }
+      },
+      "blackjack": {
+        "friendly": {
+          "name": "Player-friendly",
+          "text": "One deck, 3:2, surrender"
+        },
+        "casino": {
+          "name": "Casino",
+          "text": "Six decks, dealer stands on soft 17"
+        },
+        "tough": {
+          "name": "Tough house",
+          "text": "Eight decks, H17, 6:5, no doubling after split"
+        }
+      },
+      "holdem": {
+        "cash": {
+          "name": "Cash game",
+          "text": "No limit, blinds stay"
+        },
+        "tournament": {
+          "name": "Tournament",
+          "text": "Blinds double every 10 min, 30 s a turn"
+        },
+        "friendly": {
+          "name": "Among friends",
+          "text": "Fixed limit, small blinds"
+        }
+      }
+    },
+    "rulesCode": {
+      "presets": "House rules",
+      "title": "Rules code",
+      "share": "Share",
+      "enter": "Enter code",
+      "apply": "Use",
+      "wrong": "That is no rules code for this game.",
+      "saved": "Saved rule sets",
+      "save": "Save",
+      "name": "Name of the rule set",
+      "use": "Use",
+      "remove": "Delete “{name}”",
+      "none": "None saved yet: save the rules as they are now to use them again later.",
+      "shareText": "Play {game} with my rules",
+      "copied": "Link copied: whoever opens it plays with these rules.",
+      "copyFailed": "The link could not be copied: read out the code instead.",
+      "fromLink": "The rules from the link are set."
+    },
+    "seatNotesHint": "Last moves at the seats",
+    "seatNotesOn": "Shown",
+    "seatNotesOff": "Hidden",
+    "colorRingHint": "Ring in the colour in play",
+    "colorRingOn": "On every card",
+    "colorRingOff": "After a wild card",
+    "colorHintsHint": "Show the cards you can play",
+    "colorHintsOn": "Lift them",
+    "colorHintsOff": "Off",
     "liars": {
       "revealed": "{count} × {face} on the table (bid: {quantity}) – {losers} loses a die.",
       "raiseOrCall": "Raise the bid, or call it.",
@@ -1524,7 +1667,7 @@
     "description": "Match colour or number, shout LAST CARD! and catch who forgot.",
     "guide": {
       "goal": "Be the first to play all your cards.",
-      "how": "Play a card of the same colour or number as the top card, or a wild card. Skip, reverse and +2 change the turn; with one card left, tap LAST CARD! – whoever forgets can be caught for two cards. The lobby sets the house rules. A mirror card is the very same card as the one on top: a +2 on a +2, a skip on a skip. With jumping in, a player may throw in the very same card, or a mirror card, at any time; the game then goes on as if it had been their turn. Where two at once are allowed, ×2 over a pair throws both: one after the other: two +2s draw four, two skips still skip only the next player.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
+      "how": "Play a card of the same colour or number as the top card, or a wild card. Skip, reverse and +2 change the turn; with one card left, tap LAST CARD! – whoever forgets can be caught for two cards. That holds too when a swap leaves you with one card (a house rule you can turn off). The lobby sets the house rules. A mirror card is the very same card as the one on top: a +2 on a +2, a skip on a skip. With jumping in, a player may throw in the very same card, or a mirror card, at any time; the game then goes on as if it had been their turn. Where two at once are allowed, ×2 over a pair throws both: one after the other: two +2s draw four, two skips still skip only the next player.\nThe game is dealt at once against bots; − and + in the top bar set how many. To play with friends, open the lobby on the home page.",
       "easy": "The bots play at random and often forget LAST CARD!",
       "medium": "The bots keep their wild cards a while and call their last card.",
       "hard": "The bots save their draw cards for the right moment and never miss a catch."
@@ -1989,7 +2132,11 @@
     "back": "Back to the title",
     "botStrength": "Bots' strength",
     "rules": "Rules & bots",
-    "together": "Play together"
+    "together": "Play together",
+    "resume": "Continue",
+    "onHold": "Your game is waiting: {time} played",
+    "replacesSave": "Playing this one replaces your saved game.",
+    "goOn": "Continue {name} · {time} played"
   },
   "worm": {
     "name": "Data Worm",

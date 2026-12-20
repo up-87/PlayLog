@@ -25,3 +25,41 @@ export function usePileStack(game: string) {
     },
   }
 }
+
+const RING_STORAGE = 'playlog.cards.colorRing'
+const ring = reactive<{ on?: boolean }>({})
+
+/** Whether Color Match rings every top card in the colour in play, not only a wild one; off unless chosen, kept on the device. */
+export function useColorRing() {
+  return {
+    get on() {
+      if (ring.on === undefined) {
+        try { ring.on = localStorage.getItem(RING_STORAGE) === 'on' } catch { ring.on = false }
+      }
+      return ring.on
+    },
+    set(value: boolean) {
+      ring.on = value
+      try { localStorage.setItem(RING_STORAGE, value ? 'on' : 'off') } catch { /* Kept for this visit only. */ }
+    },
+  }
+}
+
+const HINT_STORAGE = 'playlog.cards.colorHints'
+const hint = reactive<{ on?: boolean }>({})
+
+/** Whether Color Match lifts the cards that may be played and dims the rest (the default); kept on the device. */
+export function usePlayableHints() {
+  return {
+    get on() {
+      if (hint.on === undefined) {
+        try { hint.on = localStorage.getItem(HINT_STORAGE) !== 'off' } catch { hint.on = true }
+      }
+      return hint.on
+    },
+    set(value: boolean) {
+      hint.on = value
+      try { localStorage.setItem(HINT_STORAGE, value ? 'on' : 'off') } catch { /* Kept for this visit only. */ }
+    },
+  }
+}

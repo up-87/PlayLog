@@ -6,7 +6,7 @@ import { tableDoor } from '../table-door'
 import { SHOW_TITLE } from '../registry'
 import { CARD_GAMES } from './games'
 import type { CardGameId } from './engine/types'
-import { session, soloName, startSolo } from './session'
+import { session, soloName, startSolo, takeLinkRules } from './session'
 
 /**
  * A card game's page, once its title screen is left: the game is dealt solo against bots, over the
@@ -28,10 +28,12 @@ function deal() {
   }
   // A solo game of this kind still on is taken up again.
   if (session.role === 'solo' && session.snapshot?.settings.game === game) {
+    takeLinkRules(game)
     tableDoor.open = true
     return
   }
-  startSolo(soloName(isAuthenticated.value ? currentUser.value : t('games.cards.namePlaceholder')), game)
+  // Asked for the settings first (the title's ⚙): nothing is dealt until they are closed.
+  startSolo(soloName(isAuthenticated.value ? currentUser.value : t('games.cards.namePlaceholder')), game, !tableDoor.settings)
 }
 
 onMounted(deal)

@@ -4,10 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { bestScore, swipeHandlers, useDirectionKeys, type Direction } from '../controls'
 import { sprite, usePixelScreen } from '../pixels'
 import { Random } from '../random'
-import type { GameProps, GameResult } from '../registry'
+import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { GOLD_STEPS, newWorm, OPPOSITE, RULES, SIZE, speedOf, step, type Worm } from './logic'
 
 const props = defineProps<GameProps>()
+const paused = useGamePaused()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const { t } = useI18n()
 
@@ -43,6 +44,8 @@ function start() {
 }
 
 function tick(now: number) {
+  // On hold behind the title: nothing moves until the game goes on.
+  if (paused.value) { frame = requestAnimationFrame(tick); return }
   due += Math.min(now - last, 100)
   last = now
   blink += 1

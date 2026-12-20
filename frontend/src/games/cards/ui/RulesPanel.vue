@@ -3,10 +3,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BOT_SPEEDS } from '../engine/ai-bots'
 import { REBUY_POLICIES, START_TOKENS } from '../engine/token-manager'
-import { checkedOptions, irrelevantOf } from '../engine/types'
+import { checkedOptions, irrelevantOf, type Options } from '../engine/types'
 import { CARD_GAMES } from '../games'
 import type { LobbySettings } from '../protocol'
 import { host } from '../session'
+import RuleSets from './RuleSets.vue'
 
 /** The chosen game's rules and settings, the token settings of a gambling game, and the bots' level and pace; only the host changes them. */
 /** [bots]: false where the bots have their own settings (solo, from the top bar). */
@@ -27,6 +28,10 @@ function label(key: string, value: string | number | boolean) {
 
 function setOption(key: string, value: string | number | boolean) {
   host()?.configure({ options: { [game.value.id]: { ...options.value, [key]: value } } })
+}
+/** A whole set of rules at once: from a code or one kept on the device. */
+function setOptions(next: Options) {
+  host()?.configure({ options: { [game.value.id]: checkedOptions(game.value.options, next) } })
 }
 
 const tokens = computed(() => props.settings.tokens)
@@ -57,6 +62,7 @@ const customStart = (event: Event) => {
       </div>
     </div>
 
+    <RuleSets v-if="game.options.length" :game="game.id" :options="options" :editable="editable" @apply="setOptions" />
     <template v-if="game.gambling && !irrelevant.tokens">
       <strong class="mt-1 text-base">🪙 {{ t('games.cards.tokens.title') }}</strong>
       <div class="grid gap-1" data-option="start">

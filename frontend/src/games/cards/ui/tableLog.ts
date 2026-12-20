@@ -27,3 +27,13 @@ export type SeatNote = { seq: number; text: string }
 export const SEAT_NOTES: InjectionKey<Ref<Record<number, SeatNote>>> = Symbol('seat-notes')
 /** How many seat strips show the seats now: with none (the games of two), the moves are toasts. */
 export const SEAT_STRIPS: InjectionKey<Ref<number>> = Symbol('seat-strips')
+
+const NOTES_STORAGE = 'playlog.cards.seatNotes'
+let notesStored: string | null = null
+try { notesStored = localStorage.getItem(NOTES_STORAGE) } catch { /* Then shown. */ }
+/** Whether the seats show their last moves in bubbles (the log has them anyway); kept on the device. */
+export const seatNotes = reactive({ on: notesStored !== 'off' })
+export function showSeatNotes(on: boolean) {
+  seatNotes.on = on
+  try { localStorage.setItem(NOTES_STORAGE, on ? 'on' : 'off') } catch { /* Kept for this visit only. */ }
+}

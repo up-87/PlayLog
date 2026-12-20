@@ -90,11 +90,13 @@ onMounted(() => {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(deal)
 })
 
-// ---- What happened: a bubble at the seat that moved, the sentence in the log ----
+// ---- What happened: a line at the seat that moved, the sentence in the log ----
 // The board shows the moves; a toast is left only for what was done to the player, and what belongs
 // to no seat (a shuffle, the blinds going up), or every move in a game of two without seats shown.
 /** How many seats' last moves are shown at once, the older ever fainter. */
 const NOTES_KEPT = 4
+/** Events whose line at the seat is gone after a moment, not left until that seat moves again (in Color Match, any draw). */
+const BRIEF = new Set(['cards.events.drawsPenalty'])
 const notes = ref<Record<number, SeatNote>>({})
 const strips = ref(0)
 provide(SEAT_NOTES, notes)
@@ -118,11 +120,22 @@ watch(() => match.value.events, (events: TableEvent[]) => {
       const next = { ...notes.value, [seat]: { seq: event.seq, text: describeShort(t, event, match.value.seats, seat) } }
       const kept = Object.entries(next).sort(([, a], [, b]) => b.seq - a.seq).slice(0, NOTES_KEPT)
       notes.value = Object.fromEntries(kept)
+      // Drawing a penalty is no move of one's own (and the turn is lost with it): its line goes after a moment, not when that seat moves again.
+      if (BRIEF.has(event.key) || (event.key === 'cards.events.drew' && match.value.game === 'colormatch')) {
+        const seq = event.seq
+        window.setTimeout(() => {
+          // By its number: what the ref hands back is a reactive copy, never the same object.
+          if (notes.value[seat]?.seq !== seq) return
+          const { [seat]: _gone, ...rest } = notes.value
+          notes.value = rest
+        }, 2400)
+      }
     }
     if (toMe || seat === undefined || (strips.value === 0 && event.who !== you)) {
       const shown = { seq: event.seq, text, mine: toMe }
       toast.value = shown
-      window.setTimeout(() => { if (toast.value === shown) toast.value = undefined }, 2400)
+      // Gone after a while, unless a newer one took its place (compared by number: the ref holds a reactive copy).
+      window.setTimeout(() => { if (toast.value?.seq === shown.seq) toast.value = undefined }, 2400)
     }
   }
 })

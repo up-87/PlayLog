@@ -9,7 +9,11 @@ import { colorMatch, type CmState } from '@/games/cards/games/color-match'
 import { president, power, type PresidentState } from '@/games/cards/games/president'
 import { palace, type PalaceState } from '@/games/cards/games/palace'
 import { decodeSignal, encodeSignal, minifySdp, expandSdp } from '@/games/cards/network/sdp'
-import { Random } from '@/games/random'
+import { ALPHABET, Random } from '@/games/random'
+import { decodeRules, encodeRules, groupedCode } from '@/games/cards/engine/rulesCode'
+import { PRESETS } from '@/games/cards/games/presets'
+import en from '@/i18n/en/games.json'
+import de from '@/i18n/de/games.json'
 import { TableHost } from '@/games/cards/table'
 import type { Snapshot } from '@/games/cards/protocol'
 import { chess, ttt, type ChessState, type GridState } from '@/games/cards/games/duels'
@@ -121,6 +125,51 @@ describe('every card game', () => {
   })
 })
 
+describe('rules codes', () => {
+  it('turns every game\'s rules into a code and back, a rule gained later keeping its default', () => {
+    for (const id of CARD_GAME_IDS) {
+      const specs = CARD_GAMES[id].options
+      // A game without rules has no code to share.
+      if (!specs.length) continue
+      for (const spec of specs) expect(spec.values.length, `${id}.${spec.key}`).toBeLessThanOrEqual(ALPHABET.length)
+      // The last value of each rule, unlike the defaults.
+      const chosen = Object.fromEntries(specs.map(spec => [spec.key, spec.values[spec.values.length - 1]!]))
+      const code = encodeRules(specs, chosen)
+      expect(code).toHaveLength(specs.length)
+      expect(decodeRules(specs, code)).toEqual(chosen)
+      expect(decodeRules(specs, groupedCode(code).toLowerCase())).toEqual(chosen)
+      expect(decodeRules(specs, encodeRules(specs, defaultOptions(specs)))).toEqual(defaultOptions(specs))
+    }
+    const specs = CARD_GAMES.colormatch.options
+    const code = encodeRules(specs, { ...defaultOptions(specs), mirrors: 0 })
+    // A code from before the last rule was added: that rule keeps its default.
+    expect(decodeRules(specs, code.slice(0, -1))).toEqual({ ...defaultOptions(specs), mirrors: 0 })
+    expect(decodeRules(specs, code + 'A')).toBeUndefined()
+    expect(decodeRules(specs, 'ZZZZ')).toBeUndefined()
+    expect(decodeRules(specs, '')).toBeUndefined()
+  })
+
+  it('offers house rule variations of real rules and values only, named in both languages, each different', () => {
+    for (const [id, presets] of Object.entries(PRESETS)) {
+      const specs = CARD_GAMES[id as keyof typeof CARD_GAMES].options
+      const codes = new Set<string>()
+      for (const preset of presets!) {
+        for (const [key, value] of Object.entries(preset.options)) {
+          const spec = specs.find(each => each.key === key)
+          expect(spec, `${id}.${preset.key}.${key}`).toBeDefined()
+          expect(spec!.values, `${id}.${preset.key}.${key}`).toContain(value)
+        }
+        for (const texts of [en, de]) {
+          const named = (texts as unknown as { cards: { presets: Record<string, Record<string, { name: string; text: string }>> } }).cards.presets[id]?.[preset.key]
+          expect(named?.name && named.text, `${id}.${preset.key}`).toBeTruthy()
+        }
+        codes.add(encodeRules(specs, { ...defaultOptions(specs), ...preset.options }))
+      }
+      expect(codes.size, id).toBe(presets!.length)
+    }
+  })
+})
+
 describe('Color Match', () => {
   const fresh = (options: Record<string, string | number | boolean> = {}) => {
     const state = colorMatch.setup(seats(3), { ...defaultOptions(colorMatch.options), ...options }, { rng: new Random('C', 'm'), now: 0 }) as CmState
@@ -176,6 +225,38 @@ describe('Color Match', () => {
     expect(colorMatch.act(state, 0, { type: 'play', card: 1000, target: 2 }, rng, 0)).toBeUndefined()
     expect(state.winner).toBe(2)
     expect(colorMatch.ended(state)!.winners).toEqual(['p2'])
+  })
+
+  it('makes whoever is left with one card after a swap call it, or be caught', () => {
+    const state = fresh({ zeroSwap: true })
+    state.discard = [{ id: 900, color: 'red', symbol: '5', faceUp: true }]
+    state.color = 'red'
+    give(state, 0, ['red', '0'], ['blue', '3'])
+    give(state, 1, ['green', '1'], ['green', '2'], ['yellow', '4'])
+    state.called[0] = true
+    expect(colorMatch.act(state, 0, { type: 'play', card: 1000, target: 1 }, rng, 0)).toBeUndefined()
+    // Seat 1 holds the single card now, uncalled: the swapper's turn ending does not end the catching.
+    expect(state.hands[1]).toHaveLength(1)
+    expect(state.called[1]).toBe(false)
+    expect(state.catchable).toBe(1)
+    expect(state.current).toBe(1)
+    // It calls in time: nobody can catch it.
+    expect(colorMatch.act(state, 1, { type: 'callLast' }, rng, 0)).toBeUndefined()
+    expect(state.catchable).toBeNull()
+    expect(colorMatch.act(state, 2, { type: 'catch', target: 1 }, rng, 0)).toBe('cards.errors.nobodyToCatch')
+
+    // With that rule off, a single card got in a swap counts as called; and the rule shows only with swaps on.
+    const off = fresh({ zeroSwap: true, callAfterSwap: false })
+    off.discard = [{ id: 900, color: 'red', symbol: '5', faceUp: true }]
+    off.color = 'red'
+    give(off, 0, ['red', '0'], ['blue', '3'])
+    give(off, 1, ['green', '1'], ['green', '2'])
+    off.called[0] = true
+    expect(colorMatch.act(off, 0, { type: 'play', card: 1000, target: 1 }, rng, 0)).toBeUndefined()
+    expect(off.called[1]).toBe(true)
+    expect(off.catchable).toBeNull()
+    expect(colorMatch.irrelevant!({ zeroSwap: false, sevenRotate: false }).options).toEqual(['callAfterSwap'])
+    expect(colorMatch.irrelevant!({ zeroSwap: true }).options).toBeUndefined()
   })
 
   it('refuses a +2 on a +4 but allows a +4 at any time', () => {
@@ -234,7 +315,7 @@ describe('Color Match', () => {
     give(off, 0, ['red', 'draw2'], ['red', 'draw2'], ['blue', '1'])
     expect(colorMatch.act(off, 0, { type: 'play', card: 1000, twin: 1001 }, rng, 0)).toBe('cards.errors.cannotPlay')
 
-    const state = fresh({ doubles: true })
+    const state = fresh({ doubles: true, stacking: 'off' })
     state.discard = [{ id: 900, color: 'red', symbol: '5', faceUp: true }]
     state.color = 'red'
     give(state, 0, ['red', 'draw2'], ['red', 'draw2'], ['blue', '1'])
@@ -254,7 +335,7 @@ describe('Color Match', () => {
   })
 
   it('lets a mirror card copy the top card, jump in at any time, and turn back into a mirror when shuffled', () => {
-    const state = fresh({ jumpIn: true, mirrors: 2 })
+    const state = fresh({ jumpIn: true, mirrors: 2, stacking: 'off' })
     expect(state.pile.length + state.hands.flat().length + state.discard.length).toBe(110)
     state.discard = [{ id: 900, color: 'blue', symbol: 'draw2', faceUp: true }]
     state.color = 'blue'
@@ -462,6 +543,26 @@ describe('the table', () => {
       if (state.turn !== annSeat) table.act('host', { move: 4 })
       const filled = state.board.filter(Boolean).length
       vi.advanceTimersByTime(3000)
+      expect(state.board.filter(Boolean).length).toBe(filled + 1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('lets no bot play while the solo player has the settings open, and goes on when they close', () => {
+    vi.useFakeTimers()
+    try {
+      const { table } = make()
+      table.configure({ game: 'ttt' })
+      table.start()
+      const state = table.match!.state as GridState
+      const host = table.match!.seats.findIndex(seat => seat.id === 'host')
+      if (state.turn === host) table.act('host', { move: 4 })
+      const filled = state.board.filter(Boolean).length
+      table.hold(true)
+      vi.advanceTimersByTime(10000)
+      expect(state.board.filter(Boolean).length).toBe(filled)
+      table.hold(false)
+      vi.advanceTimersByTime(10000)
       expect(state.board.filter(Boolean).length).toBe(filled + 1)
     } finally {
       vi.useRealTimers()

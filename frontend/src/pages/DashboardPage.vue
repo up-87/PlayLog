@@ -8,7 +8,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '../composables/useAuth'
 import { Banner } from '../components/ui/banner'
-import { GAMES, KINDS, lastPlayed, playersOf, type GameInfo } from '../games/registry'
+import { MENU_GAMES as GAMES, KINDS, lastPlayed, playersOf, type GameInfo } from '../games/registry'
 import { openTable } from '../games/table-door'
 import { usePlayLog } from '../composables/usePlayLog'
 

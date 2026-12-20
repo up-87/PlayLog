@@ -1,4 +1,5 @@
-import { computed, ref, type Ref } from 'vue'
+import { computed, nextTick, ref, type Ref } from 'vue'
+import { notePlaces, slideHand } from './flights'
 
 const STORAGE = 'playlog.cards.sort.'
 
@@ -16,7 +17,11 @@ export function useHandSort<T>(game: string, cards: () => T[], modes: Record<str
     return order ? [...cards()].sort(order) : cards()
   })
   function choose(next: string) {
+    // The cards slide into their new order, as they would in a hand held.
+    const hand = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-my-hand]')
+    const before = notePlaces(hand ?? undefined)
     mode.value = next
+    if (hand) void nextTick(() => slideHand(hand, before))
     try { localStorage.setItem(STORAGE + game, next) } catch { /* Kept for this game only. */ }
   }
   return { mode, sorted, choose, names }

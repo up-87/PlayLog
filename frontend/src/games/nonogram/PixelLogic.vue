@@ -106,11 +106,11 @@ const cellSize = computed(() => `calc(100cqw / ${size + longestRow * 0.62})`)
 <style scoped>
 .nono-cell { background: var(--card); border-right: 1px solid color-mix(in srgb, var(--foreground) 25%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--foreground) 25%, transparent); }
 .nono-cell:hover { background: color-mix(in srgb, var(--primary) 30%, var(--card)); }
-.nono-cell.filled { background: #1f1d16; }
+.nono-cell.filled { background: var(--foreground); }
 .nono-cell.thick-r { border-right: 2px solid color-mix(in srgb, var(--foreground) 60%, transparent); }
 .nono-cell.thick-b { border-bottom: 2px solid color-mix(in srgb, var(--foreground) 60%, transparent); }
 .nono > .grid { border-top: 2px solid transparent; }
 .solved .nono-cell.filled { animation: nono-reveal 500ms var(--d) both; background: #ffd23f; box-shadow: inset -2px -2px 0 #b38b00; }
-@keyframes nono-reveal { from { background: #1f1d16; transform: scale(0.6); } }
+@keyframes nono-reveal { from { background: var(--foreground); transform: scale(0.6); } }
 @media (prefers-reduced-motion: reduce) { .solved .nono-cell.filled { animation: none; } }
 </style>

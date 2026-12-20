@@ -298,10 +298,25 @@
     },
     "guide": {
       "goal": "Schaff alle Etagen: Jede hat eine kleine Runde, eine große und einen Boss. Erreich das Ziel, bevor dir die Hände ausgehen.",
-      "how": "Wähl bis zu fünf Karten und spiel sie als Pokerhand: Ihre Punkte (blau) mal ihr Multi (rot) zählen für die Runde. Wirf ab, um neue Karten zu ziehen. Mit dem Geld aus geschafften Runden kaufst du im Laden Mods und bessere Pokerhände.",
+      "how": "Wähl bis zu fünf Karten und spiel sie als Pokerhand: Ihre Punkte (blau) mal ihr Multi (rot) zählen für die Runde. Wirf ab, um neue Karten zu ziehen. Mit dem Geld aus geschafften Runden kaufst du im Laden Mods und bessere Pokerhände. Gewinnst du einen Lauf, kannst du ohne letzte Etage weiterspielen: endlos, gewertet nach deiner besten einzelnen Hand.",
       "easy": "6 Etagen, niedrigere Ziele, 5 Hände und 4 Abwürfe je Runde.",
       "medium": "8 Etagen, 4 Hände und 3 Abwürfe je Runde.",
       "hard": "8 Etagen, höhere Ziele, nur 2 Abwürfe je Runde."
+    },
+    "floorEndless": "Etage {floor} · ∞",
+    "bestHand": "Beste Hand: {score} Punkte",
+    "endlessOut": "Aus auf Etage {floor}. Beste Hand: {best} Punkte ({score} insgesamt).",
+    "goOn": "Weiterspielen"
+  },
+  "rogue-endless": {
+    "name": "Poker-Rogue Endlos",
+    "description": "Ein gewonnener Poker-Rogue-Lauf, weitergespielt ohne letzte Etage: Steig so hoch du kannst und hol die größte einzelne Hand.",
+    "guide": {
+      "goal": "Komm so hoch wie möglich: Die Etagen enden nie, und ihre Ziele wachsen weiter. Deine Punktzahl ist deine beste einzelne Hand.",
+      "how": "Gespielt wie Poker-Rogue: Wähl bis zu fünf Karten und spiel sie als Pokerhand, ihre Punkte (blau) mal ihr Multi (rot). Wirf ab, um neue Karten zu ziehen. Mit dem Geld aus geschafften Runden kaufst du im Laden Mods und bessere Pokerhände. Bau Mods, die eine Hand riesig machen.",
+      "easy": "Niedrigere Ziele, 5 Hände und 4 Abwürfe je Runde.",
+      "medium": "4 Hände und 3 Abwürfe je Runde.",
+      "hard": "Höhere Ziele, nur 2 Abwürfe je Runde."
     }
   },
   "jam": {
@@ -848,6 +863,7 @@
         "sevenRotate": "7 reicht alle Hände weiter",
         "forcePlay": "Gezogene passende Karte muss gespielt werden",
         "lastCardPenalty": "LETZTE KARTE!-Ansage mit Strafe",
+        "callAfterSwap": "LETZTE KARTE! auch nach einem Tausch ansagen",
         "pace": "Tempo der Bots",
         "paceValues": {
           "human": "Menschlich (ruhig, wechselnd)",
@@ -1019,7 +1035,7 @@
       "playDrawn": "Spiele die gezogene Karte oder behalte sie.",
       "mustPlayDrawn": "Spiele die gezogene Karte.",
       "stackOrDraw": "Lege eine Ziehkarte drauf oder ziehe {count}.",
-      "jumpInHint": "mit der gleichen Karte darfst du reinwerfen – dann geht es bei dir weiter",
+      "jumpInHint": "Gleiche Karte? Reinwerfen!",
       "chooseColor": "Farbe wählen",
       "throwBoth": "Beide {card} auf einmal werfen",
       "chooseSwap": "Hände tauschen mit …",
@@ -1340,6 +1356,133 @@
     "stackHint": "Der Ablagestapel",
     "stackOn": "Letzte Züge gestapelt",
     "stackOff": "Nur die oberste Karte",
+    "presets": {
+      "colormatch": {
+        "pieper": {
+          "name": "Pieper-Regeln",
+          "text": "Wie hier abgestimmt: Spiegelkarten, +2 auf +2 der Farbe, 0 tauscht, nach Tausch ansagen"
+        },
+        "kitchen": {
+          "name": "Wie zu Hause",
+          "text": "Ziehkarten stapeln, 0 und 7 tauschen, reinwerfen, ziehen bis es passt"
+        },
+        "chaos": {
+          "name": "Chaos",
+          "text": "Spiegel, Paare, zehn Karten, alles an"
+        },
+        "quick": {
+          "name": "Schnelle Runde",
+          "text": "Fünf Karten, eine passende gezogene muss raus"
+        }
+      },
+      "president": {
+        "classic": {
+          "name": "Klassisch",
+          "text": "2er räumen den Stapel, keine Revolution"
+        },
+        "full": {
+          "name": "Alle Regeln",
+          "text": "Revolution und Aussetzen bei gleichen Karten"
+        },
+        "gentle": {
+          "name": "Sanft",
+          "text": "Eine Karte tauschen, 2er räumen nicht"
+        }
+      },
+      "palace": {
+        "classic": {
+          "name": "Klassisch",
+          "text": "2 setzt zurück, nach einer 7 niedriger, 10 und Vierling verbrennen"
+        },
+        "simple": {
+          "name": "Einfach",
+          "text": "Nur 2 setzt zurück und 10 verbrennt"
+        }
+      },
+      "hearts": {
+        "classic": {
+          "name": "Klassisch",
+          "text": "Bis 100, die Dame bricht Herz"
+        },
+        "omnibus": {
+          "name": "Omnibus",
+          "text": "Der Karo-Bube zieht 10 ab"
+        },
+        "short": {
+          "name": "Kurz",
+          "text": "Bis 50"
+        }
+      },
+      "liarsdice": {
+        "classic": {
+          "name": "Klassisch",
+          "text": "Einsen sind Joker, „genau“ ansagen"
+        },
+        "purist": {
+          "name": "Puristisch",
+          "text": "Keine Joker, kein „genau“"
+        },
+        "short": {
+          "name": "Kurz",
+          "text": "Drei Würfel je Spieler"
+        }
+      },
+      "blackjack": {
+        "friendly": {
+          "name": "Spielerfreundlich",
+          "text": "Ein Deck, 3:2, Aufgeben"
+        },
+        "casino": {
+          "name": "Casino",
+          "text": "Sechs Decks, Bank steht auf Soft 17"
+        },
+        "tough": {
+          "name": "Strenges Haus",
+          "text": "Acht Decks, H17, 6:5, kein Verdoppeln nach Teilen"
+        }
+      },
+      "holdem": {
+        "cash": {
+          "name": "Cash Game",
+          "text": "No Limit, Blinds bleiben"
+        },
+        "tournament": {
+          "name": "Turnier",
+          "text": "Blinds verdoppeln sich alle 10 Min., 30 s je Zug"
+        },
+        "friendly": {
+          "name": "Unter Freunden",
+          "text": "Fixed Limit, kleine Blinds"
+        }
+      }
+    },
+    "rulesCode": {
+      "presets": "Hausregeln",
+      "title": "Regelcode",
+      "share": "Teilen",
+      "enter": "Code eingeben",
+      "apply": "Übernehmen",
+      "wrong": "Das ist kein Regelcode für dieses Spiel.",
+      "saved": "Gespeicherte Regeln",
+      "save": "Speichern",
+      "name": "Name der Regeln",
+      "use": "Nehmen",
+      "remove": "„{name}“ löschen",
+      "none": "Noch keine gespeichert: speichere die Regeln, wie sie jetzt sind, um sie später wieder zu nehmen.",
+      "shareText": "Spiel {game} mit meinen Regeln",
+      "copied": "Link kopiert: Wer ihn öffnet, spielt mit diesen Regeln.",
+      "copyFailed": "Der Link ließ sich nicht kopieren: Lies stattdessen den Code vor.",
+      "fromLink": "Die Regeln aus dem Link sind eingestellt."
+    },
+    "seatNotesHint": "Letzte Züge an den Plätzen",
+    "seatNotesOn": "Zeigen",
+    "seatNotesOff": "Ausblenden",
+    "colorRingHint": "Ring in der Farbe im Spiel",
+    "colorRingOn": "Bei jeder Karte",
+    "colorRingOff": "Nach einer Farbwahl",
+    "colorHintsHint": "Spielbare Karten zeigen",
+    "colorHintsOn": "Hervorheben",
+    "colorHintsOff": "Aus",
     "liars": {
       "revealed": "{count} × {face} auf dem Tisch (Gebot: {quantity}) – {losers} verliert einen Würfel.",
       "raiseOrCall": "Erhöhe das Gebot oder deck es auf.",
@@ -1524,7 +1667,7 @@
     "description": "Farbe oder Zahl bedienen, LETZTE KARTE! rufen und erwischen, wer es vergisst.",
     "guide": {
       "goal": "Werde als Erster alle Karten los.",
-      "how": "Lege eine Karte gleicher Farbe oder Zahl auf die oberste oder eine Farbwahl. Aussetzen, Richtungswechsel und +2 ändern den Zug; mit einer Karte tippe LETZTE KARTE! – wer es vergisst, kann für zwei Karten erwischt werden. Die Hausregeln stellt ihr in der Lobby ein. Eine Spiegelkarte ist genau die Karte, die oben liegt: eine +2 auf einer +2, ein Aussetzen auf einem Aussetzen. Mit Reinwerfen darf man die gleiche Karte oder eine Spiegelkarte jederzeit werfen; das Spiel geht dann weiter, als wäre man dran gewesen. Sind zwei auf einmal erlaubt, wirft ×2 über einem Paar beide: wie nacheinander gelegt: zwei +2 ziehen vier, zwei Aussetzen überspringen trotzdem nur den Nächsten.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
+      "how": "Lege eine Karte gleicher Farbe oder Zahl auf die oberste oder eine Farbwahl. Aussetzen, Richtungswechsel und +2 ändern den Zug; mit einer Karte tippe LETZTE KARTE! – wer es vergisst, kann für zwei Karten erwischt werden. Das gilt auch, wenn man nach einem Tausch nur noch eine Karte hat (eine Hausregel, abschaltbar). Die Hausregeln stellt ihr in der Lobby ein. Eine Spiegelkarte ist genau die Karte, die oben liegt: eine +2 auf einer +2, ein Aussetzen auf einem Aussetzen. Mit Reinwerfen darf man die gleiche Karte oder eine Spiegelkarte jederzeit werfen; das Spiel geht dann weiter, als wäre man dran gewesen. Sind zwei auf einmal erlaubt, wirft ×2 über einem Paar beide: wie nacheinander gelegt: zwei +2 ziehen vier, zwei Aussetzen überspringen trotzdem nur den Nächsten.\nDas Spiel wird sofort gegen Bots gegeben; − und + oben stellen ein, wie viele. Mit Freunden spielst du über die Lobby auf der Startseite.",
       "easy": "Die Bots spielen zufällig und vergessen oft LETZTE KARTE!",
       "medium": "Die Bots halten ihre Farbwahlen eine Weile zurück und sagen die letzte Karte an.",
       "hard": "Die Bots heben Ziehkarten für den richtigen Moment auf und verpassen kein Erwischen."
@@ -1989,7 +2132,11 @@
     "back": "Zurück zum Titel",
     "botStrength": "Stärke der Bots",
     "rules": "Regeln & Bots",
-    "together": "Gemeinsam spielen"
+    "together": "Gemeinsam spielen",
+    "resume": "Weiterspielen",
+    "onHold": "Dein Spiel wartet: {time} gespielt",
+    "replacesSave": "Spielst du dieses, ersetzt es dein gespeichertes Spiel.",
+    "goOn": "{name} fortsetzen · {time} gespielt"
   },
   "worm": {
     "name": "Datenwurm",
