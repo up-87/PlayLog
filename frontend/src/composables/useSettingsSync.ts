@@ -1,5 +1,5 @@
 import { useAuth } from './useAuth'
-import { syncSettings, type SyncedSetting } from '../lib/settingsSync'
+import type { SyncedSetting } from '../lib/settingsSync'
 
 /**
  * Keeps the game settings of a signed-in player on the server too (lib/settingsSync.ts): all of
@@ -22,7 +22,10 @@ function run(first = false): Promise<void> {
     again = true
     return running
   }
-  running = syncSettings(account, send, fetchAll, first)
+  const [user, put, get] = [account, send, fetchAll]
+  // Loaded with the first round, not with the page: a visitor never needs it.
+  running = import('../lib/settingsSync')
+    .then(({ syncSettings }) => syncSettings(user, put, get, first))
     .then(changed => {
       // A game open now may want to know; most read their settings when they start.
       if (changed.length) window.dispatchEvent(new CustomEvent('playlog:settings', { detail: changed }))

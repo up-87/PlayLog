@@ -252,7 +252,7 @@ describe('the table', () => {
     await layer.get('[data-rules-save]').trigger('click')
     await layer.get('[data-rules-name]').setValue('No mirrors')
     await layer.get('[data-rules-save-confirm]').trigger('submit')
-    expect(layer.get('[data-rule-set="No mirrors"] [data-rule-set-current]').exists()).toBe(true)
+    expect(layer.find('[data-rule-set="No mirrors"] [data-rule-set-current]').exists()).toBe(true)
     await layer.get('[data-solo-rules] [data-option="mirrors"] [data-value="8"]').trigger('click')
     expect(session.snapshot?.settings.options.colormatch?.mirrors).toBe(8)
     await layer.get('[data-rule-set="No mirrors"] [data-rule-set-use]').trigger('click')
@@ -262,12 +262,12 @@ describe('the table', () => {
     // A code typed in: a wrong one is refused, a right one taken.
     await layer.get('[data-rules-enter]').trigger('click')
     await layer.get('[data-rules-code-input]').setValue('ZZZZ')
-    await layer.get('[data-rules-code-input]').element.form!.dispatchEvent(new Event('submit'))
+    await (layer.get('[data-rules-code-input]').element as HTMLInputElement).form!.dispatchEvent(new Event('submit'))
     await layer.vm.$nextTick()
     expect(layer.find('[data-rules-code-wrong]').exists()).toBe(true)
     const defaults = encodeRules(specs, defaultOptions(specs))
     await layer.get('[data-rules-code-input]').setValue(groupedCode(defaults).toLowerCase())
-    await layer.get('[data-rules-code-input]').element.form!.dispatchEvent(new Event('submit'))
+    await (layer.get('[data-rules-code-input]').element as HTMLInputElement).form!.dispatchEvent(new Event('submit'))
     await layer.vm.$nextTick()
     expect(session.snapshot?.settings.options.colormatch?.mirrors).toBe(8)
 
