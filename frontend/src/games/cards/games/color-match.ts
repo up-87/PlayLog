@@ -53,6 +53,8 @@ function sameSignSwitch(state: CmState, back: number): boolean {
 function humanPace(state: CmState, seat: number | undefined, rng: Rng): number {
   const jumping = seat !== undefined && seat !== state.current
   let wait = jumping ? (rng.next() < 0.4 ? 350 + rng.next() * 500 : 900 + rng.next() * 1100) : 1300 + rng.next() * 1700
+  // Owing a +2 or +4, it draws no quicker than it would play, and a moment later: time for the very same card to be thrown in.
+  if (!jumping && state.pending > 0 && on(state, 'jumpIn')) wait += 700 + rng.next() * 800
   if (sameSignSwitch(state, 0)) wait += 900 + rng.next() * 900
   else if (sameSignSwitch(state, 1)) wait += 400 + rng.next() * 700
   return Math.round(wait)
@@ -102,7 +104,8 @@ function stacks(state: CmState, card: ColorCard): boolean {
 
 /**
  * Whether [seat] may play [card] now, in its turn or jumping in: out of turn only the very same
- * card as the top one, and a mirror card at any time.
+ * card as the top one (a +4 on a +4 too, and while its cards are still owed, which then stack),
+ * and a mirror card at any time.
  */
 export function playable(state: CmState, seat: number, card: ColorCard): boolean {
   if (state.winner !== null) return false
@@ -110,7 +113,7 @@ export function playable(state: CmState, seat: number, card: ColorCard): boolean
   const mirror = card.symbol === 'mirror'
   if (seat !== state.current) {
     if (!on(state, 'jumpIn')) return false
-    return mirror || (state.pending === 0 && last.color !== 'wild' && identical(card, last))
+    return mirror || identical(card, last)
   }
   if (state.drawn !== null && card.id !== state.drawn) return false
   if (state.pending > 0) return stacks(state, acting(state, card))

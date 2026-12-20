@@ -300,6 +300,38 @@ describe('Color Match', () => {
     expect(state.current).toBe(0)
   })
 
+  it('takes a +4 thrown in on a +4: quick, before the cards are drawn, the next player owes both; slow, a fresh +4', () => {
+    const quick = fresh({ jumpIn: true, stacking: 'all' })
+    give(quick, 0, ['wild', 'wild4'], ['red', '1'])
+    give(quick, 2, ['wild', 'wild4'], ['blue', '2'], ['blue', '3'])
+    expect(colorMatch.act(quick, 0, { type: 'play', card: 1000, color: 'red' }, rng, 0)).toBeUndefined()
+    expect([quick.current, quick.pending]).toEqual([1, 4])
+    // Seat 2 throws in the very same card while seat 1 still owes: seat 1 is let off, seat 0 owes eight.
+    expect(colorMatch.act(quick, 2, { type: 'play', card: 1040, color: 'blue' }, rng, 0)).toBeUndefined()
+    expect([quick.current, quick.pending]).toEqual([0, 8])
+
+    const slow = fresh({ jumpIn: true, stacking: 'all' })
+    give(slow, 0, ['wild', 'wild4'], ['red', '1'])
+    give(slow, 2, ['wild', 'wild4'], ['blue', '2'], ['blue', '3'])
+    colorMatch.act(slow, 0, { type: 'play', card: 1000, color: 'red' }, rng, 0)
+    const before = slow.hands[1]!.length
+    // Seat 1 draws all it owes; a +4 after that is a fresh one.
+    colorMatch.act(slow, 1, { type: 'draw' }, rng, 0)
+    expect(slow.hands[1]).toHaveLength(before + 4)
+    expect(colorMatch.act(slow, 2, { type: 'play', card: 1040, color: 'blue' }, rng, 0)).toBeUndefined()
+    expect([slow.current, slow.pending]).toEqual([0, 4])
+  })
+
+  it('lets a bot that owes cards wait before drawing, for a throw-in', () => {
+    const state = fresh({ jumpIn: true, stacking: 'all' })
+    const pace = new Random('o', 'w')
+    const least = (owed: number) => {
+      state.pending = owed
+      return Math.min(...Array.from({ length: 100 }, () => colorMatch.minThinkingMs!(state, 0, pace)!))
+    }
+    expect(least(4)).toBeGreaterThanOrEqual(least(0) + 600)
+  })
+
   it('goes on after a jump-in as if it had been the jumper’s turn', () => {
     const state = fresh({ jumpIn: true })
     state.discard = [{ id: 900, color: 'green', symbol: 'skip', faceUp: true }]
