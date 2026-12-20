@@ -5,12 +5,14 @@ import ManagerGame from '@/games/manager/ManagerGame.vue'
 import { SAVE_GAME } from '@/games/registry'
 import { decide } from '@/games/manager/events'
 import { stepMinute } from '@/games/manager/match'
-import { clubById, countryOfClub, LEAGUE_SIZE, makeWorld, squadOf, startingClub, type Career } from '@/games/manager/model'
+import { clubById, countryOfClub, LEAGUE_SIZE, makeWorld, overall, squadOf, startingClub, TIERS, type Career } from '@/games/manager/model'
 import { COUNTRIES, towns } from '@/games/manager/names'
 import {
   beginSeason, CALENDAR, completeDay, endSeason, fixtures, matchRandom, newCareer, ownTier, playTournament, prepareMatch, standings, takeOver,
 } from '@/games/manager/season'
 import { Random } from '@/games/random'
+import { appeal, closeDeal, offerFee, offerTerms, startTalk, talkRefusal } from '@/games/manager/negotiation'
+import { marketOpen, sell, wageBill, wageBudget } from '@/games/manager/season'
 
 /** Plays [career] on to the season's end, deciding every event with its first choice but never selling. */
 function playSeason(career: Career) {
@@ -131,6 +133,151 @@ describe('a football manager career', () => {
   })
 })
 
+describe('football manager talks', () => {
+  function ready() {
+    const career = newCareer('K7F3Q2', 'medium', 'de')
+    takeOver(career, startingClub(career.clubs).id)
+    career.money = 50000
+    return career
+  }
+  const forSale = (career: Career) => career.market.map((id) => career.players.find((player) => player.id === id)!).find((player) => player.club > 0 && !talkRefusal(career, player))!
+
+  it('buys a player after a fee with his club and a contract on his terms', () => {
+    const career = ready()
+    const player = forSale(career)
+    const talk = startTalk(career, player)
+    expect(talk.phase).toBe('fee')
+    offerFee(career, talk, talk.ask, 0)
+    expect(talk.phase).toBe('contract')
+    const money = career.money
+    expect(offerTerms(career, talk, { ...talk.demand })).toBe(true)
+    expect(closeDeal(career, talk, player, talk.demand)).toBeUndefined()
+    expect(player.club).toBe(career.clubId)
+    expect(player.wage).toBe(talk.demand.wage)
+    expect(player.con).toBe(talk.demand.years)
+    expect(player.status).toBe(talk.demand.status)
+    expect(career.money).toBeCloseTo(money - talk.fee - talk.demand.signOn, 1)
+    expect(wageBill(career)).toBeGreaterThan(0)
+    expect(wageBudget(career)).toBeGreaterThan(0)
+  })
+
+  it('does a transfer agreed outside a window when the next one opens', () => {
+    const career = ready()
+    beginSeason(career, 1, 'attack', 0)
+    while (marketOpen(career.day)) completeDay(career)
+    career.money = 50000
+    const player = forSale(career)
+    const seller = player.club
+    const talk = startTalk(career, player)
+    offerFee(career, talk, talk.ask, 0)
+    offerTerms(career, talk, { ...talk.demand })
+    const money = career.money
+    expect(closeDeal(career, talk, player, talk.demand)).toBe('later')
+    expect(player.club).toBe(seller)
+    expect(career.money).toBe(money)
+    expect(talkRefusal(career, player)).toBe('pending')
+    while (!marketOpen(career.day)) completeDay(career)
+    expect(player.club).toBe(career.clubId)
+    expect(player.wage).toBe(talk.demand.wage)
+    expect(career.pending).toEqual([])
+    expect(career.notes.some((entry) => entry.key === 'arrivals')).toBe(true)
+    expect(career.ledger.transfers).toBeLessThanOrEqual(-talk.fee)
+  })
+
+  it('signs a player without a club at any time, but those are mostly old, weak or hurt', () => {
+    const career = ready()
+    beginSeason(career, 1, 'attack', 0)
+    while (marketOpen(career.day)) completeDay(career)
+    const level = TIERS[ownTier(career)]!.strength
+    const free = career.players.filter((player) => player.club === 0)
+    expect(free.length).toBeGreaterThanOrEqual(8)
+    // Whoever is young and fit is not good: the good ones are signed elsewhere.
+    for (const player of free) if (player.age <= 30 && player.inj === 0) expect(overall(player)).toBeLessThan(level - 3)
+    expect(free.some((player) => player.inj > 0 || player.age >= 32)).toBe(true)
+    const player = free.find((other) => !talkRefusal(career, other))!
+    const talk = startTalk(career, player)
+    offerTerms(career, talk, { ...talk.demand })
+    expect(closeDeal(career, talk, player, talk.demand)).toBeUndefined()
+    expect(player.club).toBe(career.clubId)
+  })
+
+  it('makes a club hang up on low offers, and then nobody talks for weeks', () => {
+    const career = ready()
+    const player = forSale(career)
+    const talk = startTalk(career, player)
+    for (let i = 0; i < 6 && talk.phase === 'fee'; i++) offerFee(career, talk, 5, 0)
+    expect(talk.phase).toBe('failed')
+    expect(talkRefusal(career, player)).toBe('cooling')
+  })
+
+  it('lets a player give way on money when offers come close, and weighs a signing fee against the wage', () => {
+    const career = ready()
+    const player = forSale(career)
+    player.club = 0
+    const talk = startTalk(career, player)
+    expect(talk.phase).toBe('contract')
+    talk.character.greed = 0.2
+    talk.demand.wage = 20
+    talk.patience = 5
+    const offer = { ...talk.demand, wage: 19 }
+    expect(appeal(talk.demand, offer, talk.character)).toBeLessThan(0)
+    offerTerms(career, talk, offer)
+    expect(talk.demand.wage).toBeLessThan(20)
+    expect(talk.demand.wage).toBeGreaterThan(19)
+    expect(appeal(talk.demand, { ...offer, signOn: talk.demand.signOn * 3 }, talk.character)).toBeGreaterThan(appeal(talk.demand, offer, talk.character))
+  })
+
+  it('pays the old club its share of a later sale', () => {
+    const career = ready()
+    const player = forSale(career)
+    const seller = player.club
+    const talk = startTalk(career, player)
+    offerFee(career, talk, talk.ask, 20)
+    offerTerms(career, talk, { ...talk.demand })
+    closeDeal(career, talk, player, talk.demand)
+    expect(player.sellOn).toEqual({ club: seller, pct: 20 })
+    const money = career.money
+    sell(career, player, career.clubs.find((club) => club.id !== career.clubId && club.id !== seller)!.id, 1000)
+    expect(career.money).toBeCloseTo(money + 800, 1)
+    expect(player.sellOn).toBeUndefined()
+  })
+
+  it('brings a player promised a key part to the desk after he sat out', () => {
+    const career = ready()
+    beginSeason(career, 1, 'attack', 0)
+    const player = squadOf(career, career.clubId).find((other) => other.pos === 'FW')!
+    player.status = 'key'
+    career.tactics.auto = false
+    for (let day = 0; day < 4 && !career.notes.some((entry) => entry.key === 'promise'); day++) {
+      career.tactics.eleven = career.tactics.eleven.map((id) => (id === player.id ? 0 : id))
+      career.tactics.bench = career.tactics.bench.filter((id) => id !== player.id)
+      const random = matchRandom(career)
+      const prepared = prepareMatch(career, random)
+      if (prepared) while (prepared.state.phase !== 'over') stepMinute(prepared.state, prepared.find, random)
+      completeDay(career, prepared)
+    }
+    const promise = career.notes.find((entry) => entry.key === 'promise')!
+    expect(promise.data!.player).toBe(player.id)
+    decide(career, promise.id, 'demote', new Random('x'))
+    expect(player.status).toBe('first')
+  })
+
+  it('asks a buyer for more: a higher final offer, or it is gone', () => {
+    const career = ready()
+    const player = squadOf(career, career.clubId)[0]!
+    const outcomes = new Set<string>()
+    for (let i = 0; i < 20; i++) {
+      career.notes = []
+      career.notes.push({ id: 900 + i, key: 'offer', params: {}, data: { player: player.id, club: career.clubs[0]!.id, fee: 100 }, choices: ['accept', 'haggle', 'decline'], week: 0 })
+      decide(career, 900 + i, 'haggle', new Random('haggle', String(i)))
+      const next = career.notes[0]!
+      outcomes.add(next.key)
+      if (next.key === 'offerUp') expect(next.data!.fee).toBeGreaterThan(100)
+    }
+    expect([...outcomes].sort()).toEqual(['offerGone', 'offerUp'])
+  })
+})
+
 describe('the football manager page', () => {
   it('starts a career, kicks off the season and plays a match to its report', async () => {
     const saves: unknown[] = []
@@ -170,6 +317,60 @@ describe('the football manager page', () => {
       expect((saves.at(-1) as Career).day).toBeGreaterThan(0)
     } finally {
       wrapper.unmount()
+    }
+  })
+
+  it('negotiates a transfer against the clock: the fee, then his contract', async () => {
+    const career = newCareer('K7F3Q2', 'medium', 'de')
+    takeOver(career, startingClub(career.clubs).id)
+    career.money = 50000
+    const saves: Career[] = []
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'performance', 'Date'] })
+    const wrapper = mount(ManagerGame, {
+      props: { seed: 'K7F3Q2', level: 'medium', language: 'en' },
+      global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: { restored: JSON.parse(JSON.stringify(career)), save: (state: Career) => saves.push(JSON.parse(JSON.stringify(state))) } } },
+      attachTo: document.body,
+    })
+    try {
+      i18n.global.locale.value = 'en'
+      await wrapper.get('[data-screen="market"]').trigger('click')
+      const rows = wrapper.findAll('[data-market] [data-player]')
+      const open = async (index: number) => {
+        await rows[index]!.trigger('click')
+        expect(wrapper.find('[data-card-wage]').exists()).toBe(true)
+        await wrapper.get('[data-buy]').trigger('click')
+        expect(wrapper.find('[data-negotiation]').exists()).toBe(true)
+      }
+      const index = rows.findIndex((row) => !row.text().includes('free'))
+      await open(index)
+      expect(wrapper.find('[data-fee-talk]').exists()).toBe(true)
+      for (let i = 0; i < 12 && wrapper.find('[data-fee-talk]').exists(); i++) {
+        for (let up = 0; up < 3; up++) await wrapper.get('[data-fee-up]').trigger('click')
+        await wrapper.get('[data-offer-fee]').trigger('click')
+      }
+      expect(wrapper.find('[data-contract-talk]').exists()).toBe(true)
+      await wrapper.get('[data-meet-all]').trigger('click')
+      await wrapper.get('[data-offer-terms]').trigger('click')
+      expect(wrapper.find('[data-talk-end="done"]').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('games.manager.')
+      const signed = Number(rows[index]!.attributes('data-player'))
+      expect(saves.at(-1)!.players.find((player) => player.id === signed)!.club).toBe(career.clubId)
+      await wrapper.get('[data-leave-talk]').trigger('click')
+      expect(wrapper.find('[data-negotiation]').exists()).toBe(false)
+      expect(wrapper.get('[data-card-message]').text()).toContain('signed')
+      await wrapper.get('[data-close-card]').trigger('click')
+
+      // Another one: the clock runs out.
+      const next = wrapper.findAll('[data-market] [data-player]')
+      await next[0]!.trigger('click')
+      await wrapper.get('[data-buy]').trigger('click')
+      vi.advanceTimersByTime(61_000)
+      await flushPromises()
+      expect(wrapper.find('[data-talk-end="failed"]').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('games.manager.')
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
     }
   })
 

@@ -2570,7 +2570,8 @@
       "pos": "Position",
       "ovr": "Stärke",
       "age": "Alter",
-      "fit": "Fitness"
+      "fit": "Fitness",
+      "wage": "Gehalt"
     },
     "squadWages": "Gehälter: {money} pro Woche",
     "pos": {
@@ -2613,21 +2614,18 @@
     "contract": "Vertrag",
     "seasonsLeft": "diese Saison | {count} Spielzeiten",
     "seasonStats": "Saison",
-    "renew": "Verlängern ({money}/Wo.)",
-    "renewed": "Er hat verlängert.",
-    "wontRenew": "Er will nicht bleiben.",
     "list": "Auf die Liste",
     "unlist": "Von der Liste",
     "release": "Freistellen",
     "releaseConfirm": "Freistellen, {money} zahlen",
-    "signFree": "Verpflichten (Handgeld {money})",
-    "buyFor": "Kaufen für {money}",
-    "signed": "{player} ist da!",
     "refusal": {
       "closed": "Das Transferfenster ist zu.",
       "money": "Nicht genug Geld.",
       "full": "Der Kader ist voll (30).",
-      "unwilling": "Ihm ist der Verein zu klein."
+      "unwilling": "Ihm ist der Verein zu klein.",
+      "cooling": "Er redet {count} Wochen nicht mit uns.",
+      "sulking": "Er ist zu unzufrieden, um jetzt zu reden.",
+      "pending": "Vereinbart: er kommt, wenn das Fenster öffnet."
     },
     "mentality": {
       "0": "Defensiv",
@@ -2771,7 +2769,8 @@
       "transfers": "Transfers",
       "cup": "Pokal",
       "continental": "Kontinentalpokal",
-      "events": "Sonstiges"
+      "events": "Sonstiges",
+      "bonuses": "Handgelder & Prämien"
     },
     "club": "Verein",
     "playedShort": "Sp",
@@ -2783,7 +2782,7 @@
     "windowClosed": "Fenster zu",
     "all": "Alle",
     "marketEmpty": "Gerade ist niemand zu haben.",
-    "marketHint": "Die Liste ändert sich alle zwei Wochen. Ausgegraute Spieler finden den Verein zu klein. Transferfenster: Vorbereitung und erste Wochen, und im Winter.",
+    "marketHint": "Die Liste wechselt alle zwei Wochen. Ausgegraute Spieler finden den Verein zu klein. Fenster: Vorbereitung und die ersten Wochen, und im Winter; außerhalb wartet ein Transfer auf das nächste Fenster; Vereinslose kommen jederzeit.",
     "ourListed": "Unsere Spieler auf der Liste",
     "sackedTitle": "Entlassen!",
     "sackedOffers": "Der Vorstand hat dich entlassen. Diese Vereine würden dich nehmen:",
@@ -2802,7 +2801,71 @@
     "talk": {
       "calm": "Ruhe bewahren",
       "fire": "Wachrütteln",
-      "praise": "Loben"
+      "praise": "Loben",
+      "title": "Transferverhandlung {player}",
+      "renewalTitle": "Vertragsgespräch",
+      "stepFee": "Ablöse",
+      "stepContract": "Vertrag",
+      "patience": "Geduld",
+      "theyAsk": "Sie wollen",
+      "ourFee": "Unser Angebot",
+      "sellOn": "Weiterverkaufsbeteiligung",
+      "feeHint": "Eine Beteiligung am Weiterverkauf senkt die Ablöse, die {club} jetzt verlangt. Läuft die Uhr ab oder ist die Geduld weg, legen sie auf.",
+      "offer": "Angebot machen",
+      "heAsks": "Er will",
+      "weOffer": "Wir bieten",
+      "wage": "Gehalt/Wo.",
+      "years": "Jahre",
+      "signOn": "Handgeld",
+      "goalBonus": "Torprämie",
+      "clause": "Ausstiegsklausel",
+      "none": "keine",
+      "status": "Rolle",
+      "statusHint": "Bei uns wäre er: {status}. Ein gebrochenes Versprechen macht ihn mürrisch.",
+      "costNow": "Sofort fällig",
+      "inBank": "auf dem Konto {money}",
+      "billAfter": "Gehälter danach",
+      "budget": "Etat {money}/Wo.",
+      "meetAll": "Alle Forderungen erfüllen",
+      "kept": "Verlängert!",
+      "signed": "Unterschrieben!",
+      "failed": "Kein Deal",
+      "coolOff": "Er redet ein paar Wochen nicht mit uns.",
+      "leave": "Verhandlung abbrechen",
+      "character": {
+        "greed": "💰 geldgierig",
+        "ambition": "🏆 ehrgeizig",
+        "security": "🏠 will Sicherheit"
+      },
+      "outcome": {
+        "signed": "{player} hat unterschrieben!",
+        "kept": "{player} bleibt!",
+        "failed": "Die Gespräche mit {player} sind geplatzt.",
+        "agreed": "Einig mit {player}: er kommt, wenn das Fenster öffnet."
+      },
+      "club": {
+        "open": "Wir wollen {money} für ihn.",
+        "close": "Wir kommen uns näher. {money}.",
+        "far": "Das reicht nicht. Wir wollen {money}.",
+        "insulted": "Soll das ein Witz sein? {money}, oder wir legen auf.",
+        "accept": "Abgemacht.",
+        "walk": "Wir sind hier fertig.",
+        "time": "Wir haben noch andere Anrufe. Auf Wiederhören.",
+        "rival": "{money}."
+      },
+      "player": {
+        "open": "Das sind meine Forderungen.",
+        "close": "Wir sind nah dran. Noch ein bisschen.",
+        "far": "Das ist weit weg von dem, was ich wert bin.",
+        "insulted": "Sie verschwenden meine Zeit.",
+        "accept": "Abgemacht! Wo unterschreibe ich?",
+        "walk": "Ich bin weg. Viel Glück.",
+        "rival": "Mein Telefon klingelt: {club} will mich auch. Jetzt will ich mehr.",
+        "time": "Die Zeit ist um. Ich unterschreibe woanders."
+      },
+      "laterHint": "Das Fenster ist zu: bei Einigung kommt er, wenn es wieder öffnet. Ablöse und Handgeld werden dann fällig.",
+      "agreed": "Einig!",
+      "joinsLater": "Er kommt, wenn das Transferfenster öffnet."
     },
     "pause": "Pause",
     "play": "Weiter",
@@ -2914,7 +2977,12 @@
       "fillers": "Der Kader war zu dünn: Der Vorstand hat {count} Amateure geholt.",
       "seasonEnd": "Saison {season} ist vorbei: Platz {rank}.",
       "worldCup": "Weltturnier: {winner} gewinnt! {count} unserer Spieler waren dabei. Verletzt: {hurt}",
-      "continentalCup": "Kontinentalmeisterschaft: {winner} gewinnt! {count} unserer Spieler waren dabei. Verletzt: {hurt}"
+      "continentalCup": "Kontinentalmeisterschaft: {winner} gewinnt! {count} unserer Spieler waren dabei. Verletzt: {hurt}",
+      "offerGone": "{club} zahlt nicht mehr für {player} und hat das Interesse verloren.",
+      "clausePaid": "{club} hat die Ausstiegsklausel von {player} gezahlt ({fee}k). Er ist weg.",
+      "wageWarning": "Der Vorstand: Gehälter von {bill}k pro Woche liegen über dem Etat von {budget}k.",
+      "arrivals": "Das Fenster öffnet: {names} sind jetzt im Kader.",
+      "arrivalOff": "{count} vereinbarte(r) Transfer(s) geplatzt: der Spieler hat aufgehört."
     },
     "events": {
       "raise": {
@@ -2937,7 +3005,8 @@
       "bid": {
         "text": "{club} bietet {fee}k für {player}.",
         "accept": "Verkaufen",
-        "decline": "Behalten"
+        "decline": "Behalten",
+        "haggle": "Mehr verlangen"
       },
       "flu": {
         "text": "In der Kabine geht die Grippe um.",
@@ -3012,15 +3081,43 @@
       "offer": {
         "text": "{club} bietet {fee}k für {player}, der auf der Liste steht.",
         "accept": "Verkaufen",
-        "decline": "Ablehnen"
+        "decline": "Ablehnen",
+        "haggle": "Mehr verlangen"
       },
       "job": {
         "text": "{club} will dich als neuen Trainer!",
         "accept": "Zusagen",
         "decline": "Treu bleiben"
+      },
+      "offerUp": {
+        "text": "{club} erhöht sein Angebot für {player} auf {fee}k. Letztes Angebot.",
+        "accept": "Verkaufen",
+        "decline": "Behalten"
+      },
+      "promise": {
+        "text": "{player} wurde ein Platz als {status} versprochen und sitzt immer wieder draußen. Er will reden.",
+        "start": "Er wird spielen",
+        "demote": "Ihm die Wahrheit sagen",
+        "list": "Er darf gehen"
       }
     },
-    "trust": "Vertrauen +{value}"
+    "trust": "Vertrauen +{value}",
+    "asksWage": "Fordert",
+    "snubbed": "{count}× draußen",
+    "renewTalk": "Über neuen Vertrag reden",
+    "talkFree": "Mit ihm reden (vereinslos)",
+    "talkFor": "Mit seinem Verein reden (will {money})",
+    "freeAgentShort": "ablösefrei",
+    "wageBudget": "Etat {money}/Wo.",
+    "overBudget": "Über dem Gehaltsetat des Vorstands: sein Vertrauen sinkt jede Woche.",
+    "status": {
+      "key": "Leistungsträger",
+      "first": "Stammspieler",
+      "rotation": "Rotation",
+      "backup": "Ergänzung"
+    },
+    "arriving": "Kommen, wenn das Fenster öffnet",
+    "windowShutHint": "Das Fenster ist zu. Jetzt vereinbarte Transfers werden vollzogen, wenn es wieder öffnet, in {count} Woche. | Das Fenster ist zu. Jetzt vereinbarte Transfers werden vollzogen, wenn es wieder öffnet, in {count} Wochen."
   },
   "captcha": {
     "name": "Ich bin kein Roboter",

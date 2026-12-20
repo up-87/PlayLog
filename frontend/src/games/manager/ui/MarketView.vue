@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { playerById, POSITIONS, type Pos } from '../model'
-import { askingPrice, marketOpen, signingFee, wouldJoin } from '../season'
+import { demandsOf } from '../negotiation'
+import { askingPrice, CALENDAR, marketOpen, wouldJoin } from '../season'
 import { money, useManager } from './context'
 import PlayerRow from './PlayerRow.vue'
 
@@ -11,6 +12,8 @@ const { t } = useI18n()
 const { career, showPlayer } = useManager()
 const filter = ref<Pos | 'all'>('all')
 const open = computed(() => career.value.day < 0 || marketOpen(career.value.day))
+/** Weeks until the next window opens: the winter break, or the summer. */
+const untilOpen = computed(() => (career.value.day < 24 ? 24 : CALENDAR.length) - career.value.day)
 const offers = computed(() =>
   career.value.market
     .map((id) => playerById(career.value, id))
@@ -20,7 +23,8 @@ const offers = computed(() =>
 const listed = computed(() => career.value.listed.map((id) => playerById(career.value, id)).filter((player) => !!player).map((player) => player!))
 const price = (id: number) => {
   const player = playerById(career.value, id)!
-  return player.club === 0 ? `✍️ ${money(career.value, signingFee(player))}` : money(career.value, askingPrice(player))
+  const wage = `${money(career.value, demandsOf(career.value, player, false).wage)}/${t('games.manager.weekShort')}`
+  return player.club === 0 ? `${t('games.manager.freeAgentShort')} · ${wage}` : `${money(career.value, askingPrice(player))} · ${wage}`
 }
 </script>
 
@@ -30,6 +34,7 @@ const price = (id: number) => {
       <h2 class="m-0 flex-1 text-lg font-black">{{ t('games.manager.screens.market') }}</h2>
       <span class="border-2 px-2 py-0.5 text-xs font-black" :class="open ? 'border-green-600 bg-green-500/20' : 'border-red-500 bg-red-500/10'">{{ open ? t('games.manager.windowOpen') : t('games.manager.windowClosed') }}</span>
     </div>
+    <p v-if="!open" class="m-0 border-2 border-amber-500 bg-amber-500/15 px-2 py-1 text-xs font-bold" data-window-shut>🗓️ {{ t('games.manager.windowShutHint', { count: untilOpen }, untilOpen) }}</p>
     <div class="flex flex-wrap gap-1">
       <button v-for="option in (['all', ...POSITIONS] as const)" :key="option" type="button" class="border-2 px-2 py-0.5 text-xs font-bold" :class="filter === option ? 'border-foreground bg-foreground text-background' : 'border-foreground/40 bg-card'" @click="filter = option">{{ option === 'all' ? t('games.manager.all') : t(`games.manager.pos.${option}`) }}</button>
     </div>

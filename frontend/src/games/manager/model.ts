@@ -18,6 +18,16 @@ export const STATS = ['gk', 'df', 'pa', 'sh', 'ph'] as const
 /** What makes a player different: hurts easily, lifts the others, trains hard, trains little. */
 export type Trait = 'glass' | 'leader' | 'pro' | 'lazy'
 
+/** The part in the team a contract promises him: key player, starter, rotation, back-up. */
+export type Status = 'key' | 'first' | 'rotation' | 'backup'
+export const STATUSES: readonly Status[] = ['key', 'first', 'rotation', 'backup']
+
+/** The terms of a contract, offered or asked: wage a week, seasons, signing fee, part, release clause (0 none), bonus per goal. */
+export type Terms = { wage: number; years: number; signOn: number; status: Status; clause: number; goalBonus: number }
+
+/** A transfer agreed outside a window: done when the next one opens. */
+export type Pending = { player: number; seller: number; fee: number; sellOn: number; terms: Terms }
+
 export type Player = {
   id: number
   name: string
@@ -50,6 +60,14 @@ export type Player = {
   apps: number
   goals: number
   rating: number
+  /** What his contract with the career's club holds besides the wage: his promised part, a release clause, a bonus per goal. */
+  status?: Status
+  clause?: number
+  goalBonus?: number
+  /** His old club's share of a later sale, in percent. */
+  sellOn?: { club: number; pct: number }
+  /** Matches in a row he sat out against his promised part. */
+  snub?: number
 }
 
 export type Club = {
@@ -343,6 +361,12 @@ export type Career = {
   rep: number
   /** The continental cup: the clubs still in (of every country) and each round's ties. */
   continental: { alive: number[]; ties: [number, number, number][][] }
+  /** Players (and their clubs) who broke off talks: by player id, the week they talk again. */
+  talks?: Record<string, number>
+  /** Transfers agreed outside a window, waiting for the next one. */
+  pending?: Pending[]
+  /** The wages a week the board allows this season, in thousands. */
+  wageBudget?: number
 }
 
 /** What the level changes: money at the start, the board's patience, how good the others are. */

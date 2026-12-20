@@ -27,6 +27,7 @@ const listed = computed(() => career.value.listed.includes(props.player.id))
     <span v-if="extra" class="shrink-0 text-xs font-bold">{{ extra }}</span>
     <span v-if="player.inj" class="shrink-0 text-xs" :title="t('games.manager.injuredFor', { weeks: player.inj }, player.inj)">🚑{{ player.inj }}</span>
     <span v-if="player.ban" class="shrink-0 text-xs" :title="t('games.manager.bannedFor', { count: player.ban }, player.ban)">🟥{{ player.ban }}</span>
+    <span v-if="player.snub" class="shrink-0 text-xs" :title="t('games.manager.snubbed', { count: player.snub })">😤</span>
     <span v-if="listed" class="shrink-0 text-xs" :title="t('games.manager.listed')">🏷️</span>
     <span v-if="player.club === career.clubId && player.con <= 1" class="shrink-0 text-xs" :title="t('games.manager.contractEnds')">📝</span>
     <span class="shrink-0 text-xs leading-none">{{ formIcon(player.form) }}</span>

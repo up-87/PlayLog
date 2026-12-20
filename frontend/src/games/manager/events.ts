@@ -3,7 +3,7 @@ import {
   BUILDS, CAPACITY, clubById, makePlayer, overall, playerById, squadOf, TIERS, valueOf, wageFor,
   type Career, type Note, type Player,
 } from './model'
-import { acceptJob, note, payOut, sell } from './season'
+import { acceptJob, answerPromise, note, payOut, sell } from './season'
 
 /*
  * What happens between the matches: a player wants more money, the paper wants an interview, a
@@ -32,6 +32,15 @@ function mood(career: Career, fans = 0, board = 0) {
 const form = (target: Player | undefined, by: number) => { if (target) target.form = Math.max(-3, Math.min(3, target.form + by)) }
 
 export const EVENTS: Record<string, EventDef> = {
+  /** Never drawn: comes after matches a player promised a part sat out (season.ts). */
+  promise: {
+    weight: () => 0,
+    make: () => undefined,
+    resolve: (career, note, choice) => {
+      const target = player(career, note)
+      if (target && target.club === career.clubId) answerPromise(career, target, choice)
+    },
+  },
   raise: {
     weight: () => 3,
     make: (career, random) => {
@@ -87,7 +96,7 @@ export const EVENTS: Record<string, EventDef> = {
       if (!target || !buyers.length) return undefined
       const buyer = random.pick(buyers)
       const fee = Math.round((valueOf(target) * (1.1 + random.next() * 0.5)) / 5) * 5
-      return { params: { player: target.name, club: buyer.name, fee }, data: { player: target.id, club: buyer.id, fee }, choices: ['accept', 'decline'] }
+      return { params: { player: target.name, club: buyer.name, fee }, data: { player: target.id, club: buyer.id, fee }, choices: ['accept', 'haggle', 'decline'] }
     },
     resolve: (career, note, choice, random) => {
       const target = player(career, note)
@@ -304,7 +313,8 @@ export function decide(career: Career, noteId: number, choice: string, random: R
   const decided = career.notes.find((entry) => entry.id === noteId)
   if (!decided?.choices?.includes(choice)) return
   career.notes = career.notes.filter((entry) => entry !== decided)
-  if (decided.key === 'offer') {
+  if (choice === 'haggle') return haggle(career, decided, random)
+  if (decided.key === 'offer' || decided.key === 'offerUp') {
     const target = player(career, decided)
     if (choice === 'accept' && target && target.club === career.clubId) sell(career, target, decided.data!.club!, decided.data!.fee!)
     return
@@ -314,4 +324,17 @@ export function decide(career: Career, noteId: number, choice: string, random: R
     return
   }
   EVENTS[decided.key]?.resolve(career, decided, choice, random)
+}
+
+/** We ask a buyer for more: it raises its offer once, or it is gone. A bid nobody asked for is already generous. */
+function haggle(career: Career, offer: Note, random: Random) {
+  const target = player(career, offer)
+  if (!target || target.club !== career.clubId) return
+  const club = clubById(career, offer.data!.club!)
+  if (random.next() > (offer.key === 'bid' ? 0.45 : 0.62)) {
+    note(career, 'offerGone', { player: target.name, club: club.name })
+    return
+  }
+  const fee = Math.round((offer.data!.fee! * (1.08 + random.next() * 0.1)) / 5) * 5
+  note(career, 'offerUp', { player: target.name, club: club.name, fee }, { player: target.id, club: club.id, fee }, ['accept', 'decline'])
 }

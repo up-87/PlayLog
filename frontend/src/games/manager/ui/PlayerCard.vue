@@ -3,8 +3,10 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clubById, overall, playerById, STATS, valueOf } from '../model'
 import { NATION_FLAGS } from '../names'
-import { askedWage, askingPrice, buy, canBuy, release, renew, signingFee } from '../season'
+import { coolingWeeks, demandsOf, talkRefusal } from '../negotiation'
+import { askingPrice, release, releaseCost } from '../season'
 import { fitColor, formIcon, money, ovrColor, POS_COLORS, promise, useManager } from './context'
+import NegotiationView from './NegotiationView.vue'
 
 /** A player's card: his stats and state, and what can be done with him: keep, sell, let go, or buy. */
 const props = defineProps<{ id: number }>()
@@ -16,14 +18,16 @@ const player = computed(() => playerById(career.value, props.id))
 const own = computed(() => player.value?.club === career.value.clubId)
 const ovr = computed(() => (player.value ? overall(player.value) : 0))
 const stars = computed(() => (player.value ? promise(career.value, player.value) : undefined))
-const refusal = computed(() => (player.value && !own.value ? canBuy(career.value, player.value) : undefined))
+const refusal = computed(() => (player.value ? talkRefusal(career.value, player.value, own.value) : undefined))
+/** What he would ask of us, roughly: shown before the talks. */
+const asks = computed(() => (player.value ? demandsOf(career.value, player.value, own.value) : undefined))
 const message = ref<string>()
 const confirmRelease = ref(false)
+const talking = ref(false)
 
-function doRenew() {
-  let kept = false
-  act((c) => { kept = renew(c, playerById(c, props.id)!) })
-  message.value = t(kept ? 'games.manager.renewed' : 'games.manager.wontRenew')
+function talked(outcome?: 'signed' | 'kept' | 'agreed' | 'failed') {
+  talking.value = false
+  if (outcome) message.value = t(`games.manager.talk.outcome.${outcome}`, { player: player.value?.name })
 }
 function toggleList() {
   act((c) => {
@@ -33,11 +37,6 @@ function toggleList() {
 function doRelease() {
   act((c) => release(c, playerById(c, props.id)!))
   emit('close')
-}
-function doBuy() {
-  let refused: string | undefined
-  act((c) => { refused = buy(c, playerById(c, props.id)!) })
-  message.value = refused ? t(`games.manager.refusal.${refused}`) : t('games.manager.signed', { player: player.value?.name })
 }
 </script>
 
@@ -74,9 +73,13 @@ function doBuy() {
         <div class="border border-foreground/40 p-1"><b>{{ t('games.manager.morale') }}</b> {{ formIcon(player.form) }}</div>
         <div v-if="player.inj" class="border border-foreground/40 p-1">🚑 {{ t('games.manager.injuredFor', { weeks: player.inj }, player.inj) }}</div>
         <div v-if="player.ban" class="border border-foreground/40 p-1">🟥 {{ t('games.manager.bannedFor', { count: player.ban }, player.ban) }}</div>
-        <div class="border border-foreground/40 p-1"><b>{{ t('games.manager.wage') }}</b> {{ money(career, own ? player.wage : askedWage(player)) }}/{{ t('games.manager.weekShort') }}</div>
+        <div class="border border-foreground/40 p-1" data-card-wage><b>{{ own ? t('games.manager.wage') : t('games.manager.asksWage') }}</b> {{ money(career, own ? player.wage : asks!.wage) }}/{{ t('games.manager.weekShort') }}</div>
         <div class="border border-foreground/40 p-1"><b>{{ t('games.manager.value') }}</b> {{ money(career, valueOf(player)) }}</div>
         <div v-if="own" class="border border-foreground/40 p-1"><b>{{ t('games.manager.contract') }}</b> {{ t('games.manager.seasonsLeft', { count: player.con }, player.con) }}</div>
+<div v-if="own && player.status" class="border border-foreground/40 p-1"><b>{{ t('games.manager.talk.status') }}</b> {{ t(`games.manager.status.${player.status}`) }}<span v-if="player.snub" class="text-red-600"> · {{ t('games.manager.snubbed', { count: player.snub }) }}</span></div>
+        <div v-if="own && player.clause" class="border border-foreground/40 p-1"><b>{{ t('games.manager.talk.clause') }}</b> {{ money(career, player.clause) }}</div>
+        <div v-if="own && player.goalBonus" class="border border-foreground/40 p-1"><b>{{ t('games.manager.talk.goalBonus') }}</b> {{ money(career, player.goalBonus) }}</div>
+        <div v-if="own && player.sellOn" class="border border-foreground/40 p-1"><b>{{ t('games.manager.talk.sellOn') }}</b> {{ player.sellOn.pct }}% · {{ clubById(career, player.sellOn.club).short }}</div>
         <div v-if="player.apps" class="border border-foreground/40 p-1"><b>{{ t('games.manager.seasonStats') }}</b> {{ player.apps }} · ⚽{{ player.goals }} · ⌀{{ (player.rating / player.apps).toFixed(1) }}</div>
       </div>
 
@@ -84,19 +87,21 @@ function doBuy() {
 
       <div class="mt-3 flex flex-wrap gap-1.5">
         <template v-if="own">
-          <button v-if="player.con <= 2" type="button" class="border-2 border-foreground bg-card px-2 py-1 text-sm font-bold" data-renew @click="doRenew">📝 {{ t('games.manager.renew', { money: money(career, askedWage(player)) }) }}</button>
+          <button v-if="player.con <= 2" type="button" class="border-2 border-foreground bg-card px-2 py-1 text-sm font-bold disabled:opacity-50" :disabled="!!refusal" data-renew @click="talking = true">📝 {{ t('games.manager.renewTalk') }}</button>
+          <span v-if="player.con <= 2 && refusal" class="self-center text-xs text-muted-foreground">{{ t(`games.manager.refusal.${refusal}`, { count: coolingWeeks(career, player) }) }}</span>
           <button type="button" class="border-2 border-foreground bg-card px-2 py-1 text-sm font-bold" data-list @click="toggleList">🏷️ {{ career.listed.includes(player.id) ? t('games.manager.unlist') : t('games.manager.list') }}</button>
           <button v-if="!confirmRelease" type="button" class="border-2 border-foreground bg-card px-2 py-1 text-sm font-bold" @click="confirmRelease = true">🚪 {{ t('games.manager.release') }}</button>
-          <button v-else type="button" class="border-2 border-foreground bg-red-500 px-2 py-1 text-sm font-bold text-white" data-release @click="doRelease">{{ t('games.manager.releaseConfirm', { money: money(career, Math.round(player.wage * 20 * Math.max(1, player.con) * 0.5)) }) }}</button>
+          <button v-else type="button" class="border-2 border-foreground bg-red-500 px-2 py-1 text-sm font-bold text-white" data-release @click="doRelease">{{ t('games.manager.releaseConfirm', { money: money(career, releaseCost(player)) }) }}</button>
         </template>
         <template v-else-if="player.club >= 0">
-          <button type="button" class="border-2 border-foreground bg-primary px-2 py-1 text-sm font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-50" :disabled="!!refusal" data-buy @click="doBuy">
-            💱 {{ player.club === 0 ? t('games.manager.signFree', { money: money(career, signingFee(player)) }) : t('games.manager.buyFor', { money: money(career, askingPrice(player)) }) }}
+          <button type="button" class="border-2 border-foreground bg-primary px-2 py-1 text-sm font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-50" :disabled="!!refusal" data-buy @click="talking = true">
+            🤝 {{ player.club === 0 ? t('games.manager.talkFree') : t('games.manager.talkFor', { money: money(career, askingPrice(player)) }) }}
           </button>
-          <span v-if="refusal" class="self-center text-xs text-muted-foreground">{{ t(`games.manager.refusal.${refusal}`) }}</span>
+          <span v-if="refusal" class="self-center text-xs text-muted-foreground">{{ t(`games.manager.refusal.${refusal}`, { count: coolingWeeks(career, player) }) }}</span>
         </template>
         <button type="button" class="ml-auto border-2 border-foreground bg-card px-3 py-1 text-sm font-bold" data-close-card @click="emit('close')">{{ t('games.close') }}</button>
       </div>
     </div>
+    <NegotiationView v-if="talking && player" :id="player.id" @close="talked" />
   </div>
 </template>

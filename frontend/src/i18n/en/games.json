@@ -2570,7 +2570,8 @@
       "pos": "Position",
       "ovr": "Strength",
       "age": "Age",
-      "fit": "Fitness"
+      "fit": "Fitness",
+      "wage": "Wage"
     },
     "squadWages": "Wages: {money} a week",
     "pos": {
@@ -2613,21 +2614,18 @@
     "contract": "Contract",
     "seasonsLeft": "this season | {count} seasons",
     "seasonStats": "Season",
-    "renew": "Extend ({money}/wk)",
-    "renewed": "He signed a new contract.",
-    "wontRenew": "He does not want to stay.",
     "list": "Put on list",
     "unlist": "Take off list",
     "release": "Release",
     "releaseConfirm": "Release, pay {money}",
-    "signFree": "Sign (fee {money})",
-    "buyFor": "Buy for {money}",
-    "signed": "{player} has joined!",
     "refusal": {
       "closed": "The transfer window is closed.",
       "money": "Not enough money.",
       "full": "The squad is full (30).",
-      "unwilling": "He thinks the club is too small for him."
+      "unwilling": "He thinks the club is too small for him.",
+      "cooling": "He won't talk to us for {count} weeks.",
+      "sulking": "He is too unhappy to talk right now.",
+      "pending": "Agreed: he joins when the window opens."
     },
     "mentality": {
       "0": "Defensive",
@@ -2771,7 +2769,8 @@
       "transfers": "Transfers",
       "cup": "Cup",
       "continental": "Continental Cup",
-      "events": "Other"
+      "events": "Other",
+      "bonuses": "Signing fees & bonuses"
     },
     "club": "Club",
     "playedShort": "P",
@@ -2783,7 +2782,7 @@
     "windowClosed": "Window closed",
     "all": "All",
     "marketEmpty": "Nobody on offer right now.",
-    "marketHint": "The list changes every two weeks. Greyed-out players think your club is too small. Windows: pre-season and the first weeks, and in winter.",
+    "marketHint": "The list changes every two weeks. Greyed-out players think your club is too small. Windows: pre-season and the first weeks, and in winter; outside them a transfer waits for the next window; players without a club sign at any time.",
     "ourListed": "Our players for sale",
     "sackedTitle": "Sacked!",
     "sackedOffers": "The board has let you go. These clubs would take you on:",
@@ -2802,7 +2801,71 @@
     "talk": {
       "calm": "Stay calm",
       "fire": "Fire them up",
-      "praise": "Praise them"
+      "praise": "Praise them",
+      "title": "Transfer talks {player}",
+      "renewalTitle": "Contract talks",
+      "stepFee": "Fee",
+      "stepContract": "Contract",
+      "patience": "Patience",
+      "theyAsk": "They ask",
+      "ourFee": "Our offer",
+      "sellOn": "Sell-on share",
+      "feeHint": "A share of a later sale makes {club} take a lower fee now. If the clock runs out or their patience is gone, they hang up.",
+      "offer": "Make offer",
+      "heAsks": "He asks",
+      "weOffer": "We offer",
+      "wage": "Wage/wk",
+      "years": "Seasons",
+      "signOn": "Signing fee",
+      "goalBonus": "Goal bonus",
+      "clause": "Release clause",
+      "none": "none",
+      "status": "Role",
+      "statusHint": "In our squad he would be: {status}. A promise he doesn't get makes him sulk.",
+      "costNow": "Due now",
+      "inBank": "in the bank {money}",
+      "billAfter": "Wages after",
+      "budget": "budget {money}/wk",
+      "meetAll": "Meet his demands",
+      "kept": "Extended!",
+      "signed": "Signed!",
+      "failed": "No deal",
+      "coolOff": "He won't talk to us for a few weeks.",
+      "leave": "Leave the table",
+      "character": {
+        "greed": "💰 money matters",
+        "ambition": "🏆 ambitious",
+        "security": "🏠 wants security"
+      },
+      "outcome": {
+        "signed": "{player} has signed!",
+        "kept": "{player} stays!",
+        "failed": "The talks with {player} failed.",
+        "agreed": "Agreed with {player}: he joins when the window opens."
+      },
+      "club": {
+        "open": "We want {money} for him.",
+        "close": "We're getting there. {money}.",
+        "far": "That's not enough. We want {money}.",
+        "insulted": "Is that a joke? {money}, or we hang up.",
+        "accept": "Deal.",
+        "walk": "We're done here.",
+        "time": "We have other calls to make. Goodbye.",
+        "rival": "{money}."
+      },
+      "player": {
+        "open": "Here is what I want.",
+        "close": "We're close. A little more.",
+        "far": "That's far from what I'm worth.",
+        "insulted": "You're wasting my time.",
+        "accept": "Deal! Where do I sign?",
+        "walk": "I'm off. Good luck.",
+        "rival": "My phone rings: {club} wants me too. I want more now.",
+        "time": "Time's up. I'm signing elsewhere."
+      },
+      "laterHint": "The window is shut: if you agree, he joins when it opens again. Fee and signing fee are paid then.",
+      "agreed": "Agreed!",
+      "joinsLater": "He joins when the transfer window opens."
     },
     "pause": "Pause",
     "play": "Play",
@@ -2914,7 +2977,12 @@
       "fillers": "The squad was too thin: the board signed {count} amateurs.",
       "seasonEnd": "Season {season} is over: position {rank}.",
       "worldCup": "World tournament: {winner} wins! {count} of our players took part. Hurt: {hurt}",
-      "continentalCup": "Continental championship: {winner} wins! {count} of our players took part. Hurt: {hurt}"
+      "continentalCup": "Continental championship: {winner} wins! {count} of our players took part. Hurt: {hurt}",
+      "offerGone": "{club} won't pay more for {player} and has lost interest.",
+      "clausePaid": "{club} has paid {player}'s release clause of {fee}k. He is gone.",
+      "wageWarning": "The board: wages of {bill}k a week are over the budget of {budget}k.",
+      "arrivals": "The window opens: {names} joined the squad.",
+      "arrivalOff": "{count} agreed transfer(s) fell through: the player retired."
     },
     "events": {
       "raise": {
@@ -2937,7 +3005,8 @@
       "bid": {
         "text": "{club} offers {fee}k for {player}.",
         "accept": "Sell",
-        "decline": "Keep him"
+        "decline": "Keep him",
+        "haggle": "Ask for more"
       },
       "flu": {
         "text": "Flu is going round the dressing room.",
@@ -3012,15 +3081,43 @@
       "offer": {
         "text": "{club} offers {fee}k for {player}, who is on the list.",
         "accept": "Sell",
-        "decline": "Decline"
+        "decline": "Decline",
+        "haggle": "Ask for more"
       },
       "job": {
         "text": "{club} wants you as their new manager!",
         "accept": "Take the job",
         "decline": "Stay loyal"
+      },
+      "offerUp": {
+        "text": "{club} raises its offer for {player} to {fee}k. Final offer.",
+        "accept": "Sell",
+        "decline": "Keep him"
+      },
+      "promise": {
+        "text": "{player} was promised a place as {status} and keeps sitting out. He wants to talk.",
+        "start": "He will play",
+        "demote": "Tell him the truth",
+        "list": "He may go"
       }
     },
-    "trust": "Board trust +{value}"
+    "trust": "Board trust +{value}",
+    "asksWage": "Asks",
+    "snubbed": "left out {count}×",
+    "renewTalk": "Talk about a new contract",
+    "talkFree": "Talk to him (free agent)",
+    "talkFor": "Talk to his club (asks {money})",
+    "freeAgentShort": "free",
+    "wageBudget": "Budget {money}/wk",
+    "overBudget": "Over the board's wage budget: its confidence sinks every week.",
+    "status": {
+      "key": "Key player",
+      "first": "Starter",
+      "rotation": "Rotation",
+      "backup": "Back-up"
+    },
+    "arriving": "Joining when the window opens",
+    "windowShutHint": "The window is shut. Transfers agreed now are done when it opens again, in {count} week. | The window is shut. Transfers agreed now are done when it opens again, in {count} weeks."
   },
   "captcha": {
     "name": "I Am Not a Robot",

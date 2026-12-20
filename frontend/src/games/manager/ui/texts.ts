@@ -5,6 +5,7 @@ import type { Note } from '../model'
 export function noteParams(t: Composer['t'], note: Note): Record<string, string | number> {
   const params = { ...(note.params ?? {}) }
   if (typeof params.facility === 'string') params.facility = t(`games.manager.facilities.${params.facility}.name`)
+  if (typeof params.status === 'string') params.status = t(`games.manager.status.${params.status}`)
   if (typeof params.winner === 'string') params.winner = t(`games.manager.nations.${params.winner}`)
   return params
 }
@@ -20,5 +21,5 @@ export const NOTE_ICONS: Record<string, string> = {
   expiring: '📝', retired: '👋', left: '🚪', youth: '🌱', fillers: '🧢', seasonEnd: '🏁', worldCup: '🌐', continentalCup: '🇪🇺',
   raise: '💰', interview: '🎙️', party: '🍾', bid: '📨', flu: '🤧', friendly: '🤝', openTraining: '👨‍👩‍👧', storm: '⛈️', talent: '💎',
   tv: '📺', mayor: '🏛️', unhappy: '😠', charity: '❤️', boardYouth: '🧒', overload: '🥵', scoutTip: '🔭', sponsorParty: '🥂', legend: '🎖️',
-  offer: '📨', job: '💼',
+  offer: '📨', job: '💼', offerUp: '📨', offerGone: '👋', promise: '😤', clausePaid: '🧾', wageWarning: '💶', arrivals: '🗓️', arrivalOff: '❌',
 }

@@ -4,8 +4,8 @@ import { rollEvent } from './events'
 import { quickMatch, ratingsOf, shootout, sideStrength, makeSide, startMatch, type MatchState } from './match'
 import {
   AMATEURS, BUILDS, CAPACITY, clubById, clubPower, countryOfClub, LEAGUE_SIZE, LEVEL_RULES, makePlayer, makeWorld, overall, PLEDGES,
-  playerById, ROLES, squadOf, staffWage, standsFor, TIERS, valueOf, wageFor, bestEleven, bestBench, POSITIONS,
-  type Career, type Club, type Day, type Facility, type Note, type Player, type Pos, type Role, type Staff, type Pledge, type Strength,
+  playerById, ROLES, squadOf, staffWage, standsFor, STATUSES, TIERS, valueOf, wageFor, available, bestEleven, bestBench, POSITIONS,
+  type Career, type Club, type Day, type Facility, type Note, type Player, type Pos, type Role, type Staff, type Pledge, type Strength, type Terms,
 } from './model'
 import { COUNTRIES, surname, type Country, type Nation } from './names'
 
@@ -209,7 +209,10 @@ export function takeOver(career: Career, clubId: number) {
   career.notes = career.notes.filter((entry) => !entry.choices)
   career.tactics = { formation: '4-4-2', mentality: 1, eleven: [], bench: [], familiarity: 70, auto: true }
   career.ledger = {}
+  career.talks = {}
+  career.pending = []
   pickTeam(career)
+  career.wageBudget = budgetForWages(career)
   refreshCandidates(career)
   refreshMarket(career)
   if (career.day >= 0) {
@@ -317,9 +320,20 @@ export function beginSeason(career: Career, ambition: number, pledge: Pledge, sp
   career.sponsor = { weekly: deal.weekly, name: deal.name, perWin: deal.perWin }
   pay(career, 'board', chosen.boost)
   pay(career, 'sponsor', deal.upfront)
+  career.wageBudget = budgetForWages(career)
   career.day = 0
   pickTeam(career)
 }
+
+// ---- Wages ----
+
+export const wageBill = (career: Career) => Math.round(squadOf(career, career.clubId).reduce((sum, player) => sum + player.wage, 0) * 10) / 10
+/** What the board allows for wages this season: the bill as it stands with room for a signing or two. */
+function budgetForWages(career: Career) {
+  const bill = wageBill(career)
+  return Math.round(Math.max(bill * 1.15, bill + TIERS[ownTier(career)]!.sponsor * 0.12) * 10) / 10
+}
+export const wageBudget = (career: Career) => career.wageBudget ?? budgetForWages(career)
 
 // ---- Money ----
 
@@ -426,6 +440,7 @@ export function completeDay(career: Career, prepared?: Prepared) {
   }
   week(career, random, date)
   career.day++
+  if (career.day === WINTER) arrivals(career)
   if (career.day >= CALENDAR.length) endSeason(career)
 }
 
@@ -478,9 +493,11 @@ function applyOwnMatch(career: Career, fixture: Fixture, prepared: Prepared, ran
   const scorers = state.events.filter((event) => (event.kind === 'goal' || event.kind === 'penGoal') && event.player).map((event) => {
     const player = find(event.player!)
     if (player && player.id > 0) player.goals++
+    if (player?.goalBonus && player.club === career.clubId) pay(career, 'bonuses', -player.goalBonus)
     return { id: event.player!, name: player?.name ?? '?', minute: event.minute, side: event.side }
   })
   for (const id of state.hurt) if (id > 0) hurt(career, find(id), random)
+  keptPromises(career, ratings)
   let attendance = 0
   let income = 0
   if (home) {
@@ -550,7 +567,8 @@ function week(career: Career, random: Random, date: Day) {
   pay(career, 'tv', TIERS[tier]!.tv)
   if (career.sponsor) pay(career, 'sponsor', career.sponsor.weekly)
   pay(career, 'shop', Math.round((career.fans / 100) * (0.3 + facilities.shop * 0.7) * TIERS[tier]!.sponsor * 0.35 * 10) / 10)
-  pay(career, 'wages', -Math.round(squadOf(career, career.clubId).reduce((sum, player) => sum + player.wage, 0) * 10) / 10)
+  const bill = wageBill(career)
+  pay(career, 'wages', -bill)
   pay(career, 'staff', -Object.values(career.staff).reduce((sum, member) => sum + (member?.wage ?? 0), 0))
   pay(career, 'upkeep', -Math.round((2 + club.cap * 0.0004 + Object.values(facilities).reduce((a, b) => a + b, 0) * 1.2) * 10) / 10)
 
@@ -565,6 +583,12 @@ function week(career: Career, random: Random, date: Day) {
 
   career.fans += [0.5, 0, -0.7][career.ticket]! + (50 - career.fans) * 0.02
   if (career.fans < 25) career.board -= 1
+  // Wages over the budget weigh on the board.
+  const budget = wageBudget(career)
+  if (bill > budget) {
+    career.board -= Math.min(1.5, ((bill - budget) / budget) * 6) * patienceFactor(career)
+    if (!career.notes.some((entry) => entry.key === 'wageWarning' && entry.week > career.week - 8)) note(career, 'wageWarning', { bill, budget })
+  }
   if (career.money < 0) {
     career.debtWeeks++
     career.board -= 2 * patienceFactor(career)
@@ -580,7 +604,10 @@ function week(career: Career, random: Random, date: Day) {
   if (career.board < 25 && !career.notes.some((entry) => entry.key === 'boardWarning' && entry.week > career.week - 6)) note(career, 'boardWarning', {})
   if (career.board <= 0 || career.debtWeeks > 10) sack(career)
 
-  if (marketOpen(career.day)) offersForListed(career, random)
+  if (marketOpen(career.day)) {
+    offersForListed(career, random)
+    clausesPaid(career, random)
+  }
   if (career.week % 2 === 0) refreshMarket(career)
   if (career.week % 4 === 0) refreshCandidates(career)
   if (career.day === WINTER && !career.sacked) jobOffers(career, false)
@@ -666,10 +693,41 @@ export function acceptJob(career: Career, clubId: number) {
 export function refreshMarket(career: Career) {
   const random = new Random(career.seed, `market|${career.country}|${career.week}|${career.clubId}`)
   const tier = ownTier(career)
-  const pool = career.players.filter((player) => player.club >= 0 && player.club !== career.clubId && player.inj === 0 && (player.club === 0 || Math.abs(clubById(career, player.club).tier - tier) <= 1))
+  freeAgents(career, random)
+  const pool = career.players.filter((player) => player.club >= 0 && player.club !== career.clubId && (player.inj === 0 || player.club === 0) && (player.club === 0 || Math.abs(clubById(career, player.club).tier - tier) <= 1))
   const free = pool.filter((player) => player.club === 0)
   const picked = random.shuffle(pool.filter((player) => player.club !== 0)).slice(0, 14)
   career.market = [...random.shuffle(free).slice(0, 4), ...picked].map((player) => player.id)
+}
+
+/** How many players without a club are about. */
+const FREE_AGENTS = 8
+
+/**
+ * The players without a club: a good, fit one is signed by another club within two weeks; those left are
+ * mostly old, weak or hurt, and new ones of those turn up.
+ */
+function freeAgents(career: Career, random: Random) {
+  const level = TIERS[ownTier(career)]!.strength
+  const clubs = career.clubs.filter((club) => club.id !== career.clubId && club.tier < 3)
+  for (const player of career.players) {
+    if (player.club !== 0 || player.inj > 0 || player.age > 30 || overall(player) < level - 3) continue
+    player.club = random.pick(clubs).id
+    player.con = random.between(1, 3)
+    player.wage = wageFor(overall(player))
+  }
+  let free = career.players.filter((player) => player.club === 0).length
+  for (; free < FREE_AGENTS; free++) {
+    const kind = random.next()
+    const pos = random.pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW'] as Pos[])
+    const [age, target] = kind < 0.4 ? [random.between(32, 35), level + random.between(-4, 2)]
+      : kind < 0.75 ? [random.between(21, 29), level - random.between(7, 14)]
+      : [random.between(22, 31), level + random.between(-4, 3)]
+    const player = makePlayer(random, career.country, career.nextId++, pos, age, target, 0)
+    if (kind >= 0.75) player.inj = random.between(4, 14)
+    player.con = 1
+    career.players.push(player)
+  }
 }
 
 /** What [player] costs to buy, in thousands: nothing for one without a club, who wants a signing fee instead. */
@@ -684,28 +742,86 @@ export function wouldJoin(career: Career, player: Player): boolean {
   return overall(player) <= TIERS[club.tier]!.strength + 6 + club.rep / 8
 }
 
-export type BuyRefusal = 'closed' | 'money' | 'full' | 'unwilling'
-export function canBuy(career: Career, player: Player): BuyRefusal | undefined {
-  if (!marketOpen(career.day)) return 'closed'
-  if (squadOf(career, career.clubId).length >= 30) return 'full'
-  if (!wouldJoin(career, player)) return 'unwilling'
-  if (career.money < askingPrice(player) + signingFee(player)) return 'money'
-  return undefined
+/** Whether a transfer of [player] to us waits for the next window. */
+export const isPending = (career: Career, id: number) => !!career.pending?.some((deal) => deal.player === id)
+/** What the transfers waiting for the window will cost. */
+export const committed = (career: Career) => (career.pending ?? []).reduce((sum, deal) => sum + deal.fee + deal.terms.signOn, 0)
+
+/** [player] joins us on [terms] (or, without [from], stays with us on them); a transfer pays his club. */
+export function signPlayer(career: Career, player: Player, from: { seller: number; fee: number; sellOn: number } | undefined, terms: Terms) {
+  if (from?.fee) pay(career, 'transfers', -from.fee)
+  if (terms.signOn) pay(career, 'bonuses', -terms.signOn)
+  Object.assign(player, {
+    club: career.clubId, wage: terms.wage, con: terms.years, status: terms.status, clause: terms.clause || undefined,
+    goalBonus: terms.goalBonus || undefined, snub: 0, form: Math.min(3, player.form + (from ? 1 : 0.5)),
+  })
+  if (!from) return
+  player.form = Math.max(player.form, 1)
+  player.sellOn = from.sellOn && from.seller > 0 ? { club: from.seller, pct: from.sellOn } : undefined
+  career.market = career.market.filter((id) => id !== player.id)
+  if (from.seller > 0) refill(career, from.seller)
 }
 
-export function buy(career: Career, player: Player): BuyRefusal | undefined {
-  const refused = canBuy(career, player)
-  if (refused) return refused
-  const seller = player.club
-  pay(career, 'transfers', -askingPrice(player) - signingFee(player))
-  player.club = career.clubId
-  player.wage = askedWage(player)
-  player.con = 3
-  player.form = 1
-  career.market = career.market.filter((id) => id !== player.id)
-  if (seller > 0) refill(career, seller)
+/** The window opens: the transfers agreed while it was shut are done; one whose player retired falls through. */
+function arrivals(career: Career) {
+  const deals = career.pending ?? []
+  if (!deals.length) return
+  career.pending = []
+  const joined: string[] = []
+  for (const deal of deals) {
+    const player = playerById(career, deal.player)
+    if (!player) continue
+    signPlayer(career, player, deal, deal.terms)
+    joined.push(player.name)
+  }
+  if (joined.length) note(career, 'arrivals', { names: joined.join(', '), count: joined.length })
+  if (joined.length < deals.length) note(career, 'arrivalOff', { count: deals.length - joined.length })
   pickTeam(career)
-  return undefined
+}
+
+/** A club that wants one of ours pays his release clause: he goes, whether we like it or not. */
+function clausesPaid(career: Career, random: Random) {
+  const tier = ownTier(career)
+  for (const player of squadOf(career, career.clubId)) {
+    if (!player.clause || overall(player) < TIERS[tier]!.strength + 3) continue
+    const bargain = valueOf(player) * 1.7 - player.clause
+    if (bargain <= 0 || random.next() > 0.05 * (bargain / (valueOf(player) * 1.7)) * 4) continue
+    const buyers = career.clubs.filter((club) => club.id !== career.clubId && (club.tier < tier || (club.tier === tier && club.rep > ownClub(career).rep)))
+    if (!buyers.length) continue
+    const buyer = random.pick(buyers)
+    note(career, 'clausePaid', { player: player.name, club: buyer.name, fee: player.clause })
+    sell(career, player, buyer.id, player.clause)
+    return
+  }
+}
+
+/** How long each promised part puts up with sitting out. */
+const PATIENCE_LEFT_OUT: Record<string, number> = { key: 2, first: 3, rotation: 6 }
+
+/** After a match: those promised a part who did not play grow sulky, and at last come to the desk. */
+function keptPromises(career: Career, ratings: Map<number, number>) {
+  for (const player of squadOf(career, career.clubId)) {
+    const limit = player.status && PATIENCE_LEFT_OUT[player.status]
+    if (!limit) continue
+    if (ratings.has(player.id) || !available(player)) {
+      player.snub = 0
+      continue
+    }
+    player.snub = (player.snub ?? 0) + 1
+    if (player.snub < limit) continue
+    player.form = Math.max(-3, player.form - 0.6)
+    if (!career.notes.some((entry) => entry.choices && entry.data?.player === player.id)) note(career, 'promise', { player: player.name, status: player.status! }, { player: player.id }, ['start', 'demote', 'list'])
+  }
+}
+
+/** The manager answers a player who was promised more: he will play, he is told the truth, or he may go. */
+export function answerPromise(career: Career, player: Player, choice: string) {
+  player.snub = 0
+  if (choice === 'start') player.form = Math.min(3, player.form + 0.5)
+  else if (choice === 'demote') {
+    player.status = STATUSES[Math.min(STATUSES.length - 1, STATUSES.indexOf(player.status ?? 'backup') + 1)]
+    player.form = Math.max(-3, player.form - 1.5)
+  } else if (!career.listed.includes(player.id)) career.listed = [...career.listed, player.id]
 }
 
 /** Players listed for sale draw offers now and then. */
@@ -717,7 +833,7 @@ function offersForListed(career: Career, random: Random) {
     if (random.next() > 0.35) continue
     const buyer = random.pick(career.clubs.filter((club) => club.id !== career.clubId && Math.abs(club.tier - ownTier(career)) <= 1))
     const fee = Math.round((valueOf(player) * (0.75 + random.next() * 0.4)) / 5) * 5
-    note(career, 'offer', { player: player.name, club: buyer.name, fee }, { player: id, club: buyer.id, fee }, ['accept', 'decline'])
+    note(career, 'offer', { player: player.name, club: buyer.name, fee }, { player: id, club: buyer.id, fee }, ['accept', 'haggle', 'decline'])
   }
 }
 
@@ -729,6 +845,8 @@ function dropFromTeam(career: Career, id: number) {
 
 /** [player] goes to [club] for [fee]. */
 export function sell(career: Career, player: Player, club: number, fee: number) {
+  if (player.sellOn) pay(career, 'transfers', -Math.round(fee * player.sellOn.pct) / 100)
+  endContract(player)
   player.club = club
   player.wage = wageFor(overall(player))
   dropFromTeam(career, player.id)
@@ -737,22 +855,21 @@ export function sell(career: Career, player: Player, club: number, fee: number) 
   pickTeam(career)
 }
 
+/** What is left of his contract, the half of it paid out when he is let go. */
+export const releaseCost = (player: Player) => Math.round(player.wage * 20 * Math.max(1, player.con) * 0.5)
+/** What only his contract with us held. */
+function endContract(player: Player) {
+  for (const key of ['status', 'clause', 'goalBonus', 'sellOn', 'snub'] as const) delete player[key]
+}
+
 /** Lets [player] go: half the contract left is paid out. */
 export function release(career: Career, player: Player) {
-  pay(career, 'transfers', -Math.round(player.wage * 20 * Math.max(1, player.con) * 0.5))
+  pay(career, 'transfers', -releaseCost(player))
+  endContract(player)
   player.club = 0
   player.con = 1
   dropFromTeam(career, player.id)
   pickTeam(career)
-}
-
-/** Keeps [player] for more seasons at the wage he asks; false if he will not stay. */
-export function renew(career: Career, player: Player): boolean {
-  if ((player.form < -1.2 && overall(player) > 55) || !wouldJoin(career, player)) return false
-  player.wage = Math.max(player.wage, askedWage(player))
-  player.con = player.age >= 31 ? 1 : player.age >= 28 ? 2 : 3
-  player.form = Math.min(3, player.form + 0.5)
-  return true
 }
 
 export function refreshCandidates(career: Career) {
@@ -792,7 +909,7 @@ export function startBuild(career: Career, facility: Facility): boolean {
 }
 
 /** A club the computer runs gets players back up to a full squad. */
-function refill(career: Career, clubId: number) {
+export function refill(career: Career, clubId: number) {
   const club = clubById(career, clubId)
   const squad = squadOf(career, clubId)
   const random = new Random(career.seed, `refill|${career.week}|${clubId}|${squad.length}`)
@@ -943,6 +1060,7 @@ export function endSeason(career: Career): SeasonEnd {
   ageAndRenew(career, random)
   career.season++
   career.day = -1
+  arrivals(career)
   career.goal = undefined
   career.sponsor = undefined
   career.results = [[], [], []]
@@ -977,6 +1095,7 @@ function ageAndRenew(career: Career, random: Random) {
     if (player.con <= 0) {
       if (player.club === career.clubId) {
         left.push(player.name)
+        endContract(player)
         player.club = 0
       } else if (player.club > 0 && random.next() < 0.75) player.con = random.between(1, 3)
       else player.club = 0
