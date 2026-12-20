@@ -454,42 +454,8 @@ const resultText = computed(() => {
         <button v-else type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" :title="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
         <span v-if="!titleShown" class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
-        <!-- The stages and the high scores open from the title screen too; in a game, only what helps while playing. -->
-        <button
-          v-if="info.editor && titleShown"
-          type="button"
-          class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary"
-          :class="overlay === 'stages' ? 'border-primary bg-primary' : 'border-foreground/70'"
-          :aria-label="t('games.stages.title')"
-          :title="t('games.stages.title')"
-          :aria-expanded="overlay === 'stages'"
-          data-stages-open
-          @click="toggle('stages')"
-        >🗂️</button>
-        <button
-          v-if="info.highScores && titleShown"
-          type="button"
-          class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary"
-          :class="overlay === 'scores' ? 'border-primary bg-primary' : 'border-foreground/70'"
-          :aria-label="t('games.highScores.title')"
-          :title="t('games.highScores.title')"
-          :aria-expanded="overlay === 'scores'"
-          data-high-scores
-          @click="toggle('scores')"
-        >🏆</button>
+        <!-- The stages, the high scores and how to play are big buttons on the title screen: the bar repeats none of them. -->
         <FullscreenButton />
-        <!-- How to play is on the title, where a game on hold waits too; not while playing. -->
-        <button
-          v-if="titleShown"
-          type="button"
-          class="grid size-9 shrink-0 place-items-center border-2 text-base font-black hover:border-primary hover:text-primary"
-          :class="helpOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/70'"
-          :aria-label="t('games.howToPlay')"
-          :aria-expanded="helpOpen"
-          aria-controls="game-help"
-          data-game-help
-          @click="toggle('help')"
-        >?</button>
       </header>
       <div v-if="helpOpen" id="game-help" class="absolute inset-x-3 top-14 z-30 grid max-h-[75%] gap-2 overflow-y-auto border-2 border-primary bg-card p-4 text-sm shadow-[4px_4px_0_var(--hard-shadow)]" data-help-text>
         <div class="flex items-start gap-2">
