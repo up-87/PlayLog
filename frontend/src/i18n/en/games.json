@@ -1985,7 +1985,8 @@
       "puzzle": "Puzzles",
       "action": "Action",
       "board": "Board games for two",
-      "cards": "Card & table games"
+      "cards": "Card & table games",
+      "strategy": "Strategy & simulation"
     },
     "players": {
       "solo": "Alone",
@@ -2431,5 +2432,594 @@
       "medium": "The bots guess as quick as most.",
       "hard": "The bots are quick at guessing."
     }
+  },
+  "manager": {
+    "name": "Club Manager",
+    "description": "Take a small club from the third tier to the top: line-up, training, stadium, staff, transfers, the board and the fans, season after season.",
+    "guide": {
+      "goal": "Build a club over many seasons: meet the board's goals, keep the fans happy, and climb to the top flight and beyond.",
+      "how": "Every week you set the training and the line-up, then play the next match on the stadium's scoreboard. In between come decisions: players want more money, sponsors call, storms hit the stand. Build your ground, hire co-trainers, buy and sell players. Win and other clubs (even abroad) will want you; lose too often and the board sacks you. Your career is saved after every week.",
+      "easy": "More money, a patient board, weaker rivals.",
+      "medium": "A fair start.",
+      "hard": "Little money, an impatient board, stronger rivals, more injuries."
+    },
+    "menu": "Club menu",
+    "newCareer": "New career",
+    "newCareerHint": "Choose a country and a club. The clubs are made up; only the towns are real.",
+    "country": "Country",
+    "suggested": "Start here",
+    "strength": "Strength",
+    "dealing": "Setting up the leagues…",
+    "startCareer": "Start career",
+    "countries": {
+      "en": "England",
+      "de": "Germany",
+      "es": "Spain",
+      "it": "Italy",
+      "fr": "France",
+      "nl": "Netherlands",
+      "pt": "Portugal"
+    },
+    "nations": {
+      "en": "England",
+      "de": "Germany",
+      "es": "Spain",
+      "it": "Italy",
+      "fr": "France",
+      "nl": "the Netherlands",
+      "pt": "Portugal",
+      "xx": "a nation from elsewhere"
+    },
+    "tiers": {
+      "0": "Top flight",
+      "1": "Second tier",
+      "2": "Third tier",
+      "3": "Amateurs"
+    },
+    "competition": {
+      "league": "League",
+      "cup": "Cup",
+      "cont": "Continental Cup"
+    },
+    "cupRounds": {
+      "0": "Round 1",
+      "1": "Round 2",
+      "2": "Last 16",
+      "3": "Quarter-final",
+      "4": "Semi-final",
+      "5": "Final"
+    },
+    "contRounds": {
+      "0": "Last 32",
+      "1": "Last 16",
+      "2": "Quarter-final",
+      "3": "Semi-final",
+      "4": "Final"
+    },
+    "preseason": "Season {season} · Pre-season",
+    "dateLabel": "Season {season} · Week {week}/{weeks} · {kind}",
+    "screens": {
+      "office": "Office",
+      "squad": "Squad",
+      "tactics": "Tactics",
+      "training": "Training",
+      "club": "Club",
+      "table": "Tables",
+      "market": "Transfers"
+    },
+    "today": "Today",
+    "inWeeks": "Next week | In {count} weeks",
+    "round": "Round {round}",
+    "vsHome": "vs {club} (home)",
+    "vsAway": "at {club}",
+    "theirRank": "They: position {rank}.",
+    "ourRank": "We: position {rank} after {played} games",
+    "noMatches": "No more matches this season.",
+    "decideFirst": "Decide first ({count} on the desk)",
+    "toMatch": "To the match",
+    "continue": "Continue",
+    "lastMatch": "Last match",
+    "pens": "pens",
+    "board": "Board",
+    "fans": "Fans",
+    "goalRank": "Top {rank}",
+    "goalCup": "Cup: reach {round}",
+    "reputation": "Reputation {value}",
+    "newsTitle": "News",
+    "retire": "Retire from football",
+    "retireConfirm": "End this career for good?",
+    "retireYes": "Retire",
+    "retireNo": "Keep going",
+    "retiredText": "Retired after {seasons} seasons: {trophies} trophies, {promotions} promotions, last at {club}.",
+    "noOffersText": "Sacked, and no club wants you any more. {seasons} seasons, {trophies} trophies, {promotions} promotions.",
+    "seasonReview": "Season {season}",
+    "finished": "Position {rank} in the {tier}",
+    "goalMet": "Goal met (top {rank}).",
+    "goalMissed": "Goal missed (top {rank}).",
+    "newClubNow": "Now at {club}.",
+    "ambitionTitle": "The board's goal",
+    "ambitionHint": "The board rates the squad as number {rank} of the league. The bolder the goal, the more money now and as a bonus, and the deeper the fall if you miss.",
+    "ambitions": {
+      "safe": "Cautious",
+      "fair": "Realistic",
+      "bold": "Ambitious"
+    },
+    "bonus": "Bonus {money}",
+    "boost": "Budget +{money} now",
+    "pledgeTitle": "Your promise to the fans",
+    "pledges": {
+      "attack": {
+        "short": "Attacking football",
+        "long": "52 league goals or more."
+      },
+      "youth": {
+        "short": "Youth",
+        "long": "3 players aged 21 or younger with 10+ games."
+      },
+      "fortress": {
+        "short": "Fortress",
+        "long": "No more than 3 home defeats."
+      }
+    },
+    "sponsorTitle": "Shirt sponsor",
+    "perWeek": "{money} a week",
+    "perWin": "+{money} per win",
+    "upfront": "{money} up front",
+    "kickOffSeason": "Kick off season {season}",
+    "sort": {
+      "pos": "Position",
+      "ovr": "Strength",
+      "age": "Age",
+      "fit": "Fitness"
+    },
+    "squadWages": "Wages: {money} a week",
+    "pos": {
+      "GK": "GK",
+      "DF": "DF",
+      "MF": "MF",
+      "FW": "FW"
+    },
+    "posLong": {
+      "GK": "Goalkeeper",
+      "DF": "Defender",
+      "MF": "Midfielder",
+      "FW": "Forward"
+    },
+    "inEleven": "In the starting eleven",
+    "injuredFor": "Injured: one more week | Injured: {weeks} more weeks",
+    "bannedFor": "Banned for one match | Banned for {count} matches",
+    "listed": "On the transfer list",
+    "contractEnds": "Contract ends this season",
+    "ageYears": "{age} years",
+    "freeAgent": "without a club",
+    "traits": {
+      "glass": "Injury-prone",
+      "leader": "Leader",
+      "pro": "Model pro",
+      "lazy": "Lazy in training"
+    },
+    "stats": {
+      "gk": "Goalkeeping",
+      "df": "Defending",
+      "pa": "Passing",
+      "sh": "Shooting",
+      "ph": "Physique"
+    },
+    "fitness": "Fitness",
+    "morale": "Morale",
+    "wage": "Wage",
+    "weekShort": "wk",
+    "value": "Value",
+    "contract": "Contract",
+    "seasonsLeft": "this season | {count} seasons",
+    "seasonStats": "Season",
+    "renew": "Extend ({money}/wk)",
+    "renewed": "He signed a new contract.",
+    "wontRenew": "He does not want to stay.",
+    "list": "Put on list",
+    "unlist": "Take off list",
+    "release": "Release",
+    "releaseConfirm": "Release, pay {money}",
+    "signFree": "Sign (fee {money})",
+    "buyFor": "Buy for {money}",
+    "signed": "{player} has joined!",
+    "refusal": {
+      "closed": "The transfer window is closed.",
+      "money": "Not enough money.",
+      "full": "The squad is full (30).",
+      "unwilling": "He thinks the club is too small for him."
+    },
+    "mentality": {
+      "0": "Defensive",
+      "1": "Balanced",
+      "2": "Attacking"
+    },
+    "familiarity": "Drilled",
+    "bestEleven": "Best eleven",
+    "lineup": "Line-up",
+    "empty": "empty",
+    "tacticsHint": "Tap a place, then a player below (or another place) to change the line-up. A new formation has to be drilled first.",
+    "tacticsPicked": "Now tap the player for this place.",
+    "avgFitness": "Fitness",
+    "tired": "Tired",
+    "injured": "Injured",
+    "intensityTitle": "Intensity",
+    "intensity": {
+      "0": {
+        "name": "Light",
+        "text": "Rest: much fitness back, little progress."
+      },
+      "1": {
+        "name": "Normal",
+        "text": "Balanced progress and recovery."
+      },
+      "2": {
+        "name": "Hard",
+        "text": "Fast progress, tired legs, more injuries."
+      }
+    },
+    "focusTitle": "Focus",
+    "focus": {
+      "balanced": {
+        "name": "Balanced",
+        "text": "Each player works on what his position needs."
+      },
+      "fitness": {
+        "name": "Fitness",
+        "text": "Physique and quicker recovery."
+      },
+      "defence": {
+        "name": "Defence",
+        "text": "Defending, and keepers keep."
+      },
+      "attack": {
+        "name": "Finishing",
+        "text": "Shooting."
+      },
+      "passing": {
+        "name": "Passing",
+        "text": "Passing and moving."
+      },
+      "tactics": {
+        "name": "Tactics",
+        "text": "Drills the formation fast; less individual progress."
+      }
+    },
+    "trainingHint": "Young players grow most, usually until about 26, though not every talent makes it. Older players slowly fade. Co-trainers and a training ground help.",
+    "clubTabs": {
+      "stadium": "Stadium",
+      "staff": "Co-trainers",
+      "finance": "Money"
+    },
+    "tickets": "Tickets",
+    "ticket": {
+      "0": "Cheap",
+      "1": "Normal",
+      "2": "Dear"
+    },
+    "ticketHint": "{price} a seat. Cheap tickets fill the stands and please the fans, dear ones bring more money per seat.",
+    "building": "{facility}: ready in {weeks} weeks",
+    "buildStarted": "Work on the {facility} has begun.",
+    "buildBusy": "Only one building site at a time.",
+    "weeks": "1 week | {count} weeks",
+    "maxed": "Complete",
+    "facilities": {
+      "stands": {
+        "name": "Stands",
+        "text": "Next level: {seats} seats."
+      },
+      "board": {
+        "name": "Scoreboard",
+        "text": "From an old hand-hung board to a split-flap board, LEDs and a video wall."
+      },
+      "training": {
+        "name": "Training ground",
+        "text": "Players improve faster."
+      },
+      "medical": {
+        "name": "Medical centre",
+        "text": "Injuries heal faster."
+      },
+      "youth": {
+        "name": "Youth academy",
+        "text": "More and better youngsters each summer."
+      },
+      "shop": {
+        "name": "Fan shop",
+        "text": "More money from shirts and scarves."
+      },
+      "vip": {
+        "name": "VIP boxes",
+        "text": "More from each home match, better sponsors."
+      }
+    },
+    "roles": {
+      "assistant": {
+        "name": "Assistant coach",
+        "text": "Players improve faster in training."
+      },
+      "fitness": {
+        "name": "Fitness coach",
+        "text": "Quicker recovery, fewer training injuries."
+      },
+      "physio": {
+        "name": "Physio",
+        "text": "Injured players are back sooner."
+      },
+      "scout": {
+        "name": "Scout",
+        "text": "Shows how good players may become, and finds talents."
+      }
+    },
+    "hire": "Hire",
+    "fire": "Fire",
+    "staffHint": "Hiring costs three weeks' wages, firing four. New candidates come every few weeks.",
+    "seasonMoney": "Season {season}",
+    "lastWeekMoney": "Last week",
+    "total": "Total",
+    "inDebt": "In the red for {weeks} weeks: the board is losing patience.",
+    "ledger": {
+      "board": "Board",
+      "sponsor": "Sponsor",
+      "tickets": "Tickets",
+      "tv": "TV money",
+      "shop": "Fan shop",
+      "wages": "Wages",
+      "staff": "Co-trainers",
+      "upkeep": "Upkeep",
+      "building": "Building",
+      "transfers": "Transfers",
+      "cup": "Cup",
+      "continental": "Continental Cup",
+      "events": "Other"
+    },
+    "club": "Club",
+    "playedShort": "P",
+    "pointsShort": "Pts",
+    "stillIn": "Still in: last {count}",
+    "out": "Out.",
+    "notQualified": "Not qualified this season: finish in the top four of the top flight.",
+    "windowOpen": "Window open",
+    "windowClosed": "Window closed",
+    "all": "All",
+    "marketEmpty": "Nobody on offer right now.",
+    "marketHint": "The list changes every two weeks. Greyed-out players think your club is too small. Windows: pre-season and the first weeks, and in winter.",
+    "ourListed": "Our players for sale",
+    "sackedTitle": "Sacked!",
+    "sackedOffers": "The board has let you go. These clubs would take you on:",
+    "sackedNone": "The board has let you go, and no club wants you.",
+    "endCareer": "End career",
+    "fullTime": "Full time",
+    "afterPens": "{home}:{away} on penalties",
+    "nowRank": "Now position {rank} in the table",
+    "ratings": "Ratings",
+    "otherResults": "Other results",
+    "backToOffice": "Back to the office",
+    "noMatchToday": "No match today.",
+    "changeLineup": "Line-up",
+    "kickOff": "Kick off",
+    "halfTimeTalk": "Half time. What do you tell the team?",
+    "talk": {
+      "calm": "Stay calm",
+      "fire": "Fire them up",
+      "praise": "Praise them"
+    },
+    "pause": "Pause",
+    "play": "Play",
+    "skip": "To the end",
+    "log": "All moments",
+    "whoOff": "Who comes off?",
+    "whoOn": "Who comes on?",
+    "boardGoal": "GOAL",
+    "boardRed": "RED",
+    "boardSub": "ON",
+    "boardHalf": "HALF TIME",
+    "boardEnd": "FULL TIME",
+    "ticker": {
+      "kickoff": {
+        "0": "Kick-off! The ball is rolling.",
+        "1": "Off we go!",
+        "2": "The referee blows his whistle, the match is on."
+      },
+      "half": {
+        "0": "Half time at {score}.",
+        "1": "The whistle for the break: {score}.",
+        "2": "Into the dressing rooms at {score}."
+      },
+      "end": {
+        "0": "Full time! {score}.",
+        "1": "It's over: {score}.",
+        "2": "The final whistle: {score}."
+      },
+      "goal": {
+        "0": "GOAL! {player} scores for {team}!",
+        "1": "GOAL! {other} lays it on, {player} finishes!",
+        "2": "GOAL! {player} hammers it in for {team}!"
+      },
+      "penGoal": {
+        "0": "Penalty for {team} – {player} scores!",
+        "1": "{player} sends the keeper the wrong way. Goal!",
+        "2": "From the spot: {player}, goal!"
+      },
+      "penMiss": {
+        "0": "Penalty for {team} – {other} saves from {player}!",
+        "1": "{player} misses the penalty!",
+        "2": "{other} guesses right and keeps out {player}'s penalty!"
+      },
+      "save": {
+        "0": "{player} shoots – {other} saves.",
+        "1": "Good save by {other} from {player}.",
+        "2": "{player} tries it, {other} is there."
+      },
+      "bigSave": {
+        "0": "What a save! {other} denies {player}!",
+        "1": "{player} all alone… {other} with a superb save!",
+        "2": "Brilliant from {other}, who keeps out {player}!"
+      },
+      "miss": {
+        "0": "{player} shoots wide.",
+        "1": "{player} over the bar.",
+        "2": "Chance for {player}, but it goes wide."
+      },
+      "post": {
+        "0": "Off the post! {player} so close!",
+        "1": "{player} hits the woodwork!",
+        "2": "The crossbar saves them from {player}!"
+      },
+      "block": {
+        "0": "{player}'s shot is blocked.",
+        "1": "Blocked! {player} cannot get it through.",
+        "2": "A defender throws himself in front of {player}'s shot."
+      },
+      "yellow": {
+        "0": "Yellow card for {player}.",
+        "1": "{player} goes into the book.",
+        "2": "Booking: {player}."
+      },
+      "secondYellow": {
+        "0": "Second yellow for {player} – he's off!",
+        "1": "{player} sees yellow again and has to go!",
+        "2": "Yellow-red for {player}!"
+      },
+      "red": {
+        "0": "RED CARD! {player} is sent off!",
+        "1": "Straight red for {player}!",
+        "2": "{player} is off after a wild tackle!"
+      },
+      "injury": {
+        "0": "{player} is down and hurt.",
+        "1": "{player} limps off injured.",
+        "2": "Bad news: {player} is injured."
+      },
+      "sub": {
+        "0": "{player} comes on for {other}.",
+        "1": "Change: {other} off, {player} on.",
+        "2": "{team} bring on {player} for {other}."
+      }
+    },
+    "news": {
+      "welcome": "Welcome to {club}! The board expects a lot. Good luck.",
+      "injury": "{player} is injured and out for {weeks} weeks.",
+      "built": "The {facility} (level {level}) is finished!",
+      "debt": "We are in the red. The board is not amused.",
+      "boardWarning": "The board's patience is running out.",
+      "cupOut": "Out of the cup in the {round}. round.",
+      "cupWon": "CUP WINNERS! The town celebrates.",
+      "contOut": "Out of the Continental Cup.",
+      "contWon": "CONTINENTAL CHAMPIONS! The greatest night in the club's history.",
+      "expiring": "{count} contracts end this season: {names}. Extend them in the squad.",
+      "retired": "Retired: {names}.",
+      "left": "Contract ended, gone: {names}.",
+      "youth": "{count} youngsters come up from the youth: {names}.",
+      "fillers": "The squad was too thin: the board signed {count} amateurs.",
+      "seasonEnd": "Season {season} is over: position {rank}.",
+      "worldCup": "World tournament: {winner} wins! {count} of our players took part. Hurt: {hurt}",
+      "continentalCup": "Continental championship: {winner} wins! {count} of our players took part. Hurt: {hurt}"
+    },
+    "events": {
+      "raise": {
+        "text": "{player} wants more money: {wage}k a week.",
+        "accept": "Agree",
+        "refuse": "Refuse"
+      },
+      "interview": {
+        "text": "The local paper wants an interview before the next match.",
+        "confident": "We'll win!",
+        "modest": "One game at a time",
+        "provoke": "Mock the rivals"
+      },
+      "party": {
+        "text": "{player} was seen partying at 3 a.m. before training.",
+        "fine": "Fine him",
+        "bench": "Leave him out",
+        "ignore": "Let it go"
+      },
+      "bid": {
+        "text": "{club} offers {fee}k for {player}.",
+        "accept": "Sell",
+        "decline": "Keep him"
+      },
+      "flu": {
+        "text": "Flu is going round the dressing room.",
+        "rest": "Light week for all",
+        "trainOn": "Train on"
+      },
+      "friendly": {
+        "text": "A company invites the team to a friendly and pays {money}k.",
+        "accept": "Play",
+        "decline": "No thanks"
+      },
+      "openTraining": {
+        "text": "The fan club asks for an open training session with autographs.",
+        "yes": "Gladly",
+        "no": "No time"
+      },
+      "storm": {
+        "text": "A storm has torn the roof off part of the stand. A proper repair costs {money}k.",
+        "repair": "Repair it",
+        "patch": "Patch it up"
+      },
+      "talent": {
+        "text": "A 17-year-old {pos} from a local club, {player}, is said to be a great talent. Sign him for {fee}k?",
+        "sign": "Sign him",
+        "pass": "Pass"
+      },
+      "tv": {
+        "text": "TV wants to move our next home match to Monday night and pays {money}k.",
+        "accept": "Accept",
+        "decline": "Refuse"
+      },
+      "mayor": {
+        "text": "The mayor offers {money}k from the town for a bigger stadium.",
+        "accept": "Thank you!",
+        "decline": "We'll manage"
+      },
+      "unhappy": {
+        "text": "{player} is unhappy and wants to talk.",
+        "talk": "Talk to him",
+        "list": "Put him on the list",
+        "ignore": "Ignore it"
+      },
+      "charity": {
+        "text": "A charity asks for a benefit match against old stars.",
+        "play": "We'll play",
+        "decline": "Decline"
+      },
+      "boardYouth": {
+        "text": "The board would like to see young {player} play more.",
+        "promise": "Promise it",
+        "refuse": "I pick the team"
+      },
+      "overload": {
+        "text": "The physio warns: {player} is overloaded.",
+        "rest": "Rest him a match",
+        "playOn": "He plays"
+      },
+      "scoutTip": {
+        "text": "Our scout recommends {player} ({club}): he could reach {pot}. He is now on our transfer list.",
+        "ok": "Thanks"
+      },
+      "sponsorParty": {
+        "text": "{sponsor} invites the team to a gala and pays {money}k.",
+        "attend": "We'll come",
+        "skip": "Focus on football"
+      },
+      "legend": {
+        "text": "A club legend turns 80. The fans want a party in the stadium.",
+        "honour": "Throw a party",
+        "decline": "Send flowers"
+      },
+      "offer": {
+        "text": "{club} offers {fee}k for {player}, who is on the list.",
+        "accept": "Sell",
+        "decline": "Decline"
+      },
+      "job": {
+        "text": "{club} wants you as their new manager!",
+        "accept": "Take the job",
+        "decline": "Stay loyal"
+      }
+    },
+    "trust": "Board trust +{value}"
   }
 }

@@ -1,0 +1,1023 @@
+import { Random } from '../random'
+import type { Level } from '../registry'
+import { rollEvent } from './events'
+import { quickMatch, ratingsOf, shootout, sideStrength, makeSide, startMatch, type MatchState } from './match'
+import {
+  AMATEURS, BUILDS, CAPACITY, clubById, clubPower, countryOfClub, LEAGUE_SIZE, LEVEL_RULES, makePlayer, makeWorld, overall, PLEDGES,
+  playerById, ROLES, squadOf, staffWage, standsFor, TIERS, valueOf, wageFor, bestEleven, bestBench, POSITIONS,
+  type Career, type Club, type Day, type Facility, type Note, type Player, type Pos, type Role, type Staff, type Pledge, type Strength,
+} from './model'
+import { COUNTRIES, surname, type Country, type Nation } from './names'
+
+/*
+ * The season's course: the calendar of league, cup and continental days, each day's matches, and
+ * the week around them (training, injuries, money, the board and the fans, the market, events,
+ * offers of other jobs), then the season's end: promotion and relegation, a summer tournament of
+ * the nations every second year, ageing, and the new season.
+ */
+
+// ---- The calendar ----
+
+/** The cup rounds come after these league rounds, the continental rounds after those. */
+const CUP_AFTER = [2, 7, 13, 19, 25, 30]
+const CONT_AFTER = [5, 11, 17, 23, 28]
+export const CUP_ROUNDS = CUP_AFTER.length
+export const CONT_ROUNDS = CONT_AFTER.length
+
+export const CALENDAR: readonly Day[] = (() => {
+  const days: Day[] = []
+  for (let round = 0; round < (LEAGUE_SIZE - 1) * 2; round++) {
+    days.push({ kind: 'league', round })
+    const cup = CUP_AFTER.indexOf(round)
+    if (cup >= 0) days.push({ kind: 'cup', round: cup })
+    const cont = CONT_AFTER.indexOf(round)
+    if (cont >= 0) days.push({ kind: 'cont', round: cont })
+  }
+  return days
+})()
+
+/** Whether players may be bought and sold on [day]: before the season, its first weeks, and in winter. */
+export const marketOpen = (day: number) => day < 7 || (day >= 24 && day < 30)
+/** The day of the winter break, when other clubs may ask for the manager. */
+const WINTER = 24
+
+/** A league's rounds, as pairs of places in its club list: each plays each at home and away. */
+export function fixtures(seed: string, season: number, tier: number): [number, number][][] {
+  const n = LEAGUE_SIZE
+  const order = new Random(seed, `fixtures|${season}|${tier}`).shuffle([...Array(n).keys()])
+  const first: [number, number][][] = []
+  const ring = order.slice(1)
+  for (let round = 0; round < n - 1; round++) {
+    const fixed = order[0]!
+    const opponent = ring[round % ring.length]!
+    const pairs: [number, number][] = [round % 2 ? [fixed, opponent] : [opponent, fixed]]
+    for (let k = 1; k < n / 2; k++) {
+      const a = ring[(round + k) % ring.length]!
+      const b = ring[(round - k + ring.length * 2) % ring.length]!
+      pairs.push(k % 2 ? [a, b] : [b, a])
+    }
+    first.push(pairs)
+  }
+  return [...first, ...first.map((pairs) => pairs.map(([a, b]) => [b, a] as [number, number]))]
+}
+
+const fixtureCache = new Map<string, [number, number][][]>()
+/** A league's rounds as club ids. */
+export function leagueRounds(career: Pick<Career, 'seed' | 'season' | 'leagues' | 'country'>, tier: number): [number, number][][] {
+  const key = `${career.seed}|${career.country}|${career.season}|${tier}`
+  if (!fixtureCache.has(key)) fixtureCache.set(key, fixtures(`${career.seed}${career.country}`, career.season, tier))
+  const clubs = career.leagues[tier]!
+  return fixtureCache.get(key)!.map((pairs) => pairs.map(([a, b]) => [clubs[a]!, clubs[b]!] as [number, number]))
+}
+
+export type Row = { club: number; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; points: number; form: string[] }
+
+export function standings(career: Career, tier: number): Row[] {
+  const rows = new Map<number, Row>(career.leagues[tier]!.map((club) => [club, { club, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0, form: [] }]))
+  leagueRounds(career, tier).forEach((pairs, round) => {
+    const results = career.results[tier]?.[round]
+    if (!results) return
+    pairs.forEach(([home, away], index) => {
+      const result = results[index]
+      if (!result) return
+      for (const [club, gf, ga] of [[home, result[0], result[1]], [away, result[1], result[0]]] as const) {
+        const row = rows.get(club)!
+        row.played++
+        row.gf += gf
+        row.ga += ga
+        const outcome = gf > ga ? 'W' : gf < ga ? 'L' : 'D'
+        if (outcome === 'W') { row.won++; row.points += 3 } else if (outcome === 'D') { row.drawn++; row.points++ } else row.lost++
+        row.form = [...row.form, outcome].slice(-5)
+      }
+    })
+  })
+  const name = (id: number) => clubById(career, id).name
+  return [...rows.values()].sort((a, b) => b.points - a.points || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || name(a.club).localeCompare(name(b.club)))
+}
+
+export const ownClub = (career: Career) => clubById(career, career.clubId)
+export const ownTier = (career: Career) => ownClub(career).tier
+export const rankOf = (career: Career, club = career.clubId) => {
+  const tier = clubById(career, club).tier
+  return tier > 2 ? 0 : standings(career, tier).findIndex((row) => row.club === club) + 1
+}
+
+/** Pairs [clubs] for a knockout round; in the domestic cup the smaller club plays at home. */
+function draw(career: Career, clubs: number[], salt: string): [number, number][] {
+  const drawn = new Random(career.seed, salt).shuffle(clubs)
+  const ties: [number, number][] = []
+  for (let i = 0; i + 1 < drawn.length; i += 2) {
+    const [a, b] = [drawn[i]!, drawn[i + 1]!]
+    ties.push(clubById(career, a).tier > clubById(career, b).tier ? [a, b] : [b, a])
+  }
+  return ties
+}
+export const cupTies = (career: Career, round: number) => draw(career, career.cup.alive, `cup|${career.country}|${career.season}|${round}`)
+export const contTies = (career: Career, round: number) => draw(career, career.continental.alive, `cont|${career.season}|${round}`)
+
+export type Fixture = { home: number; away: number; kind: Day['kind']; round: number }
+
+/** The career's match on [day], if it has one. */
+export function fixtureOn(career: Career, day = career.day): Fixture | undefined {
+  const date = CALENDAR[day]
+  if (!date) return undefined
+  if (date.kind === 'league') {
+    const pair = leagueRounds(career, ownTier(career))[date.round]!.find((pair) => pair.includes(career.clubId))
+    return pair && { home: pair[0], away: pair[1], kind: 'league', round: date.round }
+  }
+  const field = date.kind === 'cup' ? career.cup : career.continental
+  if (!field.alive.includes(career.clubId)) return undefined
+  const pair = (date.kind === 'cup' ? cupTies : contTies)(career, date.round).find((pair) => pair.includes(career.clubId))
+  return pair && { home: pair[0], away: pair[1], kind: date.kind, round: date.round }
+}
+export const nextFixture = (career: Career) => fixtureOn(career)
+
+/** The next day the career's club plays, from today on. */
+export function nextMatchDay(career: Career): number {
+  for (let day = Math.max(0, career.day); day < CALENDAR.length; day++) if (fixtureOn(career, day)) return day
+  return CALENDAR.length
+}
+
+// ---- A new career ----
+
+export const ROUND_PRIZE = [50, 80, 130, 220, 380, 650]
+export const CONT_PRIZE = [600, 900, 1400, 2200, 3500]
+
+function budgetFor(club: Club, level: Level) {
+  return Math.round(([9000, 2600, 700][club.tier] ?? 400) * Math.max(0.4, club.rep / TIERS[Math.min(3, club.tier)]!.rep) * LEVEL_RULES[level].money / 10) * 10
+}
+
+/** The other countries' clubs, without players: their strength is kept as one number. */
+function lightClubs(clubs: Club[], players: Player[]): Club[] {
+  return clubs.map((club) => ({ ...club, power: Math.round(clubPower(players.filter((player) => player.club === club.id)) * 10) / 10 }))
+}
+
+export function newCareer(seed: string, level: Level, country: Country, clubId?: number): Career {
+  const world = makeWorld(seed, level, country)
+  const foreign: Career['foreign'] = {}
+  for (const other of COUNTRIES) if (other !== country) {
+    const abroad = makeWorld(seed, level, other)
+    foreign[other] = lightClubs(abroad.clubs, abroad.players)
+  }
+  const career: Career = {
+    v: 1, country, level, seed, clubId: clubId ?? 0, season: 1, day: -1, week: 0, money: 0, ...world, foreign, rep: 20,
+    results: [[], [], []], cup: { alive: [], ties: [] }, continental: { alive: [], ties: [] },
+    facilities: { stands: 0, board: 0, training: 0, medical: 0, youth: 0, shop: 0, vip: 0 }, staff: {}, candidates: {},
+    training: { intensity: 1, focus: 'balanced' }, tactics: { formation: '4-4-2', mentality: 1, eleven: [], bench: [], familiarity: 70, auto: true },
+    ticket: 1, fans: 55, board: 60, notes: [], nextNote: 1, market: [], listed: [], ledger: {}, lastWeek: {}, history: [], debtWeeks: 0,
+    honours: { leagues: 0, cups: 0, continental: 0, promotions: 0 },
+  }
+  career.cup.alive = career.clubs.map((club) => club.id)
+  career.continental.alive = continentalField(career, undefined)
+  if (clubId) takeOver(career, clubId)
+  return career
+}
+
+/** The continental cup's 32: each country's top four (the career's by last season's table), four more of the biggest countries. */
+function continentalField(career: Career, lastTop: number[] | undefined): number[] {
+  const random = new Random(career.seed, `cont-field|${career.season}`)
+  const home = lastTop ?? career.clubs.filter((club) => club.tier === 0).map((club) => ({ club, power: clubPower(squadOf(career, club.id)) })).sort((a, b) => b.power - a.power).map((entry) => entry.club.id)
+  const field = home.slice(0, 4)
+  const extra: number[] = []
+  for (const country of COUNTRIES) {
+    const clubs = career.foreign[country]
+    if (!clubs) continue
+    const top = clubs.filter((club) => club.tier === 0).sort((a, b) => (b.power ?? 0) + random.next() * 3 - (a.power ?? 0) - random.next() * 3)
+    field.push(...top.slice(0, 4).map((club) => club.id))
+    if (['en', 'de', 'es', 'it', 'fr'].includes(country)) extra.push(top[4]!.id)
+  }
+  return [...field, ...random.shuffle(extra)].slice(0, 32)
+}
+
+/** The manager takes over [clubId]: its ground and money as they are, no co-trainers yet. */
+export function takeOver(career: Career, clubId: number) {
+  if (countryOfClub(clubId) !== career.country) moveCountry(career, countryOfClub(clubId))
+  const club = clubById(career, clubId)
+  career.clubId = clubId
+  career.money = budgetFor(club, career.level)
+  const stands = standsFor(club.cap)
+  const big = Math.max(0, 2 - club.tier)
+  career.facilities = { stands, board: big, training: big, medical: big, youth: big, shop: big, vip: Math.max(0, big - 1) }
+  club.cap = Math.max(club.cap, CAPACITY[stands]!)
+  career.build = undefined
+  career.staff = {}
+  career.fans = 55
+  career.board = 60
+  career.debtWeeks = 0
+  career.listed = []
+  career.sacked = undefined
+  career.notes = career.notes.filter((entry) => !entry.choices)
+  career.tactics = { formation: '4-4-2', mentality: 1, eleven: [], bench: [], familiarity: 70, auto: true }
+  career.ledger = {}
+  pickTeam(career)
+  refreshCandidates(career)
+  refreshMarket(career)
+  if (career.day >= 0) {
+    const offer = boardOffer(career)
+    career.goal = { rank: offer.ambitions[1]!.rank, cup: offer.cup, pledge: career.goal?.pledge ?? 'attack', bonus: offer.ambitions[1]!.bonus }
+    const deal = sponsorOffers(career)[0]!
+    career.sponsor = { weekly: deal.weekly, name: deal.name, perWin: 0 }
+  }
+  note(career, 'welcome', { club: club.name })
+}
+
+/**
+ * The manager goes abroad: the country left keeps its clubs without players; the one he goes to is
+ * dealt again (the same clubs, as they stand now), its season played up to today.
+ */
+function moveCountry(career: Career, to: Country) {
+  const from = career.country
+  career.foreign[from] = lightClubs(career.clubs, career.players)
+  const kept = career.foreign[to] ?? []
+  const world = makeWorld(career.seed, career.level, to, career.nextId)
+  for (const club of world.clubs) {
+    const before = kept.find((entry) => entry.id === club.id)
+    if (before) Object.assign(club, { tier: before.tier, rep: before.rep, cap: before.cap })
+  }
+  delete career.foreign[to]
+  career.country = to
+  career.clubs = world.clubs
+  career.players = world.players
+  career.nextId = world.nextId
+  career.leagues = [0, 1, 2].map((tier) => world.clubs.filter((club) => club.tier === tier).map((club) => club.id))
+  career.results = [[], [], []]
+  career.cup = { alive: world.clubs.map((club) => club.id), ties: [] }
+  // The new country's season so far, played at once.
+  const random = new Random(career.seed, `catch-up|${to}|${career.season}`)
+  for (let day = 0; day < Math.max(0, career.day); day++) {
+    const date = CALENDAR[day]!
+    if (date.kind === 'league') for (const tier of [0, 1, 2]) {
+      career.results[tier]![date.round] = leagueRounds(career, tier)[date.round]!.map(([home, away]) => quickMatch(strengthByClub(career, home, true), strengthByClub(career, away, false), random))
+    } else if (date.kind === 'cup') {
+      const ties = cupTies(career, date.round)
+      career.cup.ties[date.round] = ties.map(([home, away]) => [home, away, knockout(career, home, away, random)])
+      career.cup.alive = career.cup.ties[date.round]!.map(([, , winner]) => winner)
+    }
+  }
+}
+
+/** Fills the line-up with the best players where it is chosen by itself or has gaps. */
+export function pickTeam(career: Career, force = false) {
+  const squad = squadOf(career, career.clubId)
+  const tactics = career.tactics
+  const fit = (id: number) => squad.some((player) => player.id === id && player.inj === 0 && player.ban === 0)
+  if (force || tactics.auto || tactics.eleven.length !== 11 || tactics.eleven.some((id) => !fit(id))) {
+    if (force || tactics.auto) tactics.eleven = bestEleven(squad, tactics.formation)
+    else {
+      const best = bestEleven(squad.filter((player) => !tactics.eleven.includes(player.id) || !fit(player.id)), tactics.formation)
+      tactics.eleven = Array.from({ length: 11 }, (_, index) => (fit(tactics.eleven[index] ?? 0) ? tactics.eleven[index]! : best[index] ?? 0))
+    }
+  }
+  if (force || tactics.auto || tactics.bench.length < 5 || tactics.bench.some((id) => !fit(id) || tactics.eleven.includes(id))) tactics.bench = bestBench(squad, tactics.eleven)
+}
+
+// ---- The season's goals ----
+
+/** What the board expects in the league: the place the squad's strength gives, and the ambitions on offer. */
+export function boardOffer(career: Career) {
+  const tier = ownTier(career)
+  const powers = career.leagues[tier]!.map((club) => ({ club, power: clubPower(squadOf(career, club)) })).sort((a, b) => b.power - a.power)
+  const expected = powers.findIndex((entry) => entry.club === career.clubId) + 1
+  const cup = Math.max(1, Math.min(5, 3 - tier + Math.round((LEAGUE_SIZE / 2 - expected) / 6)))
+  const clamp = (rank: number) => Math.max(1, Math.min(LEAGUE_SIZE - 2, rank))
+  const budget = budgetFor(ownClub(career), career.level)
+  return {
+    expected,
+    cup,
+    ambitions: [
+      { key: 'safe', rank: clamp(expected + 4), bonus: Math.round(budget * 0.05), boost: 0, trust: 8 },
+      { key: 'fair', rank: clamp(expected), bonus: Math.round(budget * 0.2), boost: Math.round(budget * 0.1), trust: 0 },
+      { key: 'bold', rank: clamp(expected - 5), bonus: Math.round(budget * 0.6), boost: Math.round(budget * 0.35), trust: 0 },
+    ],
+  }
+}
+
+const SPONSOR_WORDS = ['Tech', 'Motors', 'Energy', 'Logistics', 'Pizza', 'Solar', 'Travel', 'Mobile', 'Print', 'Data', 'Foods', 'Cargo', 'Coffee', 'Systems']
+
+/** Three sponsors to choose from: steady, by results, or money up front. */
+export function sponsorOffers(career: Career) {
+  const club = ownClub(career)
+  const weekly = Math.round(TIERS[club.tier]!.sponsor * (0.6 + club.rep / 100) * (1 + career.facilities.vip * 0.08))
+  const random = new Random(career.seed, `sponsor|${career.season}|${career.clubId}`)
+  const name = () => `${surname(career.country, random)} ${random.pick(SPONSOR_WORDS)}`
+  return [
+    { key: 'steady', name: name(), weekly, upfront: 0, perWin: 0 },
+    { key: 'results', name: name(), weekly: Math.round(weekly * 0.6), upfront: 0, perWin: Math.round(weekly * 1.4) },
+    { key: 'upfront', name: name(), weekly: Math.round(weekly * 0.45), upfront: Math.round(weekly * 22), perWin: 0 },
+  ]
+}
+
+/** The season begins with the ambition, the pledge to the fans and the sponsor chosen. */
+export function beginSeason(career: Career, ambition: number, pledge: Pledge, sponsor: number) {
+  const offer = boardOffer(career)
+  const chosen = offer.ambitions[ambition]!
+  const deal = sponsorOffers(career)[sponsor]!
+  career.goal = { rank: chosen.rank, cup: offer.cup, pledge, bonus: chosen.bonus }
+  career.board = clamp100(career.board + chosen.trust)
+  career.sponsor = { weekly: deal.weekly, name: deal.name, perWin: deal.perWin }
+  pay(career, 'board', chosen.boost)
+  pay(career, 'sponsor', deal.upfront)
+  career.day = 0
+  pickTeam(career)
+}
+
+// ---- Money ----
+
+function pay(career: Career, kind: string, amount: number) {
+  if (!amount) return
+  career.money = Math.round((career.money + amount) * 10) / 10
+  career.ledger[kind] = Math.round(((career.ledger[kind] ?? 0) + amount) * 10) / 10
+  career.lastWeek[kind] = Math.round(((career.lastWeek[kind] ?? 0) + amount) * 10) / 10
+}
+export { pay as payOut }
+
+/** The ticket's price for one seat, in thousands. */
+export const ticketPrice = (career: Career) => TIERS[ownTier(career)]!.ticket * [0.7, 1, 1.35][career.ticket]!
+
+/** How many come to a home match against [opponent]. */
+export function attendanceFor(career: Career, opponent: Club, kind: Day['kind'], random: Random): number {
+  const club = ownClub(career)
+  const pull = 3000 + club.rep * club.rep * 5.5 + career.fans * 70 + opponent.rep * 40 + (kind === 'cont' ? 8000 : 0)
+  const mood = 0.62 + career.fans / 300 + [0.15, 0, -0.14][career.ticket]! + (kind !== 'league' ? 0.06 : 0) + random.between(-4, 4) / 100
+  return Math.max(500, Math.min(club.cap, Math.round(pull * mood)))
+}
+
+// ---- Strength of clubs the computer plays ----
+
+/** A club's strength in a match: from its squad at home, from its one number abroad. */
+function strengthByClub(career: Career, club: number, home: boolean): Strength {
+  if (countryOfClub(club) === career.country) return sideStrength(makeSide(club, squadOf(career, club), home), (id) => playerById(career, id))
+  const power = (clubById(career, club).power ?? 60) * (home ? 1.04 : 1)
+  return { gk: power, def: power, mid: power, att: power }
+}
+
+/** Who goes through a knockout tie the computer plays. */
+function knockout(career: Career, home: number, away: number, random: Random): number {
+  const [hg, ag] = quickMatch(strengthByClub(career, home, true), strengthByClub(career, away, false), random)
+  if (hg !== ag) return hg > ag ? home : away
+  const [a, b] = shootout(random)
+  return a > b ? home : away
+}
+
+/** The squad of a club abroad, made up for the match against it: as strong as it is. */
+export function guestSquad(career: Career, clubId: number): Player[] {
+  const club = clubById(career, clubId)
+  const random = new Random(career.seed, `guest|${clubId}|${career.season}`)
+  const country = countryOfClub(clubId)
+  const players: Player[] = []
+  let id = -clubId * 100
+  for (const [pos, count] of [['GK', 2], ['DF', 7], ['MF', 7], ['FW', 4]] as [Pos, number][])
+    for (let i = 0; i < count; i++) players.push(makePlayer(random, country, id--, pos, random.between(20, 32), (club.power ?? 65) + 2 + random.between(-4, 3), clubId))
+  return players
+}
+
+// ---- A day ----
+
+export type Prepared = { state: MatchState; guests: Player[]; find: (id: number) => Player | undefined }
+
+export function prepareMatch(career: Career, random: Random): Prepared | undefined {
+  const fixture = fixtureOn(career)
+  if (!fixture) return undefined
+  pickTeam(career)
+  const guests = [fixture.home, fixture.away].filter((club) => countryOfClub(club) !== career.country).flatMap((club) => guestSquad(career, club))
+  const squad = (club: number) => (countryOfClub(club) === career.country ? squadOf(career, club) : guests.filter((player) => player.club === club))
+  const side = (club: number) => makeSide(club, squad(club), club === fixture.home, club === career.clubId ? career.tactics : undefined)
+  const find = (id: number) => (id < 0 ? guests.find((player) => player.id === id) : playerById(career, id))
+  return { state: startMatch(side(fixture.home), side(fixture.away), random), guests, find }
+}
+
+export const matchRandom = (career: Career) => new Random(career.seed, `match|${career.season}|${career.day}|${career.clubId}`)
+
+/** Plays the day: the career's match as watched ([prepared], played to its end), the others at once, then the week. */
+export function completeDay(career: Career, prepared?: Prepared) {
+  const date = CALENDAR[career.day]!
+  const random = new Random(career.seed, `day|${career.country}|${career.season}|${career.day}`)
+  const fixture = fixtureOn(career)
+  career.lastWeek = {}
+  career.report = undefined
+  let own: [number, number] | undefined
+  if (fixture && prepared) own = applyOwnMatch(career, fixture, prepared, random)
+  const ownWinner = () => {
+    const [hg, ag] = own!
+    if (hg !== ag) return hg > ag ? fixture!.home : fixture!.away
+    const pens = career.report!.pens!
+    return pens[0] > pens[1] ? fixture!.home : fixture!.away
+  }
+  const isOwn = (home: number, away: number) => !!own && home === fixture?.home && away === fixture.away
+
+  if (date.kind === 'league') {
+    for (const tier of [0, 1, 2]) {
+      career.results[tier]![date.round] = leagueRounds(career, tier)[date.round]!.map(([home, away]) => {
+        if (isOwn(home, away)) return own!
+        const score = quickMatch(strengthByClub(career, home, true), strengthByClub(career, away, false), random)
+        for (const club of [home, away]) tireAndHurt(career, club, random)
+        return score
+      })
+    }
+  } else {
+    const field = date.kind === 'cup' ? career.cup : career.continental
+    const ties = (date.kind === 'cup' ? cupTies : contTies)(career, date.round)
+    const played: [number, number, number][] = ties.map(([home, away]) => [home, away, isOwn(home, away) ? ownWinner() : knockout(career, home, away, random)])
+    for (const [home, away] of ties) if (!isOwn(home, away)) for (const club of [home, away]) if (countryOfClub(club) === career.country) tireAndHurt(career, club, random)
+    field.ties[date.round] = played
+    const wasIn = field.alive.includes(career.clubId)
+    field.alive = played.map(([, , winner]) => winner)
+    if (wasIn) knockoutOutcome(career, date)
+  }
+  week(career, random, date)
+  career.day++
+  if (career.day >= CALENDAR.length) endSeason(career)
+}
+
+function knockoutOutcome(career: Career, date: Day) {
+  const cont = date.kind === 'cont'
+  const field = cont ? career.continental : career.cup
+  const last = (cont ? CONT_ROUNDS : CUP_ROUNDS) - 1
+  if (!field.alive.includes(career.clubId)) {
+    note(career, cont ? 'contOut' : 'cupOut', { round: date.round + 1 })
+    if (!cont && career.goal && date.round + 1 < career.goal.cup) career.board = clamp100(career.board - 10 * patienceFactor(career))
+    return
+  }
+  pay(career, cont ? 'continental' : 'cup', (cont ? CONT_PRIZE : ROUND_PRIZE)[date.round]!)
+  career.rep = Math.min(100, career.rep + (cont ? 2 : 0.5))
+  if (date.round === last) {
+    if (cont) career.honours.continental++
+    else career.honours.cups++
+    note(career, cont ? 'contWon' : 'cupWon', {})
+    career.fans = clamp100(career.fans + (cont ? 20 : 12))
+    career.board = clamp100(career.board + (cont ? 25 : 15))
+    career.rep = Math.min(100, career.rep + (cont ? 15 : 8))
+    pay(career, cont ? 'continental' : 'cup', cont ? 6000 : 1000)
+  }
+}
+
+const patienceFactor = (career: Career) => 1 / LEVEL_RULES[career.level].patience
+
+function applyOwnMatch(career: Career, fixture: Fixture, prepared: Prepared, random: Random): [number, number] {
+  const { state, find } = prepared
+  const home = fixture.home === career.clubId
+  const opponent = clubById(career, home ? fixture.away : fixture.home)
+  const score = state.score
+  const ratings = ratingsOf(state, find, random)
+  const side = home ? 0 : 1
+  const ours = score[side]
+  const theirs = score[1 - side]!
+  const pens = fixture.kind !== 'league' && ours === theirs ? shootout(random) : undefined
+  for (const [id, rating] of ratings) {
+    const player = find(id)
+    if (!player || id < 0) continue
+    player.apps++
+    player.rating += rating
+    player.form = Math.max(-3, Math.min(3, player.form * 0.7 + (rating - 6.3) / 2))
+    if (state.marks.get(-id) === 1 && fixture.kind === 'league') {
+      player.yel++
+      if (player.yel % 5 === 0) player.ban = 1
+    }
+    if (state.marks.get(-id) === 2) player.ban = random.between(1, 3)
+  }
+  const scorers = state.events.filter((event) => (event.kind === 'goal' || event.kind === 'penGoal') && event.player).map((event) => {
+    const player = find(event.player!)
+    if (player && player.id > 0) player.goals++
+    return { id: event.player!, name: player?.name ?? '?', minute: event.minute, side: event.side }
+  })
+  for (const id of state.hurt) if (id > 0) hurt(career, find(id), random)
+  let attendance = 0
+  let income = 0
+  if (home) {
+    attendance = attendanceFor(career, opponent, fixture.kind, random)
+    income = Math.round(attendance * ticketPrice(career) * (1 + career.facilities.vip * 0.12) * (fixture.kind === 'cont' ? 1.8 : 1) * 10) / 10
+    pay(career, 'tickets', income)
+  }
+  const won = ours > theirs || (!!pens && (home ? pens[0] > pens[1] : pens[1] > pens[0]))
+  const lost = !won && (ours < theirs || !!pens)
+  if (won && career.sponsor?.perWin) pay(career, 'sponsor', career.sponsor.perWin)
+  career.fans = clamp100(career.fans + (won ? (home ? 3 : 2.5) : lost ? -2.5 : 0.3))
+  if (fixture.kind === 'league') career.board = clamp100(career.board + (won ? 2 : lost ? -1.5 * patienceFactor(career) : 0.2))
+  career.rep = Math.max(0, Math.min(100, career.rep + (won ? 0.15 : lost ? -0.1 : 0)))
+  career.report = {
+    day: career.day, kind: fixture.kind, home: fixture.home, away: fixture.away, score: [...score], pens, attendance, income, scorers,
+    ratings: [...ratings].filter(([id]) => find(id)?.club === career.clubId).map(([id, rating]) => ({ id, rating })),
+  }
+  return [score[0], score[1]]
+}
+
+/** A club the computer plays: its eleven tire, and now and then one of them gets hurt. */
+function tireAndHurt(career: Career, club: number, random: Random) {
+  if (club === career.clubId) return
+  const squad = squadOf(career, club)
+  const eleven = new Set(bestEleven(squad, '4-4-2'))
+  for (const player of squad) if (eleven.has(player.id)) player.fit = Math.max(30, player.fit - 13)
+  if (random.next() < 0.18 * LEVEL_RULES[career.level].injuries) hurt(career, random.pick(squad.filter((player) => eleven.has(player.id))), random)
+}
+
+/** [player] is hurt: out for some weeks, fewer with a physio and a medical centre. */
+function hurt(career: Career, player: Player | undefined, random: Random, longer = 0) {
+  if (!player) return
+  const own = player.club === career.clubId
+  const care = own ? 1 - (career.staff.physio?.level ?? 0) * 0.09 - career.facilities.medical * 0.07 : 1
+  const weeks = Math.max(1, Math.ceil((1 + longer + Math.floor(random.next() * random.next() * 9)) * care))
+  player.inj = Math.max(player.inj, weeks)
+  if (own) note(career, 'injury', { player: player.name, weeks }, { player: player.id })
+}
+
+/** The week after a day: training, fitness, money, building, the board and fans, the market, events, offers. */
+function week(career: Career, random: Random, date: Day) {
+  career.week++
+  const rules = LEVEL_RULES[career.level]
+  const { intensity, focus } = career.training
+  const facilities = career.facilities
+  for (const player of career.players) {
+    if (player.inj > 0) player.inj--
+    if (player.ban > 0 && date.kind === 'league') player.ban--
+    if (player.club === career.clubId) {
+      const growth = [0.6, 1, 1.35][intensity]! * (1 + facilities.training * 0.12) * (1 + (career.staff.assistant?.level ?? 0) * 0.06) * (focus === 'tactics' ? 0.6 : 1)
+      develop(player, growth, focus, random)
+      player.fit = Math.min(100, player.fit + [15, 10, 5][intensity]! + (career.staff.fitness?.level ?? 0) * 1.5 + (focus === 'fitness' ? 3 : 0))
+      const risk = [0.002, 0.005, 0.012][intensity]! * (1 - (career.staff.fitness?.level ?? 0) * 0.12) * (player.trait === 'glass' ? 2.5 : 1) * rules.injuries
+      if (player.inj === 0 && random.next() < risk) hurt(career, player, random)
+      if (intensity === 2 && random.next() < 0.08) player.form = Math.max(-3, player.form - 0.5)
+      player.form *= 0.93
+    } else if (player.club > 0) {
+      develop(player, 1, 'balanced', random)
+      player.fit = Math.min(100, player.fit + 12)
+    }
+  }
+  career.tactics.familiarity = Math.min(100, career.tactics.familiarity + (focus === 'tactics' ? 9 : 3))
+
+  // Money: television, sponsor, the shop; wages and upkeep.
+  const tier = ownTier(career)
+  const club = ownClub(career)
+  pay(career, 'tv', TIERS[tier]!.tv)
+  if (career.sponsor) pay(career, 'sponsor', career.sponsor.weekly)
+  pay(career, 'shop', Math.round((career.fans / 100) * (0.3 + facilities.shop * 0.7) * TIERS[tier]!.sponsor * 0.35 * 10) / 10)
+  pay(career, 'wages', -Math.round(squadOf(career, career.clubId).reduce((sum, player) => sum + player.wage, 0) * 10) / 10)
+  pay(career, 'staff', -Object.values(career.staff).reduce((sum, member) => sum + (member?.wage ?? 0), 0))
+  pay(career, 'upkeep', -Math.round((2 + club.cap * 0.0004 + Object.values(facilities).reduce((a, b) => a + b, 0) * 1.2) * 10) / 10)
+
+  if (career.build && --career.build.weeks <= 0) {
+    const facility = career.build.facility
+    facilities[facility]++
+    if (facility === 'stands') club.cap = CAPACITY[facilities.stands]!
+    career.build = undefined
+    career.fans += 4
+    note(career, 'built', { facility, level: facilities[facility] })
+  }
+
+  career.fans += [0.5, 0, -0.7][career.ticket]! + (50 - career.fans) * 0.02
+  if (career.fans < 25) career.board -= 1
+  if (career.money < 0) {
+    career.debtWeeks++
+    career.board -= 2 * patienceFactor(career)
+    if (career.debtWeeks === 1 || career.debtWeeks % 4 === 0) note(career, 'debt', {})
+  } else career.debtWeeks = 0
+  // The table weighs on the board from the eighth round on.
+  if (date.kind === 'league' && date.round >= 7 && career.goal) {
+    const rank = rankOf(career)
+    career.board += rank <= career.goal.rank ? 0.6 : rank > career.goal.rank + 3 ? -1 * patienceFactor(career) : -0.2
+  }
+  career.fans = clamp100(career.fans)
+  career.board = clamp100(career.board)
+  if (career.board < 25 && !career.notes.some((entry) => entry.key === 'boardWarning' && entry.week > career.week - 6)) note(career, 'boardWarning', {})
+  if (career.board <= 0 || career.debtWeeks > 10) sack(career)
+
+  if (marketOpen(career.day)) offersForListed(career, random)
+  if (career.week % 2 === 0) refreshMarket(career)
+  if (career.week % 4 === 0) refreshCandidates(career)
+  if (career.day === WINTER && !career.sacked) jobOffers(career, false)
+  if (!career.notes.some((entry) => entry.choices) && random.next() < 0.4) rollEvent(career, random)
+  if (career.day === CALENDAR.length - 6) expiringNote(career)
+  pickTeam(career)
+  trimNotes(career)
+}
+
+const clamp100 = (value: number) => Math.max(0, Math.min(100, Math.round(value * 10) / 10))
+
+/** A week's training: up to his peak a player grows towards what he may become, after it he fades. */
+export function develop(player: Player, growth: number, focus: string, random: Random) {
+  const ovr = overall(player)
+  const drive = player.trait === 'pro' ? 1.25 : player.trait === 'lazy' ? 0.75 : 1
+  let gain = 0
+  if (player.age <= player.peak) gain = Math.max(0, player.pot - ovr) * 0.016 * growth * drive * (0.4 + random.next() * 1.2)
+  else if (player.age > player.peak + 3) gain = -0.025 * (player.age - player.peak - 2) * (0.5 + random.next())
+  if (!gain) return
+  const target = ({ defence: player.pos === 'GK' ? 0 : 1, attack: 3, passing: 2, fitness: 4 } as Record<string, number>)[focus]
+  const weights = { GK: [0.8, 0.05, 0.08, 0, 0.07], DF: [0, 0.6, 0.18, 0.02, 0.2], MF: [0, 0.15, 0.5, 0.15, 0.2], FW: [0, 0.02, 0.2, 0.6, 0.18] }[player.pos]
+  player.st = player.st.map((value, stat) => {
+    const share = target === undefined ? weights[stat]! : (stat === target ? 0.5 : 0) + weights[stat]! * 0.5
+    return Math.max(1, Math.min(99, Math.round((value + gain * share * 1.1) * 100) / 100))
+  })
+}
+
+// ---- Notes ----
+
+export function note(career: Career, key: string, params: Note['params'] = {}, data?: Note['data'], choices?: string[]) {
+  career.notes.unshift({ id: career.nextNote++, key, params, data, choices, week: career.week })
+}
+function trimNotes(career: Career) {
+  const decisions = career.notes.filter((entry) => entry.choices)
+  const news = career.notes.filter((entry) => !entry.choices).slice(0, 24)
+  career.notes = [...decisions, ...news].sort((a, b) => b.id - a.id)
+}
+
+function expiringNote(career: Career) {
+  const ending = squadOf(career, career.clubId).filter((player) => player.con <= 1)
+  if (ending.length) note(career, 'expiring', { count: ending.length, names: ending.slice(0, 4).map((player) => player.name).join(', ') })
+}
+
+// ---- Jobs ----
+
+/** Clubs that want the manager: ones of his name or a little bigger; after the sack, smaller ones. */
+export function jobOffers(career: Career, sacked: boolean): number[] {
+  const random = new Random(career.seed, `jobs|${career.season}|${career.week}|${sacked}`)
+  const own = ownClub(career)
+  const all = [...career.clubs.filter((club) => club.tier < 3), ...COUNTRIES.flatMap((country) => career.foreign[country]?.filter((club) => club.tier < 3) ?? [])]
+  const fame = (club: Club) => club.rep + (2 - club.tier) * 12
+  const wanted = all.filter((club) => {
+    if (club.id === career.clubId) return false
+    const pull = fame(club)
+    return sacked ? pull <= career.rep + 18 : pull > fame(own) + 4 && pull <= career.rep + 30
+  })
+  const chance = sacked ? 1 : Math.min(0.7, (career.rep - 25) / 60)
+  if (!wanted.length || random.next() > chance) {
+    if (sacked) career.sacked = { offers: [] }
+    return []
+  }
+  const offers = random.shuffle(wanted).slice(0, sacked ? 3 : 1).map((club) => club.id)
+  if (sacked) career.sacked = { offers }
+  else for (const id of offers) note(career, 'job', { club: clubById(career, id).name }, { club: id }, ['accept', 'decline'])
+  return offers
+}
+
+function sack(career: Career) {
+  if (career.sacked) return
+  career.rep = Math.max(0, career.rep - 8)
+  career.notes = career.notes.filter((entry) => !entry.choices)
+  jobOffers(career, true)
+}
+
+/** A new job: after the sack, or an offer taken. */
+export function acceptJob(career: Career, clubId: number) {
+  career.rep = Math.min(100, career.rep + 2)
+  takeOver(career, clubId)
+}
+
+// ---- Market, contracts and staff ----
+
+export function refreshMarket(career: Career) {
+  const random = new Random(career.seed, `market|${career.country}|${career.week}|${career.clubId}`)
+  const tier = ownTier(career)
+  const pool = career.players.filter((player) => player.club >= 0 && player.club !== career.clubId && player.inj === 0 && (player.club === 0 || Math.abs(clubById(career, player.club).tier - tier) <= 1))
+  const free = pool.filter((player) => player.club === 0)
+  const picked = random.shuffle(pool.filter((player) => player.club !== 0)).slice(0, 14)
+  career.market = [...random.shuffle(free).slice(0, 4), ...picked].map((player) => player.id)
+}
+
+/** What [player] costs to buy, in thousands: nothing for one without a club, who wants a signing fee instead. */
+export const askingPrice = (player: Player) => (player.club === 0 ? 0 : Math.round((valueOf(player) * 1.25) / 5) * 5)
+/** The wage [player] asks to join or to stay. */
+export const askedWage = (player: Player) => Math.round(wageFor(overall(player)) * 1.15 * 10) / 10
+export const signingFee = (player: Player) => (player.club === 0 ? Math.round(askedWage(player) * 6) : 0)
+
+/** Whether [player] would come: a club too small for him he turns down. */
+export function wouldJoin(career: Career, player: Player): boolean {
+  const club = ownClub(career)
+  return overall(player) <= TIERS[club.tier]!.strength + 6 + club.rep / 8
+}
+
+export type BuyRefusal = 'closed' | 'money' | 'full' | 'unwilling'
+export function canBuy(career: Career, player: Player): BuyRefusal | undefined {
+  if (!marketOpen(career.day)) return 'closed'
+  if (squadOf(career, career.clubId).length >= 30) return 'full'
+  if (!wouldJoin(career, player)) return 'unwilling'
+  if (career.money < askingPrice(player) + signingFee(player)) return 'money'
+  return undefined
+}
+
+export function buy(career: Career, player: Player): BuyRefusal | undefined {
+  const refused = canBuy(career, player)
+  if (refused) return refused
+  const seller = player.club
+  pay(career, 'transfers', -askingPrice(player) - signingFee(player))
+  player.club = career.clubId
+  player.wage = askedWage(player)
+  player.con = 3
+  player.form = 1
+  career.market = career.market.filter((id) => id !== player.id)
+  if (seller > 0) refill(career, seller)
+  pickTeam(career)
+  return undefined
+}
+
+/** Players listed for sale draw offers now and then. */
+function offersForListed(career: Career, random: Random) {
+  for (const id of career.listed) {
+    const player = playerById(career, id)
+    if (!player || player.club !== career.clubId) continue
+    if (career.notes.some((entry) => entry.choices && entry.data?.player === id)) continue
+    if (random.next() > 0.35) continue
+    const buyer = random.pick(career.clubs.filter((club) => club.id !== career.clubId && Math.abs(club.tier - ownTier(career)) <= 1))
+    const fee = Math.round((valueOf(player) * (0.75 + random.next() * 0.4)) / 5) * 5
+    note(career, 'offer', { player: player.name, club: buyer.name, fee }, { player: id, club: buyer.id, fee }, ['accept', 'decline'])
+  }
+}
+
+function dropFromTeam(career: Career, id: number) {
+  career.listed = career.listed.filter((listed) => listed !== id)
+  career.tactics.eleven = career.tactics.eleven.map((placed) => (placed === id ? 0 : placed))
+  career.tactics.bench = career.tactics.bench.filter((placed) => placed !== id)
+}
+
+/** [player] goes to [club] for [fee]. */
+export function sell(career: Career, player: Player, club: number, fee: number) {
+  player.club = club
+  player.wage = wageFor(overall(player))
+  dropFromTeam(career, player.id)
+  pay(career, 'transfers', fee)
+  trimSquad(career, club)
+  pickTeam(career)
+}
+
+/** Lets [player] go: half the contract left is paid out. */
+export function release(career: Career, player: Player) {
+  pay(career, 'transfers', -Math.round(player.wage * 20 * Math.max(1, player.con) * 0.5))
+  player.club = 0
+  player.con = 1
+  dropFromTeam(career, player.id)
+  pickTeam(career)
+}
+
+/** Keeps [player] for more seasons at the wage he asks; false if he will not stay. */
+export function renew(career: Career, player: Player): boolean {
+  if ((player.form < -1.2 && overall(player) > 55) || !wouldJoin(career, player)) return false
+  player.wage = Math.max(player.wage, askedWage(player))
+  player.con = player.age >= 31 ? 1 : player.age >= 28 ? 2 : 3
+  player.form = Math.min(3, player.form + 0.5)
+  return true
+}
+
+export function refreshCandidates(career: Career) {
+  const random = new Random(career.seed, `staff|${career.week}|${career.clubId}`)
+  const tier = ownTier(career)
+  const candidates: Career['candidates'] = {}
+  for (const role of ROLES) candidates[role] = [0, 1, 2].map(() => {
+    const level = Math.max(1, Math.min(5, random.between(1, 3) + (2 - tier) - random.int(2)))
+    return { name: surname(career.country, random), level, wage: Math.round(staffWage(level) * (0.9 + random.next() * 0.3) * 10) / 10 }
+  })
+  career.candidates = candidates
+}
+
+export function hire(career: Career, role: Role, member: Staff) {
+  const current = career.staff[role]
+  if (current) pay(career, 'staff', -Math.round(current.wage * 4))
+  pay(career, 'staff', -Math.round(member.wage * 3))
+  career.staff[role] = member
+  career.candidates[role] = career.candidates[role]?.filter((candidate) => candidate.name !== member.name || candidate.level !== member.level)
+}
+
+export function fire(career: Career, role: Role) {
+  const current = career.staff[role]
+  if (!current) return
+  pay(career, 'staff', -Math.round(current.wage * 4))
+  delete career.staff[role]
+}
+
+/** Starts building the next level of [facility]; false if it cannot be. */
+export function startBuild(career: Career, facility: Facility): boolean {
+  const next = career.facilities[facility] + 1
+  const cost = BUILDS[facility].cost[next]
+  if (career.build || cost === undefined || career.money < cost) return false
+  pay(career, 'building', -cost)
+  career.build = { facility, weeks: BUILDS[facility].weeks[next]! }
+  return true
+}
+
+/** A club the computer runs gets players back up to a full squad. */
+function refill(career: Career, clubId: number) {
+  const club = clubById(career, clubId)
+  const squad = squadOf(career, clubId)
+  const random = new Random(career.seed, `refill|${career.week}|${clubId}|${squad.length}`)
+  const need: Record<Pos, number> = { GK: 3, DF: 8, MF: 8, FW: 5 }
+  for (const player of squad) need[player.pos]--
+  const tier = TIERS[club.tier]!
+  for (const pos of POSITIONS) for (let i = 0; i < need[pos]; i++)
+    career.players.push(makePlayer(random, career.country, career.nextId++, pos, Math.min(33, 18 + random.int(12)), tier.strength + (club.rep - tier.rep) / 3 + random.between(-5, 3), clubId))
+}
+
+/** A club the computer runs with too many players lets the weakest go. */
+function trimSquad(career: Career, clubId: number) {
+  const squad = squadOf(career, clubId).sort((a, b) => overall(a) - overall(b))
+  for (const player of squad.slice(0, Math.max(0, squad.length - 26))) player.club = 0
+}
+
+// ---- The summer tournaments of the nations ----
+
+/** How strong each nation's team is. */
+const NATION_POWER: Record<Nation, number> = { en: 82, de: 82, es: 84, it: 80, fr: 84, nl: 79, pt: 80, xx: 77 }
+/** How far a nation went: 0 out in the groups, 1 last sixteen, 2 quarter-final, 3 semi-final, 4 final, 5 won. */
+export type Stage = 0 | 1 | 2 | 3 | 4 | 5
+
+/** After every second season the nations play: in turn a world tournament and a continental one. */
+export const tournamentAfter = (season: number): 'world' | 'continental' | undefined => (season % 2 === 0 ? (season % 4 === 2 ? 'world' : 'continental') : undefined)
+
+export function playTournament(career: Career, random: Random): { kind: 'world' | 'continental'; stages: Record<Nation, Stage>; called: { id: number; stage: Stage; hurt: boolean }[] } | undefined {
+  const kind = tournamentAfter(career.season)
+  if (!kind) return undefined
+  const stages = {} as Record<Nation, Stage>
+  for (const nation of Object.keys(NATION_POWER) as Nation[]) {
+    let stage: Stage = 0
+    const edge = (NATION_POWER[nation] - 78) * 0.035
+    if (random.next() < 0.62 + edge) {
+      stage = 1
+      while (stage < 5 && random.next() < 0.5 + edge - stage * 0.02) stage = (stage + 1) as Stage
+    }
+    stages[nation] = stage
+  }
+  // One winner at most.
+  const winners = (Object.keys(stages) as Nation[]).filter((nation) => stages[nation] === 5)
+  for (const nation of winners.slice(1)) stages[nation] = 4
+  // Each nation calls its best: those good enough, a squad of 23 at most.
+  const called: { id: number; stage: Stage; hurt: boolean }[] = []
+  const byNation = new Map<Nation, Player[]>()
+  for (const player of career.players) if (player.club > 0 && overall(player) >= 64) byNation.set(player.nat, [...(byNation.get(player.nat) ?? []), player])
+  for (const [nation, players] of byNation) {
+    for (const player of players.sort((a, b) => overall(b) - overall(a)).slice(0, nation === 'xx' ? 40 : 23)) {
+      const stage = nation === 'xx' ? (random.int(4) as Stage) : stages[nation]
+      // Less rest: the further they went, the less fit they come back; some come back hurt; success lifts them.
+      player.fit = Math.min(player.fit, 78 - stage * 4 + random.between(-5, 5))
+      player.form = Math.max(-3, Math.min(3, player.form + [-0.8, 0, 0.6, 1.2, 1.8, 2.6][stage]!))
+      const injured = random.next() < 0.05 + stage * 0.015
+      if (injured) hurt(career, player, random, 2)
+      if (player.club === career.clubId) called.push({ id: player.id, stage, hurt: injured })
+    }
+  }
+  return { kind, stages, called }
+}
+
+// ---- The season's end ----
+
+export type SeasonEnd = { rank: number; tier: number; newTier: number; met: boolean; pledgeKept: boolean; champion: boolean; cupRound: number }
+
+function pledgeKept(career: Career, pledge: Pledge): boolean {
+  const tier = ownTier(career)
+  const row = standings(career, tier).find((entry) => entry.club === career.clubId)!
+  if (pledge === 'attack') return row.gf >= 52
+  if (pledge === 'youth') return squadOf(career, career.clubId).filter((player) => player.age <= 21 && player.apps >= 10).length >= 3
+  let homeLosses = 0
+  leagueRounds(career, tier).forEach((pairs, round) => pairs.forEach(([home], index) => {
+    const result = career.results[tier]?.[round]?.[index]
+    if (home === career.clubId && result && result[0] < result[1]) homeLosses++
+  }))
+  return homeLosses <= 3
+}
+
+export function endSeason(career: Career): SeasonEnd {
+  const tier = ownTier(career)
+  const rank = rankOf(career)
+  const goal = career.goal
+  const met = !!goal && rank <= goal.rank
+  const kept = !!goal && pledgeKept(career, goal.pledge)
+  const cupRound = career.cup.alive.includes(career.clubId) ? CUP_ROUNDS : Math.max(0, career.cup.ties.findIndex((ties) => ties?.some((tie) => tie.includes(career.clubId) && tie[2] !== career.clubId)))
+  if (met && goal) {
+    career.board += 25
+    pay(career, 'board', goal.bonus)
+    career.rep += 5 + Math.max(0, goal.rank - rank)
+  } else if (goal) {
+    career.board -= Math.min(40, (rank - goal.rank) * 5) * patienceFactor(career)
+    career.rep -= 4
+  }
+  career.fans += kept ? 12 : -8
+  const champion = rank === 1
+  if (champion) {
+    if (tier === 0) career.honours.leagues++
+    career.rep += [15, 8, 5][tier]!
+  }
+
+  // Promotion and relegation: two up, two down; the third tier's last two make way for amateurs.
+  const tables = [0, 1, 2].map((t) => standings(career, t).map((row) => row.club))
+  const moves = new Map<number, number>()
+  for (const t of [0, 1]) {
+    for (const club of tables[t]!.slice(-2)) moves.set(club, t + 1)
+    for (const club of tables[t + 1]!.slice(0, 2)) moves.set(club, t)
+  }
+  const random = new Random(career.seed, `season-end|${career.country}|${career.season}`)
+  const amateurs = random.shuffle(career.clubs.filter((club) => club.tier === 3)).sort((a, b) => b.rep - a.rep).slice(0, 2)
+  for (const club of tables[2]!.slice(-2)) moves.set(club, 3)
+  for (const club of amateurs) moves.set(club.id, 2)
+  for (const [id, to] of moves) {
+    const club = clubById(career, id)
+    if (id === career.clubId && to < club.tier) {
+      career.honours.promotions++
+      career.rep += 6
+    }
+    club.tier = to
+  }
+  // Abroad, two clubs swap between the tiers now and then.
+  for (const country of COUNTRIES) {
+    const clubs = career.foreign[country]
+    if (!clubs) continue
+    for (const t of [0, 1]) {
+      const down = random.shuffle(clubs.filter((club) => club.tier === t)).sort((a, b) => (a.power ?? 0) - (b.power ?? 0))[0]
+      const up = random.shuffle(clubs.filter((club) => club.tier === t + 1)).sort((a, b) => (b.power ?? 0) - (a.power ?? 0))[0]
+      if (down && up) [down.tier, up.tier] = [t + 1, t]
+    }
+  }
+  const newTier = ownTier(career)
+  if (newTier < tier) { career.fans += 15; career.board += 20 }
+  if (newTier > tier) career.board -= 25 * patienceFactor(career)
+  career.history.push({ season: career.season, tier, rank, cup: cupRound, goal: goal?.rank ?? 0, met, club: career.clubId })
+  career.fans = clamp100(career.fans)
+  career.board = clamp100(career.board)
+  career.rep = Math.max(0, Math.min(100, Math.round(career.rep * 10) / 10))
+  for (const club of career.clubs) club.rep = Math.round(club.rep + (TIERS[club.tier]!.rep - club.rep) * 0.2 + (club.id === career.clubId && met ? 3 : 0))
+
+  const top = tables[0]!
+  const tournament = playTournament(career, random)
+  if (tournament) {
+    const own = career.players.filter((player) => tournament.called.some((entry) => entry.id === player.id))
+    note(career, tournament.kind === 'world' ? 'worldCup' : 'continentalCup', {
+      winner: (Object.keys(tournament.stages) as Nation[]).find((nation) => tournament.stages[nation] === 5) ?? 'xx',
+      count: own.length,
+      hurt: tournament.called.filter((entry) => entry.hurt).map((entry) => playerById(career, entry.id)?.name).join(', '),
+    }, { stage: tournament.stages[career.country] })
+  }
+  ageAndRenew(career, random)
+  career.season++
+  career.day = -1
+  career.goal = undefined
+  career.sponsor = undefined
+  career.results = [[], [], []]
+  career.leagues = [0, 1, 2].map((t) => career.clubs.filter((club) => club.tier === t).map((club) => club.id))
+  career.cup = { alive: career.clubs.map((club) => club.id), ties: [] }
+  career.continental = { alive: continentalField(career, top), ties: [] }
+  career.ledger = {}
+  career.listed = career.listed.filter((id) => playerById(career, id)?.club === career.clubId)
+  note(career, 'seasonEnd', { season: career.season - 1, rank, met: met ? 1 : 0 })
+  if (newTier === 3 || career.board <= 0) sack(career)
+  else jobOffers(career, false)
+  pickTeam(career)
+  return { rank, tier, newTier, met, pledgeKept: kept, champion, cupRound }
+}
+
+/** A year older: some retire, contracts run down, clubs fill their squads, the youth comes up. */
+function ageAndRenew(career: Career, random: Random) {
+  const retired: string[] = []
+  const left: string[] = []
+  career.players = career.players.filter((player) => {
+    player.age++
+    player.apps = 0
+    player.goals = 0
+    player.rating = 0
+    player.yel = 0
+    player.ban = 0
+    if (player.age >= 33 && random.next() < (player.age - 32) * 0.28) {
+      if (player.club === career.clubId) retired.push(player.name)
+      return false
+    }
+    player.con--
+    if (player.con <= 0) {
+      if (player.club === career.clubId) {
+        left.push(player.name)
+        player.club = 0
+      } else if (player.club > 0 && random.next() < 0.75) player.con = random.between(1, 3)
+      else player.club = 0
+      player.con = Math.max(player.con, 1)
+    }
+    // Free players nobody wants for a year retire.
+    return !(player.club === 0 && random.next() < 0.3)
+  })
+  if (retired.length) note(career, 'retired', { names: retired.join(', ') })
+  if (left.length) note(career, 'left', { names: left.join(', ') })
+  for (const club of career.clubs) if (club.id !== career.clubId) {
+    trimSquad(career, club.id)
+    refill(career, club.id)
+  }
+  const club = ownClub(career)
+  const youth = career.facilities.youth
+  const count = 2 + youth + random.int(2)
+  const names: string[] = []
+  for (let i = 0; i < count; i++) {
+    const pos = random.pick(['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW'] as Pos[])
+    const player = makePlayer(random, career.country, career.nextId++, pos, random.between(16, 18), TIERS[Math.min(2, club.tier)]!.strength - 15 + youth * 2, club.id)
+    player.pot = Math.min(97, player.pot + youth * 4 + random.int(6))
+    player.wage = Math.max(0.5, Math.round(player.wage * 0.4 * 10) / 10)
+    player.con = 3
+    career.players.push(player)
+    names.push(player.name)
+  }
+  note(career, 'youth', { count, names: names.join(', ') })
+  // A squad too thin to play is filled by the board with cheap players from the amateurs.
+  const own = squadOf(career, career.clubId)
+  const need: Record<Pos, number> = { GK: 2, DF: 6, MF: 6, FW: 4 }
+  for (const player of own) need[player.pos]--
+  let signed = 0
+  for (const pos of POSITIONS) for (let i = 0; i < need[pos]; i++, signed++) {
+    const player = makePlayer(random, career.country, career.nextId++, pos, random.between(19, 30), TIERS[Math.min(3, club.tier + 1)]!.strength - 2, club.id)
+    player.con = 1
+    career.players.push(player)
+  }
+  if (signed) note(career, 'fillers', { count: signed })
+}
+
+export const ownSquad = (career: Career) => squadOf(career, career.clubId)
+
+export { AMATEURS, PLEDGES }

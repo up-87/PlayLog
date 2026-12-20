@@ -1985,7 +1985,8 @@
       "puzzle": "Rätsel",
       "action": "Action",
       "board": "Brettspiele zu zweit",
-      "cards": "Karten- & Tischspiele"
+      "cards": "Karten- & Tischspiele",
+      "strategy": "Strategie & Simulation"
     },
     "players": {
       "solo": "Allein",
@@ -2431,5 +2432,594 @@
       "medium": "Die Bots raten so schnell wie die meisten.",
       "hard": "Die Bots raten schnell."
     }
+  },
+  "manager": {
+    "name": "Vereinsmanager",
+    "description": "Führ einen kleinen Verein aus der dritten Liga nach oben: Aufstellung, Training, Stadion, Trainerstab, Transfers, Vorstand und Fans, Saison für Saison.",
+    "guide": {
+      "goal": "Bau über viele Spielzeiten einen Verein auf: Erfüll die Ziele des Vorstands, halt die Fans bei Laune und steig auf bis in die höchste Liga und weiter.",
+      "how": "Jede Woche legst du Training und Aufstellung fest und spielst dann das nächste Spiel auf der Anzeigetafel des Stadions. Dazwischen warten Entscheidungen: Spieler wollen mehr Geld, Sponsoren melden sich, ein Sturm deckt die Tribüne ab. Bau dein Stadion aus, stell Co-Trainer ein, kauf und verkauf Spieler. Wer gewinnt, wird von anderen Vereinen umworben (auch aus dem Ausland); wer zu oft verliert, fliegt. Deine Karriere wird nach jeder Woche gespeichert.",
+      "easy": "Mehr Geld, ein geduldiger Vorstand, schwächere Gegner.",
+      "medium": "Ein fairer Start.",
+      "hard": "Wenig Geld, ein ungeduldiger Vorstand, stärkere Gegner, mehr Verletzungen."
+    },
+    "menu": "Vereinsmenü",
+    "newCareer": "Neue Karriere",
+    "newCareerHint": "Wähl ein Land und einen Verein. Die Vereine sind erfunden, nur die Städte sind echt.",
+    "country": "Land",
+    "suggested": "Hier starten",
+    "strength": "Stärke",
+    "dealing": "Die Ligen werden aufgestellt …",
+    "startCareer": "Karriere starten",
+    "countries": {
+      "en": "England",
+      "de": "Deutschland",
+      "es": "Spanien",
+      "it": "Italien",
+      "fr": "Frankreich",
+      "nl": "Niederlande",
+      "pt": "Portugal"
+    },
+    "nations": {
+      "en": "England",
+      "de": "Deutschland",
+      "es": "Spanien",
+      "it": "Italien",
+      "fr": "Frankreich",
+      "nl": "die Niederlande",
+      "pt": "Portugal",
+      "xx": "eine Nation von anderswo"
+    },
+    "tiers": {
+      "0": "Oberste Liga",
+      "1": "Zweite Liga",
+      "2": "Dritte Liga",
+      "3": "Amateure"
+    },
+    "competition": {
+      "league": "Liga",
+      "cup": "Pokal",
+      "cont": "Kontinentalpokal"
+    },
+    "cupRounds": {
+      "0": "1. Runde",
+      "1": "2. Runde",
+      "2": "Achtelfinale",
+      "3": "Viertelfinale",
+      "4": "Halbfinale",
+      "5": "Finale"
+    },
+    "contRounds": {
+      "0": "Sechzehntelfinale",
+      "1": "Achtelfinale",
+      "2": "Viertelfinale",
+      "3": "Halbfinale",
+      "4": "Finale"
+    },
+    "preseason": "Saison {season} · Vorbereitung",
+    "dateLabel": "Saison {season} · Woche {week}/{weeks} · {kind}",
+    "screens": {
+      "office": "Büro",
+      "squad": "Kader",
+      "tactics": "Taktik",
+      "training": "Training",
+      "club": "Verein",
+      "table": "Tabellen",
+      "market": "Transfers"
+    },
+    "today": "Heute",
+    "inWeeks": "Nächste Woche | In {count} Wochen",
+    "round": "{round}. Spieltag",
+    "vsHome": "gegen {club} (Heimspiel)",
+    "vsAway": "bei {club}",
+    "theirRank": "Sie sind {rank}.",
+    "ourRank": "Wir sind {rank}. nach {played} Spielen",
+    "noMatches": "Diese Saison stehen keine Spiele mehr an.",
+    "decideFirst": "Erst entscheiden ({count} auf dem Tisch)",
+    "toMatch": "Zum Spiel",
+    "continue": "Weiter",
+    "lastMatch": "Letztes Spiel",
+    "pens": "i. E.",
+    "board": "Vorstand",
+    "fans": "Fans",
+    "goalRank": "Platz {rank} oder besser",
+    "goalCup": "Pokal: {round} erreichen",
+    "reputation": "Ruf {value}",
+    "newsTitle": "Neuigkeiten",
+    "retire": "Karriere beenden",
+    "retireConfirm": "Diese Karriere wirklich beenden?",
+    "retireYes": "Beenden",
+    "retireNo": "Weitermachen",
+    "retiredText": "Ruhestand nach {seasons} Spielzeiten: {trophies} Titel, {promotions} Aufstiege, zuletzt bei {club}.",
+    "noOffersText": "Entlassen, und kein Verein will dich mehr. {seasons} Spielzeiten, {trophies} Titel, {promotions} Aufstiege.",
+    "seasonReview": "Saison {season}",
+    "finished": "Platz {rank} in der {tier}",
+    "goalMet": "Ziel erreicht (Platz {rank}).",
+    "goalMissed": "Ziel verfehlt (Platz {rank}).",
+    "newClubNow": "Jetzt bei {club}.",
+    "ambitionTitle": "Das Ziel des Vorstands",
+    "ambitionHint": "Der Vorstand sieht den Kader auf Platz {rank} der Liga. Je mutiger das Ziel, desto mehr Geld jetzt und als Prämie – und desto tiefer der Fall, wenn es schiefgeht.",
+    "ambitions": {
+      "safe": "Vorsichtig",
+      "fair": "Realistisch",
+      "bold": "Ehrgeizig"
+    },
+    "bonus": "Prämie {money}",
+    "boost": "Budget +{money} sofort",
+    "pledgeTitle": "Dein Versprechen an die Fans",
+    "pledges": {
+      "attack": {
+        "short": "Offensivfußball",
+        "long": "52 Ligatore oder mehr."
+      },
+      "youth": {
+        "short": "Jugend",
+        "long": "3 Spieler bis 21 Jahre mit 10+ Spielen."
+      },
+      "fortress": {
+        "short": "Festung",
+        "long": "Höchstens 3 Heimniederlagen."
+      }
+    },
+    "sponsorTitle": "Trikotsponsor",
+    "perWeek": "{money} pro Woche",
+    "perWin": "+{money} pro Sieg",
+    "upfront": "{money} sofort",
+    "kickOffSeason": "Saison {season} anpfeifen",
+    "sort": {
+      "pos": "Position",
+      "ovr": "Stärke",
+      "age": "Alter",
+      "fit": "Fitness"
+    },
+    "squadWages": "Gehälter: {money} pro Woche",
+    "pos": {
+      "GK": "TW",
+      "DF": "AB",
+      "MF": "MF",
+      "FW": "ST"
+    },
+    "posLong": {
+      "GK": "Torwart",
+      "DF": "Abwehr",
+      "MF": "Mittelfeld",
+      "FW": "Sturm"
+    },
+    "inEleven": "In der Startelf",
+    "injuredFor": "Verletzt: noch eine Woche | Verletzt: noch {weeks} Wochen",
+    "bannedFor": "Ein Spiel gesperrt | {count} Spiele gesperrt",
+    "listed": "Auf der Transferliste",
+    "contractEnds": "Vertrag endet diese Saison",
+    "ageYears": "{age} Jahre",
+    "freeAgent": "vereinslos",
+    "traits": {
+      "glass": "Verletzungsanfällig",
+      "leader": "Führungsspieler",
+      "pro": "Vorbildprofi",
+      "lazy": "Trainingsfaul"
+    },
+    "stats": {
+      "gk": "Torwartspiel",
+      "df": "Abwehr",
+      "pa": "Passspiel",
+      "sh": "Schuss",
+      "ph": "Physis"
+    },
+    "fitness": "Fitness",
+    "morale": "Moral",
+    "wage": "Gehalt",
+    "weekShort": "Wo.",
+    "value": "Marktwert",
+    "contract": "Vertrag",
+    "seasonsLeft": "diese Saison | {count} Spielzeiten",
+    "seasonStats": "Saison",
+    "renew": "Verlängern ({money}/Wo.)",
+    "renewed": "Er hat verlängert.",
+    "wontRenew": "Er will nicht bleiben.",
+    "list": "Auf die Liste",
+    "unlist": "Von der Liste",
+    "release": "Freistellen",
+    "releaseConfirm": "Freistellen, {money} zahlen",
+    "signFree": "Verpflichten (Handgeld {money})",
+    "buyFor": "Kaufen für {money}",
+    "signed": "{player} ist da!",
+    "refusal": {
+      "closed": "Das Transferfenster ist zu.",
+      "money": "Nicht genug Geld.",
+      "full": "Der Kader ist voll (30).",
+      "unwilling": "Ihm ist der Verein zu klein."
+    },
+    "mentality": {
+      "0": "Defensiv",
+      "1": "Ausgewogen",
+      "2": "Offensiv"
+    },
+    "familiarity": "Eingespielt",
+    "bestEleven": "Beste Elf",
+    "lineup": "Aufstellung",
+    "empty": "leer",
+    "tacticsHint": "Tipp auf einen Platz und dann auf einen Spieler darunter (oder einen anderen Platz), um umzustellen. Ein neues System muss sich erst einspielen.",
+    "tacticsPicked": "Jetzt den Spieler für diesen Platz antippen.",
+    "avgFitness": "Fitness",
+    "tired": "Müde",
+    "injured": "Verletzt",
+    "intensityTitle": "Intensität",
+    "intensity": {
+      "0": {
+        "name": "Locker",
+        "text": "Erholung: viel Fitness zurück, wenig Fortschritt."
+      },
+      "1": {
+        "name": "Normal",
+        "text": "Fortschritt und Erholung im Gleichgewicht."
+      },
+      "2": {
+        "name": "Hart",
+        "text": "Schneller Fortschritt, müde Beine, mehr Verletzungen."
+      }
+    },
+    "focusTitle": "Schwerpunkt",
+    "focus": {
+      "balanced": {
+        "name": "Ausgewogen",
+        "text": "Jeder arbeitet an dem, was seine Position braucht."
+      },
+      "fitness": {
+        "name": "Kondition",
+        "text": "Physis und schnellere Erholung."
+      },
+      "defence": {
+        "name": "Abwehr",
+        "text": "Verteidigen, Torhüter halten."
+      },
+      "attack": {
+        "name": "Abschluss",
+        "text": "Torschuss."
+      },
+      "passing": {
+        "name": "Passspiel",
+        "text": "Passen und Freilaufen."
+      },
+      "tactics": {
+        "name": "Taktik",
+        "text": "Spielt das System schnell ein; weniger Fortschritt für den Einzelnen."
+      }
+    },
+    "trainingHint": "Junge Spieler wachsen am meisten, meist bis etwa 26 – aber nicht jedes Talent schafft es. Ältere bauen langsam ab. Co-Trainer und ein Trainingsgelände helfen.",
+    "clubTabs": {
+      "stadium": "Stadion",
+      "staff": "Co-Trainer",
+      "finance": "Finanzen"
+    },
+    "tickets": "Eintritt",
+    "ticket": {
+      "0": "Günstig",
+      "1": "Normal",
+      "2": "Teuer"
+    },
+    "ticketHint": "{price} pro Platz. Günstige Karten füllen das Stadion und freuen die Fans, teure bringen mehr pro Platz.",
+    "building": "{facility}: fertig in {weeks} Wochen",
+    "buildStarted": "Die Arbeiten an: {facility} haben begonnen.",
+    "buildBusy": "Nur eine Baustelle auf einmal.",
+    "weeks": "1 Woche | {count} Wochen",
+    "maxed": "Fertig ausgebaut",
+    "facilities": {
+      "stands": {
+        "name": "Tribünen",
+        "text": "Nächste Stufe: {seats} Plätze."
+      },
+      "board": {
+        "name": "Anzeigetafel",
+        "text": "Von der alten Tafel mit Steckziffern über Fallblätter und LEDs bis zur Videowand."
+      },
+      "training": {
+        "name": "Trainingsgelände",
+        "text": "Spieler werden schneller besser."
+      },
+      "medical": {
+        "name": "Reha-Zentrum",
+        "text": "Verletzungen heilen schneller."
+      },
+      "youth": {
+        "name": "Nachwuchszentrum",
+        "text": "Mehr und bessere Talente jeden Sommer."
+      },
+      "shop": {
+        "name": "Fanshop",
+        "text": "Mehr Geld mit Trikots und Schals."
+      },
+      "vip": {
+        "name": "VIP-Logen",
+        "text": "Mehr aus jedem Heimspiel, bessere Sponsoren."
+      }
+    },
+    "roles": {
+      "assistant": {
+        "name": "Co-Trainer",
+        "text": "Spieler machen im Training schneller Fortschritte."
+      },
+      "fitness": {
+        "name": "Fitnesstrainer",
+        "text": "Schnellere Erholung, weniger Trainingsverletzungen."
+      },
+      "physio": {
+        "name": "Physiotherapeut",
+        "text": "Verletzte sind früher zurück."
+      },
+      "scout": {
+        "name": "Scout",
+        "text": "Zeigt, wie gut Spieler werden können, und findet Talente."
+      }
+    },
+    "hire": "Einstellen",
+    "fire": "Entlassen",
+    "staffHint": "Einstellen kostet drei Wochengehälter, Entlassen vier. Alle paar Wochen gibt es neue Bewerber.",
+    "seasonMoney": "Saison {season}",
+    "lastWeekMoney": "Letzte Woche",
+    "total": "Summe",
+    "inDebt": "Seit {weeks} Wochen im Minus: Der Vorstand verliert die Geduld.",
+    "ledger": {
+      "board": "Vorstand",
+      "sponsor": "Sponsor",
+      "tickets": "Eintritt",
+      "tv": "TV-Geld",
+      "shop": "Fanshop",
+      "wages": "Gehälter",
+      "staff": "Co-Trainer",
+      "upkeep": "Unterhalt",
+      "building": "Bau",
+      "transfers": "Transfers",
+      "cup": "Pokal",
+      "continental": "Kontinentalpokal",
+      "events": "Sonstiges"
+    },
+    "club": "Verein",
+    "playedShort": "Sp",
+    "pointsShort": "Pkt",
+    "stillIn": "Noch dabei: letzte {count}",
+    "out": "Ausgeschieden.",
+    "notQualified": "Diese Saison nicht qualifiziert: Dafür muss man unter die ersten vier der obersten Liga.",
+    "windowOpen": "Fenster offen",
+    "windowClosed": "Fenster zu",
+    "all": "Alle",
+    "marketEmpty": "Gerade ist niemand zu haben.",
+    "marketHint": "Die Liste ändert sich alle zwei Wochen. Ausgegraute Spieler finden den Verein zu klein. Transferfenster: Vorbereitung und erste Wochen, und im Winter.",
+    "ourListed": "Unsere Spieler auf der Liste",
+    "sackedTitle": "Entlassen!",
+    "sackedOffers": "Der Vorstand hat dich entlassen. Diese Vereine würden dich nehmen:",
+    "sackedNone": "Der Vorstand hat dich entlassen, und kein Verein will dich.",
+    "endCareer": "Karriere beenden",
+    "fullTime": "Abpfiff",
+    "afterPens": "{home}:{away} im Elfmeterschießen",
+    "nowRank": "Jetzt Platz {rank} in der Tabelle",
+    "ratings": "Noten",
+    "otherResults": "Andere Ergebnisse",
+    "backToOffice": "Zurück ins Büro",
+    "noMatchToday": "Heute ist kein Spiel.",
+    "changeLineup": "Aufstellung",
+    "kickOff": "Anpfiff",
+    "halfTimeTalk": "Halbzeit. Was sagst du der Mannschaft?",
+    "talk": {
+      "calm": "Ruhe bewahren",
+      "fire": "Wachrütteln",
+      "praise": "Loben"
+    },
+    "pause": "Pause",
+    "play": "Weiter",
+    "skip": "Zum Ende",
+    "log": "Alle Szenen",
+    "whoOff": "Wer geht raus?",
+    "whoOn": "Wer kommt rein?",
+    "boardGoal": "TOR",
+    "boardRed": "ROT",
+    "boardSub": "WECHSEL",
+    "boardHalf": "HALBZEIT",
+    "boardEnd": "ABPFIFF",
+    "ticker": {
+      "kickoff": {
+        "0": "Anpfiff! Der Ball rollt.",
+        "1": "Los geht's!",
+        "2": "Der Schiedsrichter pfeift an."
+      },
+      "half": {
+        "0": "Halbzeit beim Stand von {score}.",
+        "1": "Pausenpfiff: {score}.",
+        "2": "Mit {score} geht es in die Kabinen."
+      },
+      "end": {
+        "0": "Abpfiff! {score}.",
+        "1": "Aus und vorbei: {score}.",
+        "2": "Schlusspfiff: {score}."
+      },
+      "goal": {
+        "0": "TOR! {player} trifft für {team}!",
+        "1": "TOR! {other} legt auf, {player} vollendet!",
+        "2": "TOR! {player} hämmert ihn rein für {team}!"
+      },
+      "penGoal": {
+        "0": "Elfmeter für {team} – {player} verwandelt!",
+        "1": "{player} schickt den Torwart in die falsche Ecke. Tor!",
+        "2": "Vom Punkt: {player}, drin!"
+      },
+      "penMiss": {
+        "0": "Elfmeter für {team} – {other} hält gegen {player}!",
+        "1": "{player} verschießt den Elfmeter!",
+        "2": "{other} ahnt die Ecke und pariert gegen {player}!"
+      },
+      "save": {
+        "0": "{player} schießt – {other} hält.",
+        "1": "Gute Parade von {other} gegen {player}.",
+        "2": "{player} versucht's, {other} ist da."
+      },
+      "bigSave": {
+        "0": "Was für eine Parade! {other} gegen {player}!",
+        "1": "{player} frei vor dem Tor … {other} pariert glänzend!",
+        "2": "Stark von {other}, der {player} den Treffer verweigert!"
+      },
+      "miss": {
+        "0": "{player} schießt vorbei.",
+        "1": "{player} drüber.",
+        "2": "Chance für {player}, aber knapp daneben."
+      },
+      "post": {
+        "0": "Pfosten! {player} so knapp!",
+        "1": "{player} trifft nur das Aluminium!",
+        "2": "Die Latte rettet gegen {player}!"
+      },
+      "block": {
+        "0": "Der Schuss von {player} wird geblockt.",
+        "1": "Geblockt! {player} kommt nicht durch.",
+        "2": "Ein Verteidiger wirft sich in den Schuss von {player}."
+      },
+      "yellow": {
+        "0": "Gelb für {player}.",
+        "1": "{player} sieht die Gelbe Karte.",
+        "2": "Verwarnung: {player}."
+      },
+      "secondYellow": {
+        "0": "Gelb-Rot für {player} – er muss runter!",
+        "1": "{player} sieht die zweite Gelbe und muss gehen!",
+        "2": "Gelb-Rot gegen {player}!"
+      },
+      "red": {
+        "0": "ROT! {player} fliegt vom Platz!",
+        "1": "Glatt Rot für {player}!",
+        "2": "{player} muss nach einer wilden Grätsche runter!"
+      },
+      "injury": {
+        "0": "{player} bleibt verletzt liegen.",
+        "1": "{player} humpelt verletzt vom Feld.",
+        "2": "Schlechte Nachricht: {player} ist verletzt."
+      },
+      "sub": {
+        "0": "{player} kommt für {other}.",
+        "1": "Wechsel: {other} raus, {player} rein.",
+        "2": "{team} bringt {player} für {other}."
+      }
+    },
+    "news": {
+      "welcome": "Willkommen bei {club}! Der Vorstand erwartet viel. Viel Erfolg.",
+      "injury": "{player} ist verletzt und fällt {weeks} Wochen aus.",
+      "built": "{facility} (Stufe {level}) ist fertig!",
+      "debt": "Wir sind im Minus. Der Vorstand ist nicht erfreut.",
+      "boardWarning": "Die Geduld des Vorstands ist bald am Ende.",
+      "cupOut": "Pokal-Aus in Runde {round}.",
+      "cupWon": "POKALSIEGER! Die ganze Stadt feiert.",
+      "contOut": "Aus im Kontinentalpokal.",
+      "contWon": "KONTINENTALPOKALSIEGER! Die größte Nacht der Vereinsgeschichte.",
+      "expiring": "{count} Verträge enden diese Saison: {names}. Verlängern kannst du im Kader.",
+      "retired": "Karriereende: {names}.",
+      "left": "Vertrag ausgelaufen, weg: {names}.",
+      "youth": "{count} Talente rücken aus der Jugend auf: {names}.",
+      "fillers": "Der Kader war zu dünn: Der Vorstand hat {count} Amateure geholt.",
+      "seasonEnd": "Saison {season} ist vorbei: Platz {rank}.",
+      "worldCup": "Weltturnier: {winner} gewinnt! {count} unserer Spieler waren dabei. Verletzt: {hurt}",
+      "continentalCup": "Kontinentalmeisterschaft: {winner} gewinnt! {count} unserer Spieler waren dabei. Verletzt: {hurt}"
+    },
+    "events": {
+      "raise": {
+        "text": "{player} will mehr Geld: {wage}k pro Woche.",
+        "accept": "Zustimmen",
+        "refuse": "Ablehnen"
+      },
+      "interview": {
+        "text": "Die Lokalzeitung will vor dem nächsten Spiel ein Interview.",
+        "confident": "Wir gewinnen!",
+        "modest": "Von Spiel zu Spiel",
+        "provoke": "Über den Gegner spotten"
+      },
+      "party": {
+        "text": "{player} wurde um 3 Uhr nachts vor dem Training beim Feiern gesehen.",
+        "fine": "Geldstrafe",
+        "bench": "Nicht aufstellen",
+        "ignore": "Durchgehen lassen"
+      },
+      "bid": {
+        "text": "{club} bietet {fee}k für {player}.",
+        "accept": "Verkaufen",
+        "decline": "Behalten"
+      },
+      "flu": {
+        "text": "In der Kabine geht die Grippe um.",
+        "rest": "Lockere Woche für alle",
+        "trainOn": "Weiter trainieren"
+      },
+      "friendly": {
+        "text": "Eine Firma lädt zu einem Freundschaftsspiel ein und zahlt {money}k.",
+        "accept": "Spielen",
+        "decline": "Nein danke"
+      },
+      "openTraining": {
+        "text": "Der Fanclub bittet um ein öffentliches Training mit Autogrammen.",
+        "yes": "Gern",
+        "no": "Keine Zeit"
+      },
+      "storm": {
+        "text": "Ein Sturm hat einen Teil des Tribünendachs abgedeckt. Eine ordentliche Reparatur kostet {money}k.",
+        "repair": "Reparieren",
+        "patch": "Notdürftig flicken"
+      },
+      "talent": {
+        "text": "Ein 17-jähriges Talent ({pos}) aus der Region, {player}, soll groß rauskommen. Für {fee}k verpflichten?",
+        "sign": "Verpflichten",
+        "pass": "Verzichten"
+      },
+      "tv": {
+        "text": "Das Fernsehen will unser nächstes Heimspiel auf Montagabend legen und zahlt {money}k.",
+        "accept": "Annehmen",
+        "decline": "Ablehnen"
+      },
+      "mayor": {
+        "text": "Der Bürgermeister bietet {money}k von der Stadt für ein größeres Stadion.",
+        "accept": "Danke!",
+        "decline": "Wir schaffen das allein"
+      },
+      "unhappy": {
+        "text": "{player} ist unzufrieden und will reden.",
+        "talk": "Gespräch führen",
+        "list": "Auf die Liste setzen",
+        "ignore": "Ignorieren"
+      },
+      "charity": {
+        "text": "Ein Hilfswerk bittet um ein Benefizspiel gegen alte Stars.",
+        "play": "Wir spielen",
+        "decline": "Absagen"
+      },
+      "boardYouth": {
+        "text": "Der Vorstand möchte den jungen {player} öfter spielen sehen.",
+        "promise": "Versprechen",
+        "refuse": "Ich stelle auf"
+      },
+      "overload": {
+        "text": "Der Physio warnt: {player} ist überlastet.",
+        "rest": "Ein Spiel Pause",
+        "playOn": "Er spielt"
+      },
+      "scoutTip": {
+        "text": "Unser Scout empfiehlt {player} ({club}): Er könnte {pot} erreichen. Er steht jetzt auf unserer Transferliste.",
+        "ok": "Danke"
+      },
+      "sponsorParty": {
+        "text": "{sponsor} lädt die Mannschaft zur Gala ein und zahlt {money}k.",
+        "attend": "Wir kommen",
+        "skip": "Fokus auf Fußball"
+      },
+      "legend": {
+        "text": "Eine Vereinslegende wird 80. Die Fans wünschen sich eine Feier im Stadion.",
+        "honour": "Feier ausrichten",
+        "decline": "Blumen schicken"
+      },
+      "offer": {
+        "text": "{club} bietet {fee}k für {player}, der auf der Liste steht.",
+        "accept": "Verkaufen",
+        "decline": "Ablehnen"
+      },
+      "job": {
+        "text": "{club} will dich als neuen Trainer!",
+        "accept": "Zusagen",
+        "decline": "Treu bleiben"
+      }
+    },
+    "trust": "Vertrauen +{value}"
   }
 }

@@ -74,7 +74,7 @@ export type GameInfo = {
   highScores?: boolean
   /** Played at the table (alone with bots, or with phones paired): no level, seed or new game of its own; the table logs each game. */
   table?: boolean
-  /** What kind of game it is, for the menu's groups: a puzzle, an action game, a board game of two or a game of the table. */
+  /** What kind of game it is, for the menu's groups: a puzzle, an action game, a board game of two, a game of the table, or a long game of strategy. */
   kind: GameKind
   /** How many play it, where its kind does not say (a card game played alone, e.g. Klondike). */
   players?: Players
@@ -82,8 +82,8 @@ export type GameInfo = {
   load: () => Promise<{ default: Component } | Component>
 }
 
-export type GameKind = 'puzzle' | 'action' | 'board' | 'cards'
-export const KINDS: readonly GameKind[] = ['puzzle', 'action', 'board', 'cards']
+export type GameKind = 'puzzle' | 'action' | 'board' | 'cards' | 'strategy'
+export const KINDS: readonly GameKind[] = ['puzzle', 'action', 'board', 'cards', 'strategy']
 
 /** How many play a game: alone, two (on one device or two phones), or a group at the card table. */
 export type Players = 'solo' | 'two' | 'group'
@@ -128,6 +128,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'worm', kind: 'action', icon: '🐛', seeded: true, highScores: true, load: () => import('./worm/DataWorm.vue') },
   { id: 'blocks', kind: 'action', icon: '🟦', seeded: true, highScores: true, load: () => import('./blocks/BlockDrop.vue') },
   { id: 'crossing', kind: 'action', icon: '📦', seeded: true, highScores: true, load: () => import('./crossing/PacketCrossing.vue') },
+  // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
+  { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   ...(['klondike', 'freecell', 'spider'] as const).map((id): GameInfo => ({ id, kind: 'cards', players: 'solo', icon: { klondike: '🂡', freecell: '🗃️', spider: '🕷️' }[id], seeded: true, load: () => solitaire(id) })),
   { id: 'four', kind: 'board', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
   { id: 'fleet', kind: 'board', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
