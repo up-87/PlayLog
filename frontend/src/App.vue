@@ -12,6 +12,7 @@ import LoadingWave from './components/ui/LoadingWave.vue'
 import { pages } from './pages'
 import { useTerms } from './composables/useTerms'
 import { usePlayLog } from './composables/usePlayLog'
+import { useSettingsSync } from './composables/useSettingsSync'
 import { hasTableLink, openTable, tableDoor } from './games/table-door'
 
 // Each page is loaded when it is first shown.
@@ -94,13 +95,18 @@ watch([isAdmin, () => route.name], ([admin, name]) => {
 // Play time waits on this device until it reaches the server: sent on signing in, when the
 // connection comes back, and after each game (composables/usePlayLog.ts).
 const playLog = usePlayLog()
+// The games' settings follow a signed-in player to every device (composables/useSettingsSync.ts).
+const settingsSync = useSettingsSync()
 watch([isAuthenticated, currentUser, isAdmin], ([authenticated, user, admin]) => {
   playLog.signedIn(authenticated && !admin ? user : undefined)
+  settingsSync.signedIn(authenticated && !admin ? user : undefined)
 }, { immediate: true })
 
 /** Signing out on purpose: games played afterwards on this device are no longer this account's. */
 function signOut() {
   playLog.forget()
+  // What changed last goes up before the session ends; then nothing more is sent.
+  void settingsSync.sync().finally(() => settingsSync.signedIn(undefined))
   return logout()
 }
 

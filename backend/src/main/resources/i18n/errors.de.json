@@ -164,5 +164,9 @@
   "No room code is free.": "Gerade ist kein Raumcode frei.",
   "A pairing code is a short text of letters, digits and -+$.": "Ein Kopplungscode ist ein kurzer Text aus Buchstaben, Ziffern und -+$.",
   "Run was not found.": "Der Lauf wurde nicht gefunden.",
-  "This run is over.": "Dieser Lauf ist vorbei."
+  "This run is over.": "Dieser Lauf ist vorbei.",
+  "At most 200 settings at once.": "Höchstens 200 Einstellungen auf einmal.",
+  "A setting's key is playlog. and up to 112 letters, digits, dots, dashes or underscores.": "Der Schlüssel einer Einstellung ist playlog. und bis zu 112 Buchstaben, Ziffern, Punkte, Bindestriche oder Unterstriche.",
+  "A setting is at most 8000 characters.": "Eine Einstellung hat höchstens 8000 Zeichen.",
+  "At most 400 settings are kept.": "Höchstens 400 Einstellungen werden aufbewahrt."
 }
