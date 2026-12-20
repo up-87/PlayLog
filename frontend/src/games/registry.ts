@@ -128,6 +128,9 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'worm', kind: 'action', icon: '🐛', seeded: true, highScores: true, load: () => import('./worm/DataWorm.vue') },
   { id: 'blocks', kind: 'action', icon: '🟦', seeded: true, highScores: true, load: () => import('./blocks/BlockDrop.vue') },
   { id: 'crossing', kind: 'action', icon: '📦', seeded: true, highScores: true, load: () => import('./crossing/PacketCrossing.vue') },
+  { id: 'captcha', kind: 'puzzle', icon: '🤖', seeded: true, highScores: true, load: () => import('./captcha/CaptchaGame.vue') },
+  { id: 'stonks', kind: 'action', icon: '📈', seeded: true, highScores: true, load: () => import('./stonks/StonksGame.vue') },
+  { id: 'cat', kind: 'action', icon: '🐈', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./cat/CatKeyboard.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   ...(['klondike', 'freecell', 'spider'] as const).map((id): GameInfo => ({ id, kind: 'cards', players: 'solo', icon: { klondike: '🂡', freecell: '🗃️', spider: '🕷️' }[id], seeded: true, load: () => solitaire(id) })),

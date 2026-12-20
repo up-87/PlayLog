@@ -3021,5 +3021,169 @@
       }
     },
     "trust": "Board trust +{value}"
+  },
+  "captcha": {
+    "name": "I Am Not a Robot",
+    "description": "Prove you’re human, one ever odder check after another, while the robots beside you pass them all at once.",
+    "start": "Tap to begin verification",
+    "controls": "Tap, drag, type: each check says what it wants. Three strikes and you’re flagged as a robot.",
+    "progress": "Check {n}/{total}",
+    "strikes": "{count} strike | {count} strikes",
+    "best": "Best {score}",
+    "you": "You",
+    "notRobot": "I’m not a robot",
+    "verify": "Verify",
+    "accept": "Accept",
+    "left": "Turn left",
+    "right": "Turn right",
+    "holdButton": "HOLD",
+    "patienceHint": "Robots answer at once. Take your time, like a human.",
+    "trap": "Yes, sell my soul (optional)",
+    "termsEnd": "You have read to the end. Nobody does that. Suspicious, but fine.",
+    "verified": "Verified human! {score} points",
+    "flagged": "Flagged as a robot. {score} points",
+    "prompt": {
+      "checkbox": "Tick the box to continue",
+      "type": "Type the word you see",
+      "slider": "Slide the piece into the gap",
+      "rotate": "Turn the picture upright",
+      "count": "How many {target} are there?",
+      "patience": "What is {a} + {b}?",
+      "hold": "Hold the button for exactly {seconds} seconds",
+      "disguise": "One of these robots is pretending to be human. Find it.",
+      "terms": "Read the terms to the end, then accept them"
+    },
+    "topics": {
+      "lights": "Select all traffic lights",
+      "sad": "Select all squares that are sad",
+      "birds": "Select everything that is secretly a bird",
+      "microwave": "Select everything that must never go in a microwave",
+      "breakfast": "Select all squares that are breakfast",
+      "wheels": "Select everything with wheels",
+      "cats": "Select all cats, including the suspicious ones",
+      "bread": "Select all squares that could be bread",
+      "spooky": "Select everything that is a little spooky"
+    },
+    "verdict": {
+      "ok": "Human-ish ✓",
+      "timeout": "Too slow. Even for a human.",
+      "wrong": "Wrong squares. Suspicious.",
+      "miscount": "There were {count}. Robots can count, you know.",
+      "quick": "Too fast! Only a robot answers that quickly.",
+      "wrong_sum": "Wrong sum.",
+      "short": "Only {seconds} s. Too short.",
+      "long": "{seconds} s. Too long. Did you nod off?",
+      "offended": "That one is a real robot. It is offended.",
+      "soul": "Soul sold. Robots don’t have one to sell… suspicious."
+    },
+    "terms": [
+      "The user agrees that the moon is a drum, and will not play it after 10 pm.",
+      "All clicks become the property of the Department of Clicks.",
+      "The user confirms they have, at some point, been a toddler.",
+      "Breathing is permitted, in moderation.",
+      "Any bread selected in a check remains the bread of its original owner.",
+      "The user will not teach the robots sarcasm. They already know.",
+      "These terms may change at any time, including retroactively, and in reverse.",
+      "By scrolling, the user agrees to have scrolled.",
+      "Cats are exempt from all of the above and below.",
+      "The user shall remain calm when the checkbox runs away. It does that."
+    ],
+    "guide": {
+      "goal": "Get through 12 checks that you are a human, with fewer than three strikes.",
+      "how": "Each check says what it wants: tick a box, pick squares, type a wobbly word, slide a piece, turn a picture, count, hold a button, read the terms. A wrong answer or running out of time is a strike. Each check passed scores 100, plus 10 for every second left.\nSome checks want you to be human about it: not too fast, not too precise.",
+      "easy": "25 seconds per check, a 3×3 grid, short words, a polite checkbox.",
+      "medium": "18 seconds per check. The checkbox runs away, decoys look alike, the terms hide a trap.",
+      "hard": "13 seconds per check, a 4×4 grid, long words, a very shy checkbox and a robot in disguise who won’t keep still."
+    }
+  },
+  "stonks": {
+    "name": "Stonks",
+    "description": "Hold to buy, let go to sell. A minute of headlines that make no sense, and a chart that believes them.",
+    "start": "Hold to start",
+    "controls": "Hold the button, the chart or the space bar to be in. Let go to cash out.",
+    "hold": "HOLD TO BUY",
+    "holding": "HOLDING 💎🙌",
+    "breaking": "BREAKING",
+    "best": "Best {score}",
+    "result": "🪙 {score} ({made}%): {rating}",
+    "rating": {
+      "paper": "Paper hands",
+      "retail": "Retail investor",
+      "stonks": "Stonks",
+      "moon": "To the moon"
+    },
+    "news": {
+      "up": [
+        "CEO posts a single frog emoji",
+        "Company renames itself to “Company AI”",
+        "Grandma buys 3 shares, tells everyone at bingo",
+        "Analyst: “number go up”",
+        "Factory cat promoted to Chief Morale Officer",
+        "Rumour: the product now comes in orange",
+        "Celebrity seen near a building the company owns",
+        "Quarterly report is just the word YES in bold",
+        "Company announces it will “do more stuff”",
+        "Rocket emoji trending for no known reason",
+        "Company discovers a forgotten warehouse full of money",
+        "Intern finds the “make profit” button",
+        "Board votes to be more vibes-based",
+        "New logo is the old logo, but shinier"
+      ],
+      "down": [
+        "CEO replaced by a very large hamster",
+        "Factory accidentally makes 2 million left shoes",
+        "Company’s password was “password”",
+        "Main product revealed to be a box of air",
+        "Office plant files a complaint",
+        "CFO admits to “not really getting decimals”",
+        "Company-wide email starts with “So…”",
+        "Headquarters sold for a sandwich",
+        "Analyst: “number go down, probably”",
+        "Company mascot seen crying in the car park",
+        "Servers unplugged to charge a phone",
+        "The cloud turns out to be an actual cloud",
+        "Annual report printed in invisible ink, on purpose",
+        "Company bets everything on fax machines"
+      ],
+      "fake": [
+        "CEO seen holding a banana",
+        "Company tweets “hmm”",
+        "Insider: “something is happening, maybe”",
+        "Stock now available in a new font",
+        "Board meeting moved to a boat",
+        "Expert says the chart “looks like a dog”",
+        "Mysterious man buys one share, then sells it",
+        "Company changes its office music"
+      ]
+    },
+    "guide": {
+      "goal": "End the minute with as many coins as you can. You start with 1000.",
+      "how": "While you hold, all your coins are in the stock; let go and you sell it all. Headlines pop up a moment before they hit: work out whether they push the price up or down, get in or out in time, and sell before the price gives back what the news brought.\nThe same code deals everyone the same chart.",
+      "easy": "Headlines come early, the price is calm, trades are free.",
+      "medium": "Less warning, a wobblier price, some fake news, a small fee on every trade.",
+      "hard": "Hardly any warning, a wild price, lots of fake news and a bigger fee."
+    }
+  },
+  "cat": {
+    "name": "Cat on the Keyboard",
+    "description": "You’re the cat. Walk over the laptop and type real words into your owner’s document before they get back.",
+    "start": "Press a key to leap",
+    "controls": "Tap a key or press it on your keyboard: the cat leaps there. Space sends the word.",
+    "best": "Best {score}",
+    "owner": "The owner is back in {seconds} s",
+    "document": "Quarterly report, final version. Revenue this year grew by",
+    "space": "Space bar",
+    "erase": "Erase",
+    "laser": "🔴 +{seconds}s!",
+    "catWord": "🐾 ×2 +{points}",
+    "gibberish": "???",
+    "caught": "BAD CAT!",
+    "guide": {
+      "goal": "Score as many points as you can before your owner gets back.",
+      "how": "Leap onto keys to type, then land on the space bar to send the word. Real words score, more the longer they are; words a cat cares about (fish, meow, nap …) score twice. Gibberish scores nothing. ⌫ takes a letter back.\nLong leaps take longer. Land on the red laser dot for 4 more seconds.",
+      "easy": "75 seconds, quick leaps, neat paws.",
+      "medium": "60 seconds, slower leaps, and now and then a back paw presses a key beside the one you aimed at.",
+      "hard": "60 seconds, the slowest leaps and the clumsiest paws."
+    }
   }
 }
