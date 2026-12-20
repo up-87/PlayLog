@@ -253,13 +253,15 @@ const prompt = computed(() => {
     </div>
 
     <!-- The robots beside the player: they pass every check at once. -->
-    <div class="flex flex-wrap gap-1.5" data-robots>
-      <span v-for="(bot, i) in bots" :key="bot" class="border border-foreground/50 bg-card px-1.5 py-0.5 font-mono text-[0.7rem]" data-robot>
-        🤖 {{ bot }}
-        <template v-if="phase !== 'ready' && clock >= botTimes[i]!"><span class="font-bold text-[var(--chart-green)]">✓</span> {{ (botTimes[i]! / 100000).toFixed(3) }}s</template>
+    <!-- Four seats of one size in one row: a robot's time fills a line kept for it, so nothing moves. -->
+    <div class="grid grid-cols-4 gap-1.5" data-robots>
+      <span v-for="(bot, i) in bots" :key="bot" class="grid min-w-0 justify-items-center border border-foreground/50 bg-card px-1 py-0.5 font-mono text-[0.7rem] leading-tight" data-robot>
+        <span class="max-w-full truncate">🤖 {{ bot }}</span>
+        <span :class="{ invisible: phase === 'ready' || clock < botTimes[i]! }" data-robot-time><span class="font-bold text-[var(--chart-green)]">✓</span> {{ (botTimes[i]! / 100000).toFixed(3) }}s</span>
       </span>
-      <span class="border-2 border-foreground bg-primary px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-primary-foreground" data-you>
-        🧑 {{ t('games.captcha.you') }} {{ verdict ? (verdict.ok ? '✓' : '✗') : '⏳' }}
+      <span class="grid min-w-0 justify-items-center border-2 border-foreground bg-primary px-1 py-0.5 font-mono text-[0.7rem] leading-tight font-bold text-primary-foreground" data-you>
+        <span class="max-w-full truncate">🧑 {{ t('games.captcha.you') }}</span>
+        <span>{{ verdict ? (verdict.ok ? '✓' : '✗') : '⏳' }}</span>
       </span>
     </div>
 
