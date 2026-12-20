@@ -107,11 +107,49 @@ function finish() {
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 
-function paint(context: CanvasRenderingContext2D) {
+/** A trade's mark: an arrow under the line for a buy, over it for a sale. */
+function mark(context: CanvasRenderingContext2D, px: number, py: number, bought: boolean) {
+  context.fillStyle = bought ? '#3ddc84' : '#ffd23f'
+  const side = bought ? 1 : -1
+  context.fillRect(px - 2, py + 4 * side, 5, 1)
+  context.fillRect(px - 1, py + 3 * side, 3, 1)
+  context.fillRect(px, py + 2 * side, 1, 1)
+}
+
+function background(context: CanvasRenderingContext2D) {
   context.fillStyle = '#0d1117'
   context.fillRect(0, 0, WIDTH, HEIGHT)
   context.fillStyle = 'rgba(255, 255, 255, 0.05)'
   for (let y = 10; y < HEIGHT; y += 16) context.fillRect(0, y, WIDTH, 1)
+}
+
+/** The whole minute once it is over: every price, when the account was in, each trade, and where each headline hit. */
+function paintWhole(context: CanvasRenderingContext2D) {
+  background(context)
+  const lowest = Math.min(...chart.prices)
+  const highest = Math.max(...chart.prices, lowest + 1)
+  const y = (p: number) => Math.round(HEIGHT - 9 - ((p - lowest) / (highest - lowest)) * (HEIGHT - 20))
+  const x = (n: number) => Math.round(3 + (n / TICKS) * (WIDTH - 6))
+  // Where the minute started, faint, to see what holding throughout would have made.
+  context.fillStyle = 'rgba(255, 255, 255, 0.25)'
+  for (let n = 0; n < WIDTH; n += 3) context.fillRect(n, y(chart.prices[0]!), 1, 1)
+  for (let n = 1; n <= TICKS; n++) {
+    const a = y(chart.prices[n - 1]!)
+    const b = y(chart.prices[n]!)
+    context.fillStyle = inMarket[n - 1] ? (b <= a ? '#3ddc84' : '#ff5c5c') : '#6b7280'
+    context.fillRect(x(n), Math.min(a, b), 1, Math.abs(a - b) + 1)
+  }
+  for (const trade of trades) mark(context, x(trade.tick), y(chart.prices[Math.min(trade.tick, TICKS)]!), trade.bought)
+  // The headlines, as notches along the bottom: green pushed up, red down, grey was fake.
+  for (const item of chart.news) {
+    context.fillStyle = item.kind === 'up' ? '#3ddc84' : item.kind === 'down' ? '#ff5c5c' : '#6b7280'
+    context.fillRect(x(item.hits), HEIGHT - 3, 2, 3)
+  }
+}
+
+function paint(context: CanvasRenderingContext2D) {
+  if (state.value === 'over') return paintWhole(context)
+  background(context)
   const from = Math.max(0, tick.value - NOW_X)
   const shown = chart.prices.slice(from, tick.value + 1)
   const wantLow = Math.min(...shown) * 0.97
@@ -127,22 +165,8 @@ function paint(context: CanvasRenderingContext2D) {
     context.fillStyle = inMarket[n - 1] ? (b <= a ? '#3ddc84' : '#ff5c5c') : '#6b7280'
     context.fillRect(x(n), Math.min(a, b), 1, Math.abs(a - b) + 1)
   }
-  // Each trade: a mark above the line for a buy, below for a sale.
-  for (const trade of trades) {
-    if (trade.tick < from) continue
-    const px = x(trade.tick)
-    const py = y(chart.prices[trade.tick]!)
-    context.fillStyle = trade.bought ? '#3ddc84' : '#ffd23f'
-    if (trade.bought) {
-      context.fillRect(px - 2, py + 4, 5, 1)
-      context.fillRect(px - 1, py + 3, 3, 1)
-      context.fillRect(px, py + 2, 1, 1)
-    } else {
-      context.fillRect(px - 2, py - 4, 5, 1)
-      context.fillRect(px - 1, py - 3, 3, 1)
-      context.fillRect(px, py - 2, 1, 1)
-    }
-  }
+  // Each trade: a mark below the line for a buy, above for a sale.
+  for (const trade of trades) if (trade.tick >= from) mark(context, x(trade.tick), y(chart.prices[trade.tick]!), trade.bought)
   // Now: a dotted line, the future dark.
   context.fillStyle = 'rgba(0, 0, 0, 0.35)'
   context.fillRect(NOW_X + 1, 0, WIDTH - NOW_X - 1, HEIGHT)
@@ -183,6 +207,8 @@ const RATING_ICON: Record<Rating, string> = { paper: '🧻', retail: '🛒', sto
     <div class="flex w-full items-baseline gap-3">
       <span class="font-mono text-xs text-muted-foreground" data-time>⏱ {{ secondsLeft }}s</span>
       <span class="mr-auto font-mono text-xs text-muted-foreground" data-best>{{ t('games.stonks.best', { score: bestShown }) }}</span>
+      <!-- Once the minute is over, its rating, up here so the whole chart stays in sight. -->
+      <span v-if="finalRating" class="st-pop flex items-center gap-1 border-2 border-foreground bg-card px-1.5 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)]" data-rating :data-value="finalRating">{{ RATING_ICON[finalRating] }} {{ t(`games.stonks.rating.${finalRating}`) }}</span>
       <span class="font-mono text-xs font-bold tabular-nums" :class="made >= 0 ? 'text-[var(--chart-green)]' : 'text-destructive'" data-change>{{ signed(made) }}%</span>
       <span class="font-mono text-lg font-black tabular-nums" data-worth>🪙 {{ Math.round(value) }}</span>
     </div>
@@ -201,10 +227,6 @@ const RATING_ICON: Record<Rating, string> = { paper: '🧻', retail: '🛒', sto
         <span class="mr-1 bg-destructive px-1 font-mono text-[0.65rem] text-white">{{ t('games.stonks.breaking') }}</span>{{ t(`games.stonks.news.${news.kind}.${news.headline}`) }}
       </div>
       <p v-if="state === 'ready'" class="pointer-events-none absolute bottom-[18%] m-0 bg-card/90 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.stonks.start') }}</p>
-      <div v-if="finalRating" class="st-pop pointer-events-none absolute grid justify-items-center border-2 border-foreground bg-card px-4 py-2 shadow-[4px_4px_0_var(--hard-shadow)]" data-rating :data-value="finalRating">
-        <span class="text-4xl">{{ RATING_ICON[finalRating] }}</span>
-        <strong class="text-lg">{{ t(`games.stonks.rating.${finalRating}`) }}</strong>
-      </div>
     </div>
     <button
       type="button"
