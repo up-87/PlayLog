@@ -53,6 +53,13 @@ function from(rect: DOMRect, to: DOMRect, scale = rect.width / Math.max(1, to.wi
   return `translate(${dx}px, ${dy}px) scale(${Math.max(0.3, Math.min(2.5, scale))})`
 }
 
+/** A transform that lays [to] exactly over [rect], its width and height each scaled. */
+function onto(rect: DOMRect, to: DOMRect) {
+  const dx = rect.x + rect.width / 2 - (to.x + to.width / 2)
+  const dy = rect.y + rect.height / 2 - (to.y + to.height / 2)
+  return `translate(${dx}px, ${dy}px) scale(${rect.width / Math.max(1, to.width)}, ${rect.height / Math.max(1, to.height)})`
+}
+
 function fly(element: Element, start: string, delay: number, spin = 0) {
   element.animate(
     [{ transform: `${start} rotate(${spin}deg)`, opacity: 0.9 }, { transform: 'translate(0, 0)', opacity: 1 }],
@@ -96,7 +103,8 @@ function ghost(root: HTMLElement, model: Element, target: DOMRect, deck: DOMRect
   copy.setAttribute('aria-hidden', 'true')
   root.appendChild(copy)
   const animation = copy.animate(
-    [{ transform: from(deck, target), opacity: 1 }, { transform: 'none', opacity: 1 }, { transform: 'none', opacity: 0 }],
+    // The deck's very size and shape at the start, however small the seat's backs: waiting its turn on the deck, it is no smaller card on top.
+    [{ transform: onto(deck, target), opacity: 1 }, { transform: 'none', opacity: 1 }, { transform: 'none', opacity: 0 }],
     { duration: FLIGHT_MS + 120, delay, easing: EASE, fill: 'both' },
   )
   animation.onfinish = () => copy.remove()

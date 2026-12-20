@@ -14,7 +14,7 @@ import ScoreboardDrawer from './ui/ScoreboardDrawer.vue'
 import StartScreen from './ui/StartScreen.vue'
 import { tableLog } from './ui/tableLog'
 import { CARD_GAMES } from './games'
-import { checkedOptions, irrelevantOf, type CardGameId } from './engine/types'
+import type { CardGameId } from './engine/types'
 import { againSolo, botRange, close, holdTable, listen, playerId, readLink, seatSoloBots, session, soloBots } from './session'
 
 /**
@@ -36,18 +36,6 @@ const solo = computed(() => session.role === 'solo')
 // ---- Solo: how many bots, and dealing anew ----
 const soloGame = computed(() => (solo.value ? snapshot.value?.settings.game ?? null : null))
 const range = computed(() => (soloGame.value ? botRange(soloGame.value) : [0, 0]))
-/** The bots at the table; in a game whose bots play inside it (Bingo's hall), as many as its rules say. */
-/** Rules under which no bot plays (Bingo's calculator): the top bar counts none. */
-const noBots = computed(() => !!soloGame.value && !!irrelevantOf(CARD_GAMES[soloGame.value], checkedOptions(CARD_GAMES[soloGame.value].options, snapshot.value?.settings.options[soloGame.value])).bots)
-const bots = computed(() => {
-  const game = soloGame.value
-  if (game && CARD_GAMES[game].crowd) {
-    const options = checkedOptions(CARD_GAMES[game].options, snapshot.value?.settings.options[game])
-    // The calculator plays alone.
-    return options.mode === 'calculator' ? 0 : Number(options.crowd ?? 0)
-  }
-  return snapshot.value?.members.filter(member => member.bot).length ?? 0
-})
 /** A change that would drop a game the player has already played in waits for a yes. */
 const pending = ref<number | null>(null)
 const botsOpen = ref(false)
@@ -142,12 +130,11 @@ watch(() => session.snapshot?.last, last => {
       <header class="flex items-center gap-1.5 border-b-2 border-foreground/80 pb-1.5 short:pb-1">
         <span class="hidden text-2xl leading-none sm:inline" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>
-        <button v-if="soloGame" type="button" class="flex h-9 shrink-0 items-center gap-1 border-2 px-2 text-sm font-black tabular-nums hover:border-primary" :class="botsOpen ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/70'" :aria-expanded="botsOpen" :aria-label="t('games.cards.botSettings')" :title="t('games.cards.botSettings')" data-bot-count @click="botsOpen ? closeSettings() : (botsOpen = true); tableLog.open = false"><span class="text-base leading-none">⚙</span><!-- On a phone the bar keeps to the gear: the title has the room. --><span v-if="!noBots" class="hidden sm:inline"> 🤖 <span data-bots-shown>{{ bots }}</span></span> <span class="hidden text-[0.6rem] sm:inline" aria-hidden="true">▼</span></button>
+        <!-- Bots, rules and a new deal are on the title screen (⚙, Play): the bar keeps the log, full screen and closing. -->
         <!-- What happened, as sentences: the board shows the moves, this tells them all. -->
         <button v-if="snapshot?.match" type="button" class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary" :class="tableLog.open ? 'border-foreground bg-primary' : 'border-foreground/70'" :aria-expanded="tableLog.open" :aria-label="t('games.cards.log')" :title="t('games.cards.log')" data-log-open @click="openLog">
           📜
         </button>
-        <button v-if="solo && snapshot?.match" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.cards.dealAgain')" :title="t('games.cards.dealAgain')" data-deal-again @click="ask(-1)">↻</button>
         <FullscreenButton />
         <button v-if="!session.role || solo" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.close')" data-table-close @click="close">×</button>
       </header>

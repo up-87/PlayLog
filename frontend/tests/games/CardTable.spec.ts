@@ -15,6 +15,12 @@ import { encodeRules, groupedCode } from '@/games/cards/engine/rulesCode'
 import { defaultOptions } from '@/games/cards/engine/types'
 import type { CmState } from '@/games/cards/games/color-match'
 
+/** The settings, as the title screen's ⚙ opens them: the table's top bar has no button for them. */
+async function openSettings(layer: VueWrapper) {
+  tableDoor.settings = true
+  await layer.vm.$nextTick()
+}
+
 // Room codes need the server; without it the offline ways remain.
 vi.mock('@/games/cards/network/relay', async original => ({ ...(await original<object>()), relayAvailable: () => Promise.resolve(false) }))
 
@@ -95,7 +101,7 @@ describe('the table', () => {
     expect(layer.find('[data-lobby]').exists()).toBe(false)
     expect(layer.find('[data-start-game]').exists()).toBe(false)
     // Hearts takes four, no more and no fewer: the bots' strength and pace, but not their number.
-    await layer.get('[data-bot-count]').trigger('click')
+    await openSettings(layer)
     expect(layer.find('[data-bot-settings] [data-option="botLevel"]').exists()).toBe(true)
     expect(layer.find('[data-bots-up]').exists()).toBe(false)
   })
@@ -105,7 +111,7 @@ describe('the table', () => {
     const layer = table()
     await layer.vm.$nextTick()
     expect(layer.find('[data-bot-settings]').exists()).toBe(false)
-    await layer.get('[data-bot-count]').trigger('click')
+    await openSettings(layer)
     expect(layer.get('[data-bots]').text()).toContain('3')
     await layer.get('[data-bots-up]').trigger('click')
     expect(session.snapshot!.match!.seats).toHaveLength(5)
@@ -123,7 +129,7 @@ describe('the table', () => {
   it('changes the bots’ strength, pace and names in the game on', async () => {
     open()
     const layer = table()
-    await layer.get('[data-bot-count]').trigger('click')
+    await openSettings(layer)
     const startedAt = session.snapshot!.match!.startedAt
     await layer.get('[data-option="botLevel"] [data-value="hard"]').trigger('click')
     await layer.get('[data-option="botSpeed"] [data-value="fast"]').trigger('click')
@@ -232,7 +238,7 @@ describe('the table', () => {
     // Open again during the game, the table is out of sight behind them.
     await vi.dynamicImportSettled()
     await vi.waitFor(() => expect(layer.find('[data-color-match]').isVisible()).toBe(true))
-    await layer.get('[data-bot-count]').trigger('click')
+    await openSettings(layer)
     expect(layer.find('[data-color-match]').isVisible()).toBe(false)
   })
 
@@ -288,7 +294,7 @@ describe('the table', () => {
     await vi.waitFor(() => expect(layer.find('[data-color-match]').exists()).toBe(true))
     expect(layer.findAll('[data-my-hand] [data-hand-card]')).toHaveLength(7)
     // Solo, the rules are in the settings of the top bar, the bots' pace among them.
-    await layer.get('[data-bot-count]').trigger('click')
+    await openSettings(layer)
     await layer.get('[data-solo-rules] [data-option="pace"] [data-value="slow"]').trigger('click')
     expect(session.snapshot?.settings.options.colormatch?.pace).toBe('slow')
     // How the pile shows is the device's, in the settings too: only the top card.
