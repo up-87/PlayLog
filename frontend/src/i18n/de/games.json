@@ -2431,5 +2431,169 @@
       "medium": "Die Bots raten so schnell wie die meisten.",
       "hard": "Die Bots raten schnell."
     }
+  },
+  "captcha": {
+    "name": "Ich bin kein Roboter",
+    "description": "Beweise, dass du ein Mensch bist, eine immer seltsamere Prüfung nach der anderen, während die Roboter neben dir alle sofort bestehen.",
+    "start": "Tippe, um die Prüfung zu beginnen",
+    "controls": "Tippen, ziehen, schreiben: jede Prüfung sagt, was sie will. Drei Fehler, und du giltst als Roboter.",
+    "progress": "Prüfung {n}/{total}",
+    "strikes": "{count} Fehler | {count} Fehler",
+    "best": "Bestwert {score}",
+    "you": "Du",
+    "notRobot": "Ich bin kein Roboter",
+    "verify": "Prüfen",
+    "accept": "Annehmen",
+    "left": "Nach links drehen",
+    "right": "Nach rechts drehen",
+    "holdButton": "HALTEN",
+    "patienceHint": "Roboter antworten sofort. Lass dir Zeit, wie ein Mensch.",
+    "trap": "Ja, verkauft meine Seele (freiwillig)",
+    "termsEnd": "Du hast bis zum Ende gelesen. Das macht niemand. Verdächtig, aber gut.",
+    "verified": "Als Mensch bestätigt! {score} Punkte",
+    "flagged": "Als Roboter erkannt. {score} Punkte",
+    "prompt": {
+      "checkbox": "Setze das Häkchen, um fortzufahren",
+      "type": "Tippe das Wort, das du siehst",
+      "slider": "Schiebe das Teil in die Lücke",
+      "rotate": "Dreh das Bild aufrecht",
+      "count": "Wie viele {target} sind es?",
+      "patience": "Was ist {a} + {b}?",
+      "hold": "Halte den Knopf genau {seconds} Sekunden",
+      "disguise": "Einer dieser Roboter gibt sich als Mensch aus. Finde ihn.",
+      "terms": "Lies die Bedingungen bis zum Ende und nimm sie an"
+    },
+    "topics": {
+      "lights": "Wähle alle Ampeln",
+      "sad": "Wähle alle Felder, die traurig sind",
+      "birds": "Wähle alles, was heimlich ein Vogel ist",
+      "microwave": "Wähle alles, was nie in die Mikrowelle darf",
+      "breakfast": "Wähle alle Felder, die Frühstück sind",
+      "wheels": "Wähle alles mit Rädern",
+      "cats": "Wähle alle Katzen, auch die verdächtigen",
+      "bread": "Wähle alle Felder, die Brot sein könnten",
+      "spooky": "Wähle alles, was ein bisschen gruselig ist"
+    },
+    "verdict": {
+      "ok": "Ziemlich menschlich ✓",
+      "timeout": "Zu langsam. Sogar für einen Menschen.",
+      "wrong": "Falsche Felder. Verdächtig.",
+      "miscount": "Es waren {count}. Roboter können zählen.",
+      "quick": "Zu schnell! So schnell antwortet nur ein Roboter.",
+      "wrong_sum": "Falsch gerechnet.",
+      "short": "Nur {seconds} s. Zu kurz.",
+      "long": "{seconds} s. Zu lang. Eingeschlafen?",
+      "offended": "Der ist ein echter Roboter. Er ist beleidigt.",
+      "soul": "Seele verkauft. Roboter haben keine … verdächtig."
+    },
+    "terms": [
+      "Der Nutzer erkennt an, dass der Mond eine Trommel ist, und spielt sie nicht nach 22 Uhr.",
+      "Alle Klicks gehen in den Besitz des Amts für Klicks über.",
+      "Der Nutzer bestätigt, irgendwann einmal ein Kleinkind gewesen zu sein.",
+      "Atmen ist erlaubt, in Maßen.",
+      "In einer Prüfung gewähltes Brot bleibt das Brot seines ursprünglichen Besitzers.",
+      "Der Nutzer bringt den Robotern keinen Sarkasmus bei. Sie können ihn schon.",
+      "Diese Bedingungen können sich jederzeit ändern, auch rückwirkend und rückwärts.",
+      "Mit dem Scrollen erklärt sich der Nutzer einverstanden, gescrollt zu haben.",
+      "Katzen sind von allem oben und unten ausgenommen.",
+      "Der Nutzer bleibt ruhig, wenn das Kästchen wegläuft. Das macht es manchmal."
+    ],
+    "guide": {
+      "goal": "Bestehe 12 Prüfungen, dass du ein Mensch bist, mit weniger als drei Fehlern.",
+      "how": "Jede Prüfung sagt, was sie will: ein Häkchen setzen, Felder wählen, ein wackliges Wort tippen, ein Teil schieben, ein Bild drehen, zählen, einen Knopf halten, Bedingungen lesen. Eine falsche Antwort oder abgelaufene Zeit ist ein Fehler. Jede bestandene Prüfung bringt 100 Punkte, dazu 10 für jede übrige Sekunde.\nManche Prüfungen wollen es menschlich: nicht zu schnell, nicht zu genau.",
+      "easy": "25 Sekunden je Prüfung, ein 3×3-Raster, kurze Wörter, ein höfliches Kästchen.",
+      "medium": "18 Sekunden je Prüfung. Das Kästchen läuft weg, Köder sehen sich ähnlich, in den Bedingungen steckt eine Falle.",
+      "hard": "13 Sekunden je Prüfung, ein 4×4-Raster, lange Wörter, ein sehr scheues Kästchen und ein verkleideter Roboter, der nicht stillhält."
+    }
+  },
+  "stonks": {
+    "name": "Stonks",
+    "description": "Halten zum Kaufen, loslassen zum Verkaufen. Eine Minute Schlagzeilen ohne Sinn und ein Kurs, der ihnen glaubt.",
+    "start": "Halten zum Starten",
+    "controls": "Halte den Knopf, den Kurs oder die Leertaste, um drin zu sein. Lass los, um zu verkaufen.",
+    "hold": "HALTEN ZUM KAUFEN",
+    "holding": "DRIN 💎🙌",
+    "breaking": "EILMELDUNG",
+    "best": "Bestwert {score}",
+    "result": "🪙 {score} ({made} %): {rating}",
+    "rating": {
+      "paper": "Papierhände",
+      "retail": "Kleinanleger",
+      "stonks": "Stonks",
+      "moon": "Zum Mond"
+    },
+    "news": {
+      "up": [
+        "Chef postet ein einzelnes Frosch-Emoji",
+        "Firma nennt sich in „Firma KI“ um",
+        "Oma kauft 3 Aktien und erzählt es beim Bingo",
+        "Analyst: „Zahl geht hoch“",
+        "Fabrikkatze zur Chefin für gute Laune befördert",
+        "Gerücht: das Produkt gibt es jetzt in Orange",
+        "Promi in der Nähe eines Firmengebäudes gesehen",
+        "Quartalsbericht ist nur das Wort JA, fett gedruckt",
+        "Firma kündigt an, „mehr Sachen zu machen“",
+        "Raketen-Emoji trendet, keiner weiß warum",
+        "Firma findet ein vergessenes Lager voller Geld",
+        "Praktikant findet den Knopf „Gewinn machen“",
+        "Vorstand beschließt, mehr nach Gefühl zu gehen",
+        "Neues Logo ist das alte, nur glänzender"
+      ],
+      "down": [
+        "Chef durch einen sehr großen Hamster ersetzt",
+        "Fabrik baut aus Versehen 2 Millionen linke Schuhe",
+        "Das Passwort der Firma war „passwort“",
+        "Hauptprodukt ist eine Schachtel voll Luft",
+        "Büropflanze reicht Beschwerde ein",
+        "Finanzchef gibt zu, Kommazahlen „nicht so ganz“ zu verstehen",
+        "Rundmail an alle beginnt mit „Also …“",
+        "Zentrale für ein Butterbrot verkauft",
+        "Analyst: „Zahl geht runter, wahrscheinlich“",
+        "Maskottchen weinend auf dem Parkplatz gesehen",
+        "Server ausgesteckt, um ein Handy zu laden",
+        "Die Cloud ist eine echte Wolke",
+        "Jahresbericht absichtlich mit Geheimtinte gedruckt",
+        "Firma setzt alles auf Faxgeräte"
+      ],
+      "fake": [
+        "Chef mit einer Banane gesehen",
+        "Firma postet „hmm“",
+        "Insider: „irgendwas passiert, vielleicht“",
+        "Aktie jetzt in neuer Schriftart erhältlich",
+        "Vorstandssitzung auf ein Boot verlegt",
+        "Experte: der Kurs „sieht aus wie ein Hund“",
+        "Geheimnisvoller Mann kauft eine Aktie und verkauft sie wieder",
+        "Firma wechselt die Musik im Büro"
+      ]
+    },
+    "guide": {
+      "goal": "Beende die Minute mit so vielen Münzen wie möglich. Du startest mit 1000.",
+      "how": "Solange du hältst, stecken alle deine Münzen in der Aktie; lässt du los, verkaufst du alles. Schlagzeilen erscheinen kurz bevor sie wirken: erkenne, ob sie den Kurs hoch- oder runterdrücken, steig rechtzeitig ein oder aus, und verkaufe, bevor der Kurs wieder abgibt, was die Nachricht gebracht hat.\nDer gleiche Code gibt allen den gleichen Kurs.",
+      "easy": "Schlagzeilen kommen früh, der Kurs ist ruhig, Handeln kostet nichts.",
+      "medium": "Weniger Vorwarnung, ein zappeligerer Kurs, ein paar Falschmeldungen, eine kleine Gebühr je Handel.",
+      "hard": "Kaum Vorwarnung, ein wilder Kurs, viele Falschmeldungen und eine höhere Gebühr."
+    }
+  },
+  "cat": {
+    "name": "Katze auf der Tastatur",
+    "description": "Du bist die Katze. Lauf über den Laptop und tippe echte Wörter in das Dokument deines Menschen, bevor er zurückkommt.",
+    "start": "Drück eine Taste zum Springen",
+    "controls": "Tippe auf eine Taste oder drück sie auf deiner Tastatur: die Katze springt hin. Die Leertaste schickt das Wort ab.",
+    "best": "Bestwert {score}",
+    "owner": "Dein Mensch ist in {seconds} s zurück",
+    "document": "Quartalsbericht, endgültige Fassung. Der Umsatz stieg dieses Jahr um",
+    "space": "Leertaste",
+    "erase": "Löschen",
+    "laser": "🔴 +{seconds}s!",
+    "catWord": "🐾 ×2 +{points}",
+    "gibberish": "???",
+    "caught": "BÖSE KATZE!",
+    "guide": {
+      "goal": "Hol so viele Punkte wie möglich, bevor dein Mensch zurück ist.",
+      "how": "Spring auf Tasten, um zu tippen, und lande auf der Leertaste, um das Wort abzuschicken. Echte Wörter bringen Punkte, mehr je länger sie sind; Wörter, die einer Katze wichtig sind (Fisch, Miau, Maus …), zählen doppelt. Kauderwelsch bringt nichts. ⌫ nimmt einen Buchstaben zurück.\nWeite Sprünge dauern länger. Lande auf dem roten Laserpunkt für 4 Sekunden mehr.",
+      "easy": "75 Sekunden, schnelle Sprünge, ordentliche Pfoten.",
+      "medium": "60 Sekunden, langsamere Sprünge, und ab und zu trifft eine Hinterpfote die Taste daneben.",
+      "hard": "60 Sekunden, die langsamsten Sprünge und die tollpatschigsten Pfoten."
+    }
   }
 }
