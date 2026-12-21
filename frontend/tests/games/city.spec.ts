@@ -1,6 +1,8 @@
-import { buy, CARS, trainCars, NO_CONTROLS, playerCar, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
+import { buy, DAWN, DAY, hourOf, signal, CARS, trainCars, NO_CONTROLS, playerCar, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
 import { BLOCKS, collide, groundAt, PAVED, RAIL, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
 import { Random } from '@/games/random'
+import { lightAt, movingBoxes } from '@/games/city/draw'
+import { Boxes } from '@/games/city/engine'
 
 const run = (city: City, seconds: number, controls: Partial<Controls> = {}) => {
   for (let k = 0; k < seconds * 60; k++) step(city, { ...NO_CONTROLS, ...controls }, 1 / 60)
@@ -500,24 +502,141 @@ describe('Getaway City', () => {
     }
   })
 
-  it('drives traffic round the highway, and the train throws aside whoever stands on the line', () => {
+  it('joins the highway to the streets by ramps, and runs an open highway on into the city at its ends', () => {
+    for (const seed of ['K7F3Q2', 'M3NT4N', 'B4NKJ0', 'ABCDEF']) {
+      const world = makeWorld(seed)
+      expect(world.links.length).toBeGreaterThanOrEqual(4)
+      const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
+      for (const link of world.links) {
+        // From a crossing with roads...
+        expect(exits(world, ...link.node).length).toBeGreaterThan(0)
+        const street = node(...link.node)
+        const top = link.exit ? link.path[0]! : link.path[link.path.length - 1]!
+        const foot = link.exit ? link.path[link.path.length - 1]! : link.path[0]!
+        expect(dist(foot, street)).toBeLessThan(8)
+        // ...to the highway's own lanes, where it joins.
+        expect(dist(top, world.highway[link.at]!)).toBeLessThan(world.highwayLoop || !link.end ? 9 : 26)
+        // No gaps along the way.
+        for (let k = 1; k < link.path.length; k++) expect(dist(link.path[k]!, link.path[k - 1]!)).toBeLessThan(7)
+        for (const p of link.path) expect([PAVED, 4]).toContain(groundAt(world, p.x, p.z))
+      }
+      // Each interchange has a way off and a way on.
+      for (const link of world.links.filter(l => !l.end)) expect(world.links.some(o => o !== link && o.exit !== link.exit && o.node[0] === link.node[0] && o.node[1] === link.node[1])).toBe(true)
+      if (!world.highwayLoop) expect(world.links.filter(l => l.end).length).toBe(2)
+      // A train line never just stops: a station at each end of an open one.
+      if (!world.railLoop) {
+        const total = world.railAt[world.railAt.length - 1]!
+        expect(world.stations.some(s => s.s < 50)).toBe(true)
+        expect(world.stations.some(s => s.s > total - 50)).toBe(true)
+      } else expect(world.stations.length).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('drives traffic along the highway, off it down into the streets and up onto it again', () => {
     const city = newCity('K7F3Q2', 'medium')
-    const p = city.world.highway[0]!
+    const { world } = city
+    const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
+    const p = world.highway[Math.floor(world.highway.length / 2)]!
     teleport(city, p.x, p.z)
-    run(city, 8)
-    const cars = city.cars.filter(car => car.track)
-    expect(cars.length).toBeGreaterThan(0)
-    // They keep near the curve.
-    for (const car of cars) expect(Math.min(...city.world.highway.map(q => Math.hypot(q.x - car.x, q.z - car.z)))).toBeLessThan(9)
-    // On the line ahead of the train.
-    // A little ahead of the engine, the way it goes.
-    const engine = trainCars(city.world, city.train)[0]!
-    const ahead = { x: engine.x + Math.cos(engine.a) * 25, z: engine.z + Math.sin(engine.a) * 25 }
+    let off = 0
+    let on = 0
+    const seen = new Map<number, number>()
+    for (let t = 0; t < 60 * 90; t++) {
+      step(city, NO_CONTROLS, 1 / 60)
+      for (const car of city.cars) {
+        const was = seen.get(car.id)
+        const now = car.track ? (car.track.link < 0 ? 1 : 2) : car.route ? 0 : -1
+        if (was === 2 && now === 0) off++
+        if (was === 2 && now === 1) on++
+        seen.set(car.id, now)
+        // On its way, it keeps to it.
+        if (car.track && t % 30 === 0) {
+          const line = car.track.link < 0 ? world.highway : world.links[car.track.link]!.path
+          expect(Math.min(...line.map(q => dist(q, car)))).toBeLessThan(car.track.link < 0 ? 10 : 9)
+        }
+      }
+      if (t % 600 === 0) teleport(city, world.links[(t / 600) % world.links.length]!.path[0]!.x, world.links[(t / 600) % world.links.length]!.path[0]!.z)
+    }
+    expect(off).toBeGreaterThan(0)
+    expect(on).toBeGreaterThan(0)
+  })
+
+  it('stops the train at its stations, and it throws aside whoever stands on the line', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const { world } = city
+    teleport(city, world.hospital.x, world.hospital.z)
+    const stood = new Set<number>()
+    for (let t = 0; t < 60 * 240; t++) {
+      step(city, NO_CONTROLS, 1 / 60)
+      if (city.train.v === 0 && city.train.wait > 1) {
+        const k = world.stations.findIndex(s => Math.abs(s.s - city.train.s) < 1)
+        if (k >= 0) stood.add(k)
+      }
+    }
+    expect(stood.size).toBe(world.stations.length)
+    // On the line ahead of the train, going full speed.
+    while (city.train.v < 15) step(city, NO_CONTROLS, 1 / 60)
+    const engine = trainCars(world, city.train)[0]!
+    const ahead = { x: engine.x + Math.cos(engine.a) * 12, z: engine.z + Math.sin(engine.a) * 12 }
     city.people = []
     teleport(city, ahead.x, ahead.z)
-    run(city, 3)
+    run(city, 2)
     expect(city.out?.kind).toBe('ko')
     expect(city.events.some(e => e.kind === 'quip' && e.key === 'train')).toBe(true)
+  })
+
+  it('runs traffic lights at the bigger crossings: never green both ways, and cars wait at red', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const { world } = city
+    let lit = 0
+    for (let j = 0; j <= BLOCKS; j++) for (let i = 0; i <= BLOCKS; i++) {
+      if (exits(world, i, j).length < 3) { expect(signal(world, 0, i, j, true)).toBe(-1); continue }
+      lit++
+      for (let t = 0; t < 40; t += 0.5) expect(signal(world, t, i, j, true) === 0 && signal(world, t, i, j, false) === 0).toBe(false)
+    }
+    expect(lit).toBeGreaterThan(10)
+    // A car coming up to a crossing at red stops before the line, and goes on at green.
+    let found: [number, number, number, number] | undefined
+    for (let j = 1; j < BLOCKS && !found; j++) for (let i = 1; i < BLOCKS && !found; i++) {
+      if (exits(world, i, j).length === 4 && hasRoad(world, i - 1, j, 1, 0)) found = [i - 1, j, i, j]
+    }
+    const [fi, fj, ti, tj] = found!
+    const from = node(fi, fj)
+    const to = node(ti, tj)
+    city.cars = []
+    city.people = []
+    teleport(city, to.x, to.z - 30)
+    // Red that way for a while yet.
+    while (signal(world, city.time, ti, tj, true) === 2) city.time += 0.25
+    while (signal(world, city.time, ti, tj, true) !== 2) city.time += 0.25
+    const car = { id: 999, kind: 'sedan' as const, color: '#fff', x: from.x + 30, z: from.z + 3, a: 0, vx: 10, vz: 0, hp: 270, driver: 'civ' as const, chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 12, route: { from: [fi, fj] as [number, number], to: [ti, tj] as [number, number], next: [ti + 1, tj] as [number, number] } }
+    city.cars.push(car)
+    for (let k = 0; k < 60 * 9 && signal(world, city.time, ti, tj, true) === 2; k++) {
+      step(city, NO_CONTROLS, 1 / 60)
+      city.cars = city.cars.filter(c => c === car)
+      expect(car.x).toBeLessThan(to.x - 6.5)
+    }
+    expect(Math.hypot(car.vx, car.vz)).toBeLessThan(1)
+    run(city, 25)
+    expect(car.x).toBeGreaterThan(to.x)
+  })
+
+  it('turns day into night and back: lamps and headlights come on in the dark', () => {
+    expect(lightAt(12).night).toBe(0)
+    expect(lightAt(23).night).toBeGreaterThan(0.95)
+    expect(lightAt(3).night).toBeGreaterThan(0.95)
+    expect(lightAt(19).night).toBeGreaterThan(0.2)
+    expect(lightAt(19).night).toBeLessThan(0.9)
+    const city = newCity('K7F3Q2', 'medium')
+    expect(hourOf(city)).toBe(DAWN)
+    city.time = DAY / 2
+    expect(hourOf(city)).toBeCloseTo((DAWN + 12) % 24)
+    const frame = { solid: new Boxes(), see: new Boxes(), glow: new Boxes() }
+    run(city, 1)
+    movingBoxes(city, frame, playerAt(city), 120, lightAt(12))
+    const day = frame.glow.count
+    movingBoxes(city, frame, playerAt(city), 120, lightAt(23))
+    expect(frame.glow.count).toBeGreaterThan(day)
   })
 
   it('keeps going for minutes of wild play without breaking', () => {

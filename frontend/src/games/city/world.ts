@@ -17,6 +17,8 @@ export const SIZE = BLOCKS * PITCH + ROAD
 /** The land outside the city comes in squares this many metres wide. */
 export const TILE = 4
 export const TILES = Math.ceil(SIZE / TILE)
+/** A train's whole length, engine and carriages, in metres: its platforms are as long. */
+export const TRAIN_LENGTH = 5 * 12 + 4 * 1.2
 
 export type Vec = { x: number; z: number }
 export type Rect = { x0: number; z0: number; x1: number; z1: number }
@@ -80,7 +82,14 @@ export type World = {
   /** Whether the highway and the railway go all the way round, or stop short of the docks. */
   highwayLoop: boolean
   railLoop: boolean
+  /** Two-way roads from the city's edge to the highway's interchanges, or on from its open ends. */
   spokes: Vec[][]
+  /** One-way ramps off and onto the highway. */
+  ramps: Vec[][]
+  /** The ways a car takes between the highway and the streets, lane by lane. */
+  links: Link[]
+  /** Where the train stops: the platform's middle on the line, which side of it, and how far along. */
+  stations: Station[]
   /** The railway round it all, closed, and how far along it each of its points is. */
   rail: Vec[]
   railAt: number[]
@@ -88,11 +97,21 @@ export type World = {
   paths: Vec[][]
   /** The squares of sea a bridge crosses: cars drive over them, boats pass under. */
   bridge: Uint8Array
+  /** The squares a road outside the city was laid over: grass at its sides rather than concrete. */
+  verge: Uint8Array
   /** Where each of the three hands out jobs (the two gangs, then the fixer). */
   givers: [Vec, Vec, Vec]
   /** Where each of the three wants cars and packages brought. */
   garages: [Vec, Vec, Vec]
 }
+
+/**
+ * A way between the highway and a street, as the lane a car keeps to: [exit] from the highway at
+ * point [at] (going its way [dir]) down to crossing [node], or else from [node] up onto it there.
+ * [end]: where an open highway runs out, everyone going that way takes it.
+ */
+export type Link = { path: Vec[]; node: [number, number]; at: number; dir: 1 | -1; exit: boolean; end?: boolean }
+export type Station = { x: number; z: number; a: number; s: number; side: 1 | -1 }
 
 export const DIRECTIONS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]]
 
@@ -122,6 +141,29 @@ export function curve(points: Vec[], step: number, loop: boolean): Vec[] {
     }
   }
   if (!loop) out.push(points[n - 1]!)
+  return out
+}
+
+/** The same line with its points every [step] metres along it, evenly. */
+export function resample(line: Vec[], step: number): Vec[] {
+  if (line.length < 2) return line
+  const out: Vec[] = [line[0]!]
+  let left = step
+  for (let k = 1; k < line.length; k++) {
+    let a = line[k - 1]!
+    const b = line[k]!
+    let span = Math.hypot(b.x - a.x, b.z - a.z)
+    while (span >= left) {
+      const f = left / span
+      a = { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f }
+      out.push(a)
+      span -= left
+      left = step
+    }
+    left -= span
+  }
+  const last = line[line.length - 1]!
+  if (Math.hypot(last.x - out[out.length - 1]!.x, last.z - out[out.length - 1]!.z) > step * 0.3) out.push(last)
   return out
 }
 
@@ -475,6 +517,7 @@ export function makeWorld(seed: string): World {
   }
   // ── A highway and a railway round the city, roads out to the highway, footpaths over the land ──
   const bridge = new Uint8Array(TILES * TILES)
+  const verge = new Uint8Array(TILES * TILES)
   const urbanBlocks = blocks.filter(b => b.kind !== 'land')
   const mx = urbanBlocks.reduce((sum, b) => sum + (b.rect.x0 + b.rect.x1) / 2, 0) / urbanBlocks.length
   const mz = urbanBlocks.reduce((sum, b) => sum + (b.rect.z0 + b.rect.z1) / 2, 0) / urbanBlocks.length
@@ -511,7 +554,14 @@ export function makeWorld(seed: string): World {
       for (let k = 1; k <= m && !blocked[(start + k) % m]; k++) run.push(smooth[(start + k) % m]!)
       if (run.length > best.length) best = run
     }
-    return best.length >= 10 ? { line: best, loop: false } : { line: [], loop: false }
+    // Its ends drawn back onto dry land, well clear of the docks, where they can end properly.
+    const wet = (p: Vec) => tileOf(p.x, p.z) === WATER || piers.some(q => p.x > q.x0 - 30 && p.x < q.x1 + 30 && p.z > q.z0 - 30 && p.z < q.z1 + 30)
+    let lo = 0
+    let hi = best.length - 1
+    while (lo < hi && wet(best[lo]!)) lo++
+    while (hi > lo && wet(best[hi]!)) hi--
+    best = best.slice(Math.min(lo + 4, hi), Math.max(lo, hi - 4) + 1)
+    return best.length >= 30 ? { line: best, loop: false } : { line: [], loop: false }
   }
   /** Lays [kind] under a line [half] metres each side: flat through the hills, a bridge over the sea. */
   const lay = (line: Vec[], half: number, kind: number) => {
@@ -531,6 +581,7 @@ export function makeWorld(seed: string): World {
             if (g === URBAN || g === PIER) continue
             if (g === WATER) { bridge[t] = 1; continue }
             if (kind === RAIL && g === PAVED) continue
+            if (kind === PAVED && g !== PAVED) verge[t] = 1
             ground[t] = kind
             height[t] = 0
           }
@@ -539,34 +590,122 @@ export function makeWorld(seed: string): World {
     }
   }
   const { line: rail, loop: railLoop } = ring(36, 10)
-  const { line: highway, loop: highwayLoop } = ring(16, 22)
+  const { line: highway, loop: highwayLoop } = ring(18, 24)
   lay(rail, 3, RAIL)
-  lay(highway, 7, PAVED)
-  // Roads out to the highway: from the outermost crossings, four ways round.
+  lay(highway, 9.5, PAVED)
+  // ── Roads out to the highway: each leaves the grid straight on along a street, then meets the
+  // highway at an interchange, a ramp off it and a ramp onto it, so nothing crosses it level.
   const spokes: Vec[][] = []
-  const turn0 = random.next() * Math.PI * 2
-  for (let k = 0; k < 4; k++) {
-    const a = turn0 + (k * Math.PI) / 2
-    let best: Vec | undefined
-    let far = -Infinity
-    for (let j = 0; j <= BLOCKS; j++) for (let i = 0; i <= BLOCKS; i++) {
-      if (!roads[nodeIndex(i, j)]) continue
-      const at = node(i, j)
-      const along = (at.x - mx) * Math.cos(a) + (at.z - mz) * Math.sin(a) - Math.abs(-(at.x - mx) * Math.sin(a) + (at.z - mz) * Math.cos(a)) * 0.7
-      if (along > far) { far = along; best = at }
-    }
-    if (!best) continue
-    if (!highway.length) continue
-    const end = highway.reduce((p, q) => (Math.hypot(q.x - best!.x, q.z - best!.z) < Math.hypot(p.x - best!.x, p.z - best!.z) ? q : p))
-    if (Math.hypot(end.x - best.x, end.z - best.z) < 8) continue
-    const spoke = [best, { x: (best.x + end.x) / 2, z: (best.z + end.z) / 2 }, end]
-    if (spokes.some(other => Math.hypot(other[0]!.x - best!.x, other[0]!.z - best!.z) < 40)) continue
-    const laid = curve(spoke, 4, false)
-    // Not across the docks.
-    if (laid.some(p => tileOf(p.x, p.z) === PIER || piers.some(q => p.x > q.x0 - 8 && p.x < q.x1 + 8 && p.z > q.z0 - 10 && p.z < q.z1 + 10))) continue
-    spokes.push(laid)
-    lay(spokes[spokes.length - 1]!, 6, PAVED)
+  const ramps: Vec[][] = []
+  const links: Link[] = []
+  const hn = highway.length
+  const hAt = (k: number) => highway[highwayLoop ? ((k % hn) + hn) % hn : Math.max(0, Math.min(hn - 1, k))]!
+  /** The highway's way along at [k], a unit vector. */
+  const tangent = (k: number): Vec => {
+    const a = hAt(k - 1)
+    const b = hAt(k + 1)
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+    return { x: (b.x - a.x) / l, z: (b.z - a.z) / l }
   }
+  /** A point beside the highway at [k], [off] metres to the side [side] (+1 right of its way along). */
+  const beside = (k: number, off: number, side: number): Vec => {
+    const t = tangent(k)
+    return { x: hAt(k).x - t.z * off * side, z: hAt(k).z + t.x * off * side }
+  }
+  /** A line moved [off] metres to its right, its own way along: the lane a car keeps to. */
+  const lane = (line: Vec[], off: number): Vec[] => line.map((p, k) => {
+    const a = line[Math.max(0, k - 1)]!
+    const b = line[Math.min(line.length - 1, k + 1)]!
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+    return { x: p.x - ((b.z - a.z) / l) * off, z: p.z + ((b.x - a.x) / l) * off }
+  })
+  const nearPier = (p: Vec, by: number) => piers.some(q => p.x > q.x0 - by && p.x < q.x1 + by && p.z > q.z0 - by && p.z < q.z1 + by)
+  /** Whether a new road keeps off the city's blocks (past its first [from] metres) and the docks. */
+  const clear = (line: Vec[], from: Vec, skip: number, pier = 10) => line.every(p => {
+    if (nearPier(p, pier)) return false
+    if (Math.hypot(p.x - from.x, p.z - from.z) < skip) return true
+    return tileOf(p.x, p.z) !== URBAN && tileOf(p.x, p.z) !== PIER
+  })
+  /** The ways out of the grid: a crossing at the city's edge and a way on from it where no block stands. */
+  const ways: { i: number; j: number; di: number; dj: number }[] = []
+  for (let j = 0; j <= BLOCKS; j++) for (let i = 0; i <= BLOCKS; i++) {
+    if (!roads[nodeIndex(i, j)]) continue
+    DIRECTIONS.forEach(([di, dj], bit) => {
+      if (roads[nodeIndex(i, j)]! & (1 << bit)) return
+      const sides = di ? [[Math.min(i, i + di), j - 1], [Math.min(i, i + di), j]] : [[i - 1, Math.min(j, j + dj)], [i, Math.min(j, j + dj)]]
+      if (sides.some(([a, b]) => urban(a!, b!))) return
+      ways.push({ i, j, di, dj })
+    })
+  }
+  if (hn > 40) {
+    const turn0 = random.next() * Math.PI * 2
+    for (let q = 0; q < 6 && spokes.length < 4; q++) {
+      const a = turn0 + (q * Math.PI) / 3
+      const ua = { x: Math.cos(a), z: Math.sin(a) }
+      const ranked = ways.map(w => {
+        const at = node(w.i, w.j)
+        return { w, score: (at.x - mx) * ua.x + (at.z - mz) * ua.z + 60 * (w.di * ua.x + w.dj * ua.z) }
+      }).sort((p, q) => q.score - p.score)
+      for (const { w } of ranked.slice(0, 6)) {
+        const start = node(w.i, w.j)
+        if (spokes.some(s => Math.hypot(s[0]!.x - start.x, s[0]!.z - start.z) < 120)) break
+        const stub = { x: start.x + w.di * 26, z: start.z + w.dj * 26 }
+        let k = 0
+        for (let m = 1; m < hn; m++) if (Math.hypot(highway[m]!.x - stub.x, highway[m]!.z - stub.z) < Math.hypot(highway[k]!.x - stub.x, highway[k]!.z - stub.z)) k = m
+        if (!highwayLoop && (k < 24 || k > hn - 25)) continue
+        const J = highway[k]!
+        if (Math.hypot(J.x - start.x, J.z - start.z) < 66) continue
+        const t = tangent(k)
+        // Which of the highway's sides faces the city, and the way along of the lanes on that side.
+        const d = -t.z * (start.x - J.x) + t.x * (start.z - J.z) > 0 ? 1 : -1
+        const n = { x: -t.z * d, z: t.x * d }
+        const B = { x: J.x + n.x * 28, z: J.z + n.z * 28 }
+        if (Math.hypot(B.x - stub.x, B.z - stub.z) < 14 || (B.x - stub.x) * w.di + (B.z - stub.z) * w.dj < 0) continue
+        const spoke = curve([start, stub, { x: B.x + n.x * 12, z: B.z + n.z * 12 }, B], 4, false)
+        const off = curve([beside(k - d * 17, 6.1, d), beside(k - d * 11, 9, d), { x: J.x + n.x * 17 - t.x * d * 9, z: J.z + n.z * 17 - t.z * d * 9 }, B], 4, false)
+        const on = curve([B, { x: J.x + n.x * 17 + t.x * d * 9, z: J.z + n.z * 17 + t.z * d * 9 }, beside(k + d * 11, 9, d), beside(k + d * 17, 6.1, d)], 4, false)
+        if (!clear(spoke, start, 10) || !clear(off, start, 0) || !clear(on, start, 0)) continue
+        spokes.push(spoke)
+        ramps.push(off, on)
+        const back = [...spoke].reverse()
+        links.push({ path: [...off, ...lane(back, LANE).slice(1)], node: [w.i, w.j], at: ((k - d * 17) % hn + hn) % hn, dir: d as 1 | -1, exit: true })
+        links.push({ path: [...lane(spoke, LANE), ...on.slice(1)], node: [w.i, w.j], at: ((k + d * 17) % hn + hn) % hn, dir: d as 1 | -1, exit: false })
+        break
+      }
+    }
+  }
+  // An open highway goes on into the city at its ends, a road down into the nearest street.
+  if (!highwayLoop && hn > 40) {
+    for (const end of [0, hn - 1]) {
+      const inward = end === 0 ? 1 : -1
+      const tip = highway[end]!
+      const from = highway[end + inward * 4]!
+      const l = Math.hypot(tip.x - from.x, tip.z - from.z) || 1
+      const u = { x: (tip.x - from.x) / l, z: (tip.z - from.z) / l }
+      let best: { line: Vec[]; w: (typeof ways)[number] } | undefined
+      let bestLength = Infinity
+      for (const w of ways) {
+        const at = node(w.i, w.j)
+        const stub = { x: at.x + w.di * 18, z: at.z + w.dj * 18 }
+        const reach = Math.hypot(stub.x - tip.x, stub.z - tip.z)
+        if (reach > 220 || (stub.x - tip.x) * u.x + (stub.z - tip.z) * u.z < 8) continue
+        const line = curve([tip, { x: tip.x + u.x * 16, z: tip.z + u.z * 16 }, stub, at], 4, false)
+        let length = 0
+        for (let m = 1; m < line.length; m++) length += Math.hypot(line[m]!.x - line[m - 1]!.x, line[m]!.z - line[m - 1]!.z)
+        if (length > reach * 1.6 || length >= bestLength || !clear(line, at, 10, 5)) continue
+        bestLength = length
+        best = { line, w }
+      }
+      if (!best) continue
+      spokes.push(best.line)
+      const toward = (-inward) as 1 | -1
+      links.push({ path: lane(best.line, LANE), node: [best.w.i, best.w.j], at: end + inward * 5, dir: toward, exit: true, end: true })
+      links.push({ path: lane([...best.line].reverse(), LANE), node: [best.w.i, best.w.j], at: end, dir: (-toward) as 1 | -1, exit: false })
+    }
+  }
+  for (const link of links) link.path = resample(link.path, 3)
+  for (const s of spokes) lay(s, 6.5, PAVED)
+  for (const r of ramps) lay(r, 4.5, PAVED)
   const railAt: number[] = [0]
   for (let k = 1; k < rail.length; k++) railAt.push(railAt[k - 1]! + Math.hypot(rail[k]!.x - rail[k - 1]!.x, rail[k]!.z - rail[k - 1]!.z))
   // Footpaths: from the city's edge out to the mountain, the beach and a meadow, winding.
@@ -636,7 +775,7 @@ export function makeWorld(seed: string): World {
     return undefined
   }
   const country = (r: Rect, items: Building[]) => {
-    for (let tz = Math.floor(r.z0 / TILE); tz < Math.ceil(r.z1 / TILE); tz++) for (let tx = Math.floor(r.x0 / TILE); tx < Math.ceil(r.x1 / TILE); tx++) { ground[tz * TILES + tx] = PAVED; height[tz * TILES + tx] = 0 }
+    for (let tz = Math.floor(r.z0 / TILE); tz < Math.ceil(r.z1 / TILE); tz++) for (let tx = Math.floor(r.x0 / TILE); tx < Math.ceil(r.x1 / TILE); tx++) { ground[tz * TILES + tx] = PAVED; height[tz * TILES + tx] = 0; verge[tz * TILES + tx] = 0 }
     for (const item of items) {
       const [bi, bj] = blockIndex((item.x0 + item.x1) / 2, (item.z0 + item.z1) / 2)
       blocks[Math.max(0, Math.min(BLOCKS - 1, bj)) * BLOCKS + Math.max(0, Math.min(BLOCKS - 1, bi))]!.buildings.push(item)
@@ -670,6 +809,57 @@ export function makeWorld(seed: string): World {
     vehicles.push({ kind: 'tank', x: base.x1 - 20, z: base.z0 + 18, a: Math.PI / 2 }, { kind: 'tank', x: base.x1 - 8, z: base.z0 + 18, a: Math.PI / 2 })
   }
 
+  // Stations on the railway: at both ends of an open line, and one nearest the city.
+  const stations: Station[] = []
+  if (rail.length > 20) {
+    const total = railAt[railAt.length - 1]!
+    const at = (s: number) => {
+      let k = 0
+      while (k < rail.length - 2 && railAt[k + 1]! < s) k++
+      const a = rail[k]!
+      const b = rail[k + 1]!
+      const f = Math.max(0, Math.min(1, (s - railAt[k]!) / (Math.hypot(b.x - a.x, b.z - a.z) || 1)))
+      return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, a: Math.atan2(b.z - a.z, b.x - a.x) }
+    }
+    let middle = 0
+    let near = Infinity
+    for (let k = 0; k < rail.length; k++) {
+      const d = Math.hypot(rail[k]!.x - mx, rail[k]!.z - mz)
+      if (d < near) { near = d; middle = railAt[k]! }
+    }
+    const long = TRAIN_LENGTH / 2 + 8
+    const wanted = railLoop ? [middle, middle + total / 3, middle + (2 * total) / 3].map(s => s % total) : [long, total - long, middle]
+    for (const [index, s] of wanted.entries()) {
+      // An open line's two ends have their stations whatever: a line never just stops.
+      const terminus = !railLoop && index < 2
+      if ((!railLoop && (s < long - 0.1 || s > total - long + 0.1)) || (!terminus && stations.some(o => Math.abs(o.s - s) < 160))) continue
+      const p = at(s)
+      // The platform on the side with dry land, away from the highway.
+      const sideScore = (side: number) => {
+        let score = 0
+        for (let d = -24; d <= 24; d += 4) {
+          const x = p.x + Math.cos(p.a) * d - Math.sin(p.a) * 5 * side
+          const z = p.z + Math.sin(p.a) * d + Math.cos(p.a) * 5 * side
+          const g = tileOf(x, z)
+          if (g === WATER || g === URBAN || g === PIER || (g === PAVED && !bridge[Math.floor(z / TILE) * TILES + Math.floor(x / TILE)] && highway.some(h => Math.hypot(h.x - x, h.z - z) < 11))) score -= 10
+          if (bridge[Math.floor(z / TILE) * TILES + Math.floor(x / TILE)]) score -= 10
+        }
+        return score
+      }
+      const side: 1 | -1 = sideScore(1) >= sideScore(-1) ? 1 : -1
+      if (sideScore(side) < -20 && !terminus) continue
+      stations.push({ ...p, s, side })
+      // The platform's ground, level.
+      for (let d = -26; d <= 26; d += 2) for (let off = 2.5; off <= 8; off += 2) {
+        const tx = Math.floor((p.x + Math.cos(p.a) * d - Math.sin(p.a) * off * side) / TILE)
+        const tz = Math.floor((p.z + Math.sin(p.a) * d + Math.cos(p.a) * off * side) / TILE)
+        if (tx < 0 || tz < 0 || tx >= TILES || tz >= TILES) continue
+        const g = ground[tz * TILES + tx]!
+        if (g === GRASS || g === SAND || g === HILL) { ground[tz * TILES + tx] = PAVED; height[tz * TILES + tx] = 0; verge[tz * TILES + tx] = 0 }
+      }
+    }
+    stations.sort((a, b) => a.s - b.s)
+  }
   // A ship at anchor: open water well off the coast, the nearest such to the docks (or the city).
   let anchorage: Vec | undefined
   {
@@ -726,7 +916,7 @@ export function makeWorld(seed: string): World {
     block.bounds = b
   }
   return {
-    blocks, ground, height, roads, parks, piers, cuts, stashes, vehicles, base, runway, anchorage, highway, highwayLoop, spokes, rail, railLoop, railAt, paths, bridge,
+    blocks, ground, height, roads, parks, piers, cuts, stashes, vehicles, base, runway, anchorage, highway, highwayLoop, spokes, ramps, links, stations, rail, railLoop, railAt, paths, bridge, verge,
     bank: front(special.bank),
     gunshop: front(special.gunshop),
     hospital: front(special.hospital),
@@ -812,6 +1002,24 @@ export function collide(world: World, x: number, z: number, r: number, boat = fa
       if (side === 0) { x = x0 - r; nx -= 1 } else if (side === 1) { x = x1 + r; nx += 1 } else if (side === 2) { z = z0 - r; nz -= 1 } else { z = z1 + r; nz += 1 }
     }
   }
+  /** A pond is round: out of its ellipse, the way from its middle. */
+  const round = (b: Building) => {
+    const cx = (b.x0 + b.x1) / 2
+    const cz = (b.z0 + b.z1) / 2
+    const ax = (b.x1 - b.x0) / 2 + r
+    const az = (b.z1 - b.z0) / 2 + r
+    const u = (x - cx) / ax
+    const v = (z - cz) / az
+    const d = Math.hypot(u, v)
+    if (d >= 1) return
+    hit = true
+    const k = d > 1e-6 ? 1 / d : 1
+    const ux = d > 1e-6 ? u : 1
+    x = cx + ux * k * ax
+    z = cz + (d > 1e-6 ? v : 0) * k * az
+    nx += ux * k
+    nz += (d > 1e-6 ? v : 0) * k
+  }
   const [bi, bj] = blockIndex(x, z)
   for (let dj = -1; dj <= 1; dj++) {
     for (let di = -1; di <= 1; di++) {
@@ -819,7 +1027,10 @@ export function collide(world: World, x: number, z: number, r: number, boat = fa
       if (!block) continue
       const { bounds } = block
       if (x + r < bounds.x0 || x - r > bounds.x1 || z + r < bounds.z0 || z - r > bounds.z1) continue
-      for (const b of block.buildings) if (b.kind !== 'crane' || r > 0.3) out(b.x0, b.z0, b.x1, b.z1)
+      for (const b of block.buildings) {
+        if (b.kind === 'pond') round(b)
+        else if (b.kind !== 'crane' || r > 0.3) out(b.x0, b.z0, b.x1, b.z1)
+      }
     }
   }
   // The sea and the hills, a square at a time.
@@ -901,4 +1112,49 @@ export function sidewalkPoint(world: World, random: Random, near: Vec, min: numb
     if (!best || Math.abs(d - (min + max) / 2) < Math.abs(Math.hypot(best.x - near.x, best.z - near.z) - (min + max) / 2)) best = point
   }
   return best ?? world.hospital
+}
+
+/** How high the land is at each corner of its squares, (TILES + 1)² row by row: flat where people walk, rising inside the hills, down into the sea. */
+const corners = new WeakMap<World, Float32Array>()
+export function cornerHeights(world: World): Float32Array {
+  let found = corners.get(world)
+  if (found) return found
+  const n = TILES + 1
+  found = new Float32Array(n * n)
+  const level = (g: number) => (g === SAND ? 0.02 : g === GRASS ? 0.06 : g === URBAN ? -0.05 : 0.04)
+  for (let vz = 0; vz < n; vz++) {
+    for (let vx = 0; vx < n; vx++) {
+      let flat = -Infinity
+      let hill = 0
+      let hills = 0
+      let wet = 0
+      let all = 0
+      for (const [tx, tz] of [[vx - 1, vz - 1], [vx, vz - 1], [vx - 1, vz], [vx, vz]] as const) {
+        if (tx < 0 || tz < 0 || tx >= TILES || tz >= TILES) continue
+        all++
+        const g = world.ground[tz * TILES + tx]!
+        // A pier stands in the sea: the ground under it is the sea floor.
+        if (g === WATER || g === PIER) wet++
+        else if (g === HILL) { hill += world.height[tz * TILES + tx]!; hills++ }
+        else flat = Math.max(flat, level(g))
+      }
+      found[vz * n + vx] = flat > -Infinity ? flat : hills ? hill / hills : wet === all ? -2.6 : 0
+    }
+  }
+  corners.set(world, found)
+  return found
+}
+
+/** The height of the land's surface at (x, z), between its corners. */
+export function surface(world: World, x: number, z: number): number {
+  const h = cornerHeights(world)
+  const n = TILES + 1
+  const fx = Math.max(0, Math.min(TILES - 0.001, x / TILE))
+  const fz = Math.max(0, Math.min(TILES - 0.001, z / TILE))
+  const ix = Math.floor(fx)
+  const iz = Math.floor(fz)
+  const u = fx - ix
+  const v = fz - iz
+  const at = (a: number, b: number) => h[b * n + a]!
+  return (at(ix, iz) * (1 - u) + at(ix + 1, iz) * u) * (1 - v) + (at(ix, iz + 1) * (1 - u) + at(ix + 1, iz + 1) * u) * v
 }

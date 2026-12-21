@@ -3,9 +3,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { notForGame } from '../controls'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
-import { cameraHeight, cityBoxes, GIVER_COLORS, GUN_COLORS, movingBoxes, SHOP_COLOR } from './draw'
-import { Boxes, camera, Renderer, rgb } from './engine'
-import { ARMED, BREATH, buy, trainCars, GUNS, NO_CONTROLS, WEAPONS, type Weapon, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
+import { cameraHeight, cityScene, GIVER_COLORS, GUN_COLORS, lightAt, movingBoxes, SHOP_COLOR } from './draw'
+import { Boxes, camera, Renderer } from './engine'
+import { ARMED, BREATH, hourOf, buy, trainCars, GUNS, NO_CONTROLS, WEAPONS, type Weapon, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
 import { type Gun, BLOCKS, exits, HILL, node, PIER, PITCH, ROAD, SAND, SIZE, TILE, TILES, URBAN, WATER } from './world'
 
 const props = defineProps<GameProps>()
@@ -168,8 +168,8 @@ function controls(): Controls {
 // ── Drawing ─────────────────────────────────────────────────────────────────
 
 let renderer: Renderer | undefined
-const solid = new Boxes(1024)
-const see = new Boxes(256)
+/** What moves, drawn anew each frame: solid, see-through, and light thrown on the ground. */
+const scene = { solid: new Boxes(1024), see: new Boxes(256), glow: new Boxes(256) }
 const look = { x: playerAt(city).x, z: playerAt(city).z, h: 30 }
 
 function render() {
@@ -185,8 +185,9 @@ function render() {
   look.h += (cameraHeight(city) - look.h) * 0.04
   const aspect = canvas.value.width / canvas.value.height
   const matrix = camera([look.x, look.h, look.z + look.h * 0.28], [look.x, 0, look.z], aspect)
-  movingBoxes(city, solid, see, look, look.h * 1.6 + 20)
-  renderer.draw(matrix, solid, see)
+  const light = lightAt(hourOf(city))
+  movingBoxes(city, scene, look, look.h * 1.6 + 20, light)
+  renderer.draw(matrix, scene, light, city.time)
 }
 
 /** A map in a corner: the land about the player, the police, and where to go, an arrow at the edge when it is off the map. */
@@ -246,7 +247,10 @@ function baseMap(ratio: number): HTMLCanvasElement {
   }
   stroke(world.rail, world.railLoop, '#5a3f2a', 4, [8, 6])
   for (const spoke of world.spokes) stroke(spoke, false, '#7c7e85', 12)
-  stroke(world.highway, world.highwayLoop, '#9a9ca3', 14)
+  for (const ramp of world.ramps) stroke(ramp, false, '#7c7e85', 8)
+  stroke(world.highway, world.highwayLoop, '#9a9ca3', 19)
+  paint.fillStyle = '#2f6bff'
+  for (const st of world.stations) paint.fillRect((st.x - 6) * scale, (st.z - 6) * scale, 12 * scale, 12 * scale)
   for (const path of world.paths) stroke(path, false, '#c9b98f', 3)
   const dot = (x: number, z: number, color: string) => rect(x - 4, z - 4, x + 4, z + 4, color)
   dot(world.hospital.x, world.hospital.z, '#ff4a4a')
@@ -435,9 +439,9 @@ function finish(outcome: 'WON' | 'LOST') {
 let observer: ResizeObserver | undefined
 onMounted(() => {
   try {
-    renderer = new Renderer(canvas.value!, rgb('#1d1f24'))
-    const boxes = cityBoxes(city.world)
-    renderer.setFixed(boxes)
+    renderer = new Renderer(canvas.value!)
+    const fixed = cityScene(city.world)
+    renderer.setFixed(fixed.land, fixed.shadows, fixed.solid, fixed.glow, fixed.see)
   } catch {
     failed.value = true
   }

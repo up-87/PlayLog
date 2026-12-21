@@ -3,7 +3,7 @@ import type { Level } from '../registry'
 import {
   type Gun,
   HILL, SIZE, WATER, groundAt,
-  BLOCK, BLOCKS, PITCH, SIDEWALK, LANE, blockAt, blockIndex, blockRect, clearLine, collide, exits, hasRoad, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt, walkable,
+  BLOCK, BLOCKS, PITCH, ROAD, SIDEWALK, LANE, blockAt, blockIndex, blockRect, clearLine, TRAIN_LENGTH, collide, exits, hasRoad, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt, walkable,
   type Turf, type Vec, type World,
 } from './world'
 
@@ -55,8 +55,13 @@ export type Car = {
   spot?: number
   /** Seconds until a tank's gun or a fire engine's hose is ready again. */
   cool?: number
-  /** On the highway: the point it is nearest, and which way round it goes. */
-  track?: { at: number; dir: 1 | -1 }
+  /**
+   * On the highway (link −1) or a way on or off it (that link): the point it is nearest, which way
+   * it goes along the highway and in which lane, and the last way off it thought about taking.
+   */
+  track?: { link: number; at: number; dir: 1 | -1; lane: 0 | 1; seen?: number }
+  /** Where a driver is going, a crossing: to work, home, out. */
+  goal?: [number, number]
 }
 
 /** Whether a vehicle has a gun or a hose of its own, fired with the fire button. */
@@ -244,12 +249,34 @@ export type City = {
   /** Coming down on a parachute. */
   chute: boolean
   /** How far along the railway the train's front is, in metres. */
-  train: number
+  train: Train
   /** Seconds until a job won last ends the game. */
   ending: number
 }
 
 export const starsOf = (heat: number) => STARS.filter(t => heat >= t).length
+
+/** Seconds a whole day takes, and the hour a game starts at. */
+export const DAY = 720
+export const DAWN = 7
+/** The hour of the day, 0 to 24. */
+export const hourOf = (city: { time: number }) => (DAWN + (city.time / DAY) * 24) % 24
+
+/** How long the traffic lights at a crossing stay green each way, and amber. */
+const GREEN = 8
+const AMBER = 2
+/**
+ * The light at crossing (i, j) for traffic along x ([along] true) or z: 0 green, 1 amber, 2 red;
+ * −1 where there are none (a crossing of fewer than three roads).
+ */
+export function signal(world: World, time: number, i: number, j: number, along: boolean): number {
+  if (exits(world, i, j).length < 3) return -1
+  const cycle = 2 * (GREEN + AMBER)
+  // Each crossing a little later than the one before, down the main roads.
+  const t = (((time + (i + j) * 2.5) % cycle) + cycle) % cycle
+  const phase = along ? t : (t + GREEN + AMBER) % cycle
+  return phase < GREEN ? 0 : phase < GREEN + AMBER ? 1 : 2
+}
 
 export function newCity(seed: string, level: Level): City {
   const world = makeWorld(seed)
@@ -261,7 +288,7 @@ export function newCity(seed: string, level: Level): City {
     player: person(0, 'player', start, '#ffd60a', '#d9a066'),
     car: -1, cash: 100, breath: BREATH, lives: rules.lives, heat: 0, unseen: 0, calm: 0, respect: [0, 0], mission: null,
     offers: ['courier', 'boost', 'race'], done: 0, out: null, over: null, arrest: 0, nextId: 1, sprayCool: 0, copClock: 0, events: [], ending: -1,
-    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false, chute: false, train: 0,
+    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false, chute: false, train: newTrain(world),
   }
   city.offers = [nextOffer(city, 0), nextOffer(city, 1), nextOffer(city, 2)]
   // A car right by the start, so the first job is not a long walk.
@@ -817,6 +844,15 @@ function cruise(city: City, car: Car, dt: number) {
   }
   const span = distance(from, to)
   if (along > span - 4) {
+    // At a crossing where a road leads up onto the highway: now and then up it goes.
+    if (car.driver === 'civ' && car.kind !== 'police') {
+      const k = city.world.links.findIndex(l => !l.exit && l.node[0] === route.to[0] && l.node[1] === route.to[1])
+      if (k >= 0 && city.random.next() < (car.goal ? 0.5 : 0.3) && city.cars.filter(c => c.track).length < 10) {
+        car.route = undefined
+        car.track = { link: k, at: 0, dir: 1, lane: 0 }
+        return highway(city, car, dt)
+      }
+    }
     route.from = route.to
     route.to = route.next
     route.next = pickNext(city, route.from, route.to)
@@ -837,6 +873,12 @@ function cruise(city: City, car: Car, dt: number) {
   const turning = Math.sign(after.x - to.x) !== dx || Math.sign(after.z - to.z) !== dz
   let want = car.driver === 'cop' && car.chase ? CARS.police.max : car.pace
   if (span - along < 16 && turning) want = Math.min(want, 7)
+  // Red or amber ahead: stop at the line, unless already too near to.
+  if (!(car.driver === 'cop' && car.chase)) {
+    const light = signal(city.world, city.time, route.to[0], route.to[1], dx !== 0)
+    const left = span - along - (ROAD / 2 + 5)
+    if (light > 0 && left > (light === 1 ? 6 : -1.5)) want = Math.min(want, Math.max(0, left * 0.9 - 2))
+  }
   if (blocked(city, car, 10)) want = 0
   steerTo(city, car, target, want, dt)
 }
@@ -973,31 +1015,84 @@ function chase(city: City, car: Car, dt: number) {
   steerTo(city, car, target, off > 0.6 && distance(car, target) < 20 ? 10 : CARS.police.max * 0.95, dt)
 }
 
-/** A driver on the highway: along the curve, keeping to the right, fast. */
+/** The lane a car on the highway keeps to, by its [lane]: the fast one inside, the slow one out. */
+export const HIGHWAY_LANES = [2.6, 6.1] as const
+
+/**
+ * A driver along the highway or a way on or off it: keeping its lane, fast on the highway. Off a
+ * ramp at its foot it turns into the streets; up a ramp at its top it merges into the slow lane.
+ */
 function highway(city: City, car: Car, dt: number) {
-  const line = city.world.highway
-  const n = line.length
+  const { world } = city
   const track = car.track!
+  const link = track.link >= 0 ? world.links[track.link] : undefined
+  const line = link ? link.path : world.highway
+  const n = line.length
+  const loop = !link && world.highwayLoop
+  const wrap = (k: number) => (loop ? (k + n) % n : Math.max(0, Math.min(n - 1, k)))
+  const dir = link ? 1 : track.dir
+  const off = link ? 0 : HIGHWAY_LANES[track.lane]
   // The nearest point, looked for close to where it was.
   let best = track.at
   let bestD = Infinity
-  const wrap = (k: number) => (city.world.highwayLoop ? (k + n) % n : Math.max(0, Math.min(n - 1, k)))
-  for (let k = -4; k <= 4; k++) {
+  for (let k = -4; k <= 5; k++) {
     const m = wrap(track.at + k)
     const d = distance(line[m]!, car)
     if (d < bestD) { bestD = d; best = m }
   }
+  if (bestD > 24) { car.track = undefined; car.route = undefined; return }
+  const was = track.at
   track.at = best
-  // At an end of the road it turns round.
-  if (!city.world.highwayLoop && (best + track.dir * 6 < 0 || best + track.dir * 6 >= n)) track.dir = -track.dir as 1 | -1
-  const ahead = line[wrap(best + track.dir * 4)]!
-  const next = line[wrap(best + track.dir * 5)]!
+  if (link) {
+    if (best >= n - 3) {
+      car.track = undefined
+      if (link.exit) {
+        car.route = routeFrom(city, car)
+      } else {
+        car.track = { link: -1, at: link.at, dir: link.dir, lane: 1 }
+      }
+      return cruiseOrNot(city, car, dt)
+    }
+  } else {
+    // Ways off just passed: taken now and then, and always where the road runs out.
+    for (let k = 0; k < world.links.length; k++) {
+      const exit = world.links[k]!
+      if (!exit.exit || exit.dir !== dir || track.seen === k) continue
+      const passed = loop ? ((exit.at - was) * dir + n) % n <= ((best - was) * dir + n) % n && ((exit.at - was) * dir + n) % n < n / 2 : (exit.at - was) * dir >= 0 && (exit.at - best) * dir <= 0
+      if (!passed) continue
+      track.seen = k
+      if (exit.end || city.random.next() < (car.goal ? 0.6 : 0.35)) {
+        car.track = { link: k, at: 0, dir: 1, lane: 0 }
+        return highway(city, car, dt)
+      }
+    }
+    // At an open end with no road on, it turns round.
+    if (!loop && (best + dir * 6 < 0 || best + dir * 6 >= n)) track.dir = -track.dir as 1 | -1
+  }
+  const ahead = line[wrap(best + dir * 3)]!
+  const next = line[wrap(best + dir * 4)]!
   const a = Math.atan2(next.z - ahead.z, next.x - ahead.x)
-  const target = { x: ahead.x - Math.sin(a) * 3.2, z: ahead.z + Math.cos(a) * 3.2 }
-  let want = car.pace * 1.7
-  if (blocked(city, car, 14)) want = 0
-  if (bestD > 20) car.track = undefined
+  const target = { x: ahead.x - Math.sin(a) * off, z: ahead.z + Math.cos(a) * off }
+  let want = link ? Math.min(car.pace * 1.2, 15) : car.pace * (track.lane ? 1.55 : 1.85)
+  if (blocked(city, car, link ? 10 : 16)) {
+    // Stuck behind someone slower on the highway: over into the other lane, if it is clear.
+    if (!link && city.random.next() < dt * 2) {
+      const other = (1 - track.lane) as 0 | 1
+      const side = (HIGHWAY_LANES[other] - off) * dir
+      const c = Math.cos(car.a)
+      const s = Math.sin(car.a)
+      const free = !city.cars.some(o => o !== car && Math.abs((o.x - car.x) * c + (o.z - car.z) * s) < 12 && Math.abs(-(o.x - car.x) * s + (o.z - car.z) * c - side) < 2.2)
+      if (free) track.lane = other
+    }
+    want = 0
+  }
   steerTo(city, car, target, want, dt)
+}
+
+/** Once off the highway's way, a car carries on as street traffic would. */
+function cruiseOrNot(city: City, car: Car, dt: number) {
+  if (car.track) highway(city, car, dt)
+  else cruise(city, car, dt)
 }
 
 /** How far round the railway, and where that is and which way it runs. */
@@ -1018,42 +1113,80 @@ export function railPoint(world: World, s: number): Vec & { a: number } {
   const t = Math.min(1, (at - world.railAt[lo]!) / span)
   return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, a: Math.atan2(b.z - a.z, b.x - a.x) }
 }
-export const TRAIN = { cars: 5, length: 12, gap: 1.2, speed: 17 }
+export const TRAIN = { cars: 5, length: 12, gap: 1.2, speed: 17, wait: 7 }
+/** The train: how far along the line its middle is, which way it goes, how fast, how long it still stands, and the station it last stood at. */
+export type Train = { s: number; dir: 1 | -1; v: number; wait: number; left: number }
+const railTotal = (world: World) => world.railAt[world.railAt.length - 1]! + (world.railLoop ? distance(world.rail[world.rail.length - 1]!, world.rail[0]!) : 0)
 
-/** Where each of the train's cars is, the engine first, facing the way it goes: round and round a loop, back and forth on a line. */
-export function trainCars(world: World, run: number): (Vec & { a: number })[] {
+export function newTrain(world: World): Train {
+  const first = world.stations[0]
+  return { s: first?.s ?? TRAIN_LENGTH / 2 + 8, dir: 1, v: 0, wait: 3, left: first ? 0 : -1 }
+}
+
+/** Where each of the train's cars is, the engine first, facing the way it goes. */
+export function trainCars(world: World, train: Train): (Vec & { a: number })[] {
   const pitch = TRAIN.length + TRAIN.gap
-  const long = TRAIN.cars * pitch
-  const total = world.railAt[world.railAt.length - 1]!
-  let head = run
-  let back = false
-  if (!world.railLoop) {
-    const span = Math.max(1, total - long)
-    const u = ((run % (2 * span)) + 2 * span) % (2 * span)
-    back = u > span
-    head = back ? 2 * span - u : u
-    head += long
-  }
   return Array.from({ length: TRAIN.cars }, (_, k) => {
-    const s = back ? head - long + k * pitch + TRAIN.length / 2 : head - k * pitch - TRAIN.length / 2
-    const at = railPoint(world, s)
-    return back ? { ...at, a: at.a + Math.PI } : at
+    const at = railPoint(world, train.s + train.dir * ((TRAIN.cars - 1) / 2 - k) * pitch)
+    return train.dir < 0 ? { ...at, a: at.a + Math.PI } : at
   })
 }
 
-/** The train goes round and round, stopping for nothing: what stands on the line is thrown aside. */
+/**
+ * The train runs from station to station, slowing in and standing a while at each, turning back at
+ * an open line's end; it stops for nothing else: what stands on the line is thrown aside.
+ */
 function runTrain(city: City, dt: number) {
-  if (city.world.rail.length < 2) return
-  city.train += TRAIN.speed * dt
+  const { world } = city
+  if (world.rail.length < 2) return
+  const train = city.train
+  const total = railTotal(world)
+  const lo = TRAIN_LENGTH / 2 + 8
+  const hi = total - lo
+  if (train.wait > 0) {
+    train.wait -= dt
+    if (train.wait <= 0 && !world.railLoop) {
+      // At an end: back the other way.
+      if (train.s <= lo + 1 && train.dir < 0) train.dir = 1
+      else if (train.s >= hi - 1 && train.dir > 0) train.dir = -1
+    }
+  } else {
+    // The next stop ahead: a station, or the line's end.
+    let stop = Infinity
+    let index = -1
+    world.stations.forEach((station, k) => {
+      if (k === train.left) return
+      let d = (station.s - train.s) * train.dir
+      if (world.railLoop) d = ((d % total) + total) % total
+      if (d >= -0.5 && d < stop) { stop = d; index = k }
+    })
+    if (!world.railLoop) {
+      const end = train.dir > 0 ? hi - train.s : train.s - lo
+      if (end < stop) { stop = end; index = -1 }
+    }
+    const want = Math.min(TRAIN.speed, Math.sqrt(2 * 1.4 * Math.max(0, stop)) + 0.4)
+    train.v = want > train.v ? Math.min(want, train.v + 2.2 * dt) : want
+    train.s += train.v * train.dir * dt
+    if (world.railLoop) train.s = ((train.s % total) + total) % total
+    if (stop - train.v * dt <= 0.3) {
+      train.v = 0
+      train.wait = index >= 0 ? TRAIN.wait : 3
+      train.left = index
+      if (!world.railLoop) train.s = Math.max(lo, Math.min(hi, train.s))
+    }
+    // Well away from the last station, it may stop there again (round the loop, or on the way back).
+    if (train.left >= 0 && Math.abs(world.stations[train.left]!.s - train.s) > 30) train.left = -1
+  }
+  if (train.v < 0.5) return
   const everyone = city.car < 0 && !city.out ? [...city.people, city.player] : city.people
-  for (const at of trainCars(city.world, city.train)) {
+  for (const at of trainCars(world, train)) {
     const c = Math.cos(at.a)
     const s = Math.sin(at.a)
     const inside = (x: number, z: number, wide: number) => Math.abs((x - at.x) * c + (z - at.z) * s) < TRAIN.length / 2 + wide && Math.abs(-(x - at.x) * s + (z - at.z) * c) < 1.6 + wide
     for (const p of everyone) {
       if (p.down >= 0 || p.y > 3.5 || !inside(p.x, p.z, 0.4)) continue
       const side = Math.sign(-(p.x - at.x) * s + (p.z - at.z) * c) || 1
-      hurtPerson(city, p, 200, 'civ', { x: -s * side * 12, z: c * side * 12 })
+      hurtPerson(city, p, 200 * Math.min(1, train.v / 8), 'civ', { x: -s * side * 12, z: c * side * 12 })
       p.x += -s * side * 2.5
       p.z += c * side * 2.5
       if (p === city.player) say(city, 'train', 'you')
@@ -1061,9 +1194,9 @@ function runTrain(city: City, dt: number) {
     for (const car of city.cars) {
       if ((car.alt ?? 0) > 3 || car.kind === 'boat' || !inside(car.x, car.z, CARS[car.kind].width / 2)) continue
       const side = Math.sign(-(car.x - at.x) * s + (car.z - at.z) * c) || 1
-      hurtCar(city, car, 120)
-      car.vx = -s * side * 14 + c * TRAIN.speed
-      car.vz = c * side * 14 + s * TRAIN.speed
+      hurtCar(city, car, 120 * Math.min(1, train.v / 8))
+      car.vx = -s * side * 14 + c * train.v * train.dir
+      car.vz = c * side * 14 + s * train.v * train.dir
       car.x += -s * side * 1.5
       car.z += c * side * 1.5
     }
@@ -1918,8 +2051,10 @@ function populate(city: City) {
       const dir: 1 | -1 = random.next() < 0.5 ? 1 : -1
       const next = line[(k + dir + line.length) % line.length]!
       const a = Math.atan2(next.z - p.z, next.x - p.x)
-      const car = addCar(city, random.pick(['compact', 'sedan', 'sedan', 'van', 'sports'] as const), p.x - Math.sin(a) * 3.2, p.z + Math.cos(a) * 3.2, a, 'civ', random.pick(CIVIL_COLORS))
-      car.track = { at: k, dir }
+      const laneOf: 0 | 1 = random.next() < 0.5 ? 0 : 1
+      const off = HIGHWAY_LANES[laneOf]
+      const car = addCar(city, random.pick(['compact', 'sedan', 'sedan', 'van', 'sports'] as const), p.x - Math.sin(a) * off, p.z + Math.cos(a) * off, a, 'civ', random.pick(CIVIL_COLORS))
+      car.track = { link: -1, at: k, dir, lane: laneOf }
       car.pace = 12 + random.next() * 3
       car.vx = Math.cos(a) * 18
       car.vz = Math.sin(a) * 18
