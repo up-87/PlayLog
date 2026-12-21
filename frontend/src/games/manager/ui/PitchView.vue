@@ -78,8 +78,10 @@ const awayPlayers = computed(() => {
   void props.frame
   return sidePlayers(1)
 })
+/** The ball: where the play is, or in the net just after a goal (the home side scores on the right). */
 const ball = computed(() => {
   void props.frame
+  if (props.flash !== undefined) return { x: props.flash === 0 ? 100.3 : -0.3, y: 30 + wobble(7, props.frame, 5) * 2.2 }
   return { x: props.state.ball.x, y: 4 + props.state.ball.y * 0.56 }
 })
 /** How far apart two colours are, roughly. */
@@ -94,16 +96,38 @@ const kit = (club: Club, keeper: boolean) => (keeper ? '#f59e0b' : club === prop
 </script>
 
 <template>
-  <svg viewBox="0 0 100 60" class="pitch-view mx-auto block w-full max-w-[calc(32svh*5/3)] border-2 border-foreground" role="img" aria-hidden="true" data-pitch-view>
-    <rect width="100" height="60" fill="#2f8f3a" />
-    <rect v-for="n in 5" :key="n" :x="(n - 1) * 20" width="10" height="60" fill="#2a8235" />
-    <rect x="1" y="1" width="98" height="58" fill="none" stroke="#fff" stroke-width="0.4" opacity="0.8" />
-    <line x1="50" y1="1" x2="50" y2="59" stroke="#fff" stroke-width="0.4" opacity="0.8" />
-    <circle cx="50" cy="30" r="7" fill="none" stroke="#fff" stroke-width="0.4" opacity="0.8" />
-    <rect x="1" y="17" width="12" height="26" fill="none" stroke="#fff" stroke-width="0.4" opacity="0.8" />
-    <rect x="87" y="17" width="12" height="26" fill="none" stroke="#fff" stroke-width="0.4" opacity="0.8" />
-    <rect x="0" y="26" width="1.2" height="8" :fill="flash === 1 ? '#facc15' : '#fff'" />
-    <rect x="98.8" y="26" width="1.2" height="8" :fill="flash === 0 ? '#facc15' : '#fff'" />
+  <svg viewBox="-3 0 106 60" class="pitch-view mx-auto block w-full max-w-[calc(32svh*5/3)] border-2 border-foreground" role="img" aria-hidden="true" data-pitch-view>
+    <rect x="-3" width="106" height="60" fill="#2a8235" />
+    <rect v-for="n in 10" :key="n" :x="1 + (n - 1) * 9.8" y="1" width="4.9" height="58" fill="#2f8f3a" />
+    <g fill="none" stroke="#fff" stroke-width="0.4" opacity="0.85">
+      <!-- Touchlines, halfway line, centre circle and spot. -->
+      <rect x="1" y="1" width="98" height="58" />
+      <line x1="50" y1="1" x2="50" y2="59" />
+      <ellipse cx="50" cy="30" rx="8.5" ry="7.8" />
+      <!-- Penalty areas, six-yard boxes, the arcs. -->
+      <rect x="1" y="12.8" width="15.4" height="34.4" />
+      <rect x="83.6" y="12.8" width="15.4" height="34.4" />
+      <rect x="1" y="22.2" width="5.1" height="15.6" />
+      <rect x="93.9" y="22.2" width="5.1" height="15.6" />
+      <path d="M16.4 23.76 A8.5 7.8 0 0 1 16.4 36.24" />
+      <path d="M83.6 23.76 A8.5 7.8 0 0 0 83.6 36.24" />
+      <!-- Corner arcs. -->
+      <path d="M1 2 A1 1 0 0 0 2 1" />
+      <path d="M98 1 A1 1 0 0 0 99 2" />
+      <path d="M1 58 A1 1 0 0 1 2 59" />
+      <path d="M98 59 A1 1 0 0 1 99 58" />
+    </g>
+    <g fill="#fff" opacity="0.9">
+      <circle cx="50" cy="30" r="0.45" />
+      <circle cx="11.3" cy="30" r="0.4" />
+      <circle cx="88.7" cy="30" r="0.4" />
+    </g>
+    <!-- The goals, behind the line, with their nets; the one just scored in lights up. -->
+    <g v-for="side in ([1, 0] as const)" :key="side" :data-goal="side === 1 ? 'left' : 'right'">
+      <rect :x="side === 1 ? -1.6 : 99" y="26.9" width="2.6" height="6.2" :fill="flash === side ? '#facc15' : '#ffffff'" fill-opacity="0.25" :stroke="flash === side ? '#facc15' : '#fff'" stroke-width="0.45" />
+      <line v-for="n in 5" :key="`h${n}`" :x1="side === 1 ? -1.6 : 99" :x2="side === 1 ? 1 : 101.6" :y1="26.9 + n * 1.03" :y2="26.9 + n * 1.03" stroke="#fff" stroke-width="0.12" opacity="0.7" />
+      <line v-for="n in 2" :key="`v${n}`" :x1="(side === 1 ? -1.6 : 99) + n * 0.87" :x2="(side === 1 ? -1.6 : 99) + n * 0.87" y1="26.9" y2="33.1" stroke="#fff" stroke-width="0.12" opacity="0.7" />
+    </g>
     <g v-for="player in homePlayers" :key="`h${player.id}`" class="mover" :style="{ transform: `translate(${player.x}px, ${player.y}px)`, transitionDuration: `${player.pace}ms`, transitionDelay: `${player.delay}ms` }">
       <circle r="2" :fill="kit(home, player.keeper)" stroke="#000" stroke-width="0.4" />
     </g>

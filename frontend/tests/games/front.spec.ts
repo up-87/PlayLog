@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
+import FrontEditor from '@/games/front/FrontEditor.vue'
 import FrontGame from '@/games/front/FrontGame.vue'
+import * as maps from '@/games/front/maps'
 import * as front from '@/games/front/logic'
 import { UNIT_SPRITES, TERRAIN_SPRITES } from '@/games/front/look'
 import { LEVELS } from '@/games/registry'
@@ -226,5 +228,120 @@ describe('Grid Front on the page', () => {
     await page.find('[data-wait]').trigger('click')
     expect(page.find(`[data-unit="trooper"][data-owner="0"]`).attributes('data-at')).toBe(String(dest))
     page.unmount()
+  })
+})
+
+describe('Grid Front maps', () => {
+  beforeEach(() => { localStorage.clear(); sessionStorage.clear() })
+
+  it('writes a map as text and reads it back, and tells what keeps one from being played', () => {
+    const deal = front.makeMap('K7F3Q2')
+    expect(maps.decodeMap(maps.encodeMap(deal))).toEqual(deal)
+    const text = maps.mapText('  Twin   rivers ', deal)
+    expect(text.startsWith('GF1:')).toBe(true)
+    expect(maps.parseMapText(`\n ${text} \n`)).toEqual({ name: 'Twin rivers', deal })
+    expect(maps.parseMapText('GF1:short:x')).toBeUndefined()
+    expect(maps.parseMapText('hello')).toBeUndefined()
+    expect(maps.problems(deal)).toEqual([])
+    expect(maps.problems(maps.blankMap())).toEqual([])
+
+    const noHq = maps.blankMap()
+    noHq.terrain[noHq.terrain.indexOf('hq')] = 'plain'
+    expect(maps.problems(noHq)).toContain('hq')
+    const noFactory = maps.blankMap()
+    noFactory.terrain = noFactory.terrain.map(kind => (kind === 'factory' ? 'plain' : kind))
+    expect(maps.problems(noFactory)).toEqual(['builder'])
+    const walled = maps.blankMap()
+    for (let x = 0; x < W; x++) walled.terrain[tileAt(x, 7)] = 'sea'
+    expect(maps.problems(walled)).toEqual(['path'])
+  })
+
+  it('keeps maps on the device, newest first, and drops them', () => {
+    const first = maps.keepMap('One', maps.blankMap())
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000)
+    maps.keepMap('Two', front.makeMap('ABCD'))
+    vi.restoreAllMocks()
+    expect(maps.savedMaps().map(map => map.name)).toEqual(['Two', 'One'])
+    maps.keepMap('One again', maps.blankMap(), first)
+    expect(maps.savedMaps()).toHaveLength(2)
+    maps.dropMap(first)
+    expect(maps.savedMaps().map(map => map.name)).toEqual(['Two'])
+  })
+
+  it('lays terrain mirrored, keeps one headquarters a side, undoes, keeps and plays the map', async () => {
+    const editor = mount(FrontEditor, { props: { name: '', deal: maps.blankMap() }, global: { plugins: [i18n] } })
+    const terrainAt = (tile: number) => editor.find(`[data-front-board] g[data-terrain]:nth-of-type(${tile + 1})`).attributes('data-terrain')
+    await editor.find('[data-tool="sea"]').trigger('click')
+    await editor.find(`[data-cell="${tileAt(0, 0)}"]`).trigger('click')
+    expect(terrainAt(tileAt(0, 0))).toBe('sea')
+    expect(terrainAt(tileAt(W - 1, H - 1))).toBe('sea')
+    await editor.find('[data-mirror]').trigger('click')
+    await editor.find(`[data-cell="${tileAt(1, 0)}"]`).trigger('click')
+    expect(terrainAt(tileAt(1, 0))).toBe('sea')
+    expect(terrainAt(tileAt(W - 2, H - 1))).toBe('plain')
+    await editor.find('[data-undo]').trigger('click')
+    expect(terrainAt(tileAt(1, 0))).toBe('plain')
+
+    // A second headquarters for you turns the first into your city.
+    const before = maps.blankMap().terrain.findIndex((kind, tile) => kind === 'hq' && maps.blankMap().owner[tile] === front.YOU)
+    await editor.find('[data-tool="hq"]').trigger('click')
+    await editor.find(`[data-cell="${tileAt(2, 11)}"]`).trigger('click')
+    expect(terrainAt(tileAt(2, 11))).toBe('hq')
+    expect(terrainAt(before)).toBe('city')
+    expect(editor.find('[data-verdict]').text()).toBe('Ready to play.')
+
+    // Walled off by the sea: not playable.
+    await editor.find('[data-mirror]').trigger('click')
+    await editor.find('[data-tool="sea"]').trigger('click')
+    for (let x = 0; x < W; x++) await editor.find(`[data-cell="${tileAt(x, 7)}"]`).trigger('click')
+    expect(editor.find('[data-verdict]').text()).toContain('on foot')
+    expect(editor.find('[data-play-map]').attributes('disabled')).toBeDefined()
+    await editor.find('[data-undo]').trigger('click')
+    expect(editor.find('[data-play-map]').attributes('disabled')).toBeUndefined()
+
+    await editor.find('[data-map-name]').setValue('Coast')
+    await editor.find('[data-keep-map]').trigger('click')
+    expect(maps.savedMaps().map(map => map.name)).toEqual(['Coast'])
+    await editor.find('[data-play-map]').trigger('click')
+    const played = maps.parseMapText(editor.emitted('play')![0]![0] as string)!
+    expect(played.name).toBe('Coast')
+    expect(played.deal.terrain[tileAt(2, 11)]).toBe('hq')
+    expect(maps.savedMaps()).toHaveLength(1)
+    editor.unmount()
+  })
+
+  it('deals a map handed to its seed, and plays a map laid in the editor from the maps panel', async () => {
+    vi.useFakeTimers()
+    const laid = maps.blankMap()
+    laid.terrain[tileAt(5, 5)] = 'mountain'
+    maps.handMap('HANDED', maps.mapText('Hill', laid))
+    const handed = mount(FrontGame, { props: { seed: 'HANDED', level: 'easy', language: 'en' }, global: { plugins: [i18n] } })
+    expect(handed.find(`[data-front-board] g[data-terrain]:nth-of-type(${tileAt(5, 5) + 1})`).attributes('data-terrain')).toBe('mountain')
+    handed.unmount()
+
+    const page = mount(FrontGame, { props: { seed: 'K7F3Q2', level: 'easy', language: 'en' }, global: { plugins: [i18n] } })
+    await page.find('[data-open-maps]').trigger('click')
+    expect(page.find('[data-maps]').text()).toContain('No maps of your own yet.')
+    await page.find('[data-paste-map]').setValue('nonsense')
+    await page.find('[data-import-map]').trigger('click')
+    expect(page.find('[role="alert"]').exists()).toBe(true)
+    await page.find('[data-new-map]').trigger('click')
+    expect(page.find('[data-front-editor]').exists()).toBe(true)
+    await page.find('[data-tool="forest"]').trigger('click')
+    await page.find(`[data-cell="${tileAt(3, 3)}"]`).trigger('click')
+    await page.find('[data-play-map]').trigger('click')
+    expect(page.find('[data-front-editor]').exists()).toBe(false)
+    expect(page.find(`[data-front-board] g[data-terrain]:nth-of-type(${tileAt(3, 3) + 1})`).attributes('data-terrain')).toBe('forest')
+    expect(page.find('[data-funds]').text()).toContain('2000')
+
+    // The map was kept, and can be dropped with a second tap.
+    await page.find('[data-open-maps]').trigger('click')
+    expect(page.findAll('[data-saved-map]')).toHaveLength(1)
+    await page.find('[data-drop-saved]').trigger('click')
+    expect(page.findAll('[data-saved-map]')).toHaveLength(1)
+    await page.find('[data-drop-saved]').trigger('click')
+    expect(page.findAll('[data-saved-map]')).toHaveLength(0)
+    page.unmount()
+    vi.useRealTimers()
   })
 })

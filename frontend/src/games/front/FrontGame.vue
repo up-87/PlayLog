@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { vTooltip } from '@/directives/tooltip'
-import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
+import { newSeed } from '../random'
+import { PLAY_CODE, RESULT_ACTION, useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
 import FrontBoard, { type Pop } from './FrontBoard.vue'
+import FrontEditor from './FrontEditor.vue'
+import { blankMap, decodeMap, dropMap, handedMap, handMap, parseMapText, savedMaps, type SavedMap } from './maps'
 import {
-  act, ARMY, BOT, botStep, build, BUILDS, canBuild, canCapture, DAY_LIMIT, destinations, distance, endTurn, forecast, newGame, pathTo, propertiesOf, reach,
+  act, ARMY, BOT, botStep, build, BUILDS, canBuild, canCapture, DAY_LIMIT, destinations, distance, endTurn, forecast, makeMap, newGame, pathTo, propertiesOf, reach,
   shown, STARS, targetsFrom, TYPES, unitAt, unitById, YOU,
-  type Entry, type Game, type Kind, type Order, type Unit,
+  type Entry, type Game, type Kind, type MapDeal, type Order, type Unit,
 } from './logic'
 import { paint, SIDE, sideColor, sideDark, TERRAIN_ICON, UNIT_SPRITES } from './look'
 
@@ -24,7 +27,10 @@ const paused = useGamePaused()
 const keeper = useGameSave<Game>()
 
 const restored = keeper.restored
-const game = shallowRef<Game>(restored && restored.v === 1 ? restored : newGame(props.seed, props.level))
+/** A map from the editor, handed to this game by its seed. */
+const handed = handedMap(props.seed)
+const game = shallowRef<Game>(restored && restored.v === 1 ? restored : handed ? newGame(props.seed, props.level, false, handed.deal, handed.name) : newGame(props.seed, props.level))
+const playCode = inject(PLAY_CODE, undefined)
 const version = ref(0)
 const copy = (g: Game) => g.units.map(unit => ({ ...unit }))
 /** The units as shown: behind the game while a move is walked. */
@@ -58,7 +64,9 @@ type Mode =
   | { kind: 'aim'; uid: number; to: number; target: number }
   | { kind: 'build'; tile: number }
 const mode = ref<Mode>({ kind: 'idle' })
-const panel = ref<'log'>()
+const panel = ref<'log' | 'maps'>()
+/** The map open in the editor, if any: the game waits meanwhile. */
+const editing = ref<{ name: string; deal: MapDeal; id?: string }>()
 
 const over = computed(() => (void version.value, game.value.phase.kind === 'over'))
 const yours = computed(() => (void version.value, !over.value && game.value.turn === YOU))
@@ -104,7 +112,7 @@ function schedule() {
   window.clearTimeout(timer)
   const g = game.value
   if (g.phase.kind === 'over') return finishSoon()
-  if (paused.value || busy.value || !g.players[g.turn]!.bot) return
+  if (paused.value || busy.value || editing.value || !g.players[g.turn]!.bot) return
   const last = g.log.at(-1)?.kind
   const wait = last === 'struck' || last === 'destroyed' ? 900 : last === 'turn' ? 800 : last === 'built' ? 500 : 420
   timer = window.setTimeout(() => {
@@ -112,7 +120,7 @@ function schedule() {
     commit()
   }, wait)
 }
-watch(paused, schedule)
+watch([paused, editing], schedule)
 schedule()
 
 function finishSoon() {
@@ -288,6 +296,62 @@ function finishTurn() {
   commit()
 }
 
+// ---- maps of one's own ----
+
+const maps = ref<SavedMap[]>([])
+const pasted = ref('')
+const pasteFailed = ref(false)
+const dropping = ref<string>()
+function openMaps() {
+  maps.value = savedMaps()
+  pasted.value = ''
+  pasteFailed.value = false
+  dropping.value = undefined
+  panel.value = panel.value === 'maps' ? undefined : 'maps'
+}
+function edit(name: string, deal: MapDeal, id?: string) {
+  panel.value = undefined
+  mode.value = { kind: 'idle' }
+  editing.value = { name, deal, id }
+}
+/** The map of this game as it was at the start: the bases as dealt, captures undone. */
+function thisMap(): MapDeal {
+  const g = game.value
+  const start = g.name === undefined ? makeMap(g.seed) : handedMap(g.seed)?.deal
+  return { terrain: [...g.terrain], owner: [...(start?.owner ?? g.owner)] }
+}
+function editSaved(map: SavedMap) {
+  edit(map.name, decodeMap(map.map)!, map.id)
+}
+function drop(map: SavedMap) {
+  if (dropping.value !== map.id) {
+    dropping.value = map.id
+    return
+  }
+  dropMap(map.id)
+  dropping.value = undefined
+  maps.value = savedMaps()
+}
+function importMap() {
+  const found = parseMapText(pasted.value)
+  pasteFailed.value = !found
+  if (found) edit(found.name, found.deal)
+}
+/** Plays [text] (a map from the editor) as a new game against the bot. */
+function playMap(text: string) {
+  const seed = newSeed()
+  handMap(seed, text)
+  editing.value = undefined
+  if (playCode) return playCode(seed)
+  // Without a play page (tests): the new game right here.
+  const found = parseMapText(text)!
+  game.value = newGame(seed, props.level, false, found.deal, found.name)
+  seen = game.value.nextEntry
+  view.value = copy(game.value)
+  commit()
+}
+inject(RESULT_ACTION, undefined)?.({ label: t('games.front.maps.editThis'), run: () => edit(game.value.name ?? '', thisMap()) })
+
 // ---- building ----
 
 const buildTile = computed(() => (mode.value.kind === 'build' ? mode.value.tile : undefined))
@@ -334,7 +398,8 @@ function logText(entry: Entry): string {
 </script>
 
 <template>
-  <div class="front mx-auto flex h-full w-full max-w-xl flex-col gap-1.5" data-front>
+  <FrontEditor v-if="editing" :name="editing.name" :deal="editing.deal" :id="editing.id" @back="editing = undefined" @play="playMap" />
+  <div v-else class="front mx-auto flex h-full w-full max-w-xl flex-col gap-1.5" data-front>
     <!-- Both sides, and the day. -->
     <div class="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
       <div
@@ -366,6 +431,7 @@ function logText(entry: Entry): string {
     <div class="relative min-h-0 flex-1">
       <div class="relative mx-auto aspect-[10/14] h-full max-w-full border-2 border-foreground shadow-[3px_3px_0_var(--hard-shadow)]">
         <FrontBoard :game="game" :units="view" :version="version" :selected="selectedId" :marks="marks" :picked="picked" :pops="pops" @tile="onTile" />
+        <button type="button" class="absolute top-1 left-1 grid size-8 place-items-center border-2 border-white/40 bg-black/50 text-sm" v-tooltip="t('games.front.maps.title')" :aria-label="t('games.front.maps.title')" data-open-maps @click="openMaps">🗺️</button>
         <button type="button" class="absolute top-1 right-1 grid size-8 place-items-center border-2 border-white/40 bg-black/50 text-sm" v-tooltip="t('games.front.logTitle')" :aria-label="t('games.front.logTitle')" data-open-log @click="panel = panel === 'log' ? undefined : 'log'">📜</button>
       </div>
 
@@ -396,6 +462,38 @@ function logText(entry: Entry): string {
             </span>
           </button>
           <p v-if="armySize(YOU) >= ARMY" class="m-0 text-xs text-muted-foreground">{{ t('games.front.armyFull', { max: ARMY }) }}</p>
+        </div>
+      </div>
+
+      <!-- Maps of one's own: laid in the editor, kept on this device. -->
+      <div v-else-if="panel === 'maps'" class="absolute inset-0 z-10 flex overflow-y-auto bg-black/60 p-2" data-maps>
+        <div class="m-auto grid w-full max-w-sm gap-2 border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]">
+          <div class="flex items-center">
+            <p class="m-0 flex-1 font-black">🗺️ {{ t('games.front.maps.title') }}</p>
+            <button type="button" class="px-1 text-lg leading-none" v-tooltip="t('games.front.close')" :aria-label="t('games.front.close')" @click="panel = undefined">✕</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" class="h-10 border-2 border-foreground bg-primary px-2 text-sm font-black text-primary-foreground" data-new-map @click="edit('', blankMap())">✎ {{ t('games.front.maps.new') }}</button>
+            <button type="button" class="h-10 border-2 border-foreground/70 px-2 text-sm font-bold" data-edit-this-map @click="edit(game.name ?? '', thisMap())">✎ {{ t('games.front.maps.fromThis') }}</button>
+          </div>
+          <ul v-if="maps.length" class="m-0 grid list-none gap-1 p-0">
+            <li v-for="map in maps" :key="map.id" class="flex items-center gap-1 border-2 border-foreground/40 p-1" :data-saved-map="map.id">
+              <span class="min-w-0 flex-1 truncate px-1 text-sm font-bold">{{ map.name }}</span>
+              <button type="button" class="h-8 border-2 border-foreground bg-primary px-2 text-xs font-black text-primary-foreground" v-tooltip="t('games.front.maps.play')" :aria-label="t('games.front.maps.play')" data-play-saved @click="playMap(`GF1:${map.map}:${map.name}`)">▶</button>
+              <button type="button" class="h-8 border-2 border-foreground/70 px-2 text-xs font-bold" v-tooltip="t('games.front.maps.edit')" :aria-label="t('games.front.maps.edit')" data-edit-saved @click="editSaved(map)">✎</button>
+              <button type="button" class="h-8 border-2 px-2 text-xs font-bold" :class="dropping === map.id ? 'border-destructive bg-destructive text-white' : 'border-foreground/70'" v-tooltip="t('games.front.maps.delete')" :aria-label="t('games.front.maps.delete')" data-drop-saved @click="drop(map)">{{ dropping === map.id ? t('games.front.maps.deleteSure') : '🗑️' }}</button>
+            </li>
+          </ul>
+          <p v-else class="m-0 text-sm text-muted-foreground">{{ t('games.front.maps.none') }}</p>
+          <form class="grid gap-1" @submit.prevent="importMap">
+            <label class="text-xs font-bold" for="front-map-paste">{{ t('games.front.maps.paste') }}</label>
+            <div class="flex gap-1">
+              <input id="front-map-paste" v-model="pasted" class="h-9 min-w-0 flex-1 border-2 border-input bg-background px-2 font-mono text-xs" placeholder="GF1:…" data-paste-map />
+              <button type="submit" class="h-9 border-2 border-foreground/70 px-2 text-sm font-bold disabled:opacity-40" :disabled="!pasted.trim()" data-import-map>{{ t('games.front.maps.open') }}</button>
+            </div>
+            <p v-if="pasteFailed" class="m-0 text-xs text-destructive" role="alert">{{ t('games.front.maps.pasteFailed') }}</p>
+          </form>
+          <p class="m-0 text-xs text-muted-foreground">{{ t('games.front.maps.hint') }}</p>
         </div>
       </div>
 

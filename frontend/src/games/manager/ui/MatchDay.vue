@@ -3,12 +3,13 @@ import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGamePaused } from '../../registry'
-import { clockOf, stepMinute, substitute, type MatchEvent, type Side } from '../match'
-import { clubById, LEVEL_RULES, ratingAt, type Mentality } from '../model'
+import { changeFormation, clockOf, stepMinute, substitute, type MatchEvent, type Side } from '../match'
+import { clubById, FORMATION_NAMES, LEVEL_RULES, ratingAt, type Formation, type Mentality } from '../model'
 import { completeDay, leagueRounds, matchRandom, prepareMatch, rankOf, type Prepared } from '../season'
 import { fitColor, money, POS_COLORS, useManager } from './context'
 import Scoreboard from './Scoreboard.vue'
 import PitchView from './PitchView.vue'
+import TacticsView from './TacticsView.vue'
 
 /**
  * Match day: the line-up first, then the match as it runs on the stadium's scoreboard and a pitch
@@ -20,7 +21,7 @@ const { t } = useI18n()
 const { career, act, go } = useManager()
 const paused = useGamePaused()
 
-const random = matchRandom(career.value)
+let random = matchRandom(career.value)
 const prepared = shallowRef<Prepared | undefined>(prepareMatch(career.value, random))
 /** The match as it runs: mutated minute by minute, so redrawn by hand (see redraw). */
 const state = shallowRef(prepared.value?.state)
@@ -42,6 +43,9 @@ const running = ref(false)
 const goal = ref<{ key: number; side: Side }>()
 const showLog = ref(false)
 const subbing = ref<number>()
+const shaping = ref(false)
+/** The word said at the break, once. */
+const talked = ref<'calm' | 'fire' | 'praise'>()
 let timer: number | undefined
 onBeforeUnmount(() => window.clearTimeout(timer))
 
@@ -74,6 +78,16 @@ const boardMessage = computed(() => {
 const scorers = computed(() => (state.value?.events ?? []).filter((event) => event.kind === 'goal' || event.kind === 'penGoal').map((event) => ({ name: name(event.player), minute: event.minute, side: event.side })))
 const timeline = computed(() => (state.value?.events ?? []).filter((event) => ['goal', 'penGoal', 'yellow', 'red', 'secondYellow', 'injury', 'sub'].includes(event.kind)))
 const ICONS: Record<string, string> = { goal: '⚽', penGoal: '⚽', yellow: '🟨', red: '🟥', secondYellow: '🟥', injury: '✚', sub: '🔁' }
+
+/** The line-up changed before kick-off, right here: the match is set up again with it. */
+const editing = ref(false)
+function lineupDone() {
+  editing.value = false
+  random = matchRandom(career.value)
+  prepared.value = prepareMatch(career.value, random)
+  state.value = prepared.value?.state
+  redraw()
+}
 
 function kickOff() {
   phase.value = 'live'
@@ -135,8 +149,10 @@ function setMentality(mentality: Mentality) {
   redraw()
 }
 
-/** A word at the break: calm, fire them up, or praise. */
+/** A word at the break: calm, fire them up, or praise; said once. */
 function talk(kind: 'calm' | 'fire' | 'praise') {
+  if (talked.value) return
+  talked.value = kind
   const current = state.value!
   const lead = current.score[ownSide.value] - current.score[ownSide.value === 0 ? 1 : 0]
   const effect = kind === 'calm' ? 0.3 : kind === 'fire' ? (lead < 0 ? 0.9 : lead > 0 ? -0.4 : 0.4) : lead > 0 ? 0.8 : lead < 0 ? -0.6 : 0.2
@@ -144,9 +160,22 @@ function talk(kind: 'calm' | 'fire' | 'praise') {
     const player = find(id)
     if (player) player.form = Math.max(-3, Math.min(3, player.form + effect))
   }
+  redraw()
+}
+
+/** The second half begins: changes made at the break stand. */
+function secondHalf() {
+  subbing.value = undefined
+  shaping.value = false
   phase.value = 'live'
   running.value = true
   tick()
+}
+
+function setFormation(formation: Formation) {
+  changeFormation(state.value!, ownSide.value, formation, prepared.value!.find)
+  shaping.value = false
+  redraw()
 }
 
 function makeSub(onId: number) {
@@ -211,8 +240,16 @@ void kind
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" class="h-11 border-2 border-foreground bg-card font-bold" data-change-lineup @click="go('tactics'); emit('done')">📋 {{ t('games.manager.changeLineup') }}</button>
+          <button type="button" class="h-11 border-2 border-foreground bg-card font-bold" data-change-lineup @click="editing = true">📋 {{ t('games.manager.changeLineup') }}</button>
           <button type="button" class="h-11 border-2 border-foreground bg-primary font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-kick-off-match @click="kickOff">⚽ {{ t('games.manager.kickOff') }}</button>
+        </div>
+
+        <!-- The line-up, changed without leaving the match. -->
+        <div v-if="editing" class="fixed inset-0 z-40 overflow-y-auto bg-background p-2" data-lineup-editor>
+          <div class="mx-auto grid max-w-3xl gap-2">
+            <TacticsView />
+            <button type="button" class="sticky bottom-0 h-12 border-2 border-foreground bg-primary text-lg font-black text-primary-foreground shadow-[4px_4px_0_var(--hard-shadow)]" data-lineup-done @click="lineupDone">✓ {{ t('games.manager.lineupDone') }}</button>
+          </div>
         </div>
       </template>
 
@@ -233,20 +270,27 @@ void kind
         <div v-if="phase === 'break'" class="border-2 border-foreground bg-[#fffbe8] p-2 text-[#1f1d16] shadow-[3px_3px_0_var(--hard-shadow)]" data-half-time>
           <div class="text-sm font-black">☕ {{ t('games.manager.halfTimeTalk') }}</div>
           <div class="mt-1 grid grid-cols-3 gap-1.5">
-            <button v-for="talkKind in (['calm', 'fire', 'praise'] as const)" :key="talkKind" type="button" class="border-2 border-[#1f1d16] bg-white px-1 py-1 text-xs font-bold" :data-talk="talkKind" @click="talk(talkKind)">{{ t(`games.manager.talk.${talkKind}`) }}</button>
+            <button v-for="talkKind in (['calm', 'fire', 'praise'] as const)" :key="talkKind" type="button" class="border-2 border-[#1f1d16] px-1 py-1 text-xs font-bold disabled:opacity-40" :class="talked === talkKind ? 'bg-[#ffe17a]' : 'bg-white'" :disabled="!!talked && talked !== talkKind" :data-talk="talkKind" @click="talk(talkKind)">{{ t(`games.manager.talk.${talkKind}`) }}</button>
           </div>
+          <p class="m-0 mt-1.5 text-xs">{{ t('games.manager.halfTimeChanges') }}</p>
         </div>
 
-        <div v-else class="grid gap-1.5">
-          <div class="flex gap-1">
+        <div class="grid gap-1.5">
+          <button v-if="phase === 'break'" type="button" class="h-11 border-2 border-foreground bg-primary font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-second-half @click="secondHalf">▶ {{ t('games.manager.secondHalf') }}</button>
+          <div v-else class="flex gap-1">
             <button type="button" class="h-9 w-12 border-2 border-foreground bg-card font-bold" v-tooltip="running ? t('games.manager.pause') : t('games.manager.play')" :aria-label="running ? t('games.manager.pause') : t('games.manager.play')" data-pause @click="toggle">{{ running ? '⏸' : '▶' }}</button>
             <button v-for="(_, index) in SPEEDS" :key="index" type="button" class="h-9 flex-1 border-2 text-xs font-black" :class="speed === index ? 'border-foreground bg-foreground text-background' : 'border-foreground/40 bg-card'" @click="speed = index">{{ ['1×', '2×', '4×'][index] }}</button>
             <button type="button" class="h-9 border-2 border-foreground bg-card px-2 text-xs font-bold" data-skip @click="skip">⏭ {{ t('games.manager.skip') }}</button>
             <button type="button" class="h-9 w-10 border-2 border-foreground bg-card" v-tooltip="t('games.manager.log')" :aria-label="t('games.manager.log')" @click="showLog = !showLog">📜</button>
           </div>
-          <div class="grid grid-cols-4 gap-1">
-            <button v-for="m in ([0, 1, 2] as const)" :key="m" type="button" class="h-9 border-2 text-xs font-bold" :class="state.sides[ownSide].mentality === m ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/40 bg-card'" :data-live-mentality="m" @click="setMentality(m)">{{ ['🛡️', '⚖️', '⚔️'][m] }} {{ t(`games.manager.mentality.${m}`) }}</button>
-            <button type="button" class="h-9 border-2 border-foreground bg-card text-xs font-bold disabled:opacity-40" :disabled="!state.sides[ownSide].subsLeft" data-subs @click="subbing = subbing === undefined ? -1 : undefined">🔁 {{ state.sides[ownSide].subsLeft }}</button>
+          <div class="grid grid-cols-5 gap-1">
+            <button v-for="m in ([0, 1, 2] as const)" :key="m" type="button" class="h-9 truncate border-2 px-0.5 text-xs font-bold" :class="state.sides[ownSide].mentality === m ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/40 bg-card'" :data-live-mentality="m" @click="setMentality(m)">{{ ['🛡️', '⚖️', '⚔️'][m] }} {{ t(`games.manager.mentality.${m}`) }}</button>
+            <button type="button" class="h-9 border-2 text-xs font-bold" :class="shaping ? 'border-foreground bg-foreground text-background' : 'border-foreground bg-card'" v-tooltip="t('games.manager.formation')" data-shape @click="shaping = !shaping; subbing = undefined">📋 {{ state.sides[ownSide].formation }}</button>
+            <button type="button" class="h-9 border-2 border-foreground bg-card text-xs font-bold disabled:opacity-40" :disabled="!state.sides[ownSide].subsLeft" v-tooltip="t('games.manager.substitutions')" data-subs @click="subbing = subbing === undefined ? -1 : undefined; shaping = false">🔁 {{ state.sides[ownSide].subsLeft }}</button>
+          </div>
+          <!-- Another shape: the players take the new places where they play best. -->
+          <div v-if="shaping" class="grid grid-cols-3 gap-1 border-2 border-foreground bg-card p-2 sm:grid-cols-6" data-shape-panel>
+            <button v-for="option in FORMATION_NAMES" :key="option" type="button" class="h-8 border-2 font-mono text-xs font-black" :class="state.sides[ownSide].formation === option ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/40 bg-background'" :data-formation="option" @click="setFormation(option)">{{ option }}</button>
           </div>
           <!-- Changing players: who goes off, then who comes on. -->
           <div v-if="subbing !== undefined" class="border-2 border-foreground bg-card p-2" data-sub-panel>

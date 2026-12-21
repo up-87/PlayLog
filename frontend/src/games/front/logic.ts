@@ -100,6 +100,8 @@ export type Game = {
   v: 1
   seed: string
   level: Level
+  /** The name of a map laid in the editor; none for the seed's own map. */
+  name?: string
   draws: number
   terrain: Terrain[]
   /** Per tile: who holds the property there. */
@@ -297,15 +299,16 @@ function sound(deal: MapDeal): boolean {
 
 // ---- a new game ----
 
-export function newGame(seed: string, level: Level, botsOnly = false): Game {
-  const map = makeMap(seed)
+/** A new game at [seed]: on the seed's own map, or on [map] laid in the editor and called [name]. */
+export function newGame(seed: string, level: Level, botsOnly = false, map: MapDeal = makeMap(seed), name?: string): Game {
   const g: Game = {
     v: 1,
     seed,
     level,
+    ...(name !== undefined ? { name } : {}),
     draws: 0,
-    terrain: map.terrain,
-    owner: map.owner,
+    terrain: [...map.terrain],
+    owner: [...map.owner],
     capture: Array(W * H).fill(CAPTURE),
     units: [],
     nextUnit: 1,

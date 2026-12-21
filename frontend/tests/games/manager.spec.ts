@@ -5,7 +5,7 @@ import ManagerGame from '@/games/manager/ManagerGame.vue'
 import PitchView from '@/games/manager/ui/PitchView.vue'
 import { SAVE_GAME } from '@/games/registry'
 import { decide } from '@/games/manager/events'
-import { stepMinute } from '@/games/manager/match'
+import { changeFormation, stepMinute } from '@/games/manager/match'
 import { clubById, countryOfClub, CUP_FIELD, LEAGUES, makeWorld, type Seat, overall, squadOf, startingClub, TIERS, type Career } from '@/games/manager/model'
 import { COUNTRIES, towns } from '@/games/manager/names'
 import {
@@ -678,6 +678,93 @@ describe('the football manager page', () => {
     // Each at his own pace.
     const paces = new Set(wrapper.findAll('g.mover').slice(0, 11).map((node) => (node.attributes('style') ?? '').match(/transition-duration: (\d+)ms/)?.[1]))
     expect(paces.size).toBeGreaterThan(4)
+    wrapper.unmount()
+  })
+
+  it('changes the shape during a match: the keeper stays, the others take the places they play best', () => {
+    const career = newCareer('K7F3Q2', 'medium', 'de')
+    takeOver(career, startingClub(career.clubs).id)
+    beginSeason(career, 0, 'attack', 0)
+    const random = matchRandom(career)
+    const prepared = prepareMatch(career, random)!
+    const side = prepared.state.sides[0]
+    const keeper = side.on[0]
+    const before = new Set(side.on)
+    expect(changeFormation(prepared.state, 0, '3-4-3', prepared.find)).toBe(true)
+    expect(side.formation).toBe('3-4-3')
+    expect(side.slots.filter((pos) => pos === 'FW')).toHaveLength(3)
+    expect(side.on[0]).toBe(keeper)
+    expect(new Set(side.on)).toEqual(before)
+    // Down to ten: the place furthest forward stays empty.
+    side.on[4] = 0
+    changeFormation(prepared.state, 0, '4-4-2', prepared.find)
+    expect(side.on.filter(Boolean)).toHaveLength(10)
+    expect(side.on.at(-1)).toBe(0)
+  })
+
+  it('changes the line-up before kick-off without leaving the match, and changes at half time', async () => {
+    const career = newCareer('K7F3Q2', 'medium', 'de')
+    takeOver(career, startingClub(career.clubs).id)
+    beginSeason(career, 0, 'attack', 0)
+    while (!fixtureOn(career)) completeDay(career)
+    const wrapper = mount(ManagerGame, {
+      props: { seed: 'K7F3Q2', level: 'medium', language: 'en' },
+      global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: { restored: JSON.parse(JSON.stringify(career)), save: () => {} } } },
+      attachTo: document.body,
+    })
+    try {
+      i18n.global.locale.value = 'en'
+      await wrapper.get('[data-continue]').trigger('click')
+      await wrapper.get('[data-change-lineup]').trigger('click')
+      expect(wrapper.find('[data-lineup-editor] [data-tactics]').exists()).toBe(true)
+      await wrapper.get('[data-lineup-editor] [data-formation="4-3-3"]').trigger('click')
+      await wrapper.get('[data-lineup-done]').trigger('click')
+      expect(wrapper.find('[data-lineup-editor]').exists()).toBe(false)
+      expect(wrapper.find('[data-match-day]').exists()).toBe(true)
+      expect(wrapper.find('[data-match-day]').text()).toContain('4-3-3')
+      vi.useFakeTimers()
+      await wrapper.get('[data-kick-off-match]').trigger('click')
+      for (let i = 0; i < 200 && !wrapper.find('[data-half-time]').exists(); i++) {
+        vi.advanceTimersByTime(2000)
+        await flushPromises()
+      }
+      vi.useRealTimers()
+      expect(wrapper.find('[data-half-time]').exists()).toBe(true)
+      await wrapper.get('[data-talk="calm"]').trigger('click')
+      expect(wrapper.find('[data-half-time]').exists()).toBe(true)
+      await wrapper.get('[data-shape]').trigger('click')
+      await wrapper.get('[data-shape-panel] [data-formation="5-3-2"]').trigger('click')
+      expect(wrapper.get('[data-shape]').text()).toContain('5-3-2')
+      await wrapper.get('[data-subs]').trigger('click')
+      const off = wrapper.findAll('[data-sub-panel] button')[3]!
+      await off.trigger('click')
+      await wrapper.findAll('[data-sub-panel] button')[0]!.trigger('click')
+      expect(wrapper.get('[data-subs]').text()).toContain('4')
+      ;(wrapper.get('[data-second-half]').element as HTMLButtonElement).click()
+      await flushPromises()
+      expect(wrapper.find('[data-half-time]').exists()).toBe(false)
+      await wrapper.get('[data-skip]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-report]').exists()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+      wrapper.unmount()
+    }
+  })
+
+  it('draws the pitch with its markings and puts the ball in the net on a goal', async () => {
+    const career = newCareer('K7F3Q2', 'medium', 'de')
+    takeOver(career, startingClub(career.clubs).id)
+    beginSeason(career, 0, 'attack', 0)
+    const prepared = prepareMatch(career, matchRandom(career))!
+    const home = clubById(career, prepared.state.sides[0].club)
+    const away = clubById(career, prepared.state.sides[1].club)
+    const wrapper = mount(PitchView, { props: { state: prepared.state, frame: 0, home, away } })
+    expect(wrapper.findAll('[data-pitch-view] rect').length).toBeGreaterThan(8)
+    expect(wrapper.findAll('[data-goal]')).toHaveLength(2)
+    await wrapper.setProps({ flash: 0, frame: 1 })
+    const ball = wrapper.get('g.ball').attributes('style')!
+    expect(Number(ball.match(/translate\(([\d.-]+)px/)![1])).toBeGreaterThan(99)
     wrapper.unmount()
   })
 

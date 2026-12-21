@@ -2447,7 +2447,7 @@
     "board": "Die Schlachtkarte",
     "guide": {
       "goal": "Erobere das Hauptquartier des Bots oder vernichte seine ganze Armee, sobald er keine Fabrik und kein Flugfeld mehr hält, um eine neue zu bauen. Nach Tag 40 gewinnt, wer mehr Gebäude hält.",
-      "how": "Tippe auf eine deiner Einheiten, um zu sehen, wohin sie kann (blau) und was sie angreifen kann (rot), tippe auf ihr Ziel, dann greife an, erobere oder warte. Jede Einheit handelt einmal pro Zug. Eine freie eigene Fabrik oder ein Flugfeld baut beim Antippen eine Einheit; sie zieht ab dem nächsten Zug.\nJedes Gebäude, das du hältst, bringt 1000 am Tag. Soldaten und Brecher erobern: Jeder Zug auf einem Gebäude zieht ihre Gesundheit ab (20 insgesamt); wer weggeht, fängt von vorn an. Einheiten auf eigenen Gebäuden werden zu Beginn deines Zugs repariert (Helikopter auf Flugfeldern), gegen einen Teil ihres Preises.\nEine Einheit trifft so hart, wie sie gesund ist, und eine angeschlagene erobert langsamer. Deckung schützt: Jeder ★ des Felds nimmt ein Zehntel des Schadens weg (Helikopter haben keine). Wer von nebenan angegriffen wird und überlebt, schlägt zurück; Mörser und Raketenwerfer schießen aus der Ferne, nur ohne vorher zu ziehen, und niemand schlägt gegen sie zurück. Tippe auf einen Gegner, um zu sehen, wo er im nächsten Zug zuschlagen könnte.",
+      "how": "Tippe auf eine deiner Einheiten, um zu sehen, wohin sie kann (blau) und was sie angreifen kann (rot), tippe auf ihr Ziel, dann greife an, erobere oder warte. Jede Einheit handelt einmal pro Zug. Eine freie eigene Fabrik oder ein Flugfeld baut beim Antippen eine Einheit; sie zieht ab dem nächsten Zug.\nJedes Gebäude, das du hältst, bringt 1000 am Tag. Soldaten und Brecher erobern: Jeder Zug auf einem Gebäude zieht ihre Gesundheit ab (20 insgesamt); wer weggeht, fängt von vorn an. Einheiten auf eigenen Gebäuden werden zu Beginn deines Zugs repariert (Helikopter auf Flugfeldern), gegen einen Teil ihres Preises.\nEine Einheit trifft so hart, wie sie gesund ist, und eine angeschlagene erobert langsamer. Deckung schützt: Jeder ★ des Felds nimmt ein Zehntel des Schadens weg (Helikopter haben keine). Wer von nebenan angegriffen wird und überlebt, schlägt zurück; Mörser und Raketenwerfer schießen aus der Ferne, nur ohne vorher zu ziehen, und niemand schlägt gegen sie zurück. Tippe auf einen Gegner, um zu sehen, wo er im nächsten Zug zuschlagen könnte.\nLege mit 🗺️ auf der Karte eigene Karten an: speichere sie, spiele sie gegen Blau oder teile sie als Text.",
       "easy": "Der Bot baut, was ihm gefällt, greift sorglos an und denkt nie an deine Antwort.",
       "medium": "Der Bot baut gegen deine Armee und hält seine Einheiten manchmal aus der Gefahr.",
       "hard": "Der Bot wägt jeden Angriff ab, bleibt außer deiner Reichweite, spart auf schwere Einheiten und geht auf dein Hauptquartier."
@@ -2555,6 +2555,43 @@
       "built": "{side} baut: {unit} für {n}.",
       "repaired": "{side}: {unit} repariert, +{n} %.",
       "won": "{side} gewinnt an Tag {n}."
+    },
+    "maps": {
+      "title": "Karten",
+      "new": "Neue Karte",
+      "fromThis": "Karte dieses Spiels",
+      "play": "Gegen Blau spielen",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "deleteSure": "Löschen?",
+      "none": "Noch keine eigenen Karten.",
+      "paste": "Kartentext öffnen, den jemand geteilt hat",
+      "open": "Öffnen",
+      "pasteFailed": "Das ist kein Kartentext von Rasterfront (er beginnt mit GF1:).",
+      "hint": "Deine Karten bleiben auf diesem Gerät (und angemeldet bei deinem Konto). Eine Karte zu spielen beginnt ein neues Spiel.",
+      "editThis": "✎ Diese Karte bearbeiten",
+      "untitled": "Meine Karte",
+      "name": "Name der Karte",
+      "mirror": "Spiegeln",
+      "mirrorTip": "Die andere Hälfte folgt, umgedreht und mit getauschten Seiten",
+      "undo": "Rückgängig",
+      "terrain": "Was gelegt wird",
+      "holder": "Wem:",
+      "neutral": "Niemandem",
+      "countsTip": "Gebäude: deine, die von Blau, niemandes",
+      "kept": "Gespeichert",
+      "copied": "Kartentext kopiert",
+      "copyFailed": "Kopieren ging nicht",
+      "ready": "Bereit zum Spielen.",
+      "problem": {
+        "hq": "Jede Seite braucht ein Hauptquartier.",
+        "builder": "Jede Seite braucht eine Fabrik oder ein Flugfeld.",
+        "path": "Die Hauptquartiere müssen zu Fuß voneinander erreichbar sein."
+      },
+      "keep": "Speichern",
+      "copy": "Text kopieren",
+      "clear": "Neu anfangen",
+      "back": "Zurück zum Spiel"
     }
   },
   "reversi": {
@@ -3525,7 +3562,12 @@
       "MF": "Mittelfeld",
       "FW": "Angriff"
     },
-    "contractEndsShort": "Läuft aus"
+    "contractEndsShort": "Läuft aus",
+    "halfTimeChanges": "Jetzt kannst du unten Spieler wechseln oder die Formation ändern. Die Änderungen gelten für die zweite Halbzeit.",
+    "secondHalf": "Zweite Halbzeit anpfeifen",
+    "formation": "Formation",
+    "substitutions": "Wechsel",
+    "lineupDone": "Fertig: zurück zum Spiel"
   },
   "captcha": {
     "name": "Ich bin kein Roboter",

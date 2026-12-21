@@ -285,6 +285,41 @@ export function substitute(state: MatchState, index: Side, offId: number, onId: 
   return true
 }
 
+/**
+ * The side changes its shape during the match: the keeper stays in goal, the others take the new
+ * places where they play best; a side short of players leaves the places furthest forward empty.
+ * An unpractised change costs a little understanding.
+ */
+export function changeFormation(state: MatchState, index: Side, formation: Formation, find: Lookup): boolean {
+  const side = state.sides[index]
+  if (side.formation === formation || state.phase === 'over') return false
+  const slots = slotsOf(formation)
+  const keeper = side.on[0] ?? 0
+  const field = side.on.slice(1).filter(Boolean)
+  const on: number[] = [keeper, ...Array<number>(slots.length - 1).fill(0)]
+  // Places in the order they matter: defenders first, forwards last, so a side down to ten loses a forward.
+  const order = slots.map((pos, slot) => ({ pos, slot })).slice(1).sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos))
+  const left = new Set(field)
+  for (const { pos, slot } of order) {
+    let best: number | undefined
+    let bestValue = -1
+    for (const id of left) {
+      const player = find(id)
+      const value = player ? ratingAt(player, pos) : 0
+      if (value > bestValue) { best = id; bestValue = value }
+    }
+    if (best === undefined) break
+    on[slot] = best
+    left.delete(best)
+  }
+  side.formation = formation
+  side.slots = slots
+  side.on = on
+  side.familiarity = Math.max(40, side.familiarity - 6)
+  return true
+}
+const POS_ORDER: readonly Pos[] = ['GK', 'DF', 'MF', 'FW']
+
 /** A cup tie drawn after ninety minutes: five penalties each, then one by one. */
 export function shootout(random: Random): [number, number] {
   const score: [number, number] = [0, 0]
