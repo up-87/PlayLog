@@ -10,7 +10,7 @@ import PlayerRow from './PlayerRow.vue'
 const { t } = useI18n()
 const { career, showPlayer } = useManager()
 
-type Sort = 'pos' | 'ovr' | 'age' | 'fit' | 'wage'
+type Sort = 'pos' | 'ovr' | 'age' | 'fit' | 'con'
 const sort = ref<Sort>('pos')
 const squad = computed(() => {
   const players = [...ownSquad(career.value)]
@@ -19,7 +19,7 @@ const squad = computed(() => {
     ovr: (a, b) => overall(b) - overall(a),
     age: (a, b) => a.age - b.age,
     fit: (a, b) => a.fit - b.fit,
-    wage: (a, b) => b.wage - a.wage,
+    con: (a, b) => a.con - b.con || overall(b) - overall(a),
   }
   return players.sort(by[sort.value])
 })
@@ -27,22 +27,21 @@ const wages = computed(() => wageBill(career.value))
 const budget = computed(() => wageBudget(career.value))
 /** Transfers agreed outside a window: they join when the next one opens. */
 const arriving = computed(() => (career.value.pending ?? []).map((deal) => ({ deal, player: playerById(career.value, deal.player) })).filter((entry) => !!entry.player))
-const wageText = (player: Player) => `${money(career.value, player.wage)}/${t('games.manager.weekShort')}`
 </script>
 
 <template>
   <section class="grid gap-2 pb-2" data-squad>
     <div class="flex flex-wrap items-center gap-1.5">
       <h2 class="m-0 mr-auto text-lg font-black">{{ t('games.manager.screens.squad') }} <span class="text-sm text-muted-foreground">({{ squad.length }})</span></h2>
-      <button v-for="option in (['pos', 'ovr', 'age', 'fit', 'wage'] as const)" :key="option" type="button" class="border-2 px-2 py-0.5 text-xs font-bold" :class="sort === option ? 'border-foreground bg-foreground text-background' : 'border-foreground/40 bg-card'" @click="sort = option">{{ t(`games.manager.sort.${option}`) }}</button>
+      <button v-for="option in (['pos', 'ovr', 'age', 'fit', 'con'] as const)" :key="option" type="button" class="border-2 px-2 py-0.5 text-xs font-bold" :class="sort === option ? 'border-foreground bg-foreground text-background' : 'border-foreground/40 bg-card'" @click="sort = option">{{ t(`games.manager.sort.${option}`) }}</button>
     </div>
     <div class="grid gap-1">
-      <PlayerRow v-for="player in squad" :key="player.id" :player="player" :extra="wageText(player)" @open="showPlayer(player.id)" />
+      <PlayerRow v-for="player in squad" :key="player.id" :player="player" @open="showPlayer(player.id)" />
     </div>
     <div v-if="arriving.length" class="grid gap-1" data-arriving>
       <h3 class="m-0 text-sm font-black uppercase">🗓️ {{ t('games.manager.arriving') }}</h3>
       <div v-for="{ deal, player } in arriving" :key="deal.player" class="opacity-70">
-        <PlayerRow :player="player!" :extra="`${money(career, deal.terms.wage)}/${t('games.manager.weekShort')}`" @open="showPlayer(deal.player)" />
+        <PlayerRow :player="player!" @open="showPlayer(deal.player)" />
       </div>
     </div>
     <div class="border-2 border-foreground/50 bg-card p-1.5 text-xs" data-squad-wages>

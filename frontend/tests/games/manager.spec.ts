@@ -633,6 +633,26 @@ describe('the football manager page', () => {
     }
   })
 
+  it('lists the squad without wages, marking contracts that end', async () => {
+    const career = newCareer('K7F3Q2', 'medium', 'nl')
+    takeOver(career, startingClub(career.clubs).id)
+    const squad = squadOf(career, career.clubId)
+    for (const player of squad) player.con = 3
+    squad[0]!.con = 1
+    const wrapper = mount(ManagerGame, {
+      props: { seed: 'K7F3Q2', level: 'medium', language: 'en' },
+      global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: { restored: JSON.parse(JSON.stringify(career)), save: () => {} } } },
+    })
+    i18n.global.locale.value = 'en'
+    await wrapper.get('[data-screen="squad"]').trigger('click')
+    const rows = wrapper.findAll('[data-squad] [data-player]')
+    expect(rows.length).toBe(squad.length)
+    expect(rows.some((row) => row.text().includes(`/${i18n.global.t('games.manager.weekShort')}`))).toBe(false)
+    expect(wrapper.findAll('[data-contract-ends]')).toHaveLength(1)
+    expect(wrapper.get(`[data-player="${squad[0]!.id}"]`).find('[data-contract-ends]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('opens the kept career again', () => {
     const career = newCareer('K7F3Q2', 'medium', 'nl')
     takeOver(career, startingClub(career.clubs).id)

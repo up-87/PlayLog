@@ -30,7 +30,7 @@ const listed = computed(() => career.value.listed.includes(props.player.id))
     <span v-if="player.ban" class="shrink-0 text-xs" v-tooltip="t('games.manager.bannedFor', { count: player.ban }, player.ban)">🟥{{ player.ban }}</span>
     <span v-if="player.snub" class="shrink-0 text-xs" v-tooltip="t('games.manager.snubbed', { count: player.snub })">😤</span>
     <span v-if="listed" class="shrink-0 text-xs" v-tooltip="t('games.manager.listed')">🏷️</span>
-    <span v-if="player.club === career.clubId && player.con <= 1" class="shrink-0 text-xs" v-tooltip="t('games.manager.contractEnds')">📝</span>
+    <span v-if="player.club === career.clubId && player.con <= 1" class="shrink-0 border border-amber-600 bg-amber-400/30 px-1 text-[0.6rem] font-black uppercase" v-tooltip="t('games.manager.contractEnds')" data-contract-ends>📝 {{ t('games.manager.contractEndsShort') }}</span>
     <span class="shrink-0 text-xs leading-none">{{ formIcon(player.form) }}</span>
     <span class="h-2 w-8 shrink-0 border border-foreground/50 bg-muted" v-tooltip="`${Math.round(player.fit)}%`"><span class="block h-full" :style="{ width: `${player.fit}%`, background: fitColor(player.fit) }" /></span>
     <span v-if="stars" class="w-9 shrink-0 text-right text-[0.6rem] leading-none text-amber-500">{{ '★'.repeat(stars) }}</span>

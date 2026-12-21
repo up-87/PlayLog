@@ -2441,6 +2441,122 @@
       "won": "{player} won with {n} points."
     }
   },
+  "front": {
+    "name": "Grid Front",
+    "description": "Turn-based tactics against a bot: build troopers, tanks, mortars and copters, take cities for their income, use forests and hills as cover, and take the enemy’s headquarters.",
+    "board": "The battle map",
+    "guide": {
+      "goal": "Take the bot’s headquarters, or destroy all its units. After day 40 the side holding more properties wins.",
+      "how": "Tap one of your units to see where it can go (blue) and what it can strike (red), tap where it goes, then strike, capture or wait. Each unit acts once a turn. A free factory or airfield of yours builds a unit when tapped; it moves from the next turn.\nEvery property you hold pays 1000 a day. Troopers and breakers capture: each turn on a property takes off their health (20 in all); moving away starts it over. Units on your own properties are repaired at the start of your turn (copters at airfields), for a share of their price.\nA unit hits as hard as it is healthy, and a hurt one captures slower. Cover protects: each ★ of the tile takes a tenth off the damage (copters get none). A unit struck from beside it strikes back if it survives; mortars and launchers strike from afar, only without moving, and nothing strikes back at them. Tap an enemy to see where it could strike next turn.",
+      "easy": "The bot builds whatever it likes, strikes carelessly and never thinks about your answer.",
+      "medium": "The bot builds against your army and keeps its units out of harm’s way some of the time.",
+      "hard": "The bot weighs every strike, keeps out of your range, saves for heavier units and goes for your headquarters."
+    },
+    "sides": {
+      "0": "You",
+      "1": "Blue"
+    },
+    "neutral": "no one",
+    "units": {
+      "trooper": {
+        "name": "Trooper",
+        "text": "Cheap, captures, crosses hills and rivers slowly."
+      },
+      "breaker": {
+        "name": "Breaker",
+        "text": "Captures; its tube cracks armour. Hills and rivers are easy for it."
+      },
+      "buggy": {
+        "name": "Buggy",
+        "text": "Fast on roads, good against troopers, weak against armour."
+      },
+      "tank": {
+        "name": "Tank",
+        "text": "The all-rounder of the ground."
+      },
+      "heavy": {
+        "name": "Heavy tank",
+        "text": "Slow and dear, but beats everything on the ground."
+      },
+      "mortar": {
+        "name": "Mortar",
+        "text": "Strikes 2–3 tiles away, without moving first. Cannot strike copters."
+      },
+      "launcher": {
+        "name": "Launcher",
+        "text": "Strikes 3–5 tiles away, without moving first. Cannot strike copters."
+      },
+      "flak": {
+        "name": "Flak",
+        "text": "Shreds copters and troopers, weak against tanks."
+      },
+      "copter": {
+        "name": "Copter",
+        "text": "Flies over everything; only flak hurts it badly. Built at airfields."
+      }
+    },
+    "terrain": {
+      "plain": "Plain",
+      "road": "Road",
+      "bridge": "Bridge",
+      "forest": "Forest",
+      "mountain": "Hill",
+      "river": "River",
+      "sea": "Sea",
+      "city": "City",
+      "factory": "Factory",
+      "airfield": "Airfield",
+      "hq": "Headquarters"
+    },
+    "noCover": "no cover",
+    "day": "Day",
+    "yourTurn": "Your turn: tap a unit or a factory.",
+    "botTurn": "Blue is moving",
+    "youWon": "🏆 You win!",
+    "botWon": "Blue wins.",
+    "end": {
+      "won": {
+        "hq": "You took Blue’s headquarters on day {day}.",
+        "rout": "You destroyed Blue’s army on day {day}.",
+        "days": "Day 40 is over and you hold more of the map."
+      },
+      "lost": {
+        "hq": "Blue took your headquarters on day {day}.",
+        "rout": "Blue destroyed your army on day {day}.",
+        "days": "Day 40 is over and Blue holds more of the map."
+      }
+    },
+    "strike": "Strike",
+    "capture": "Capture",
+    "wait": "Wait",
+    "fire": "Fire",
+    "back": "Back",
+    "close": "Close",
+    "endTurn": "End turn",
+    "buildTitle": "Build (💰{funds})",
+    "armyFull": "You have {max} units, the most a side may have.",
+    "threatHint": "Orange: where it could strike next turn.",
+    "logTitle": "What happened",
+    "tips": {
+      "funds": "Funds: {n}",
+      "properties": "Properties: {n}, each paying 1000 a day",
+      "units": "Units: {n} of at most {max}",
+      "day": "Day {day} of {last}",
+      "deal": "The damage you deal, in percent of its health",
+      "take": "What it strikes back with, in percent of your health"
+    },
+    "log": {
+      "turn": "{side}: a new turn, +{n} income.",
+      "moved": "{side} moved a {unit}.",
+      "struck": "{side}’s {unit} struck {other}’s {target}: −{n}%.",
+      "destroyed": "{other}’s {target} was destroyed.",
+      "capturing": "{side}’s {unit} is capturing: {n} left.",
+      "captured": "{side} captured a property from {other}.",
+      "built": "{side} built a {unit} for {n}.",
+      "repaired": "{side}’s {unit} was repaired: +{n}%.",
+      "won": "{side} won on day {n}."
+    }
+  },
   "reversi": {
     "name": "Reversi",
     "description": "Shut the other’s discs in between yours to turn them over. Most discs wins.",
@@ -2700,7 +2816,7 @@
       "ovr": "Strength",
       "age": "Age",
       "fit": "Fitness",
-      "wage": "Wage"
+      "con": "Contract"
     },
     "squadWages": "Wages: {money} a week",
     "pos": {
@@ -3408,7 +3524,8 @@
       "DF": "defence",
       "MF": "midfield",
       "FW": "attack"
-    }
+    },
+    "contractEndsShort": "Ends"
   },
   "captcha": {
     "name": "I Am Not a Robot",

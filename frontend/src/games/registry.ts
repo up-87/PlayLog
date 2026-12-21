@@ -135,6 +135,7 @@ export const GAMES: readonly GameInfo[] = [
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },
+  { id: 'front', kind: 'strategy', icon: '🪖', seeded: true, saves: true, load: () => import('./front/FrontGame.vue') },
   ...(['klondike', 'freecell', 'spider'] as const).map((id): GameInfo => ({ id, kind: 'cards', players: 'solo', icon: { klondike: '🂡', freecell: '🗃️', spider: '🕷️' }[id], seeded: true, load: () => solitaire(id) })),
   { id: 'four', kind: 'board', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
   { id: 'fleet', kind: 'board', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },

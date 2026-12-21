@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { playerById, POSITIONS, type Pos } from '../model'
-import { demandsOf } from '../negotiation'
 import { askingPrice, calendarOf, marketOpen, wouldJoin } from '../season'
 import { money, useManager } from './context'
 import PlayerRow from './PlayerRow.vue'
@@ -26,8 +25,7 @@ const offers = computed(() =>
 const listed = computed(() => career.value.listed.map((id) => playerById(career.value, id)).filter((player) => !!player).map((player) => player!))
 const price = (id: number) => {
   const player = playerById(career.value, id)!
-  const wage = `${money(career.value, demandsOf(career.value, player, false).wage)}/${t('games.manager.weekShort')}`
-  return player.club === 0 ? `${t('games.manager.freeAgentShort')} · ${wage}` : `${money(career.value, askingPrice(player))} · ${wage}`
+  return player.club === 0 ? t('games.manager.freeAgentShort') : money(career.value, askingPrice(player))
 }
 </script>
 
