@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGamePaused } from '../../registry'
@@ -226,7 +227,7 @@ void kind
         <div class="relative h-6 border-2 border-foreground/50 bg-card" data-timeline>
           <div class="absolute inset-y-0 left-0 bg-primary/30" :style="{ width: `${Math.min(100, (state.minute / 90) * 100)}%` }" />
           <div class="absolute inset-y-0 left-1/2 border-l border-foreground/40" />
-          <span v-for="(event, index) in timeline" :key="index" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-xs leading-none" :class="event.side === ownSide ? '' : 'opacity-60'" :style="{ left: `${Math.min(98, (event.minute / 90) * 100)}%` }" :title="eventText(event)">{{ ICONS[event.kind] }}</span>
+          <span v-for="(event, index) in timeline" :key="index" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-xs leading-none" :class="event.side === ownSide ? '' : 'opacity-60'" :style="{ left: `${Math.min(98, (event.minute / 90) * 100)}%` }" v-tooltip="eventText(event)">{{ ICONS[event.kind] }}</span>
         </div>
 
         <div v-if="phase === 'break'" class="border-2 border-foreground bg-[#fffbe8] p-2 text-[#1f1d16] shadow-[3px_3px_0_var(--hard-shadow)]" data-half-time>
@@ -238,10 +239,10 @@ void kind
 
         <div v-else class="grid gap-1.5">
           <div class="flex gap-1">
-            <button type="button" class="h-9 w-12 border-2 border-foreground bg-card font-bold" :aria-label="running ? t('games.manager.pause') : t('games.manager.play')" data-pause @click="toggle">{{ running ? '⏸' : '▶' }}</button>
+            <button type="button" class="h-9 w-12 border-2 border-foreground bg-card font-bold" v-tooltip="running ? t('games.manager.pause') : t('games.manager.play')" :aria-label="running ? t('games.manager.pause') : t('games.manager.play')" data-pause @click="toggle">{{ running ? '⏸' : '▶' }}</button>
             <button v-for="(_, index) in SPEEDS" :key="index" type="button" class="h-9 flex-1 border-2 text-xs font-black" :class="speed === index ? 'border-foreground bg-foreground text-background' : 'border-foreground/40 bg-card'" @click="speed = index">{{ ['1×', '2×', '4×'][index] }}</button>
             <button type="button" class="h-9 border-2 border-foreground bg-card px-2 text-xs font-bold" data-skip @click="skip">⏭ {{ t('games.manager.skip') }}</button>
-            <button type="button" class="h-9 w-10 border-2 border-foreground bg-card" :aria-label="t('games.manager.log')" @click="showLog = !showLog">📜</button>
+            <button type="button" class="h-9 w-10 border-2 border-foreground bg-card" v-tooltip="t('games.manager.log')" :aria-label="t('games.manager.log')" @click="showLog = !showLog">📜</button>
           </div>
           <div class="grid grid-cols-4 gap-1">
             <button v-for="m in ([0, 1, 2] as const)" :key="m" type="button" class="h-9 border-2 text-xs font-bold" :class="state.sides[ownSide].mentality === m ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/40 bg-card'" :data-live-mentality="m" @click="setMentality(m)">{{ ['🛡️', '⚖️', '⚔️'][m] }} {{ t(`games.manager.mentality.${m}`) }}</button>

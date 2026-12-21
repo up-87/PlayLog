@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
@@ -196,7 +197,7 @@ const PATCH_ICON: Record<Patch, string> = { repair: '🔧', coffee: '☕', filte
   <div class="mx-auto grid w-full max-w-2xl gap-2 select-none" data-spam>
     <div class="flex items-center gap-3">
       <span class="font-mono text-xs text-muted-foreground" data-wave>{{ t('games.spam.waveShort', { wave: Math.max(1, siege.wave) }) }}</span>
-      <span class="text-sm tracking-tight" :aria-label="t('games.spam.integrity', { count: siege.integrity })" data-integrity>
+      <span class="text-sm tracking-tight" v-tooltip="t('games.spam.integrity', { count: siege.integrity })" :aria-label="t('games.spam.integrity', { count: siege.integrity })" data-integrity>
         <span v-for="n in rules.integrity" :key="n">{{ n <= siege.integrity ? '🟩' : '⬛' }}</span>
       </span>
       <span class="mr-auto font-mono text-xs font-bold" :class="mult > 1 ? 'text-primary' : 'text-muted-foreground'" data-combo>×{{ mult }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clubById, overall, playerById, STATUSES, valueOf, type Status } from '../model'
@@ -224,7 +225,7 @@ watch(() => talk.value.mood, () => {
           <div class="mt-1 grid grid-cols-4 gap-1">
             <button v-for="status in STATUSES" :key="status" type="button" class="relative border-2 px-1 py-1 text-[0.7rem] font-bold leading-tight" :class="terms.status === status ? 'border-foreground bg-foreground text-background' : 'border-foreground/40 bg-card'" :data-status="status" @click="setStatus(status)">
               {{ statusLabel(status) }}
-              <span v-if="demand.status === status" class="absolute -right-1 -top-1.5 text-xs" :title="t('games.manager.talk.heAsks')">⭐</span>
+              <span v-if="demand.status === status" class="absolute -right-1 -top-1.5 text-xs" v-tooltip="t('games.manager.talk.heAsks')">⭐</span>
             </button>
           </div>
           <p class="m-0 mt-1 text-[0.7rem] text-muted-foreground">{{ t('games.manager.talk.statusHint', { status: statusLabel(statusIn(career, player)) }) }}</p>

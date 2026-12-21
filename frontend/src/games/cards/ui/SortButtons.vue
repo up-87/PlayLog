@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -14,7 +15,7 @@ const next = computed(() => props.modes[(props.modes.indexOf(props.mode) + 1) % 
     type="button"
     class="h-6 shrink-0 border-2 border-foreground/40 bg-card px-1.5 text-[0.65rem] font-black uppercase hover:border-foreground"
     :aria-label="`${t('games.cards.sort.title')}: ${t(`games.cards.sort.${mode}`)}`"
-    :title="t('games.cards.sort.title')"
+    v-tooltip="t('games.cards.sort.title')"
     data-hand-sort
     :data-sort="mode"
     @click="emit('choose', next)"

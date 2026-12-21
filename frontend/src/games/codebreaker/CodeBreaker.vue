@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LockIcon from '@/components/ui/icons/LockIcon.vue'
@@ -138,7 +139,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
         <span
           class="ml-1 grid shrink-0 gap-1"
           :style="{ gridTemplateColumns: `repeat(${feedbackColumns}, 0.75rem)` }"
-          :aria-label="t('games.codebreaker.feedback', { exact: row.exact, near: row.near })"
+          v-tooltip="t('games.codebreaker.feedback', { exact: row.exact, near: row.near })" :aria-label="t('games.codebreaker.feedback', { exact: row.exact, near: row.near })"
           data-feedback
         >
           <span v-for="n in row.exact" :key="`e${n}`" class="size-3 bg-foreground" data-exact />
@@ -167,7 +168,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
           type="button"
           class="cb-confirm cb-size ml-1 grid shrink-0 cursor-pointer place-items-center border-2 border-foreground/80 bg-primary text-primary-foreground transition disabled:cursor-default disabled:border-foreground/20 disabled:bg-muted disabled:text-muted-foreground"
           :disabled="!complete || committing"
-          :aria-label="t('games.codebreaker.check')"
+          v-tooltip="t('games.codebreaker.check')" :aria-label="t('games.codebreaker.check')"
           data-confirm
           @click="confirm"
         >
@@ -194,7 +195,7 @@ const pegStyle = (color: number) => ({ '--peg': colors[color] })
           class="cb-size grid w-full! shrink-0 cursor-pointer place-items-center border-2 border-foreground/70 bg-card font-black hover:border-primary disabled:cursor-default disabled:opacity-35"
           :disabled="current.every((color) => color === undefined)"
           :aria-label="t('games.codebreaker.clear')"
-          :title="t('games.codebreaker.clear')"
+          v-tooltip="t('games.codebreaker.clear')"
           data-clear
           @click="clear"
         >⌫</button>

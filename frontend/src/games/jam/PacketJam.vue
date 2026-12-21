@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EditorBar from '../EditorBar.vue'
@@ -165,7 +166,7 @@ const SHADES = ['#3a4250', '#4b5566', '#2f4a6b', '#55606e', '#36536f', '#45505e'
         class="grid h-12 flex-1 place-items-center border-2"
         :class="option === shape ? 'border-primary bg-primary/20' : 'border-foreground/40'"
         :aria-pressed="option === shape"
-        :aria-label="t(option.across ? 'games.jam.across' : 'games.jam.down', { length: option.length })"
+        v-tooltip="t(option.across ? 'games.jam.across' : 'games.jam.down', { length: option.length })" :aria-label="t(option.across ? 'games.jam.across' : 'games.jam.down', { length: option.length })"
         :data-shape="`${option.across ? 'a' : 'd'}${option.length}`"
         @click="shape = option"
       >

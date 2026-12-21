@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GO_ON, RESULT_ACTION, useGameSave, type GameProps, type GameResult } from '../registry'
@@ -514,9 +515,9 @@ onBeforeUnmount(() => {
         </p>
       </div>
       <div class="grid grid-cols-3 gap-1 text-center font-mono">
-        <div class="rogue-stat" :title="t('games.rogue.hands')"><span>✋</span><b class="text-[#4da3ff]" data-hands>{{ handsLeft }}</b></div>
-        <div class="rogue-stat" :title="t('games.rogue.discards')"><span>🗑️</span><b class="text-[#ff5d73]" data-discards>{{ discardsLeft }}</b></div>
-        <div class="rogue-stat" :title="t('games.rogue.money')"><span>💰</span><b class="text-primary" data-money>${{ shownMoney }}</b></div>
+        <div class="rogue-stat" v-tooltip="t('games.rogue.hands')"><span>✋</span><b class="text-[#4da3ff]" data-hands>{{ handsLeft }}</b></div>
+        <div class="rogue-stat" v-tooltip="t('games.rogue.discards')"><span>🗑️</span><b class="text-[#ff5d73]" data-discards>{{ discardsLeft }}</b></div>
+        <div class="rogue-stat" v-tooltip="t('games.rogue.money')"><span>💰</span><b class="text-primary" data-money>${{ shownMoney }}</b></div>
       </div>
     </div>
 
@@ -550,7 +551,7 @@ onBeforeUnmount(() => {
           >{{ modFloat.text }}</span>
         </template>
       </button>
-      <button type="button" class="rogue-mod grid place-items-center px-2 text-lg" :aria-label="t('games.rogue.handTable')" :title="t('games.rogue.handTable')" data-hand-table @click="showHands = !showHands">📊</button>
+      <button type="button" class="rogue-mod grid place-items-center px-2 text-lg" :aria-label="t('games.rogue.handTable')" v-tooltip="t('games.rogue.handTable')" data-hand-table @click="showHands = !showHands">📊</button>
     </div>
 
     <!-- The middle: the hand being scored, the round's payout, or the shop. -->

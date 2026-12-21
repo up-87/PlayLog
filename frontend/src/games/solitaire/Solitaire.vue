@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PlayingCard from '../cards/ui/PlayingCard.vue'
@@ -141,7 +142,7 @@ const foundationIcon = ['♠', '♥', '♦', '♣']
     <!-- The top row: the stock and waste or the free cells, and the foundations. -->
     <div class="grid gap-1" :style="{ gridTemplateColumns: `repeat(${cols}, 1fr)` }">
       <template v-if="variant !== 'freecell'">
-        <button type="button" class="slot relative" :aria-label="t('games.solitaire.stock', { count: game.stock.length })" data-pile="stock" @click="tapStock">
+        <button type="button" class="slot relative" v-tooltip="t('games.solitaire.stock', { count: game.stock.length })" :aria-label="t('games.solitaire.stock', { count: game.stock.length })" data-pile="stock" @click="tapStock">
           <PlayingCard v-if="game.stock.length" :card="{ id: -1, suit: null, rank: null, faceUp: false }" />
           <span v-else class="grid size-full place-items-center text-2xl text-muted-foreground">↻</span>
           <span v-if="game.stock.length" class="absolute right-0.5 bottom-0.5 bg-foreground px-1 font-mono text-[0.65rem] font-black text-background">{{ variant === 'spider' ? game.stock.length / 10 : game.stock.length }}</span>

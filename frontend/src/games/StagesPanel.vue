@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '../composables/useAuth'
@@ -119,7 +120,7 @@ onMounted(() => { void load() })
             :class="stage.vote === 'UP' ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/40'"
             :disabled="stage.mine"
             :aria-pressed="stage.vote === 'UP'"
-            :aria-label="t('games.stages.up', { count: stage.up })"
+            v-tooltip="t('games.stages.up', { count: stage.up })" :aria-label="t('games.stages.up', { count: stage.up })"
             data-vote="UP"
             @click="vote(stage, 'UP')"
           >👍 {{ stage.up }}</button>
@@ -129,7 +130,7 @@ onMounted(() => { void load() })
             :class="stage.vote === 'DOWN' ? 'border-destructive bg-destructive text-white' : 'border-foreground/40'"
             :disabled="stage.mine"
             :aria-pressed="stage.vote === 'DOWN'"
-            :aria-label="t('games.stages.down', { count: stage.down })"
+            v-tooltip="t('games.stages.down', { count: stage.down })" :aria-label="t('games.stages.down', { count: stage.down })"
             data-vote="DOWN"
             @click="vote(stage, 'DOWN')"
           >👎 {{ stage.down }}</button>

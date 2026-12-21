@@ -92,8 +92,23 @@ export const TIERS = [
   { strength: 51, cap: 8000, tv: 12, sponsor: 20, ticket: 0.011, rep: 35 },
   { strength: 42, cap: 2500, tv: 0, sponsor: 6, ticket: 0.01, rep: 15 },
 ] as const
-export const LEAGUE_SIZE = 18
+/**
+ * Each country's leagues as big as the real ones (a split third tier counts as one group of it), and
+ * how many clubs go up and down between the top and second, second and third tier. The third tier's
+ * last two always make way for amateurs.
+ */
+export const LEAGUES: Record<Country, { sizes: readonly [number, number, number]; swap: readonly [number, number] }> = {
+  en: { sizes: [20, 24, 24], swap: [3, 3] },
+  de: { sizes: [18, 18, 20], swap: [2, 2] },
+  es: { sizes: [20, 22, 20], swap: [3, 4] },
+  it: { sizes: [20, 20, 20], swap: [3, 3] },
+  fr: { sizes: [18, 18, 18], swap: [2, 2] },
+  nl: { sizes: [18, 20, 18], swap: [2, 2] },
+  pt: { sizes: [18, 18, 20], swap: [2, 2] },
+}
 export const AMATEURS = 10
+/** The domestic cup's field: six rounds. */
+export const CUP_FIELD = 64
 
 // ---- Players ----
 
@@ -272,8 +287,8 @@ export type Ticket = 0 | 1 | 2
 export type Pledge = 'attack' | 'youth' | 'fortress'
 export const PLEDGES: readonly Pledge[] = ['attack', 'youth', 'fortress']
 
-/** A day of the calendar: a league round or a cup round. */
-export type Day = { kind: 'league' | 'cup' | 'cont'; round: number }
+/** A day of the calendar: a league week (the round each tier plays, −1 for a free week) or a cup round. */
+export type Day = { kind: 'league' | 'cup' | 'cont'; round: number; play?: number[] }
 
 /** A match the career's club played, as it is shown after it. */
 export type Report = {
@@ -367,6 +382,12 @@ export type Career = {
   pending?: Pending[]
   /** The wages a week the board allows this season, in thousands. */
   wageBudget?: number
+  /** How patient this club's board is: 1 as usual, more is calmer, less is quicker to sack. */
+  temper?: number
+  /** How freely this club's board allows wages: 1 as usual, more for an owner with deep pockets. */
+  purse?: number
+  /** A loan this club pays back: so much a week, for so many weeks more. */
+  loan?: { weekly: number; weeks: number }
 }
 
 /** What the level changes: money at the start, the board's patience, how good the others are. */
@@ -388,17 +409,20 @@ function shortName(town: string, taken: Set<string>): string {
 export function makeWorld(seed: string, level: Level, country: Country, firstId = 0): Pick<Career, 'clubs' | 'players' | 'nextId' | 'leagues'> {
   const random = new Random(seed, `manager|${country}|world`)
   const rules = LEVEL_RULES[level]
-  const pool = random.shuffle(towns(country)).slice(0, LEAGUE_SIZE * 3 + AMATEURS)
+  const sizes = LEAGUES[country].sizes
+  const leagueClubs = sizes[0] + sizes[1] + sizes[2]
+  const pool = random.shuffle(towns(country)).slice(0, leagueClubs + AMATEURS)
   const taken = new Set<string>()
   const clubs: Club[] = []
   const players: Player[] = []
   let nextId = 1
   pool.forEach((town, index) => {
-    const tier = Math.min(3, Math.floor(index / LEAGUE_SIZE))
+    const tier = index < sizes[0] ? 0 : index < sizes[0] + sizes[1] ? 1 : index < leagueClubs ? 2 : 3
     const base = TIERS[tier]!
     // Within a league, some are big and some small: from about −6 to +6 strength.
-    const rank = tier < 3 ? index % LEAGUE_SIZE : index - LEAGUE_SIZE * 3
-    const edge = (rank / (tier < 3 ? LEAGUE_SIZE - 1 : AMATEURS - 1)) * -9 + 4.5 + random.between(-1, 1)
+    const first = [0, sizes[0], sizes[0] + sizes[1], leagueClubs][tier]!
+    const size = tier < 3 ? sizes[tier as 0 | 1 | 2] : AMATEURS
+    const edge = ((index - first) / (size - 1)) * -9 + 4.5 + random.between(-1, 1)
     const club: Club = {
       id: COUNTRIES.indexOf(country) * 1000 + index + 1, name: clubName(country, town, random), short: shortName(town.name, taken), town: town.name,
       colors: COLORS[random.int(COLORS.length)]!, tier, rep: Math.round(base.rep + edge * 2), cap: Math.round((base.cap * (1 + edge / 14)) / 500) * 500,

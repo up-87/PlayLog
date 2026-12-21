@@ -21,5 +21,5 @@ export const NOTE_ICONS: Record<string, string> = {
   expiring: '📝', retired: '👋', left: '🚪', youth: '🌱', fillers: '🧢', seasonEnd: '🏁', worldCup: '🌐', continentalCup: '🇪🇺',
   raise: '💰', interview: '🎙️', party: '🍾', bid: '📨', flu: '🤧', friendly: '🤝', openTraining: '👨‍👩‍👧', storm: '⛈️', talent: '💎',
   tv: '📺', mayor: '🏛️', unhappy: '😠', charity: '❤️', boardYouth: '🧒', overload: '🥵', scoutTip: '🔭', sponsorParty: '🥂', legend: '🎖️',
-  offer: '📨', job: '💼', offerUp: '📨', offerGone: '👋', promise: '😤', clausePaid: '🧾', wageWarning: '💶', arrivals: '🗓️', arrivalOff: '❌',
+  offer: '📨', job: '💼', offerUp: '📨', offerGone: '👋', promise: '😤', clausePaid: '🧾', wageWarning: '💶', arrivals: '🗓️', arrivalOff: '❌', loanPaid: '🎉',
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionCardView from './ActionCardView.vue'
@@ -22,7 +23,7 @@ const step = computed(() => (shown.value > 1 ? Math.min(CARD * 0.62, (room.value
 </script>
 
 <template>
-  <span class="backs flex h-[2.55rem] items-center justify-center pt-0.5" role="img" :aria-label="t('games.cards.colorMatch.cards', { count })" :data-backs="count" :style="{ '--overlap': `${step - CARD}rem`, width: `${width}rem` }">
+  <span class="backs flex h-[2.55rem] items-center justify-center pt-0.5" role="img" v-tooltip="t('games.cards.colorMatch.cards', { count })" :aria-label="t('games.cards.colorMatch.cards', { count })" :data-backs="count" :style="{ '--overlap': `${step - CARD}rem`, width: `${width}rem` }">
     <template v-for="n in shown" :key="n">
       <ColorCardView v-if="kind === 'color'" class="seat-back" :card="{ id: -1, color: null, symbol: null, faceUp: false }" mini aria-hidden="true" />
       <ActionCardView v-else-if="kind === 'action'" class="seat-back" :card="{ id: -1, kind: null, faceUp: false }" mini aria-hidden="true" />

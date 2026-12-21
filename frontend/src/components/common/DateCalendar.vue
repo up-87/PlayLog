@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { todayIso } from '../../lib/dateFormat'
@@ -253,11 +254,11 @@ const choosable = 'hover:bg-foreground hover:text-background disabled:hover:bg-t
     >
       <template v-if="view === 'days'">
         <div class="mb-2 flex items-center gap-0.5">
-          <button type="button" :class="arrow" :aria-label="t('calendarPreviousYear')" :disabled="!yearAllowed(year - 1)" data-calendar-previous-year @click="shiftYear(-1)"><span class="flex -space-x-2.5"><ChevronDownIcon class="rotate-90" /><ChevronDownIcon class="rotate-90" /></span></button>
-          <button type="button" :class="arrow" :aria-label="t('calendarPreviousMonth')" :disabled="Boolean(min) && shiftMonths(-1).slice(0, 7) < min!.slice(0, 7)" data-calendar-previous @click="moveTo(shiftMonths(-1), false)"><ChevronDownIcon class="rotate-90" /></button>
+          <button type="button" :class="arrow" v-tooltip="t('calendarPreviousYear')" :aria-label="t('calendarPreviousYear')" :disabled="!yearAllowed(year - 1)" data-calendar-previous-year @click="shiftYear(-1)"><span class="flex -space-x-2.5"><ChevronDownIcon class="rotate-90" /><ChevronDownIcon class="rotate-90" /></span></button>
+          <button type="button" :class="arrow" v-tooltip="t('calendarPreviousMonth')" :aria-label="t('calendarPreviousMonth')" :disabled="Boolean(min) && shiftMonths(-1).slice(0, 7) < min!.slice(0, 7)" data-calendar-previous @click="moveTo(shiftMonths(-1), false)"><ChevronDownIcon class="rotate-90" /></button>
           <button type="button" :class="heading" :aria-label="t('calendarChooseMonth', { month: title })" aria-live="polite" data-calendar-month @click="showMonths">{{ title }}</button>
-          <button type="button" :class="arrow" :aria-label="t('calendarNextMonth')" :disabled="Boolean(max) && shiftMonths(1).slice(0, 7) > max!.slice(0, 7)" data-calendar-next @click="moveTo(shiftMonths(1), false)"><ChevronDownIcon class="-rotate-90" /></button>
-          <button type="button" :class="arrow" :aria-label="t('calendarNextYear')" :disabled="!yearAllowed(year + 1)" data-calendar-next-year @click="shiftYear(1)"><span class="flex -space-x-2.5"><ChevronDownIcon class="-rotate-90" /><ChevronDownIcon class="-rotate-90" /></span></button>
+          <button type="button" :class="arrow" v-tooltip="t('calendarNextMonth')" :aria-label="t('calendarNextMonth')" :disabled="Boolean(max) && shiftMonths(1).slice(0, 7) > max!.slice(0, 7)" data-calendar-next @click="moveTo(shiftMonths(1), false)"><ChevronDownIcon class="-rotate-90" /></button>
+          <button type="button" :class="arrow" v-tooltip="t('calendarNextYear')" :aria-label="t('calendarNextYear')" :disabled="!yearAllowed(year + 1)" data-calendar-next-year @click="shiftYear(1)"><span class="flex -space-x-2.5"><ChevronDownIcon class="-rotate-90" /><ChevronDownIcon class="-rotate-90" /></span></button>
         </div>
         <div class="grid grid-cols-7 gap-0.5 text-center" role="grid" @keydown="keydown">
           <span v-for="weekday in weekdays" :key="weekday" class="pb-1 text-xs font-bold text-muted-foreground" role="columnheader" data-calendar-weekday>{{ weekday }}</span>
@@ -283,9 +284,9 @@ const choosable = 'hover:bg-foreground hover:text-background disabled:hover:bg-t
       <!-- The twelve months of the year, its year opening the years. -->
       <template v-else-if="view === 'months'">
         <div class="mb-2 flex items-center gap-0.5">
-          <button type="button" :class="arrow" :aria-label="t('calendarPreviousYear')" :disabled="!yearAllowed(year - 1)" data-calendar-previous-year @click="shiftYear(-1)"><ChevronDownIcon class="rotate-90" /></button>
+          <button type="button" :class="arrow" v-tooltip="t('calendarPreviousYear')" :aria-label="t('calendarPreviousYear')" :disabled="!yearAllowed(year - 1)" data-calendar-previous-year @click="shiftYear(-1)"><ChevronDownIcon class="rotate-90" /></button>
           <button type="button" :class="heading" class="tabular-nums" :aria-label="t('calendarChooseYear', { year })" aria-live="polite" data-calendar-year @click="showYears">{{ year }}</button>
-          <button type="button" :class="arrow" :aria-label="t('calendarNextYear')" :disabled="!yearAllowed(year + 1)" data-calendar-next-year @click="shiftYear(1)"><ChevronDownIcon class="-rotate-90" /></button>
+          <button type="button" :class="arrow" v-tooltip="t('calendarNextYear')" :aria-label="t('calendarNextYear')" :disabled="!yearAllowed(year + 1)" data-calendar-next-year @click="shiftYear(1)"><ChevronDownIcon class="-rotate-90" /></button>
         </div>
         <div class="grid grid-cols-3 gap-1 text-center" role="grid" @keydown="gridKeydown($event, stepMonth)">
           <button
@@ -306,9 +307,9 @@ const choosable = 'hover:bg-foreground hover:text-background disabled:hover:bg-t
       <!-- Twelve years at a time. -->
       <template v-else>
         <div class="mb-2 flex items-center gap-0.5">
-          <button type="button" :class="arrow" :aria-label="t('calendarPreviousYears')" :disabled="!yearAllowed(firstYear - 1)" data-calendar-previous-years @click="firstYear -= YEARS"><ChevronDownIcon class="rotate-90" /></button>
+          <button type="button" :class="arrow" v-tooltip="t('calendarPreviousYears')" :aria-label="t('calendarPreviousYears')" :disabled="!yearAllowed(firstYear - 1)" data-calendar-previous-years @click="firstYear -= YEARS"><ChevronDownIcon class="rotate-90" /></button>
           <span class="min-w-0 flex-1 text-center font-bold tabular-nums" aria-live="polite" data-calendar-years>{{ firstYear }}–{{ firstYear + YEARS - 1 }}</span>
-          <button type="button" :class="arrow" :aria-label="t('calendarNextYears')" :disabled="!yearAllowed(firstYear + YEARS)" data-calendar-next-years @click="firstYear += YEARS"><ChevronDownIcon class="-rotate-90" /></button>
+          <button type="button" :class="arrow" v-tooltip="t('calendarNextYears')" :aria-label="t('calendarNextYears')" :disabled="!yearAllowed(firstYear + YEARS)" data-calendar-next-years @click="firstYear += YEARS"><ChevronDownIcon class="-rotate-90" /></button>
         </div>
         <div class="grid grid-cols-3 gap-1 text-center tabular-nums" role="grid" @keydown="gridKeydown($event, stepYear)">
           <button

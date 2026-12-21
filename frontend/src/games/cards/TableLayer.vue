@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePlayLog } from '@/composables/usePlayLog'
@@ -132,17 +133,17 @@ watch(() => session.snapshot?.last, last => {
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>
         <!-- Bots, rules and a new deal are on the title screen (⚙, Play): the bar keeps the log, full screen and closing. -->
         <!-- What happened, as sentences: the board shows the moves, this tells them all. -->
-        <button v-if="snapshot?.match" type="button" class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary" :class="tableLog.open ? 'border-foreground bg-primary' : 'border-foreground/70'" :aria-expanded="tableLog.open" :aria-label="t('games.cards.log')" :title="t('games.cards.log')" data-log-open @click="openLog">
+        <button v-if="snapshot?.match" type="button" class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary" :class="tableLog.open ? 'border-foreground bg-primary' : 'border-foreground/70'" :aria-expanded="tableLog.open" :aria-label="t('games.cards.log')" v-tooltip="t('games.cards.log')" data-log-open @click="openLog">
           📜
         </button>
         <FullscreenButton />
-        <button v-if="!session.role || solo" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" :aria-label="t('games.close')" data-table-close @click="close">×</button>
+        <button v-if="!session.role || solo" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" v-tooltip="t('games.close')" :aria-label="t('games.close')" data-table-close @click="close">×</button>
       </header>
 
       <section v-if="tableLog.open && snapshot?.match" class="absolute inset-x-3 top-12 z-40 grid max-h-[min(70dvh,30rem)] grid-rows-[auto_1fr] border-2 border-foreground bg-card shadow-[4px_4px_0_var(--hard-shadow)] sm:left-auto sm:w-96 short:top-11" :aria-label="t('games.cards.log')" data-log @keydown.esc="tableLog.open = false">
         <div class="flex items-center gap-2 border-b-2 border-foreground/15 p-2">
           <strong class="mr-auto text-base">📜 {{ t('games.cards.log') }}</strong>
-          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" :aria-label="t('games.close')" data-log-close @click="tableLog.open = false">✓</button>
+          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" v-tooltip="t('games.close')" :aria-label="t('games.close')" data-log-close @click="tableLog.open = false">✓</button>
         </div>
         <ol class="m-0 grid list-none content-start gap-0.5 overflow-y-auto overscroll-contain p-2 text-sm" data-log-lines>
           <li v-for="line in [...tableLog.lines].reverse()" :key="line.seq" class="border-l-4 pl-2" :class="line.mine ? 'border-primary font-bold' : 'border-foreground/15'">{{ line.text }}</li>

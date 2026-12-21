@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BALL_HEX, BALLS, ballColor, chanceWithin, COLUMNS, LINES, likelyBy, ticketNumbers, type BallColor, type Ticket } from '../../games/bingo-cards'
@@ -173,7 +174,7 @@ const percent = (chance: number) => (chance >= 0.01 ? `${Math.round(chance * 100
           :class="odds ? 'hover:text-foreground' : 'cursor-default'"
           :style="{ height: `${layout.cell * LABEL}px`, fontSize: `${Math.max(10, layout.cell * 0.36)}px` }"
           :disabled="!odds"
-          :title="odds ? t('games.bingo.odds.tap') : undefined"
+          v-tooltip="odds ? t('games.bingo.odds.tap') : undefined"
           data-row-odds
           @click="emit('expect')"
         >

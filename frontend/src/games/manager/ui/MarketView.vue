@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { playerById, POSITIONS, type Pos } from '../model'
 import { demandsOf } from '../negotiation'
-import { askingPrice, CALENDAR, marketOpen, wouldJoin } from '../season'
+import { askingPrice, calendarOf, marketOpen, wouldJoin } from '../season'
 import { money, useManager } from './context'
 import PlayerRow from './PlayerRow.vue'
 
@@ -11,9 +11,12 @@ import PlayerRow from './PlayerRow.vue'
 const { t } = useI18n()
 const { career, showPlayer } = useManager()
 const filter = ref<Pos | 'all'>('all')
-const open = computed(() => career.value.day < 0 || marketOpen(career.value.day))
+const open = computed(() => career.value.day < 0 || marketOpen(career.value))
 /** Weeks until the next window opens: the winter break, or the summer. */
-const untilOpen = computed(() => (career.value.day < 24 ? 24 : CALENDAR.length) - career.value.day)
+const untilOpen = computed(() => {
+  const calendar = calendarOf(career.value)
+  return (career.value.day < calendar.winter ? calendar.winter : calendar.days.length) - career.value.day
+})
 const offers = computed(() =>
   career.value.market
     .map((id) => playerById(career.value, id))

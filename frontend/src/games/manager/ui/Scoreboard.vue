@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed } from 'vue'
 import type { Club } from '../model'
 
@@ -110,7 +111,7 @@ const possessionShare = computed(() => {
         <div class="truncate">{{ scorers.filter((s) => s.side === 0).map((s) => `⚽ ${s.name} ${s.minute}'`).join('  ') }}</div>
         <div class="truncate text-right">{{ scorers.filter((s) => s.side === 1).map((s) => `${s.name} ${s.minute}' ⚽`).join('  ') }}</div>
       </div>
-      <div class="mt-1 flex h-1.5 overflow-hidden" :title="`${possessionShare}%`">
+      <div class="mt-1 flex h-1.5 overflow-hidden" v-tooltip="`${possessionShare}%`">
         <div :style="{ width: `${possessionShare}%`, background: home.colors[0] }" class="transition-[width] duration-700" />
         <div class="flex-1" :style="{ background: away.colors[0] }" />
       </div>

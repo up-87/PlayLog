@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -137,7 +138,7 @@ watch(() => props.duelId, id => { if (!id) void load() })
           :href="duelId && !visitor ? '/quiz' : '/'"
           class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary"
           :aria-label="duelId && !visitor ? t('games.quiz.allDuels') : t('games.backToGames')"
-          :title="duelId && !visitor ? t('games.quiz.allDuels') : t('games.backToGames')"
+          v-tooltip="duelId && !visitor ? t('games.quiz.allDuels') : t('games.backToGames')"
           data-back
         >←</a>
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">⚔️ {{ t('games.quiz.name') }}</h1>

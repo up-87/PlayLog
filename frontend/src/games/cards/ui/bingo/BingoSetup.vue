@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -89,13 +90,13 @@ function start() {
         <div class="flex flex-wrap items-center gap-1">
           <strong class="mr-auto text-sm">🎫 {{ t('games.bingo.calc.card', { n: c + 1 }) }}</strong>
           <div class="flex h-8 items-center border-2 border-foreground/70" role="group" :aria-label="t('games.bingo.calc.rows')">
-            <button type="button" class="h-full px-2 font-black disabled:opacity-30" :disabled="card.length <= 1" :aria-label="t('games.bingo.calc.fewerRows')" @click="rows(c, -1)">−</button>
+            <button type="button" class="h-full px-2 font-black disabled:opacity-30" :disabled="card.length <= 1" v-tooltip="t('games.bingo.calc.fewerRows')" :aria-label="t('games.bingo.calc.fewerRows')" @click="rows(c, -1)">−</button>
             <span class="min-w-14 text-center text-xs font-black tabular-nums">{{ t('games.bingo.shop.rows', { count: card.length }) }}</span>
-            <button type="button" class="h-full px-2 font-black disabled:opacity-30" :disabled="card.length >= MAX_OWN_ROWS" :aria-label="t('games.bingo.calc.moreRows')" data-own-more-rows @click="rows(c, 1)">+</button>
+            <button type="button" class="h-full px-2 font-black disabled:opacity-30" :disabled="card.length >= MAX_OWN_ROWS" v-tooltip="t('games.bingo.calc.moreRows')" :aria-label="t('games.bingo.calc.moreRows')" data-own-more-rows @click="rows(c, 1)">+</button>
           </div>
-          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 hover:border-primary" :title="t('games.bingo.calc.random')" :aria-label="t('games.bingo.calc.random')" data-own-random @click="random(c)">🎲</button>
-          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 hover:border-primary" :title="t('games.bingo.calc.clear')" :aria-label="t('games.bingo.calc.clear')" @click="clear(c)">⌫</button>
-          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 hover:border-destructive" :title="t('games.bingo.calc.remove')" :aria-label="t('games.bingo.calc.remove')" @click="remove(c)">🗑</button>
+          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 hover:border-primary" v-tooltip="t('games.bingo.calc.random')" :aria-label="t('games.bingo.calc.random')" data-own-random @click="random(c)">🎲</button>
+          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 hover:border-primary" v-tooltip="t('games.bingo.calc.clear')" :aria-label="t('games.bingo.calc.clear')" @click="clear(c)">⌫</button>
+          <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 hover:border-destructive" v-tooltip="t('games.bingo.calc.remove')" :aria-label="t('games.bingo.calc.remove')" @click="remove(c)">🗑</button>
         </div>
         <div v-for="(row, r) in card" :key="r" class="grid gap-0.5">
           <span class="text-xs font-bold text-muted-foreground">{{ t('games.bingo.calc.row', { n: r + 1, count: countOf(row) }) }}</span>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { clubById, countryOfClub, LEAGUE_SIZE } from '../model'
+import { clubById, countryOfClub } from '../model'
 import { FLAGS } from '../names'
-import { CALENDAR, leagueRounds, ownTier, standings } from '../season'
+import { leagueRounds, ownTier, promoted, standings } from '../season'
 import { useManager } from './context'
 
 /** The tables of the three tiers, the latest results, and how far the cups have come. */
@@ -26,16 +26,15 @@ const lastResults = computed(() => {
   return pairs.map(([home, away], index) => ({ home, away, score: career.value.results[tier.value]![round]![index]! }))
 })
 const zone = (index: number) => {
-  if (tier.value > 0 && index < 2) return 'border-l-green-500'
+  if (tier.value > 0 && index < promoted(career.value, tier.value - 1)) return 'border-l-green-500'
   if (tier.value === 0 && index < 4) return 'border-l-sky-500'
-  if (index >= LEAGUE_SIZE - 2) return 'border-l-red-500'
+  if (index >= rows.value.length - (tier.value < 2 ? promoted(career.value, tier.value) : 2)) return 'border-l-red-500'
   return 'border-l-transparent'
 }
 const club = (id: number) => clubById(career.value, id)
 const knockout = computed(() => (tab.value === 'cup' ? career.value.cup : career.value.continental))
 const inIt = computed(() => knockout.value.alive.includes(career.value.clubId))
 const playedRounds = computed(() => knockout.value.ties.map((ties, round) => ({ round, tie: ties?.find((tie) => tie.includes(career.value.clubId)) })).filter((entry) => entry.tie))
-void CALENDAR
 </script>
 
 <template>

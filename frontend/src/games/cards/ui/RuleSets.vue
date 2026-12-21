@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { defaultOptions, type CardGameId, type Options } from '../engine/types'
@@ -122,7 +123,7 @@ async function share() {
         <span class="font-mono text-xs text-muted-foreground">{{ groupedCode(saved.code) }}</span>
         <button v-if="editable && saved.code !== code" type="button" class="h-7 border-2 border-foreground/70 px-2 text-xs font-black hover:border-primary" data-rule-set-use @click="use(saved.code)">{{ t('games.cards.rulesCode.use') }}</button>
         <span v-else-if="saved.code === code" class="text-xs font-black" data-rule-set-current>✓</span>
-        <button type="button" class="grid size-7 place-items-center text-base font-black text-muted-foreground hover:text-foreground" :aria-label="t('games.cards.rulesCode.remove', { name: saved.name })" :title="t('games.cards.rulesCode.remove', { name: saved.name })" data-rule-set-remove @click="sets.remove(saved.name)">×</button>
+        <button type="button" class="grid size-7 place-items-center text-base font-black text-muted-foreground hover:text-foreground" :aria-label="t('games.cards.rulesCode.remove', { name: saved.name })" v-tooltip="t('games.cards.rulesCode.remove', { name: saved.name })" data-rule-set-remove @click="sets.remove(saved.name)">×</button>
       </li>
     </ul>
     <p v-else class="m-0 text-xs text-muted-foreground">{{ t('games.cards.rulesCode.none') }}</p>

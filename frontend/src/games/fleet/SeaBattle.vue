@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PLAYER_COLORS, other, type Mode, type Player } from '../duel/duel'
@@ -315,7 +316,7 @@ const remaining = computed(() => fleets.value[other(shooter.value)].map((ship) =
             class="flex h-7 touch-none gap-px border-2 p-px"
             :class="selected === index ? 'border-primary' : 'border-transparent'"
             :style="{ opacity: drag?.index === index && drag.moved ? 0.3 : 1 }"
-            :aria-label="t('games.fleet.dockShip', { size: FLEET[index] })"
+            v-tooltip="t('games.fleet.dockShip', { size: FLEET[index] })" :aria-label="t('games.fleet.dockShip', { size: FLEET[index] })"
             :aria-pressed="selected === index"
             :data-dock-ship="index"
             @pointerdown.prevent="grabFromDock(index, $event)"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore } from '../controls'
@@ -245,7 +246,7 @@ const prompt = computed(() => {
   <div class="mx-auto grid w-full max-w-md gap-3 select-none" data-captcha>
     <div class="flex items-center gap-3">
       <span class="font-mono text-xs text-muted-foreground" data-progress>{{ t('games.captcha.progress', { n: Math.min(index + 1, CHECKS), total: CHECKS }) }}</span>
-      <span class="mr-auto text-sm tracking-widest" :aria-label="t('games.captcha.strikes', { count: strikes })" data-strikes>
+      <span class="mr-auto text-sm tracking-widest" v-tooltip="t('games.captcha.strikes', { count: strikes })" :aria-label="t('games.captcha.strikes', { count: strikes })" data-strikes>
         <span v-for="n in STRIKES" :key="n">{{ n <= strikes ? '❌' : '🟢' }}</span>
       </span>
       <span class="font-mono text-xs text-muted-foreground" data-best>{{ t('games.captcha.best', { score: bestShown }) }}</span>
@@ -316,8 +317,8 @@ const prompt = computed(() => {
           <div v-else-if="check.kind === 'rotate'" class="grid justify-items-center gap-3">
             <span class="grid size-28 place-items-center rounded-full border-2 border-foreground/40 text-6xl transition-transform duration-200" :style="{ transform: `rotate(${(check.turns + turns) * 45}deg)` }" data-picture>{{ check.picture }}</span>
             <div class="flex gap-2">
-              <button type="button" class="border-2 border-foreground bg-background px-3 py-1 text-xl" :aria-label="t('games.captcha.left')" data-turn="left" @click="turns--">↺</button>
-              <button type="button" class="border-2 border-foreground bg-background px-3 py-1 text-xl" :aria-label="t('games.captcha.right')" data-turn="right" @click="turns++">↻</button>
+              <button type="button" class="border-2 border-foreground bg-background px-3 py-1 text-xl" v-tooltip="t('games.captcha.left')" :aria-label="t('games.captcha.left')" data-turn="left" @click="turns--">↺</button>
+              <button type="button" class="border-2 border-foreground bg-background px-3 py-1 text-xl" v-tooltip="t('games.captcha.right')" :aria-label="t('games.captcha.right')" data-turn="right" @click="turns++">↻</button>
             </div>
           </div>
 

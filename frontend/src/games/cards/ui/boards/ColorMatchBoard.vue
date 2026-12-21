@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -126,14 +127,14 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
           <CardBacks kind="color" :count="view.counts[seat] ?? 0" :data-count="seat" />
           <!-- A call is a sticker over the seat's cards, there for all to see; the seat does not grow. -->
           <Transition name="sticker">
-            <span v-if="view.catchable === seat" class="sticker absolute bottom-1.5 left-1/2 z-10 -translate-x-1/2 -rotate-3 border-2 border-[#d7263d] bg-[#14120c] px-1.5 py-0.5 text-xs font-black whitespace-nowrap text-[#ff6b7d] uppercase shadow-[2px_2px_0_var(--hard-shadow)] wobble" :data-call="seat" data-uncalled :title="t('games.cards.colorMatch.uncalled')">🚨<span class="sticker-label"> {{ t('games.cards.colorMatch.uncalled') }}</span></span>
-            <span v-else-if="view.called[seat] && (view.counts[seat] ?? 0) <= 3" class="sticker absolute bottom-1.5 left-1/2 z-10 -translate-x-1/2 -rotate-3 border-2 border-foreground bg-[#d7263d] px-1.5 py-0.5 text-xs font-black whitespace-nowrap text-white uppercase shadow-[2px_2px_0_var(--hard-shadow)]" :data-call="seat" data-called :title="t('games.cards.colorMatch.called')">📣<span class="sticker-label"> {{ t('games.cards.colorMatch.called') }}</span></span>
+            <span v-if="view.catchable === seat" class="sticker absolute bottom-1.5 left-1/2 z-10 -translate-x-1/2 -rotate-3 border-2 border-[#d7263d] bg-[#14120c] px-1.5 py-0.5 text-xs font-black whitespace-nowrap text-[#ff6b7d] uppercase shadow-[2px_2px_0_var(--hard-shadow)] wobble" :data-call="seat" data-uncalled v-tooltip="t('games.cards.colorMatch.uncalled')">🚨<span class="sticker-label"> {{ t('games.cards.colorMatch.uncalled') }}</span></span>
+            <span v-else-if="view.called[seat] && (view.counts[seat] ?? 0) <= 3" class="sticker absolute bottom-1.5 left-1/2 z-10 -translate-x-1/2 -rotate-3 border-2 border-foreground bg-[#d7263d] px-1.5 py-0.5 text-xs font-black whitespace-nowrap text-white uppercase shadow-[2px_2px_0_var(--hard-shadow)]" :data-call="seat" data-called v-tooltip="t('games.cards.colorMatch.called')">📣<span class="sticker-label"> {{ t('games.cards.colorMatch.called') }}</span></span>
           </Transition>
         </template>
       </SeatStrip>
 
       <section class="relative flex flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
-        <span class="absolute top-1 left-2 text-2xl text-white/80" :title="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
+        <span class="absolute top-1 left-2 text-2xl text-white/80" v-tooltip="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-xs font-bold text-white disabled:opacity-60" :disabled="!myTurn || (view.drawn !== null && view.pending === 0)" data-draw-pile @click="act({ type: 'draw' })">
           <DeckStack :count="view.pile"><ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" /></DeckStack>
           <span>{{ view.pending ? t('games.cards.colorMatch.drawPending', { count: view.pending }) : t('games.cards.colorMatch.draw') }} ({{ view.pile }})</span>
@@ -181,7 +182,7 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
             @click="picked(color)"
           >
             <span class="text-sm">{{ t(`games.cards.colors.${color}`) }}</span>
-            <span class="text-xs tabular-nums" :aria-label="t('games.cards.colorMatch.cards', { count: left[color] })">{{ left[color] }} 🂠</span>
+            <span class="text-xs tabular-nums" v-tooltip="t('games.cards.colorMatch.cards', { count: left[color] })" :aria-label="t('games.cards.colorMatch.cards', { count: left[color] })">{{ left[color] }} 🂠</span>
           </button>
         </div>
       </section>
@@ -205,7 +206,7 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
               type="button"
               class="absolute -top-5 left-1/2 z-10 h-7 min-w-9 -translate-x-1/2 border-2 border-foreground bg-primary px-1 text-sm font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)] hover:-translate-y-0.5"
               :aria-label="t('games.cards.colorMatch.throwBoth', { card: colorCardName(t, `${card.color}:${card.symbol}`) })"
-              :title="t('games.cards.colorMatch.throwBoth', { card: colorCardName(t, `${card.color}:${card.symbol}`) })"
+              v-tooltip="t('games.cards.colorMatch.throwBoth', { card: colorCardName(t, `${card.color}:${card.symbol}`) })"
               :data-throw-pair="`${card.color}:${card.symbol}`"
               @click="play(card, pairs.get(card.id))"
             >×2</button>

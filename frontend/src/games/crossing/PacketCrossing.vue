@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, swipeHandlers, useDirectionKeys, type Direction } from '../controls'
@@ -229,7 +230,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 <template>
   <div class="grid justify-items-center gap-2" data-crossing>
     <div class="flex w-full items-center gap-3 text-sm">
-      <span class="font-mono tracking-widest" :aria-label="t('games.crossing.lives', { count: lives })" data-lives>
+      <span class="font-mono tracking-widest" v-tooltip="t('games.crossing.lives', { count: lives })" :aria-label="t('games.crossing.lives', { count: lives })" data-lives>
         <span v-for="life in LIVES" :key="life" :class="life <= lives ? 'text-primary' : 'text-muted-foreground/40'">■</span>
       </span>
       <span class="font-mono text-xs text-muted-foreground" data-stage>{{ t('games.crossing.stage', { stage: stage + 1 }) }}</span>

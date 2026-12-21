@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -81,7 +82,7 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
           <span v-if="member.id === snapshot.host" class="text-xs text-muted-foreground">{{ t('games.cards.hostLabel') }}</span>
           <span v-if="member.id === snapshot.you" class="text-xs text-muted-foreground">{{ t('games.cards.you') }}</span>
           <span v-if="!member.bot && !member.connected" class="text-xs text-destructive">{{ t('games.cards.offline') }}</span>
-          <button v-if="isHost && member.bot" type="button" class="px-1 text-lg leading-none font-black text-muted-foreground hover:text-destructive" :aria-label="t('games.cards.removeBot', { name: member.name })" @click="host()?.removeBot(member.id)">×</button>
+          <button v-if="isHost && member.bot" type="button" class="px-1 text-lg leading-none font-black text-muted-foreground hover:text-destructive" v-tooltip="t('games.cards.removeBot', { name: member.name })" :aria-label="t('games.cards.removeBot', { name: member.name })" @click="host()?.removeBot(member.id)">×</button>
         </li>
       </ul>
       <p v-if="!snapshot.solo && humans < 2 && isHost" class="m-0 text-xs text-muted-foreground">{{ t('games.cards.inviteHint') }}</p>
@@ -110,7 +111,7 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
           <span class="text-xl">{{ CARD_GAMES[id].icon }}</span>
           <span>{{ t(`games.${id}.name`) }}</span>
           <span class="font-normal opacity-70">{{ t('games.cards.playersRange', { min: CARD_GAMES[id].players[0], max: CARD_GAMES[id].players[1] }) }}</span>
-          <span v-if="botSeats(id)" class="border border-current px-1 font-bold" :title="t('games.cards.botSeats', { count: botSeats(id) })" :data-bot-seats="botSeats(id)">🤖 +{{ botSeats(id) }}</span>
+          <span v-if="botSeats(id)" class="border border-current px-1 font-bold" v-tooltip="t('games.cards.botSeats', { count: botSeats(id) })" :data-bot-seats="botSeats(id)">🤖 +{{ botSeats(id) }}</span>
         </button>
       </div>
       <template v-if="unfit.length">

@@ -2400,6 +2400,14 @@
     "cardsHint": "One card a turn, never one bought this turn.",
     "logTitle": "What happened",
     "handCount": "{count} cards in hand",
+    "tips": {
+      "points": "Uptime points: {points} of {win}",
+      "cards": "Patch cards: {count}",
+      "firewalls": "Firewalls played: {count}",
+      "dice": "Rolled {n}",
+      "ratio": "The bank takes {n} of these for one card",
+      "hand": "{res}: {count} in your hand"
+    },
     "log": {
       "rolled": "{player} rolled {n}.",
       "got": "{player} got {got}.",
@@ -2550,9 +2558,8 @@
     },
     "menu": "Club menu",
     "newCareer": "New career",
-    "newCareerHint": "Choose a country and a club. The clubs are made up; only the towns are real.",
+    "newCareerHint": "Choose a country and a club to start at. Each one starts differently. The clubs are made up; only the towns are real.",
     "country": "Country",
-    "suggested": "Start here",
     "strength": "Strength",
     "dealing": "Setting up the leagues…",
     "startCareer": "Start career",
@@ -2875,7 +2882,8 @@
       "cup": "Cup",
       "continental": "Continental Cup",
       "events": "Other",
-      "bonuses": "Signing fees & bonuses"
+      "bonuses": "Signing fees & bonuses",
+      "loan": "Loan"
     },
     "club": "Club",
     "playedShort": "P",
@@ -3087,7 +3095,8 @@
       "clausePaid": "{club} has paid {player}'s release clause of {fee}k. He is gone.",
       "wageWarning": "The board: wages of {bill}k a week are over the budget of {budget}k.",
       "arrivals": "The window opens: {names} joined the squad.",
-      "arrivalOff": "{count} agreed transfer(s) fell through: the player retired."
+      "arrivalOff": "{count} agreed transfer(s) fell through: the player retired.",
+      "loanPaid": "The loan is paid back. That money is ours to keep from now on."
     },
     "events": {
       "raise": {
@@ -3222,7 +3231,41 @@
       "backup": "Back-up"
     },
     "arriving": "Joining when the window opens",
-    "windowShutHint": "The window is shut. Transfers agreed now are done when it opens again, in {count} week. | The window is shut. Transfers agreed now are done when it opens again, in {count} weeks."
+    "windowShutHint": "The window is shut. Transfers agreed now are done when it opens again, in {count} week. | The window is shut. Transfers agreed now are done when it opens again, in {count} weeks.",
+    "anyClub": "Or pick any club yourself…",
+    "startMoney": "Money at the start",
+    "startSeats": "Seats in the ground",
+    "startFans": "Fans' mood",
+    "startPatience": "The board's patience",
+    "startYouth": "Youth academy",
+    "startLoan": "A loan to pay back",
+    "startLoanText": "{weekly} a week × {weeks}",
+    "starts": {
+      "underdog": {
+        "title": "The underdog",
+        "text": "{club} is the smallest club in the league and everyone in {town} knows it. The money is tight and the ground is small, but the fans are loyal and the board is patient. A good place to learn the job."
+      },
+      "academy": {
+        "title": "The academy",
+        "text": "{club} sells its best players every summer and lives on its youth academy. The squad is young and raw and the money is short. Bring the youngsters on and they will be worth a fortune."
+      },
+      "investor": {
+        "title": "New money",
+        "text": "An investor has just bought {club} and wants to see results quickly. There is plenty of money to spend, but the people of {town} don't trust the new owners yet, and the board loses patience fast."
+      },
+      "fallen": {
+        "title": "The fallen giant",
+        "text": "{club} used to play in the top flight and fill a big stadium. Now it is in the second tier with an old, expensive squad and a loan to pay back every week. The fans still remember better days and expect promotion."
+      },
+      "survival": {
+        "title": "Fighting the drop",
+        "text": "{club} only just made it into the top flight and is the weakest team there. The players have lost their confidence and nobody expects much. Staying up would already be a success."
+      },
+      "giant": {
+        "title": "The giant",
+        "text": "{club} is the biggest club in the country: the largest crowds, the best players and good facilities. Anything but the title is a failure, and the board will not wait long."
+      }
+    }
   },
   "captcha": {
     "name": "I Am Not a Robot",

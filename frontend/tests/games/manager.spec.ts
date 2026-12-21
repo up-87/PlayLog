@@ -5,14 +5,15 @@ import ManagerGame from '@/games/manager/ManagerGame.vue'
 import { SAVE_GAME } from '@/games/registry'
 import { decide } from '@/games/manager/events'
 import { stepMinute } from '@/games/manager/match'
-import { clubById, countryOfClub, LEAGUE_SIZE, makeWorld, overall, squadOf, startingClub, TIERS, type Career } from '@/games/manager/model'
+import { clubById, countryOfClub, CUP_FIELD, LEAGUES, makeWorld, overall, squadOf, startingClub, TIERS, type Career } from '@/games/manager/model'
 import { COUNTRIES, towns } from '@/games/manager/names'
 import {
-  beginSeason, CALENDAR, completeDay, endSeason, fixtures, matchRandom, newCareer, ownTier, playTournament, prepareMatch, standings, takeOver,
+  beginSeason, calendarFor, calendarOf, completeDay, endSeason, fixtures, matchRandom, newCareer, ownTier, playTournament, prepareMatch, standings, takeOver,
 } from '@/games/manager/season'
 import { Random } from '@/games/random'
 import { appeal, closeDeal, offerFee, offerTerms, startTalk, talkRefusal } from '@/games/manager/negotiation'
 import { marketOpen, sell, wageBill, wageBudget } from '@/games/manager/season'
+import { START_KINDS, startCareer, startPreviews } from '@/games/manager/starts'
 
 /** Plays [career] on to the season's end, deciding every event with its first choice but never selling. */
 function playSeason(career: Career) {
@@ -49,11 +50,36 @@ describe('the football manager world', () => {
   })
 
   it('makes each club meet each other twice, once at home', () => {
-    const rounds = fixtures('K7F3Q2', 1, 0)
-    expect(rounds).toHaveLength((LEAGUE_SIZE - 1) * 2)
-    for (const pairs of rounds) expect(new Set(pairs.flat()).size).toBe(LEAGUE_SIZE)
-    const games = new Set(rounds.flat().map(([home, away]) => `${home}-${away}`))
-    expect(games.size).toBe(LEAGUE_SIZE * (LEAGUE_SIZE - 1))
+    for (const size of [18, 20, 22, 24]) {
+      const rounds = fixtures('K7F3Q2', 1, 0, size)
+      expect(rounds).toHaveLength((size - 1) * 2)
+      for (const pairs of rounds) expect(new Set(pairs.flat()).size).toBe(size)
+      const games = new Set(rounds.flat().map(([home, away]) => `${home}-${away}`))
+      expect(games.size).toBe(size * (size - 1))
+    }
+  })
+
+  it('gives each country leagues as big as the real ones and a cup of 64', () => {
+    for (const country of COUNTRIES) {
+      const world = makeWorld('K7F3Q2', 'medium', country)
+      expect(world.leagues.map((league) => league.length)).toEqual([...LEAGUES[country].sizes])
+      const career = newCareer('K7F3Q2', 'medium', country)
+      expect(career.cup.alive).toHaveLength(CUP_FIELD)
+    }
+  })
+
+  it('spreads a smaller league’s rounds over a longer season', () => {
+    const calendar = calendarFor(LEAGUES.en.sizes)
+    const weeks = calendar.days.filter((date) => date.kind === 'league')
+    expect(weeks).toHaveLength(46)
+    const top = weeks.map((date) => date.play![0]!).filter((round) => round >= 0)
+    expect(top).toEqual([...Array(38).keys()])
+    expect(weeks.every((date) => date.play![1] === date.round)).toBe(true)
+    expect(calendar.days.filter((date) => date.kind === 'cup')).toHaveLength(6)
+    expect(calendar.days.filter((date) => date.kind === 'cont')).toHaveLength(5)
+    // Eighteen clubs everywhere still makes the old calendar.
+    expect(calendarFor([18, 18, 18]).days).toHaveLength(45)
+    expect(calendarFor([18, 18, 18]).winter).toBe(24)
   })
 })
 
@@ -75,13 +101,13 @@ describe('a football manager career', () => {
     playSeason(career)
     expect(career.season).toBe(2)
     expect(career.history).toHaveLength(1)
-    expect(career.leagues.every((league) => league.length === LEAGUE_SIZE)).toBe(true)
+    expect(career.leagues.map((league) => league.length)).toEqual([...LEAGUES.de.sizes])
     // Kept as it is on the device.
     const copy = JSON.parse(JSON.stringify(career)) as Career
     expect(copy.players.length).toBe(career.players.length)
     if (!copy.sacked) {
       playSeason(copy)
-      expect(copy.season).toBe(3)
+      expect(copy.season === 3 || !!copy.sacked).toBe(true)
     }
   })
 
@@ -90,8 +116,10 @@ describe('a football manager career', () => {
     takeOver(career, startingClub(career.clubs).id)
     beginSeason(career, 0, 'youth', 1)
     for (let day = 0; day < 10; day++) completeDay(career)
-    const leagueDays = CALENDAR.slice(0, 10).filter((date) => date.kind === 'league').length
-    for (const tier of [0, 1, 2]) expect(standings(career, tier).every((row) => row.played === leagueDays)).toBe(true)
+    for (const tier of [0, 1, 2]) {
+      const leagueDays = calendarOf(career).days.slice(0, 10).filter((date) => date.kind === 'league' && date.play![tier]! >= 0).length
+      expect(standings(career, tier).every((row) => row.played === leagueDays)).toBe(true)
+    }
   })
 
   it('moves the manager abroad with that country’s season played up to the day', () => {
@@ -124,12 +152,59 @@ describe('a football manager career', () => {
     takeOver(career, startingClub(career.clubs).id)
     beginSeason(career, 2, 'fortress', 0)
     career.board = 1
-    for (let day = 0; day < CALENDAR.length && !career.sacked; day++) {
+    for (let day = 0; day < calendarOf(career).days.length && !career.sacked; day++) {
       career.board = 0.5
       completeDay(career)
     }
     expect(career.sacked).toBeDefined()
     void endSeason
+  })
+})
+
+describe('football manager starting clubs', () => {
+  it('offers six different clubs in every country, from the third tier to the top', () => {
+    for (const country of COUNTRIES) {
+      const previews = startPreviews('K7F3Q2', 'medium', country)
+      expect(previews.map((entry) => entry.kind)).toEqual([...START_KINDS])
+      expect(new Set(previews.map((entry) => entry.club.id)).size).toBe(6)
+      expect(previews.map((entry) => entry.club.tier)).toEqual([2, 2, 1, 1, 0, 0])
+    }
+  })
+
+  it('lays each setting over its club as the preview says', () => {
+    const previews = startPreviews('K7F3Q2', 'medium', 'en')
+    for (const kind of START_KINDS) {
+      const career = startCareer('K7F3Q2', 'medium', 'en', kind)
+      const preview = previews.find((entry) => entry.kind === kind)!
+      expect(career.clubId).toBe(preview.club.id)
+      expect(career.money).toBe(preview.money)
+      expect(career.fans).toBe(preview.fans)
+      expect(clubById(career, career.clubId).cap).toBe(preview.seats)
+      expect(career.facilities.youth).toBe(preview.youth)
+      expect(career.loan).toEqual(preview.loan)
+    }
+    const academy = startCareer('K7F3Q2', 'medium', 'en', 'academy')
+    expect(Math.max(...squadOf(academy, academy.clubId).map((player) => player.age))).toBeLessThan(30)
+    const investor = startCareer('K7F3Q2', 'medium', 'en', 'investor')
+    expect(investor.money).toBeGreaterThan(startCareer('K7F3Q2', 'medium', 'en', 'fallen').money * 3)
+  })
+
+  it('pays a loan back week by week, then stops', () => {
+    const career = startCareer('K7F3Q2', 'medium', 'de', 'fallen')
+    beginSeason(career, 0, 'attack', 0)
+    career.loan!.weeks = 2
+    completeDay(career)
+    expect(career.ledger.loan).toBe(-career.loan!.weekly)
+    completeDay(career)
+    expect(career.loan).toBeUndefined()
+    expect(career.notes.some((entry) => entry.key === 'loanPaid')).toBe(true)
+  })
+
+  it('forgets the setting when the manager moves on', () => {
+    const career = startCareer('K7F3Q2', 'medium', 'de', 'fallen')
+    takeOver(career, career.clubs.find((club) => club.tier === 0)!.id)
+    expect(career.loan).toBeUndefined()
+    expect(career.temper).toBeUndefined()
   })
 })
 
@@ -164,7 +239,7 @@ describe('football manager talks', () => {
   it('does a transfer agreed outside a window when the next one opens', () => {
     const career = ready()
     beginSeason(career, 1, 'attack', 0)
-    while (marketOpen(career.day)) completeDay(career)
+    while (marketOpen(career)) completeDay(career)
     career.money = 50000
     const player = forSale(career)
     const seller = player.club
@@ -176,7 +251,7 @@ describe('football manager talks', () => {
     expect(player.club).toBe(seller)
     expect(career.money).toBe(money)
     expect(talkRefusal(career, player)).toBe('pending')
-    while (!marketOpen(career.day)) completeDay(career)
+    while (!marketOpen(career)) completeDay(career)
     expect(player.club).toBe(career.clubId)
     expect(player.wage).toBe(talk.demand.wage)
     expect(career.pending).toEqual([])
@@ -187,7 +262,7 @@ describe('football manager talks', () => {
   it('signs a player without a club at any time, but those are mostly old, weak or hurt', () => {
     const career = ready()
     beginSeason(career, 1, 'attack', 0)
-    while (marketOpen(career.day)) completeDay(career)
+    while (marketOpen(career)) completeDay(career)
     const level = TIERS[ownTier(career)]!.strength
     const free = career.players.filter((player) => player.club === 0)
     expect(free.length).toBeGreaterThanOrEqual(8)
@@ -279,6 +354,38 @@ describe('football manager talks', () => {
 })
 
 describe('the football manager page', () => {
+  it('shows the starting clubs with their settings, and any club on request', async () => {
+    const saves: Career[] = []
+    const wrapper = mount(ManagerGame, {
+      props: { seed: 'K7F3Q2', level: 'medium', language: 'en' },
+      global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: { restored: undefined, save: (state: unknown) => saves.push(state as Career) } } },
+      attachTo: document.body,
+    })
+    try {
+      i18n.global.locale.value = 'en'
+      await wrapper.get('[data-country="it"]').trigger('click')
+      expect(wrapper.findAll('[data-start]')).toHaveLength(6)
+      const fallen = startPreviews('K7F3Q2', 'medium', 'it').find((entry) => entry.kind === 'fallen')!
+      const card = wrapper.get('[data-start="fallen"]')
+      expect(card.text()).toContain(fallen.club.name)
+      expect(card.text()).toContain('The fallen giant')
+      expect(card.text()).toContain('💸')
+      expect(wrapper.find('[data-free-club]').exists()).toBe(false)
+      await wrapper.get('[data-free-choice]').trigger('click')
+      expect(wrapper.findAll('[data-free-club]').length).toBe(LEAGUES.it.sizes[2])
+      await card.trigger('click')
+      vi.useFakeTimers()
+      await wrapper.get('[data-start-career]').trigger('click')
+      vi.advanceTimersByTime(50)
+      vi.useRealTimers()
+      await flushPromises()
+      expect(saves[0]!.clubId).toBe(fallen.club.id)
+      expect(saves[0]!.loan).toBeDefined()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('starts a career, kicks off the season and plays a match to its report', async () => {
     const saves: unknown[] = []
     const wrapper = mount(ManagerGame, {

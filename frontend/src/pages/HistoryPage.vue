@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '../composables/useAuth'
@@ -75,7 +76,7 @@ const replay = (session: { game: string; level: string; seed: string; language?:
             <span>{{ t(`games.levels.${session.level}`) }}</span>
             <span>{{ t(`games.outcomes.${session.outcome}`) }}<template v-if="session.score !== undefined && session.score !== null"> · {{ session.score }}</template></span>
             <span class="font-mono tabular-nums">{{ formatDuration(session.seconds) }}</span>
-            <a class="ml-auto font-mono text-xs text-primary underline" :href="replay(session)" :title="t('games.replay')">{{ session.seed }}</a>
+            <a class="ml-auto font-mono text-xs text-primary underline" :href="replay(session)" v-tooltip="t('games.replay')">{{ session.seed }}</a>
           </li>
         </ul>
       </template>

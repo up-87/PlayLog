@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { useI18n } from 'vue-i18n'
 import { fullscreen, toggleFullscreen } from '@/composables/useFullscreen'
 
@@ -11,7 +12,7 @@ const { t } = useI18n()
     type="button"
     class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 hover:border-primary hover:text-primary"
     :aria-label="t(fullscreen ? 'games.fullscreenExit' : 'games.fullscreen')"
-    :title="t(fullscreen ? 'games.fullscreenExit' : 'games.fullscreen')"
+    v-tooltip="t(fullscreen ? 'games.fullscreenExit' : 'games.fullscreen')"
     :aria-pressed="fullscreen"
     data-fullscreen
     @click="toggleFullscreen"

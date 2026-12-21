@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
@@ -171,7 +172,7 @@ const catSpot = computed(() => {
       <span class="font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(4, '0') }}</span>
     </div>
     <!-- The owner's way back: footsteps walk to the door; when they reach it, the game is over. -->
-    <div class="relative h-7 border-2 border-foreground bg-card" :class="{ 'ck-shake': near }" data-owner :aria-label="t('games.cat.owner', { seconds: Math.ceil(left / 1000) })">
+    <div class="relative h-7 border-2 border-foreground bg-card" :class="{ 'ck-shake': near }" data-owner v-tooltip="t('games.cat.owner', { seconds: Math.ceil(left / 1000) })" :aria-label="t('games.cat.owner', { seconds: Math.ceil(left / 1000) })">
       <div class="absolute inset-y-0 left-0" :class="near ? 'bg-destructive/30' : 'bg-primary/30'" :style="{ width: `${walked * 100}%` }" />
       <span class="absolute top-1/2 -translate-y-1/2 text-base leading-none" :style="{ left: `calc(${walked * 100}% - ${walked * 1.5}rem)` }">👣</span>
       <span class="absolute top-1/2 right-1 -translate-y-1/2 text-base leading-none">🚪</span>

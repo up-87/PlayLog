@@ -2400,6 +2400,14 @@
     "cardsHint": "Eine Karte pro Zug, nie eine, die in diesem Zug gekauft wurde.",
     "logTitle": "Was geschah",
     "handCount": "{count} Karten auf der Hand",
+    "tips": {
+      "points": "Uptime-Punkte: {points} von {win}",
+      "cards": "Patch-Karten: {count}",
+      "firewalls": "Gespielte Firewalls: {count}",
+      "dice": "Gewürfelt: {n}",
+      "ratio": "Die Bank nimmt {n} davon für eine Karte",
+      "hand": "{res}: {count} auf deiner Hand"
+    },
     "log": {
       "rolled": "{player} würfelt {n}.",
       "got": "{player} bekommt {got}.",
@@ -2550,9 +2558,8 @@
     },
     "menu": "Vereinsmenü",
     "newCareer": "Neue Karriere",
-    "newCareerHint": "Wähl ein Land und einen Verein. Die Vereine sind erfunden, nur die Städte sind echt.",
+    "newCareerHint": "Wähl ein Land und einen Verein für den Start. Jeder startet anders. Die Vereine sind erfunden, nur die Städte sind echt.",
     "country": "Land",
-    "suggested": "Hier starten",
     "strength": "Stärke",
     "dealing": "Die Ligen werden aufgestellt …",
     "startCareer": "Karriere starten",
@@ -2875,7 +2882,8 @@
       "cup": "Pokal",
       "continental": "Kontinentalpokal",
       "events": "Sonstiges",
-      "bonuses": "Handgelder & Prämien"
+      "bonuses": "Handgelder & Prämien",
+      "loan": "Kredit"
     },
     "club": "Verein",
     "playedShort": "Sp",
@@ -3087,7 +3095,8 @@
       "clausePaid": "{club} hat die Ausstiegsklausel von {player} gezahlt ({fee}k). Er ist weg.",
       "wageWarning": "Der Vorstand: Gehälter von {bill}k pro Woche liegen über dem Etat von {budget}k.",
       "arrivals": "Das Fenster öffnet: {names} sind jetzt im Kader.",
-      "arrivalOff": "{count} vereinbarte(r) Transfer(s) geplatzt: der Spieler hat aufgehört."
+      "arrivalOff": "{count} vereinbarte(r) Transfer(s) geplatzt: der Spieler hat aufgehört.",
+      "loanPaid": "Der Kredit ist abbezahlt. Das Geld bleibt ab jetzt bei uns."
     },
     "events": {
       "raise": {
@@ -3222,7 +3231,41 @@
       "backup": "Ergänzung"
     },
     "arriving": "Kommen, wenn das Fenster öffnet",
-    "windowShutHint": "Das Fenster ist zu. Jetzt vereinbarte Transfers werden vollzogen, wenn es wieder öffnet, in {count} Woche. | Das Fenster ist zu. Jetzt vereinbarte Transfers werden vollzogen, wenn es wieder öffnet, in {count} Wochen."
+    "windowShutHint": "Das Fenster ist zu. Jetzt vereinbarte Transfers werden vollzogen, wenn es wieder öffnet, in {count} Woche. | Das Fenster ist zu. Jetzt vereinbarte Transfers werden vollzogen, wenn es wieder öffnet, in {count} Wochen.",
+    "anyClub": "Oder such dir selbst irgendeinen Verein aus…",
+    "startMoney": "Geld zum Start",
+    "startSeats": "Plätze im Stadion",
+    "startFans": "Stimmung der Fans",
+    "startPatience": "Geduld des Vorstands",
+    "startYouth": "Nachwuchsleistungszentrum",
+    "startLoan": "Ein Kredit, der abbezahlt werden muss",
+    "startLoanText": "{weekly} pro Woche × {weeks}",
+    "starts": {
+      "underdog": {
+        "title": "Der Underdog",
+        "text": "{club} ist der kleinste Verein der Liga, und ganz {town} weiß das. Das Geld ist knapp und das Stadion klein, aber die Fans halten zum Verein und der Vorstand hat Geduld. Ein guter Ort, um das Handwerk zu lernen."
+      },
+      "academy": {
+        "title": "Die Talentschmiede",
+        "text": "{club} verkauft jeden Sommer seine besten Spieler und lebt von der eigenen Jugend. Der Kader ist jung und unfertig, das Geld knapp. Wer die Talente entwickelt, hat bald ein Vermögen im Kader."
+      },
+      "investor": {
+        "title": "Neues Geld",
+        "text": "Ein Investor hat {club} gerade gekauft und will schnell Erfolge sehen. Es gibt viel Geld für Transfers, aber in {town} traut man den neuen Besitzern noch nicht, und der Vorstand verliert schnell die Geduld."
+      },
+      "fallen": {
+        "title": "Der gefallene Riese",
+        "text": "{club} hat früher in der ersten Liga gespielt und ein großes Stadion gefüllt. Jetzt spielt der Verein in der zweiten Liga, mit einem alten, teuren Kader und einem Kredit, der jede Woche abbezahlt werden muss. Die Fans erinnern sich an bessere Zeiten und erwarten den Aufstieg."
+      },
+      "survival": {
+        "title": "Gegen den Abstieg",
+        "text": "{club} hat es gerade so in die erste Liga geschafft und ist dort die schwächste Mannschaft. Die Spieler haben ihr Selbstvertrauen verloren, und niemand erwartet viel. Der Klassenerhalt wäre schon ein Erfolg."
+      },
+      "giant": {
+        "title": "Der Riese",
+        "text": "{club} ist der größte Verein des Landes: die meisten Zuschauer, die besten Spieler, gute Anlagen. Alles außer der Meisterschaft ist ein Misserfolg, und der Vorstand wartet nicht lange."
+      }
+    }
   },
   "captcha": {
     "name": "Ich bin kein Roboter",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, defineAsyncComponent, onBeforeUnmount, provide, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -450,9 +451,9 @@ const resultText = computed(() => {
       :aria-label="t(`games.${info.id}.name`)"
     >
       <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2 short:py-1">
-        <a v-if="titleShown" href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" :title="t('games.backToGames')" data-back>←</a>
+        <a v-if="titleShown" href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" v-tooltip="t('games.backToGames')" data-back>←</a>
         <!-- In a game, back is to its title screen. -->
-        <button v-else type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" :title="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
+        <button v-else type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" v-tooltip="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
         <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
         <span v-if="!titleShown" class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
         <!-- The stages, the high scores and how to play are big buttons on the title screen: the bar repeats none of them. -->

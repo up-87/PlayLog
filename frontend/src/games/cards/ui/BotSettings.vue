@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BOT_SPEEDS } from '../engine/ai-bots'
@@ -39,16 +40,16 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
   <section class="grid max-h-[calc(100dvh-4rem)] gap-3 overflow-y-auto overscroll-contain border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.cards.botsTitle')" data-bot-settings @keydown.esc="emit('close')">
     <div class="flex items-center gap-2">
       <strong class="mr-auto text-base">{{ noBots ? '⚙' : `🤖 ${t('games.cards.botsTitle')}` }}</strong>
-      <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" :aria-label="t('games.close')" data-bot-settings-close @click="emit('close')">✓</button>
+      <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" v-tooltip="t('games.close')" :aria-label="t('games.close')" data-bot-settings-close @click="emit('close')">✓</button>
     </div>
 
     <div v-if="range[0] < range[1] && !crowd" class="grid gap-1" data-option="botCount">
       <span class="text-sm font-bold">{{ t('games.cards.botCount') }}</span>
       <div class="flex items-center gap-2">
         <div class="flex h-9 items-center border-2 border-foreground/70" role="group" :aria-label="t('games.cards.botCount')">
-          <button type="button" class="h-full px-3 font-black disabled:opacity-30" :disabled="bots.length <= range[0]" :aria-label="t('games.cards.fewerBots')" data-bots-down @click="emit('count', bots.length - 1)">−</button>
+          <button type="button" class="h-full px-3 font-black disabled:opacity-30" :disabled="bots.length <= range[0]" v-tooltip="t('games.cards.fewerBots')" :aria-label="t('games.cards.fewerBots')" data-bots-down @click="emit('count', bots.length - 1)">−</button>
           <span class="min-w-6 text-center font-black tabular-nums" data-bots>{{ bots.length }}</span>
-          <button type="button" class="h-full px-3 font-black disabled:opacity-30" :disabled="bots.length >= range[1]" :aria-label="t('games.cards.moreBots')" data-bots-up @click="emit('count', bots.length + 1)">+</button>
+          <button type="button" class="h-full px-3 font-black disabled:opacity-30" :disabled="bots.length >= range[1]" v-tooltip="t('games.cards.moreBots')" :aria-label="t('games.cards.moreBots')" data-bots-up @click="emit('count', bots.length + 1)">+</button>
         </div>
         <span class="text-xs text-muted-foreground">{{ t('games.cards.botCountHint', { min: range[0], max: range[1] }) }}</span>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
@@ -529,7 +530,7 @@ onBeforeUnmount(() => {
   <div class="flex h-full flex-col gap-2" data-runner>
     <div class="flex items-baseline justify-between text-sm">
       <span class="text-muted-foreground">{{ speeds.duck ? t('games.runner.controls') : t('games.runner.controlsEasy') }}</span>
-      <span class="ml-auto font-mono text-sm font-bold text-muted-foreground tabular-nums" :aria-label="t('games.runner.coins')" data-coins>◉ {{ coins }}</span>
+      <span class="ml-auto font-mono text-sm font-bold text-muted-foreground tabular-nums" v-tooltip="t('games.runner.coins')" :aria-label="t('games.runner.coins')" data-coins>◉ {{ coins }}</span>
       <span class="ml-3 font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(5, '0') }}</span>
     </div>
     <div ref="frameBox" class="grid min-h-[150px] flex-1 content-center">

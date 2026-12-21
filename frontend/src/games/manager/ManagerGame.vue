@@ -3,7 +3,7 @@ import { computed, provide, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGameSave, type GameProps, type GameResult } from '../registry'
 import { clubById, type Career } from './model'
-import { CALENDAR, ownClub } from './season'
+import { calendarOf, ownClub } from './season'
 import { MANAGER, money, SCREENS, type Screen } from './ui/context'
 import NewCareer from './ui/NewCareer.vue'
 import OfficeView from './ui/OfficeView.vue'
@@ -59,8 +59,9 @@ const dateLabel = computed(() => {
   const c = career.value
   if (!c) return ''
   if (c.day < 0) return t('games.manager.preseason', { season: c.season })
-  const date = CALENDAR[Math.min(c.day, CALENDAR.length - 1)]!
-  return t('games.manager.dateLabel', { season: c.season, week: c.day + 1, weeks: CALENDAR.length, kind: t(`games.manager.competition.${date.kind}`) })
+  const days = calendarOf(c).days
+  const date = days[Math.min(c.day, days.length - 1)]!
+  return t('games.manager.dateLabel', { season: c.season, week: c.day + 1, weeks: days.length, kind: t(`games.manager.competition.${date.kind}`) })
 })
 
 /** The career is over: retired by choice, or no club wants the manager. */

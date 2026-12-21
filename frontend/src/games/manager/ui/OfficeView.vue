@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Random } from '../../random'
 import { decide } from '../events'
 import { clubById } from '../model'
-import { CALENDAR, completeDay, fixtureOn, rankOf, standings } from '../season'
+import { calendarOf, completeDay, fixtureOn, rankOf, standings } from '../season'
 import { money, useManager } from './context'
 import { NOTE_ICONS, noteParams, noteText } from './texts'
 import Preseason from './Preseason.vue'
@@ -20,7 +20,7 @@ const news = computed(() => career.value.notes.filter((note) => !note.choices).s
 const today = computed(() => (career.value.day >= 0 ? fixtureOn(career.value) : undefined))
 const upcoming = computed(() => {
   const c = career.value
-  for (let day = c.day; day < CALENDAR.length && day >= 0; day++) {
+  for (let day = c.day; day < calendarOf(c).days.length && day >= 0; day++) {
     const fixture = fixtureOn(c, day)
     if (fixture) return { ...fixture, day }
   }

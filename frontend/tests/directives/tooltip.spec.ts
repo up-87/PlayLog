@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
-import { vTooltip } from '@/directives/tooltip'
+import { PRESS_DELAY, PRESS_LINGER, vTooltip } from '@/directives/tooltip'
 
 const Host = defineComponent({
   directives: { tooltip: vTooltip },
@@ -62,4 +62,45 @@ describe('v-tooltip', () => {
     expect(bubble()).toBeNull()
     wrapper.unmount()
   })
+
+  it('shows on a long press on a touch screen, swallows the tap it ends in, and stays a while after', async () => {
+    vi.useFakeTimers()
+    const clicked = vi.fn()
+    const Pressed = defineComponent({
+      directives: { tooltip: vTooltip },
+      setup: () => ({ clicked }),
+      template: '<button type="button" v-tooltip="\'Hands left\'" @click="clicked">✋</button>',
+    })
+    const wrapper = mount(Pressed, { attachTo: document.body })
+    const touch = (type: string, x = 10) => wrapper.element.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX: x, clientY: 10, bubbles: true }))
+
+    // A short tap is a tap: no tooltip, the click goes through.
+    touch('pointerdown')
+    vi.advanceTimersByTime(100)
+    touch('pointerup')
+    await wrapper.trigger('focusin')
+    await wrapper.trigger('click')
+    expect(bubble()).toBeNull()
+    expect(clicked).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(10)
+
+    // Held, it shows; the tap it ends in does nothing; it goes a while after the finger lifts.
+    touch('pointerdown')
+    vi.advanceTimersByTime(PRESS_DELAY + 10)
+    expect(bubble()?.textContent).toBe('Hands left')
+    touch('pointerup')
+    await wrapper.trigger('click')
+    expect(clicked).toHaveBeenCalledTimes(1)
+    expect(bubble()).not.toBeNull()
+    vi.advanceTimersByTime(PRESS_LINGER + 10)
+    expect(bubble()).toBeNull()
+
+    // A touch that moves is a scroll, no long press.
+    touch('pointerdown')
+    touch('pointermove', 40)
+    vi.advanceTimersByTime(PRESS_DELAY + 10)
+    expect(bubble()).toBeNull()
+    wrapper.unmount()
+  })
 })
+

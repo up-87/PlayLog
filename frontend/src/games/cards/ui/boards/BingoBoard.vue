@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BingoBall from '../bingo/BingoBall.vue'
@@ -160,7 +161,7 @@ watch(subtitle, async () => {
       <span class="grid h-full min-w-0 flex-1 items-center truncate border-2 border-foreground/70 bg-card px-2 text-sm font-bold" data-bingo-calculator>
         🧮 {{ t('games.bingo.calc.title') }} · {{ t('games.bingo.drawnCount', { count: drawn.length }) }}
       </span>
-      <button v-if="view.phase === 'draw'" type="button" class="grid h-full w-11 shrink-0 place-items-center border-2 border-foreground bg-card text-lg font-black enabled:hover:bg-muted disabled:opacity-35" :disabled="!last" :aria-label="t('games.bingo.calc.undo')" :title="t('games.bingo.calc.undo')" data-calc-undo @click="last && act({ type: 'pick', n: last })">↶</button>
+      <button v-if="view.phase === 'draw'" type="button" class="grid h-full w-11 shrink-0 place-items-center border-2 border-foreground bg-card text-lg font-black enabled:hover:bg-muted disabled:opacity-35" :disabled="!last" :aria-label="t('games.bingo.calc.undo')" v-tooltip="t('games.bingo.calc.undo')" data-calc-undo @click="last && act({ type: 'pick', n: last })">↶</button>
       <span class="grid size-12 shrink-0 place-items-center short:size-10">
         <BingoBall v-if="last && !onBalls" :key="last" :n="last" size="2.75rem" plop />
       </span>
@@ -172,7 +173,7 @@ watch(subtitle, async () => {
         class="grid size-11 shrink-0 place-items-center border-2 border-foreground bg-card text-lg font-black shadow-[2px_2px_0_var(--hard-shadow)] enabled:hover:bg-muted disabled:opacity-35 short:size-9"
         :disabled="!canRepeat"
         :aria-label="t('games.bingo.repeat')"
-        :title="t('games.bingo.repeat')"
+        v-tooltip="t('games.bingo.repeat')"
         data-bingo-repeat
         @click="act({ type: 'repeat' })"
       >⏸</button>
@@ -200,7 +201,7 @@ watch(subtitle, async () => {
     <section v-if="talkOpen && !calculator" class="relative z-10 -mb-1 grid max-h-[40svh] grid-rows-[auto_1fr] border-2 border-foreground bg-card shadow-[3px_3px_0_var(--hard-shadow)]" data-bingo-talk>
       <div class="flex items-center border-b border-border px-2 py-1">
         <strong class="mr-auto text-sm">🎤 {{ t('games.bingo.talkTitle') }}</strong>
-        <button type="button" class="grid size-7 place-items-center border-2 border-foreground/70 font-black" :aria-label="t('games.close')" @click="talkOpen = false">✓</button>
+        <button type="button" class="grid size-7 place-items-center border-2 border-foreground/70 font-black" v-tooltip="t('games.close')" :aria-label="t('games.close')" @click="talkOpen = false">✓</button>
       </div>
       <ol ref="talkList" class="m-0 grid list-none content-start gap-0.5 overflow-y-auto p-2 text-sm">
         <li v-for="each in view.talk" :key="each.seq" class="border-l-4 pl-2" :class="spokenByPlayer(each) ? (each.who === you ? 'border-primary font-bold' : 'border-foreground/40') : 'border-foreground/10 text-muted-foreground'">{{ line(each) }}</li>
@@ -226,7 +227,7 @@ watch(subtitle, async () => {
         <div v-if="calculator && summary && odds" class="grid max-w-md gap-0.5 border-2 border-foreground bg-card px-2 py-1 text-center text-xs font-bold sm:text-sm" data-calc-summary>
           <span v-if="summary.full" class="text-base font-black text-primary">🎉 {{ t('games.bingo.calc.full', { name: t('games.bingo.rowName', { card: summary.best.card + 1, row: summary.best.t + 1 }) }) }}</span>
           <template v-else>
-            <span>{{ t('games.bingo.calc.best', { name: t('games.bingo.rowName', { card: summary.best.card + 1, row: summary.best.t + 1 }), count: summary.fewest }) }} · <button type="button" class="underline decoration-dotted" :title="t('games.bingo.odds.tap')" @click="nextExpect">{{ t('games.bingo.odds.by', { ball: summary.by, chance: expect }) }}</button></span>
+            <span>{{ t('games.bingo.calc.best', { name: t('games.bingo.rowName', { card: summary.best.card + 1, row: summary.best.t + 1 }), count: summary.fewest }) }} · <button type="button" class="underline decoration-dotted" v-tooltip="t('games.bingo.odds.tap')" @click="nextExpect">{{ t('games.bingo.odds.by', { ball: summary.by, chance: expect }) }}</button></span>
             <span class="text-muted-foreground">{{ t('games.bingo.calc.soon', { next: percent(summary.next), five: percent(summary.five), ten: percent(summary.ten) }) }}</span>
           </template>
         </div>
@@ -263,7 +264,7 @@ watch(subtitle, async () => {
         @click="act({ type: 'bingo' })"
       >{{ called ? t('games.bingo.called') : 'BINGO!' }}</button>
       <button v-else type="button" class="min-w-0 flex-1 border-2 border-foreground bg-card px-3 text-sm font-black hover:bg-muted" data-calc-edit @click="act({ type: 'edit' })">✏ {{ t('games.bingo.calc.edit') }}</button>
-      <button type="button" class="grid w-11 shrink-0 place-items-center border-2 border-foreground bg-card" :class="optionsOpen ? 'bg-primary' : ''" :aria-label="t('games.bingo.viewOptions')" :title="t('games.bingo.viewOptions')" :aria-expanded="optionsOpen" data-view-options @click="optionsOpen = !optionsOpen">
+      <button type="button" class="grid w-11 shrink-0 place-items-center border-2 border-foreground bg-card" :class="optionsOpen ? 'bg-primary' : ''" :aria-label="t('games.bingo.viewOptions')" v-tooltip="t('games.bingo.viewOptions')" :aria-expanded="optionsOpen" data-view-options @click="optionsOpen = !optionsOpen">
         <span v-if="!calculator" class="size-6 rounded-full border-2 border-foreground/40" :style="{ background: BALL_HEX[prefs.color] }" />
         <span v-else class="text-lg">⚙</span>
       </button>
@@ -272,7 +273,7 @@ watch(subtitle, async () => {
         <div v-if="!calculator" class="grid gap-1">
           <span class="text-xs font-bold">{{ t('games.bingo.stampColor') }}</span>
           <div class="flex justify-between" role="group">
-            <button v-for="each in BALL_COLORS" :key="each" type="button" class="size-9 rounded-full border-2" :class="each === prefs.color ? 'border-foreground ring-2 ring-foreground' : 'border-transparent'" :style="{ background: BALL_HEX[each] }" :aria-label="t(`games.bingo.colors.${each}`)" :aria-pressed="each === prefs.color" :data-color="each" @click="prefs.color = each" />
+            <button v-for="each in BALL_COLORS" :key="each" type="button" class="size-9 rounded-full border-2" :class="each === prefs.color ? 'border-foreground ring-2 ring-foreground' : 'border-transparent'" :style="{ background: BALL_HEX[each] }" v-tooltip="t(`games.bingo.colors.${each}`)" :aria-label="t(`games.bingo.colors.${each}`)" :aria-pressed="each === prefs.color" :data-color="each" @click="prefs.color = each" />
           </div>
         </div>
         <div class="grid gap-1">
@@ -296,9 +297,9 @@ watch(subtitle, async () => {
         <button type="button" class="h-8 border-2 border-foreground/70 text-sm font-black hover:border-primary" @click="optionsOpen = false">✓</button>
       </section>
       <div class="flex shrink-0 items-stretch border-2 border-foreground bg-card" role="group" :aria-label="t('games.bingo.views')">
-        <button type="button" class="px-3 text-lg font-black hover:bg-muted" :aria-label="t('games.bingo.previous')" data-view-prev @click="step(-1)">‹</button>
+        <button type="button" class="px-3 text-lg font-black hover:bg-muted" v-tooltip="t('games.bingo.previous')" :aria-label="t('games.bingo.previous')" data-view-prev @click="step(-1)">‹</button>
         <span class="grid min-w-16 place-items-center px-1 text-xs leading-tight font-black tabular-nums" data-view-number>{{ viewLabel }}<br />{{ shown + 1 }}/{{ views }}</span>
-        <button type="button" class="px-3 text-lg font-black hover:bg-muted" :aria-label="t('games.bingo.next')" data-view-next @click="step(1)">›</button>
+        <button type="button" class="px-3 text-lg font-black hover:bg-muted" v-tooltip="t('games.bingo.next')" :aria-label="t('games.bingo.next')" data-view-next @click="step(1)">›</button>
       </div>
     </div>
   </div>

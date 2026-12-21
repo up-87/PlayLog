@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sprite, themeColor, usePixelScreen } from '../pixels'
@@ -219,7 +220,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="grid justify-items-center gap-2" data-breaker>
     <div class="flex w-full items-baseline gap-3 text-sm">
-      <span class="mr-auto font-mono tracking-widest" :aria-label="t('games.breaker.lives', { count: lives })" data-lives>
+      <span class="mr-auto font-mono tracking-widest" v-tooltip="t('games.breaker.lives', { count: lives })" :aria-label="t('games.breaker.lives', { count: lives })" data-lives>
         <span v-for="life in LIVES" :key="life" :class="life <= lives ? 'text-primary' : 'text-muted-foreground/40'">■</span>
       </span>
       <span class="text-xs text-muted-foreground">{{ t('games.breaker.bricksLeft', { count: bricks.filter((brick) => brick.hits > 0).length, total }) }}</span>

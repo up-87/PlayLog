@@ -3,7 +3,7 @@ import {
   BUILDS, CAPACITY, clubById, makePlayer, overall, playerById, squadOf, TIERS, valueOf, wageFor,
   type Career, type Note, type Player,
 } from './model'
-import { acceptJob, answerPromise, note, payOut, sell } from './season'
+import { acceptJob, answerPromise, calendarOf, note, payOut, sell } from './season'
 
 /*
  * What happens between the matches: a player wants more money, the paper wants an interview, a
@@ -106,7 +106,7 @@ export const EVENTS: Record<string, EventDef> = {
     },
   },
   flu: {
-    weight: (career) => (career.day > 10 && career.day < 34 ? 1.5 : 0),
+    weight: (career) => (career.day > calendarOf(career).days.length * 0.22 && career.day < calendarOf(career).days.length * 0.75 ? 1.5 : 0),
     make: () => ({ choices: ['rest', 'trainOn'] }),
     resolve: (career, _, choice, random) => {
       const ill = random.shuffle(squad(career)).slice(0, random.between(3, 6))

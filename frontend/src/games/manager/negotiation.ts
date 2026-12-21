@@ -220,7 +220,7 @@ export const dealCost = (talk: Talk, terms: Terms) => talk.fee + terms.signOn
 export const freeMoney = (career: Career) => career.money - committed(career)
 
 /** Whether a deal for [player] agreed now waits for the next window: a transfer from a club while the window is shut (one without a club signs at once). */
-export const waitsForWindow = (career: Career, talk: Talk, player: Player) => !talk.renewal && player.club > 0 && !marketOpen(career.day)
+export const waitsForWindow = (career: Career, talk: Talk, player: Player) => !talk.renewal && player.club > 0 && !marketOpen(career)
 
 /**
  * Closes the deal after he agreed: signs (or keeps) him now, or, outside a window, books the
