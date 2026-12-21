@@ -14,7 +14,7 @@ import { decodeRules, encodeRules, groupedCode } from '@/games/cards/engine/rule
 import { PRESETS } from '@/games/cards/games/presets'
 import en from '@/i18n/en/games.json'
 import de from '@/i18n/de/games.json'
-import { TableHost } from '@/games/cards/table'
+import { END_PAUSE_MS, TableHost } from '@/games/cards/table'
 import type { Snapshot } from '@/games/cards/protocol'
 import { chess, ttt, type ChessState, type GridState } from '@/games/cards/games/duels'
 
@@ -605,6 +605,31 @@ describe('the table', () => {
       const filled = state.board.filter(Boolean).length
       vi.advanceTimersByTime(3000)
       expect(state.board.filter(Boolean).length).toBe(filled + 1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('keeps an ended game on the table a moment, nobody moving, before it is scored', () => {
+    vi.useFakeTimers()
+    try {
+      const { table, sent } = make()
+      table.join('ann', 'Ann')
+      table.configure({ game: 'ttt' })
+      table.start()
+      const state = table.match!.state as GridState
+      const ids = table.match!.seats.map(seat => seat.id)
+      // The first to move takes the top row.
+      const first = ids[state.turn]!
+      for (const move of [0, 3, 1, 4, 2]) table.act(ids[state.turn]!, { move })
+      expect(sent.get('host')!.match).not.toBeNull()
+      expect(table.last).toBeNull()
+      table.act(ids[state.turn]!, { move: 5 })
+      expect(state.board[5]).toBeFalsy()
+      vi.advanceTimersByTime(END_PAUSE_MS - 100)
+      expect(table.match).not.toBeNull()
+      vi.advanceTimersByTime(200)
+      expect(table.match).toBeNull()
+      expect(sent.get('host')!.last!.end.winners).toEqual([first])
     } finally {
       vi.useRealTimers()
     }

@@ -10,6 +10,9 @@ import type { ChatLine, LastResult, LobbySettings, Member, Snapshot } from './pr
 /** The names the host's bots start with; the host may rename them. */
 export const BOT_NAMES = ['Ace Ada', 'Bluff Bo', 'Captain Clubs', 'Dex Deal', 'Eve Even', 'Flush Flo', 'Gus Gamble', 'Hattie Hearts', 'Ivy Joker']
 
+/** How long the table shows a game that just ended, its winner's empty hand and the last card played, before the summary. */
+export const END_PAUSE_MS = 2200
+
 const DEFAULT_SETTINGS: LobbySettings = { game: null, options: {}, tokens: DEFAULT_TOKENS, botLevel: 'medium', botSpeed: 'normal' }
 
 type Match = {
@@ -41,6 +44,9 @@ export class TableHost {
   private clock: ReturnType<typeof setTimeout> | undefined
   /** Held while the solo player has the settings open over the table. */
   private held = false
+  /** A game just ended: its last moves stay in sight a moment before it is scored and the summary shows. */
+  private ending: ReturnType<typeof setTimeout> | undefined
+  private readonly endPause: number
   private readonly host: string
   private readonly solo: boolean
   private readonly publish: (member: string, snapshot: Snapshot) => void
@@ -56,7 +62,10 @@ export class TableHost {
     publish: (member: string, snapshot: Snapshot) => void
     refuse: (member: string, key: string) => void
     rng?: Rng
+    /** How long an ended game stays on the table before it is scored (ms); 0 scores it at once. */
+    endPause?: number
   }) {
+    this.endPause = parts.endPause ?? END_PAUSE_MS
     this.host = parts.host.id
     this.solo = parts.solo
     this.publish = parts.publish
@@ -227,6 +236,8 @@ export class TableHost {
     if (!this.match) return
     this.bots?.stop()
     clearTimeout(this.clock)
+    clearTimeout(this.ending)
+    this.ending = undefined
     this.match = null
     this.bots = null
     this.changed()
@@ -252,7 +263,7 @@ export class TableHost {
     if (on) {
       this.bots?.stop()
       clearTimeout(this.clock)
-    } else if (this.match && !this.match.paused.length) {
+    } else if (this.match && !this.match.paused.length && !this.ending) {
       this.bots?.poke()
       this.schedule()
     }
@@ -261,7 +272,7 @@ export class TableHost {
   /** The host ends the game where it stands; it counts as played. */
   endMatch() {
     if (!this.match) return
-    this.conclude(this.match.game.finish(this.match.state))
+    this.conclude(this.match.game.ended(this.match.state) ?? this.match.game.finish(this.match.state))
   }
 
   /** An action from [member]'s phone. */
@@ -269,6 +280,7 @@ export class TableHost {
     const seat = this.match?.seats.findIndex(each => each.id === member) ?? -1
     if (!this.match || seat < 0) return this.refuse(member, 'cards.errors.notPlaying')
     if (this.match.paused.length) return this.refuse(member, 'cards.errors.paused')
+    if (this.ending) return
     this.apply(seat, action, member)
   }
 
@@ -301,6 +313,8 @@ export class TableHost {
     const match = this.match!
     this.bots?.stop()
     clearTimeout(this.clock)
+    clearTimeout(this.ending)
+    this.ending = undefined
     this.scores.record(match.game.id, match.seats, end)
     if (match.game.gambling) this.tokens.settle(end, this.settings.tokens)
     this.last = { game: match.game.id, seats: match.seats, end, id: match.id, startedAt: match.startedAt, endedAt: Date.now(), level: this.settings.botLevel }
@@ -317,7 +331,19 @@ export class TableHost {
     const match = this.match
     if (match) {
       const end = match.game.ended(match.state)
-      if (end) return this.conclude(end)
+      if (end && this.endPause <= 0) return this.conclude(end)
+      if (end) {
+        // The last card lands and the empty hand shows first; nobody moves meanwhile, then the game is scored.
+        if (!this.ending) {
+          this.bots?.stop()
+          clearTimeout(this.clock)
+          this.ending = setTimeout(() => {
+            this.ending = undefined
+            if (this.match === match) this.conclude(match.game.ended(match.state) ?? end)
+          }, this.endPause)
+        }
+        return this.broadcast()
+      }
       // Paused or held, nobody moves and no clock runs.
       if (!match.paused.length && !this.held) {
         this.bots?.poke()
@@ -381,6 +407,7 @@ export class TableHost {
   close() {
     this.bots?.stop()
     clearTimeout(this.clock)
+    clearTimeout(this.ending)
   }
 
 }
