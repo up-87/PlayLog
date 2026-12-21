@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
 import ManagerGame from '@/games/manager/ManagerGame.vue'
+import PitchView from '@/games/manager/ui/PitchView.vue'
 import { SAVE_GAME } from '@/games/registry'
 import { decide } from '@/games/manager/events'
 import { stepMinute } from '@/games/manager/match'
@@ -650,6 +651,33 @@ describe('the football manager page', () => {
     expect(rows.some((row) => row.text().includes(`/${i18n.global.t('games.manager.weekShort')}`))).toBe(false)
     expect(wrapper.findAll('[data-contract-ends]')).toHaveLength(1)
     expect(wrapper.get(`[data-player="${squad[0]!.id}"]`).find('[data-contract-ends]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('moves the players on the pitch each their own way, not as one block', async () => {
+    const career = newCareer('K7F3Q2', 'medium', 'de')
+    takeOver(career, startingClub(career.clubs).id)
+    beginSeason(career, 0, 'attack', 0)
+    const random = matchRandom(career)
+    const prepared = prepareMatch(career, random)!
+    const home = clubById(career, prepared.state.sides[0].club)
+    const away = clubById(career, prepared.state.sides[1].club)
+    const wrapper = mount(PitchView, { props: { state: prepared.state, frame: 0, home, away } })
+    const spots = () => wrapper.findAll('g.mover').slice(0, 11).map((node) => (node.attributes('style') ?? '').match(/translate\(([\d.-]+)px, ([\d.-]+)px\)/)!.slice(1).map(Number))
+    const before = spots()
+    stepMinute(prepared.state, prepared.find, random)
+    prepared.state.ball = { x: 80, y: 20 }
+    prepared.state.holder = 0
+    await wrapper.setProps({ frame: 1 })
+    const after = spots()
+    const moves = after.map(([x, y], index) => [x! - before[index]![0]!, y! - before[index]![1]!])
+    const xs = new Set(moves.slice(1).map(([dx]) => dx!.toFixed(1)))
+    const ys = new Set(moves.slice(1).map(([, dy]) => dy!.toFixed(1)))
+    expect(xs.size).toBeGreaterThan(5)
+    expect(ys.size).toBeGreaterThan(5)
+    // Each at his own pace.
+    const paces = new Set(wrapper.findAll('g.mover').slice(0, 11).map((node) => (node.attributes('style') ?? '').match(/transition-duration: (\d+)ms/)?.[1]))
+    expect(paces.size).toBeGreaterThan(4)
     wrapper.unmount()
   })
 

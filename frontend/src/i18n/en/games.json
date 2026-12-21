@@ -2446,7 +2446,7 @@
     "description": "Turn-based tactics against a bot: build troopers, tanks, mortars and copters, take cities for their income, use forests and hills as cover, and take the enemy’s headquarters.",
     "board": "The battle map",
     "guide": {
-      "goal": "Take the bot’s headquarters, or destroy all its units. After day 40 the side holding more properties wins.",
+      "goal": "Take the bot’s headquarters, or destroy its whole army once it holds no factory or airfield to build another. After day 40 the side holding more properties wins.",
       "how": "Tap one of your units to see where it can go (blue) and what it can strike (red), tap where it goes, then strike, capture or wait. Each unit acts once a turn. A free factory or airfield of yours builds a unit when tapped; it moves from the next turn.\nEvery property you hold pays 1000 a day. Troopers and breakers capture: each turn on a property takes off their health (20 in all); moving away starts it over. Units on your own properties are repaired at the start of your turn (copters at airfields), for a share of their price.\nA unit hits as hard as it is healthy, and a hurt one captures slower. Cover protects: each ★ of the tile takes a tenth off the damage (copters get none). A unit struck from beside it strikes back if it survives; mortars and launchers strike from afar, only without moving, and nothing strikes back at them. Tap an enemy to see where it could strike next turn.",
       "easy": "The bot builds whatever it likes, strikes carelessly and never thinks about your answer.",
       "medium": "The bot builds against your army and keeps its units out of harm’s way some of the time.",

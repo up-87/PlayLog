@@ -456,7 +456,7 @@ function logText(entry: Entry): string {
       <template v-else>
         <span class="size-3 shrink-0 border-2 border-black/70" :style="{ background: SIDE[over ? (game.phase as { winner: 0 | 1 }).winner : (game.turn as 0 | 1)] }" />
         <p class="m-0 min-w-0 flex-1 text-sm leading-tight font-black" :class="{ 'text-muted-foreground': !yours && !over }" role="status" aria-live="polite" data-banner>{{ hint }}<span v-if="!yours && !over" class="front-dots"> •••</span></p>
-        <button v-if="yours" type="button" class="h-full border-2 border-foreground bg-foreground px-3 text-sm font-black text-background disabled:opacity-40" :disabled="busy" v-tooltip="t('games.front.endTurn')" data-end-turn @click="finishTurn">⏭️ {{ t('games.front.endTurn') }}</button>
+        <button v-if="yours" type="button" class="h-full border-2 border-foreground bg-foreground px-3 text-sm font-black text-background disabled:opacity-40" :disabled="busy" data-end-turn @click="finishTurn">⏭️ {{ t('games.front.endTurn') }}</button>
       </template>
     </div>
   </div>

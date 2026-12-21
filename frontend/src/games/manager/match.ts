@@ -51,6 +51,8 @@ export type MatchState = {
   /** Where the ball is, 0–100 from the home goal to the away goal, and across. */
   ball: { x: number; y: number }
   possession: [number, number]
+  /** Who had the ball this minute: for the pitch drawn from above. */
+  holder?: Side
   shots: [number, number]
   /** Who got hurt, by id: the weeks follow after the match. */
   hurt: number[]
@@ -169,6 +171,7 @@ export function stepMinute(state: MatchState, find: Lookup, random: Random, inju
   const share = Math.pow(home.mid, 1.6) / (Math.pow(home.mid, 1.6) + Math.pow(away.mid, 1.6))
   const side: Side = random.next() < share ? 0 : 1
   state.possession[side]++
+  state.holder = side
   const other: Side = side === 0 ? 1 : 0
   const towards = (depth: number) => (side === 0 ? 50 + depth / 2 : 50 - depth / 2)
   state.ball = { x: state.ball.x * 0.5 + towards(random.between(10, 60)) * 0.5, y: random.between(15, 85) }

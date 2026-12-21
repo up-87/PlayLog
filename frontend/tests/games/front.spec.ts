@@ -181,6 +181,15 @@ describe('Grid Front', () => {
     front.endTurn(game)
     expect(game.phase).toEqual({ kind: 'over', winner: front.BOT, why: 'days' })
 
+    // Losing the last unit is no defeat while a factory can build another.
+    const rebuild = bare()
+    rebuild.terrain[tileAt(2, 2)] = 'factory'
+    rebuild.owner[tileAt(2, 2)] = front.BOT
+    const tank = put(rebuild, 'heavy', 0, 4, 6)
+    const lone = put(rebuild, 'trooper', 1, 4, 4, 10)
+    front.act(rebuild, { unit: tank.id, to: tileAt(4, 5), action: 'strike', target: lone.id })
+    expect(rebuild.phase.kind).toBe('play')
+
     const rout = bare()
     const heavy = put(rout, 'heavy', 0, 4, 6)
     const last = put(rout, 'trooper', 1, 4, 4, 10)

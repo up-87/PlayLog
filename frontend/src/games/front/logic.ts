@@ -4,7 +4,8 @@
  * Units move by their kind's way of moving (feet, boots, treads, wheels, rotors) over plains, roads,
  * forests, hills, rivers and the sea, and strike what they reach. A unit's strength is its health:
  * a hurt unit hits softer and takes longer to capture. Terrain gives cover. Taking the enemy's
- * headquarters, or destroying all its units, wins; after the last day the bigger side wins.
+ * headquarters, or destroying all its units once it holds no factory or airfield to build more, wins;
+ * after the last day the bigger side wins.
  *
  * Everything works on a plain JSON game (it is saved as it is) and changes it in place. Chance (a
  * little luck in each strike, the easy bot's whims) comes from the seed and a count of draws, so a
@@ -462,6 +463,7 @@ export function act(g: Game, order: Order): boolean {
       g.capture[tile] = CAPTURE
       note(g, { p, kind: 'captured', at: tile, unit: unit.kind, to: before ?? undefined })
       if (g.terrain[tile] === 'hq') win(g, p, 'hq')
+      else if (before !== null && routed(g, before)) win(g, p, 'rout')
     } else note(g, { p, kind: 'capturing', at: tile, n: g.capture[tile], unit: unit.kind })
   }
   return true
@@ -471,8 +473,13 @@ function destroy(g: Game, unit: Unit, by: number) {
   g.units = g.units.filter(other => other.id !== unit.id)
   if (g.capture[unit.at] !== CAPTURE) g.capture[unit.at] = CAPTURE
   note(g, { p: by, kind: 'destroyed', at: unit.at, other: unit.kind, to: unit.owner, uid: unit.id })
-  const side = unit.owner
-  if (g.phase.kind === 'play' && g.players[side]!.hadUnits && !g.units.some(other => other.owner === side)) win(g, by, 'rout')
+  if (routed(g, unit.owner)) win(g, by, 'rout')
+}
+
+/** Whether [side] is beaten: it had an army, has none left and holds nothing to build a new one. */
+function routed(g: Game, side: number): boolean {
+  if (g.phase.kind !== 'play' || !g.players[side]!.hadUnits || g.units.some(other => other.owner === side)) return false
+  return !g.terrain.some((kind, tile) => BUILDS[kind] && g.owner[tile] === side)
 }
 
 function win(g: Game, p: number, why: 'hq' | 'rout' | 'days') {

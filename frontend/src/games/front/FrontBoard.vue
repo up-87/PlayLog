@@ -91,7 +91,7 @@ const unitPaint = (unit: Unit) => paint(UNIT_SPRITES[unit.kind], sideColor(unit.
     <!-- Where the chosen unit may go and strike, what an enemy threatens. -->
     <g pointer-events="none">
       <rect v-for="tile in marks.threat" :key="`t${tile}`" :x="xOf(tile)" :y="yOf(tile)" width="1" height="1" fill="#f97316" opacity="0.35" data-threat />
-      <rect v-for="tile in marks.move" :key="`m${tile}`" :x="xOf(tile) + 0.03" :y="yOf(tile) + 0.03" width="0.94" height="0.94" fill="#60a5fa" opacity="0.5" class="front-pulse" data-move />
+      <rect v-for="tile in marks.move" :key="`m${tile}`" :x="xOf(tile) + 0.03" :y="yOf(tile) + 0.03" width="0.94" height="0.94" fill="#60a5fa" opacity="0.6" class="front-pulse" data-move />
       <rect v-for="tile in marks.strike" :key="`s${tile}`" :x="xOf(tile) + 0.03" :y="yOf(tile) + 0.03" width="0.94" height="0.94" fill="#ef4444" opacity="0.55" class="front-pulse" data-strike />
       <rect v-if="picked !== undefined" :x="xOf(picked) + 0.04" :y="yOf(picked) + 0.04" width="0.92" height="0.92" fill="none" stroke="#facc15" stroke-width="0.08" data-picked />
     </g>
@@ -160,7 +160,7 @@ const unitPaint = (unit: Unit) => paint(UNIT_SPRITES[unit.kind], sideColor(unit.
 .front-done { filter: grayscale(0.75) brightness(0.8); }
 .front-pulse { animation: front-pulse 1.2s ease-in-out infinite; }
 .front-pop { animation: front-pop 1.1s ease-out forwards; }
-@keyframes front-pulse { 50% { opacity: 0.3; } }
+@keyframes front-pulse { 50% { opacity: 0.4; } }
 @keyframes front-pop {
   from { opacity: 0; transform: translateY(0.35px); }
   15% { opacity: 1; transform: translateY(0); }
