@@ -10,11 +10,13 @@ import type { Level } from '../registry'
  * a kickback in the left outlane.
  *
  * The rules: the top lanes, all lit, raise the bonus multiplier and relight the kickback; the
- * flippers move the lit lanes. The drop targets light a lock at the scoop; two balls locked start
- * a three-ball multiball, when the ramp pays a jackpot that grows each time and, after two, the
- * scoop a super jackpot. Every third bank of targets lights an extra ball on the ramp. Shots made
- * one right after another are combos. When a ball drains, its bonus is counted, times the
- * multiplier. Pixels and seconds throughout, in the table's own coordinates.
+ * flippers move the lit lanes. A bank of drop targets, or two orbits, light a lock at the scoop;
+ * two balls locked start a three-ball multiball, when the ramp pays a jackpot that grows each time
+ * and, after two, the scoop a super jackpot; the orbit adds a ball once. Every third bank of
+ * targets lights an extra ball on the ramp. Thirty spins light a mystery award at the scoop. Three
+ * ramps start a hurry-up the orbit collects; forty pops a pop frenzy. Multiball, hurry-up and
+ * frenzy all played light Supernova at the scoop, the wizard mode. Shots made one right after
+ * another are combos. When a ball drains, its bonus is counted, times the multiplier. Pixels and seconds throughout, in the table's own coordinates.
  */
 export const WIDTH = 192
 export const HEIGHT = 320
@@ -155,6 +157,21 @@ export type Pinball = {
   kickback: boolean
   saveUntil: number
   saveArmed: boolean
+  /** The modes: a hurry-up counting down until the orbit collects it, pop frenzy, double scoring, and Supernova, the wizard mode. */
+  hurryValue: number
+  hurryUntil: number
+  frenzyUntil: number
+  doubleUntil: number
+  novaUntil: number
+  novaLit: boolean
+  mysteryLit: boolean
+  /** Whether the orbit can still add a ball to this multiball. */
+  addABall: boolean
+  /** Counted towards the next mystery (spins), frenzy (pops), hurry-up (ramps), lock (orbits). */
+  counts: { spins: number; pops: number; ramps: number; orbits: number }
+  /** The modes played since the last Supernova: all three light it. */
+  played: { multiball: boolean; hurry: boolean; frenzy: boolean }
+  mysteries: number
   /** Balls still to come out of the scoop when multiball starts. */
   toEject: number
   nextEject: number
@@ -182,13 +199,21 @@ export function newPinball(level: Level): Pinball {
     bumpers: [{ x: 121, y: 88, r: 10, lit: 0 }, { x: 150, y: 86, r: 10, lit: 0 }, { x: 136, y: 112, r: 10, lit: 0 }],
     balls: [newBall(0)], time: 0, score: 0, ball: 1, ballsLeft: RULES[level].balls - 1, extraBalls: 0, bonusX: 1,
     lanes: [false, false, false], skillLane: 1, skillUntil: 0, targets: [true, true, true], banks: 0,
-    lockLit: false, locked: 0, multiball: false, jackpot: 50000, jackpots: 0, superLit: false, extraLit: false, kickback: true,
+    lockLit: level === 'easy', locked: 0, multiball: false, jackpot: 50000, jackpots: 0, superLit: false, extraLit: false, kickback: true,
+    hurryValue: 0, hurryUntil: 0, frenzyUntil: 0, doubleUntil: 0, novaUntil: 0, novaLit: false, mysteryLit: false, addABall: false,
+    counts: { spins: 0, pops: 0, ramps: 0, orbits: 0 }, played: { multiball: false, hurry: false, frenzy: false }, mysteries: 0,
     saveUntil: 0, saveArmed: true, toEject: 0, nextEject: 0, lastShot: -10, combo: 0, tally: emptyTally(), bonusUntil: 0,
     charge: 0, charging: false, spinner: 0, slingKick: { left: 0, right: 0 }, cooldowns: {}, events: [], over: false,
   }
 }
 
+/** What every award is multiplied by now: double scoring, and Supernova. */
+export const scoring = (game: Pinball) => (game.time < game.doubleUntil ? 2 : 1) * (game.time < game.novaUntil ? 2 : 1)
+export const frenzy = (game: Pinball) => game.time < game.frenzyUntil
+export const supernova = (game: Pinball) => game.time < game.novaUntil
+
 function award(game: Pinball, kind: string, points: number, at: Vec) {
+  points *= scoring(game)
   game.score += points
   game.events.push({ kind, x: at.x, y: at.y, points })
 }
@@ -326,6 +351,7 @@ export function step(game: Pinball, dt: number) {
     if (ball.heldUntil !== undefined && game.time >= ball.heldUntil) kickOut(game, ball)
     searchIfStuck(game, ball)
   }
+  timeModes(game, dt)
   // Multiball: the balls come out of the scoop one by one.
   if (game.toEject && game.time >= game.nextEject) {
     game.toEject--
@@ -387,7 +413,7 @@ function moveBall(game: Pinball, ball: Ball, h: number, gravity: number) {
         ball.vx += normal.x * 150
         ball.vy += normal.y * 150
         game.slingKick[left ? 'left' : 'right'] = 0.12
-        award(game, 'sling', 30, ball)
+        award(game, 'sling', frenzy(game) ? 1000 : 30, ball)
       }
     }
   }
@@ -406,7 +432,8 @@ function moveBall(game: Pinball, ball: Ball, h: number, gravity: number) {
     if (ready(game, `bumper${index}`, 0.06)) {
       bumper.lit = 0.18
       game.tally.bumpers++
-      award(game, 'bumper', 100, bumper)
+      award(game, 'bumper', frenzy(game) ? 2500 : 100, bumper)
+      if (!frenzy(game) && !game.multiball && ++game.counts.pops >= 40) startFrenzy(game)
     }
   })
   TARGETS.forEach((target, index) => {
@@ -484,12 +511,19 @@ function sensors(game: Pinball, ball: Ball, py: number) {
     const spins = Math.max(1, Math.floor(Math.abs(ball.vy) / 30))
     game.spinner = Math.min(4, game.spinner + spins / 4)
     game.tally.spins += spins
-    award(game, 'spinner', 50 * spins, v(12, SPINNER_Y))
+    award(game, 'spinner', (frenzy(game) ? 500 : 50) * spins, v(12, SPINNER_Y))
+    game.counts.spins += spins
+    if (!game.mysteryLit && game.counts.spins >= 30) {
+      game.counts.spins = 0
+      game.mysteryLit = true
+      say(game, 'mysteryLit')
+    }
   }
   if (Math.hypot(ball.x - ORBIT_TOP.x, ball.y - ORBIT_TOP.y) < 9 && ready(game, 'orbit', 1.2)) {
     game.tally.orbits++
     award(game, 'orbit', 2500, ORBIT_TOP)
     shot(game, ORBIT_TOP)
+    orbitMade(game)
   }
   if (Math.hypot(ball.x - SCOOP.x, ball.y - SCOOP.y) < 5 && Math.hypot(ball.vx, ball.vy) < 360) scoop(game, ball)
   // The kickback sends a ball in the left outlane back up.
@@ -509,12 +543,25 @@ function scoop(game: Pinball, ball: Ball) {
   ball.vy = 0
   ball.heldUntil = game.time + 1
   shot(game, SCOOP)
+  if (supernova(game)) {
+    award(game, 'jackpot', 100000, SCOOP)
+    say(game, 'novaShot')
+    return
+  }
+  if (game.novaLit && !game.multiball) {
+    startNova(game, ball)
+    return
+  }
   if (game.multiball) {
     if (game.superLit) {
       game.superLit = false
       award(game, 'super', game.jackpot * 3, SCOOP)
       say(game, 'superSay', game.jackpot * 3)
     } else award(game, 'scoop', 2000, SCOOP)
+    return
+  }
+  if (game.mysteryLit) {
+    mystery(game)
     return
   }
   if (game.lockLit) {
@@ -527,11 +574,14 @@ function scoop(game: Pinball, ball: Ball) {
       game.multiball = true
       game.jackpot = 50000
       game.jackpots = 0
+      game.addABall = true
+      game.played.multiball = true
       ball.heldUntil = game.time + 1.6
       game.toEject = 2
       game.nextEject = game.time + 2.1
       game.saveUntil = game.time + 12
       say(game, 'multiball')
+      checkNova(game)
     } else {
       // The ball stays locked; a new one comes to the plunger.
       game.balls = game.balls.filter(each => each !== ball)
@@ -574,13 +624,19 @@ function rampMade(game: Pinball) {
   const at = RAMP[RAMP.length - 1]!
   game.tally.ramps++
   shot(game, RAMP[4]!)
-  if (game.multiball) {
+  if (supernova(game)) {
+    award(game, 'jackpot', 100000, at)
+    say(game, 'novaShot')
+  } else if (game.multiball) {
     award(game, 'jackpot', game.jackpot, at)
     say(game, 'jackpotSay', game.jackpot)
     game.jackpot += 10000
     game.jackpots++
     if (game.jackpots % 2 === 0) game.superLit = true
-  } else award(game, 'ramp', 5000, at)
+  } else {
+    award(game, 'ramp', 5000, at)
+    if (!game.hurryValue && ++game.counts.ramps >= 3) startHurry(game)
+  }
   if (game.extraLit) {
     game.extraLit = false
     game.extraBalls++
@@ -604,9 +660,15 @@ function drain(game: Pinball) {
   if (game.multiball && game.balls.length + game.toEject <= 1) {
     game.multiball = false
     game.superLit = false
+    game.addABall = false
+    if (supernova(game)) game.novaUntil = game.time
     say(game, 'multiballOver')
   }
   if (game.balls.length || game.toEject) return
+  game.hurryValue = 0
+  game.frenzyUntil = Math.min(game.frenzyUntil, game.time)
+  game.doubleUntil = Math.min(game.doubleUntil, game.time)
+  game.novaUntil = Math.min(game.novaUntil, game.time)
   // The ball is over: count its bonus first.
   const tally = game.tally
   const bonus = (tally.ramps * 2000 + tally.orbits * 1500 + tally.lanes * 1000 + tally.targets * 300 + tally.bumpers * 20 + tally.spins * 10) * game.bonusX
@@ -634,4 +696,112 @@ function nextBall(game: Pinball) {
   game.saveArmed = true
   if (game.level === 'easy') game.kickback = true
   game.balls = [newBall(game.time)]
+}
+
+// ---- The modes ----
+
+function timeModes(game: Pinball, dt: number) {
+  if (game.hurryValue) {
+    // The hurry-up counts down from 150,000 to 30,000, and is gone after 20 seconds.
+    game.hurryValue = Math.max(30000, game.hurryValue - dt * 6000)
+    if (game.time >= game.hurryUntil) {
+      game.hurryValue = 0
+      say(game, 'hurryOver')
+    }
+  }
+  const ended = (until: number) => until > 0 && game.time >= until && game.time - dt < until
+  if (ended(game.frenzyUntil)) say(game, 'frenzyOver')
+  if (ended(game.doubleUntil)) say(game, 'doubleOver')
+  if (ended(game.novaUntil)) {
+    game.novaLit = false
+    say(game, 'novaOver')
+  }
+}
+
+function startHurry(game: Pinball) {
+  game.counts.ramps = 0
+  game.hurryValue = 150000
+  game.hurryUntil = game.time + 20
+  game.played.hurry = true
+  say(game, 'hurry')
+  checkNova(game)
+}
+
+function startFrenzy(game: Pinball) {
+  game.counts.pops = 0
+  game.frenzyUntil = game.time + 20
+  game.played.frenzy = true
+  say(game, 'frenzy')
+  checkNova(game)
+}
+
+/** All three modes played light Supernova at the scoop. */
+function checkNova(game: Pinball) {
+  const { multiball, hurry, frenzy: frenzied } = game.played
+  if (!multiball || !hurry || !frenzied || game.novaLit) return
+  game.novaLit = true
+  say(game, 'novaLit')
+}
+
+/** Supernova: four balls, everything scoring double, every major shot 100,000, for 40 seconds. */
+function startNova(game: Pinball, ball: Ball) {
+  game.novaLit = false
+  game.played = { multiball: false, hurry: false, frenzy: false }
+  game.novaUntil = game.time + 40
+  game.multiball = true
+  game.jackpot = 50000
+  game.jackpots = 0
+  game.addABall = true
+  ball.heldUntil = game.time + 2
+  game.toEject = 3
+  game.nextEject = game.time + 2.4
+  game.saveUntil = game.time + 20
+  award(game, 'super', 50000, SCOOP)
+  say(game, 'nova')
+}
+
+function orbitMade(game: Pinball) {
+  if (supernova(game)) {
+    award(game, 'jackpot', 100000, ORBIT_TOP)
+    say(game, 'novaShot')
+  }
+  if (game.hurryValue) {
+    const value = Math.round(game.hurryValue / 1000) * 1000
+    game.hurryValue = 0
+    award(game, 'jackpot', value, ORBIT_TOP)
+    say(game, 'hurrySay', value * scoring(game))
+  }
+  if (game.multiball && game.addABall) {
+    // Add-a-ball: one more out of the scoop.
+    game.addABall = false
+    game.toEject++
+    game.nextEject = Math.max(game.nextEject, game.time + 0.6)
+    game.saveUntil = Math.max(game.saveUntil, game.time + 5)
+    say(game, 'addBall')
+  }
+  // Two orbits light the lock too, as a bank of targets does.
+  if (!game.multiball && !game.lockLit && game.locked < 2 && ++game.counts.orbits >= 2) {
+    game.counts.orbits = 0
+    game.lockLit = true
+    say(game, 'lockLit')
+  }
+}
+
+/** The mystery award at the scoop, a different one each time. */
+export const MYSTERIES = ['points', 'kickback', 'bonusX', 'lock', 'double', 'frenzy', 'hurry', 'extra'] as const
+function mystery(game: Pinball) {
+  game.mysteryLit = false
+  const choices = MYSTERIES.filter(kind => kind !== 'extra' || game.mysteries % 4 === 3)
+  const kind = choices[(game.mysteries * 5 + Math.floor(game.score / 10) + 3) % choices.length]!
+  game.mysteries++
+  game.events.push({ kind: 'mystery', x: SCOOP.x, y: SCOOP.y })
+  say(game, `mystery_${kind}`)
+  if (kind === 'points') award(game, 'scoop', 25000, SCOOP)
+  else if (kind === 'kickback') game.kickback = true
+  else if (kind === 'bonusX') game.bonusX = Math.min(5, game.bonusX + 1)
+  else if (kind === 'lock') game.lockLit = true
+  else if (kind === 'double') game.doubleUntil = game.time + 25
+  else if (kind === 'frenzy') startFrenzy(game)
+  else if (kind === 'hurry') startHurry(game)
+  else game.extraLit = true
 }

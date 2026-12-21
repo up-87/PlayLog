@@ -80,6 +80,78 @@ describe('Pixel Pinball', () => {
     expect(kinds(game, 2).has('jackpot')).toBe(true)
   })
 
+  it('three ramps start a hurry-up, which runs down until the orbit collects it', () => {
+    const game = pb.newPinball('medium')
+    for (let n = 0; n < 3; n++) {
+      Object.assign(game.balls[0]!, { x: 88, y: 192, vx: 0, vy: -420, inLane: false, ramp: undefined })
+      run(game, 2)
+    }
+    expect(game.hurryValue).toBeGreaterThan(100000)
+    expect(game.played.hurry).toBe(true)
+    run(game, 3)
+    const value = game.hurryValue
+    expect(value).toBeLessThan(150000)
+    const before = game.score
+    Object.assign(game.balls[0]!, { x: 88, y: 9, vx: 200, vy: 0, inLane: false, ramp: undefined })
+    run(game, 0.1)
+    expect(game.hurryValue).toBe(0)
+    expect(game.score - before).toBeGreaterThanOrEqual(Math.floor(value / 1000) * 1000 - 2000)
+  })
+
+  it('thirty spins light the mystery, and the scoop gives an award for it', () => {
+    const game = pb.newPinball('medium')
+    for (let n = 0; n < 12 && !game.mysteryLit; n++) {
+      Object.assign(game.balls[0]!, { x: 12, y: pb.SPINNER_Y + 6, vx: 0, vy: -400, inLane: false })
+      run(game, 0.05)
+    }
+    expect(game.mysteryLit).toBe(true)
+    Object.assign(game.balls[0]!, { x: pb.SCOOP.x, y: pb.SCOOP.y - 6, vx: 0, vy: 30, inLane: false })
+    expect(kinds(game, 0.3).has('mystery')).toBe(true)
+    expect(game.mysteryLit).toBe(false)
+  })
+
+  it('forty pops start a pop frenzy, when a bumper is worth 2,500', () => {
+    const game = pb.newPinball('medium')
+    game.counts.pops = 39
+    const bumper = game.bumpers[0]!
+    Object.assign(game.balls[0]!, { x: bumper.x, y: bumper.y - bumper.r - 5, vx: 0, vy: 100, inLane: false })
+    run(game, 0.05)
+    expect(pb.frenzy(game)).toBe(true)
+    game.cooldowns = {}
+    Object.assign(game.balls[0]!, { x: bumper.x, y: bumper.y - bumper.r - 5, vx: 0, vy: 100 })
+    const points: number[] = []
+    run(game, 0.05, () => game.events.forEach(event => event.kind === 'bumper' && points.push(event.points!)))
+    expect(points).toContain(2500)
+  })
+
+  it('in multiball the orbit adds a ball once', () => {
+    const game = pb.newPinball('medium')
+    Object.assign(game, { multiball: true, addABall: true })
+    game.balls.push({ ...game.balls[0]!, x: 100, y: 200, inLane: false, trail: [], still: { x: 100, y: 200, since: 0 } })
+    Object.assign(game.balls[0]!, { x: 88, y: 9, vx: 200, vy: 0, inLane: false })
+    run(game, 0.1)
+    expect(game.toEject).toBe(1)
+    expect(game.addABall).toBe(false)
+  })
+
+  it('multiball, hurry-up and frenzy played light Supernova: four balls and double scoring', () => {
+    const game = pb.newPinball('medium')
+    game.played = { multiball: true, hurry: true, frenzy: false }
+    game.counts.pops = 39
+    const bumper = game.bumpers[0]!
+    Object.assign(game.balls[0]!, { x: bumper.x, y: bumper.y - bumper.r - 5, vx: 0, vy: 100, inLane: false })
+    run(game, 0.05)
+    expect(game.novaLit).toBe(true)
+    game.frenzyUntil = 0
+    Object.assign(game.balls[0]!, { x: pb.SCOOP.x, y: pb.SCOOP.y - 6, vx: 0, vy: 30, inLane: false })
+    run(game, 0.3)
+    expect(pb.supernova(game)).toBe(true)
+    expect(pb.scoring(game)).toBe(2)
+    run(game, 4.5)
+    expect(game.balls.length).toBe(4)
+    expect(game.played).toEqual({ multiball: false, hurry: false, frenzy: false })
+  })
+
   it('knocking down the bank lights the lock', () => {
     const game = pb.newPinball('medium')
     for (const target of pb.TARGETS) {

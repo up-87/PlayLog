@@ -1,5 +1,6 @@
 import { eachDot, grouped, textWidth } from './font'
 import {
+  frenzy, supernova,
   BALL_R, FLAP, FLIPPER_R, GATE, HEIGHT, INNER_ARC, LANE_POSTS, LANE_X, LANES, LEFT_GUIDE, LEFT_SLING, LEFT_WALL, OUTER_ARC, PLUNGER,
   POST_SPAN, POSTS, RAMP, RIGHT_GUIDE, RIGHT_SLING, RIGHT_WALL, SCOOP, SPINNER_Y, TARGET_LENGTH, TARGETS, tipOf, WIDTH,
   type Event, type Flipper, type Pinball, type Vec,
@@ -27,6 +28,7 @@ const GREEN = '#3ee07a'
 const CYAN = '#4fe3ff'
 const BLUE = '#4f8bff'
 const WHITE = '#ffffff'
+const PURPLE = '#c070ff'
 
 /** [color] mixed with [other] by [share] (0 none of the other). */
 function mix(color: string, other: string, share: number) {
@@ -121,6 +123,12 @@ const LAMPS: Lamp[] = [
   ...[2, 3, 4, 5].map((n): Lamp => ({ id: `bonus${n}`, shape: 'box', x: 64 + (n - 2) * 16, y: 258, size: 6, color: ORANGE, label: `${n}×` })),
   { id: 'shoot', shape: 'box', x: 88, y: 276, size: 8, color: BLUE, label: 'SHOOT AGAIN' },
   { id: 'kick', shape: 'round', x: 13, y: 266, size: 3, color: YELLOW },
+  { id: 'mystery', shape: 'box', x: 46, y: 146, size: 7, color: PURPLE, label: '?' },
+  // The modes played towards Supernova, and Supernova itself.
+  { id: 'modeM', shape: 'box', x: 110, y: 136, size: 6, color: ORANGE, label: 'M' },
+  { id: 'modeH', shape: 'box', x: 122, y: 136, size: 6, color: CYAN, label: 'H' },
+  { id: 'modeF', shape: 'box', x: 134, y: 136, size: 6, color: YELLOW, label: 'F' },
+  { id: 'nova', shape: 'box', x: 122, y: 148, size: 7, color: PURPLE, label: 'NOVA' },
 ]
 
 function drawLamp(context: CanvasRenderingContext2D, lamp: Lamp, lit: boolean) {
@@ -367,6 +375,7 @@ export function createRenderer(words: Words) {
         case 'drain': burst(event.x, HEIGHT - 4, 12, RED, 60); break
         case 'jackpot': case 'super': burst(event.x, event.y, 30, YELLOW, 100); flash = 0.5; shake = 0.25; break
         case 'skill': case 'lock': burst(event.x, event.y, 16, ORANGE, 70); flash = 0.25; break
+        case 'mystery': burst(event.x, event.y, 20, PURPLE, 80); flash = 0.2; break
         case 'bonus': messages = [{ big: grouped(event.value ?? 0), small: words('bonus', event.points) ?? '', until: clock + 2.3 }]; continue
         case 'spinner': case 'rampIn': case 'rampBack': case 'search': break
         default: if (!event.points) show(event.kind, event.value)
@@ -387,10 +396,19 @@ export function createRenderer(words: Words) {
       const skill = (game.time < game.skillUntil || (waiting && game.saveArmed)) && n === game.skillLane
       return game.lanes[n]! || (skill && blinking(0.3))
     }
-    if (id.startsWith('orbit')) return (comboOpen || game.multiball) && chase(Number(id.slice(5)))
+    const nova = supernova(game)
+    if (id.startsWith('orbit')) {
+      if (game.hurryValue || nova) return blinking(0.3, 0.34, -Number(id.slice(5)) * 0.1)
+      return (comboOpen || game.multiball) && chase(Number(id.slice(5)))
+    }
     if (id.startsWith('ramp')) return (game.multiball || game.extraLit || comboOpen) && chase(Number(id.slice(4)))
     if (id === 'extra') return game.extraLit && blinking(0.4, 0.6)
-    if (id.startsWith('scoop')) return (game.lockLit || game.superLit || comboOpen) && chase(Number(id.slice(5)))
+    if (id.startsWith('scoop')) return (game.lockLit || game.superLit || game.mysteryLit || game.novaLit || nova || comboOpen) && chase(Number(id.slice(5)))
+    if (id === 'mystery') return game.mysteryLit && blinking(0.5, 0.6)
+    if (id === 'modeM') return game.played.multiball || (game.multiball && !nova && blinking(0.4))
+    if (id === 'modeH') return game.played.hurry || (!!game.hurryValue && blinking(0.4))
+    if (id === 'modeF') return game.played.frenzy || (frenzy(game) && blinking(0.4))
+    if (id === 'nova') return nova ? blinking(0.2) : game.novaLit && blinking(0.6, 0.5)
     if (id.startsWith('lock')) return game.locked > Number(id.slice(4)) || (game.lockLit && game.locked === Number(id.slice(4)) && blinking(0.4))
     if (id.startsWith('target')) return !game.targets[Number(id.slice(6))]
     if (id === 'drops') return !game.lockLit && !game.multiball && blinking(1.2, 0.5)
@@ -475,7 +493,13 @@ export function createRenderer(words: Words) {
       const scale = fits(score) ? 2 : 1
       dots(score, centred(score, scale), scale === 2 ? 1 : 4, scale)
       const waiting = game.balls.length === 1 && game.balls[0]!.inLane && game.balls[0]!.vy === 0
-      const status = waiting && blinking(1.6, 0.5) ? (words('plunge') ?? '') : `${words('ball', game.ball) ?? ''}${game.bonusX > 1 ? `  ${game.bonusX}×` : ''}${game.multiball ? `  ${words('mb') ?? ''}` : ''}`
+      const left = (until: number) => Math.ceil(until - game.time)
+      const mode = supernova(game) ? words('novaStatus', left(game.novaUntil))
+        : game.hurryValue ? words('hurryStatus', Math.round(game.hurryValue / 1000) * 1000)
+        : frenzy(game) ? words('frenzyStatus', left(game.frenzyUntil))
+        : game.time < game.doubleUntil ? words('doubleStatus', left(game.doubleUntil)) : undefined
+      const status = waiting && blinking(1.6, 0.5) ? (words('plunge') ?? '')
+        : mode ?? `${words('ball', game.ball) ?? ''}${game.bonusX > 1 ? `  ${game.bonusX}×` : ''}${game.multiball ? `  ${words('mb') ?? ''}` : ''}`
       dots(status, centred(status, 1), 12, 1, YELLOW)
     }
     context.fillStyle = '#5a4020'
@@ -554,7 +578,7 @@ export function createRenderer(words: Words) {
     // Pop bumpers: a steel ring, a white body, a coloured cap with a star; ablaze when struck.
     const caps = [RED, BLUE, YELLOW]
     game.bumpers.forEach((bumper, index) => {
-      const hot = bumper.lit > 0
+      const hot = bumper.lit > 0 || (frenzy(game) && blinking(0.36, 0.4, index * 0.12))
       const cap = caps[index]!
       if (hot) {
         context.globalAlpha = 0.35
