@@ -111,6 +111,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'codebreaker', kind: 'puzzle', icon: '🔐', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
   { id: 'sudoku', kind: 'puzzle', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
   { id: 'words', kind: 'puzzle', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
+  // A grid laid from the clue file of the address's language; a grid begun is kept.
+  { id: 'crossword', kind: 'puzzle', icon: '✏️', seeded: true, languages: ['en', 'de'], saves: true, load: () => import('./crossword/CrosswordGame.vue') },
   { id: 'runner', kind: 'action', icon: '🏃', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
   { id: 'runner2', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./runner/Runner2.vue') },
   { id: 'bits', kind: 'puzzle', icon: '💾', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },

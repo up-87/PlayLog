@@ -4240,5 +4240,28 @@
       "medium": "Drei Bälle.",
       "hard": "Drei Bälle, steiler Tisch, kaum Ballrettung."
     }
+  },
+  "crossword": {
+    "name": "Kreuzworträtsel",
+    "description": "Zu jedem Code ein neues Gitter aus Wörtern und Fragen, auf Deutsch oder Englisch.",
+    "grid": "Rätselgitter",
+    "across": "Waagerecht",
+    "down": "Senkrecht",
+    "previous": "Vorige Frage",
+    "next": "Nächste Frage",
+    "keyboard": "Tastatur",
+    "erase": "Löschen",
+    "check": "Prüfen",
+    "reveal": "Buchstabe",
+    "notQuite": "Alles ausgefüllt, aber etwas stimmt noch nicht.",
+    "solved": "Ohne Hilfe gelöst!",
+    "solvedWithHelp": "Gelöst, mit {count}-mal Hilfe.",
+    "guide": {
+      "goal": "Fülle jedes Wort nach seiner Frage aus.",
+      "how": "Tippe ein Feld zum Auswählen, nochmal tippen wechselt zwischen waagerecht und senkrecht. Schreib mit der Tastatur unten oder deiner eigenen; der Cursor läuft durchs Wort und zur nächsten Frage, wenn es voll ist. ‹ und › (oder Tab) springen von Frage zu Frage, und auf breiten Bildschirmen steht die ganze Liste neben dem Gitter, fertige Wörter durchgestrichen. Umlaute schreibt man wie in gedruckten Rätseln als AE, OE, UE und ß als SS. Die Sprache der Fragen steht im Link. Ein begonnenes Rätsel bleibt auf diesem Gerät. Alle Fragen sind für PlayLog geschrieben.",
+      "easy": "Ein kleines Gitter; falsche Buchstaben werden sofort rot; 💡 setzt einen Buchstaben ein.",
+      "medium": "Ein größeres Gitter; ✓ markiert falsche Buchstaben, 💡 setzt einen ein.",
+      "hard": "Das größte Gitter, und gar keine Hilfe."
+    }
   }
 }

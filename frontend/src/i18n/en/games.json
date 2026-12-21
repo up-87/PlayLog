@@ -4240,5 +4240,28 @@
       "medium": "Three balls.",
       "hard": "Three balls, a steep slope, hardly any ball save."
     }
+  },
+  "crossword": {
+    "name": "Crosswords",
+    "description": "A fresh grid of words and clues from every code, in English or German.",
+    "grid": "Crossword grid",
+    "across": "Across",
+    "down": "Down",
+    "previous": "Previous clue",
+    "next": "Next clue",
+    "keyboard": "Keyboard",
+    "erase": "Erase",
+    "check": "Check",
+    "reveal": "Letter",
+    "notQuite": "All filled in, but something is not right yet.",
+    "solved": "Solved without help!",
+    "solvedWithHelp": "Solved, with help {count} times.",
+    "guide": {
+      "goal": "Fill in every word from its clue.",
+      "how": "Tap a cell to choose it, tap it again to switch between across and down. Type on the keyboard below or your own; the cursor moves on through the word, and on to the next clue when it is full. ‹ and › (or Tab) go from clue to clue, and on a wide screen the whole list sits beside the grid, words done struck through. The language of the clues is part of the link. A grid begun is kept on this device. All clues were written for PlayLog.",
+      "easy": "A small grid; wrong letters show red at once; 💡 fills in a letter.",
+      "medium": "A bigger grid; ✓ marks the wrong letters, 💡 fills one in.",
+      "hard": "The biggest grid, and no help at all."
+    }
   }
 }
