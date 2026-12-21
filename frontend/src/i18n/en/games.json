@@ -4012,6 +4012,48 @@
         "That train had right of way.",
         "Choo choo. Ouch.",
         "Note to self: trains are bigger than me."
+      ],
+      "walk_work": [
+        "Late again. Third time this week.",
+        "If I run, I can still make the 9 o'clock meeting I'm not prepared for.",
+        "Coffee first. Then pretending to work.",
+        "Another day, another spreadsheet."
+      ],
+      "walk_home": [
+        "Home, sofa, nobody talks to me.",
+        "What a day. What a long, pointless day.",
+        "I hope the cat fed itself.",
+        "Dinner is whatever is in the freezer."
+      ],
+      "walk_shop": [
+        "I'm only buying milk. Only milk.",
+        "Shoes are on sale! I don't need shoes.",
+        "Where did I park? Did I drive?"
+      ],
+      "walk_bar": [
+        "Just one drink. Like last time.",
+        "Karaoke night! Hide the microphone from Gary.",
+        "The first round's on me. Said nobody."
+      ],
+      "walk_jog": [
+        "Huff... morning... huff...",
+        "Five more kilometres. Or three. Or a bench.",
+        "Don't talk to me, I'm in the zone."
+      ],
+      "walk_about": [
+        "Nice weather for a getaway.",
+        "Did you see that car go by? Crazy.",
+        "I heard the Fixer has a new job going."
+      ],
+      "walkNight": [
+        "Which way is home? Is it that way?",
+        "The night is young! I am not.",
+        "Shh. The streetlights are watching."
+      ],
+      "park": [
+        "Made it. Four minutes late. A record.",
+        "Parked. Sort of. Close enough.",
+        "Right, the meter. Nah."
       ]
     }
   },
@@ -4039,6 +4081,40 @@
       "easy": "The computer often plays any move.",
       "medium": "It weighs the race, its points and its lone checkers.",
       "hard": "It counts the rolls that would hit each lone checker, and never plays at random."
+    }
+  },
+  "defense": {
+    "name": "Firewall Defense",
+    "description": "Build defences beside the wire and stop the malware before it reaches your server.",
+    "wave": "Wave {wave}/{total}",
+    "level": "level {level}",
+    "next": "Next wave",
+    "early": "Call early",
+    "hint": "Tap a free tile to build, a defence to upgrade or sell it.",
+    "towers": {
+      "blaster": {
+        "name": "Blaster",
+        "hint": "Quick shots at one packet."
+      },
+      "cannon": {
+        "name": "Cannon",
+        "hint": "Slow, but hits all near the target."
+      },
+      "throttle": {
+        "name": "Throttle",
+        "hint": "Slows everything in reach."
+      },
+      "sniper": {
+        "name": "Sniper",
+        "hint": "Far and hard, rarely."
+      }
+    },
+    "guide": {
+      "goal": "Last every wave with integrity left on your server. The score counts packets stopped, waves held and the integrity left at the end.",
+      "how": "Packets run along the wire from the left to the server. Tap a free tile and pick a defence: the Blaster fires fast, the Cannon hits a group, the Throttle slows what passes, the Sniper reaches far. Tap a defence to see its reach, upgrade it (up to level 3) or sell it for 70 % of what it cost. Each packet stopped pays bytes, each held wave a bonus; calling the next wave early pays a little more. Trojans and rootkits are armoured: small hits barely scratch them. Every tenth wave and the last bring rootkits. Keys: 1–4 build, U upgrade, X sell, Space next wave, F double speed.",
+      "easy": "20 waves, softer packets, 25 integrity.",
+      "medium": "25 waves, 20 integrity.",
+      "hard": "30 waves, tougher packets, 15 integrity, fewer bytes to start."
     }
   }
 }

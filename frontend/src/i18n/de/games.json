@@ -4012,6 +4012,48 @@
         "Der Zug hatte Vorfahrt.",
         "Tschu tschu. Autsch.",
         "Merke: Züge sind größer als ich."
+      ],
+      "walk_work": [
+        "Schon wieder zu spät. Das dritte Mal diese Woche.",
+        "Wenn ich renne, schaffe ich noch das Meeting, auf das ich nicht vorbereitet bin.",
+        "Erst Kaffee. Dann so tun, als ob ich arbeite.",
+        "Neuer Tag, neue Tabelle."
+      ],
+      "walk_home": [
+        "Heim, Sofa, keiner redet mit mir.",
+        "Was für ein Tag. Was für ein langer, sinnloser Tag.",
+        "Hoffentlich hat die Katze sich selbst gefüttert.",
+        "Zum Abendessen gibt's, was im Gefrierfach ist."
+      ],
+      "walk_shop": [
+        "Ich kaufe nur Milch. Nur Milch.",
+        "Schuhe im Angebot! Ich brauche keine Schuhe.",
+        "Wo hab ich geparkt? Bin ich gefahren?"
+      ],
+      "walk_bar": [
+        "Nur ein Getränk. Wie letztes Mal.",
+        "Karaoke-Abend! Versteckt das Mikro vor Gerd.",
+        "Die erste Runde geht auf mich. Sagte niemand."
+      ],
+      "walk_jog": [
+        "Hechel... Morgen... hechel...",
+        "Noch fünf Kilometer. Oder drei. Oder eine Bank.",
+        "Nicht ansprechen, ich bin im Flow."
+      ],
+      "walk_about": [
+        "Schönes Wetter für eine Flucht.",
+        "Hast du das Auto gesehen? Verrückt.",
+        "Angeblich hat der Vermittler einen neuen Job."
+      ],
+      "walkNight": [
+        "Wo geht's nach Hause? Da lang?",
+        "Die Nacht ist jung! Ich nicht.",
+        "Psst. Die Laternen gucken."
+      ],
+      "park": [
+        "Geschafft. Vier Minuten zu spät. Rekord.",
+        "Geparkt. Irgendwie. Passt schon.",
+        "Ach ja, die Parkuhr. Nö."
       ]
     }
   },
@@ -4039,6 +4081,40 @@
       "easy": "Der Computer zieht oft irgendwas.",
       "medium": "Er wägt Rennen, eigene Punkte und einzelne Steine ab.",
       "hard": "Er zählt die Würfe, die jeden einzelnen Stein treffen würden, und zieht nie zufällig."
+    }
+  },
+  "defense": {
+    "name": "Firewall Defense",
+    "description": "Baue Abwehr neben die Leitung und halte die Malware auf, bevor sie deinen Server erreicht.",
+    "wave": "Welle {wave}/{total}",
+    "level": "Stufe {level}",
+    "next": "Nächste Welle",
+    "early": "Früher rufen",
+    "hint": "Tippe ein freies Feld zum Bauen, eine Abwehr zum Verbessern oder Verkaufen.",
+    "towers": {
+      "blaster": {
+        "name": "Blaster",
+        "hint": "Schnelle Schüsse auf ein Paket."
+      },
+      "cannon": {
+        "name": "Kanone",
+        "hint": "Langsam, trifft aber alle beim Ziel."
+      },
+      "throttle": {
+        "name": "Drossel",
+        "hint": "Bremst alles in Reichweite."
+      },
+      "sniper": {
+        "name": "Sniper",
+        "hint": "Weit und hart, aber selten."
+      }
+    },
+    "guide": {
+      "goal": "Überstehe jede Welle mit Integrität auf deinem Server. Die Punkte zählen aufgehaltene Pakete, gehaltene Wellen und die Integrität am Ende.",
+      "how": "Pakete laufen die Leitung entlang von links zum Server. Tippe ein freies Feld und wähle eine Abwehr: Der Blaster schießt schnell, die Kanone trifft eine Gruppe, die Drossel bremst, was vorbeikommt, der Sniper reicht weit. Tippe eine Abwehr, um ihre Reichweite zu sehen, sie zu verbessern (bis Stufe 3) oder für 70 % ihres Preises zu verkaufen. Jedes aufgehaltene Paket bringt Bytes, jede gehaltene Welle einen Bonus; wer die nächste Welle früher ruft, bekommt etwas mehr. Trojaner und Rootkits sind gepanzert: Kleine Treffer kratzen sie kaum. Jede zehnte und die letzte Welle bringen Rootkits. Tasten: 1–4 bauen, U verbessern, X verkaufen, Leertaste nächste Welle, F doppelte Geschwindigkeit.",
+      "easy": "20 Wellen, weichere Pakete, 25 Integrität.",
+      "medium": "25 Wellen, 20 Integrität.",
+      "hard": "30 Wellen, zähere Pakete, 15 Integrität, weniger Bytes zum Start."
     }
   }
 }
