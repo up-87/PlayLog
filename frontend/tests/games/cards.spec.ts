@@ -218,6 +218,53 @@ describe('Color Match', () => {
     expect(state.pending).toBe(4)
   })
 
+  it('stacks a +4 on a +4 under every rule that stacks, and shows the cards stacked until they are drawn', () => {
+    for (const stacking of ['twos', 'twosColor', 'all']) {
+      const state = fresh({ stacking })
+      state.discard = [{ id: 900, color: 'wild', symbol: 'wild4', faceUp: true }]
+      state.color = 'red'
+      state.pending = 4
+      state.pendingType = 'wild4'
+      state.stacked = [state.discard[0]!]
+      give(state, 0, ['wild', 'wild4'], ['red', '1'])
+      expect(colorMatch.act(state, 0, { type: 'play', card: 1000, color: 'blue' }, rng, 0), stacking).toBeUndefined()
+      expect(state.pending).toBe(8)
+      expect((colorMatch.view(state, 1) as { stacked: { id: number }[] }).stacked.map(card => card.id)).toEqual([900, 1000])
+      colorMatch.act(state, 1, { type: 'draw' }, rng, 0)
+      expect((colorMatch.view(state, 1) as { stacked: unknown[] }).stacked).toEqual([])
+    }
+    const off = fresh({ stacking: 'off' })
+    off.discard = [{ id: 900, color: 'wild', symbol: 'wild4', faceUp: true }]
+    off.pending = 4
+    off.pendingType = 'wild4'
+    give(off, 0, ['wild', 'wild4'])
+    expect(colorMatch.act(off, 0, { type: 'play', card: 1000, color: 'blue' }, rng, 0)).toBe('cards.errors.cannotPlay')
+  })
+
+  it('lets who drew a penalty play on: after a +4 by default, after a +2 too, or never, by the rule', () => {
+    const drawn = (playAfterDraw: string, hit: 'draw2' | 'wild4', stacking = 'twosColor') => {
+      const state = fresh({ playAfterDraw, stacking })
+      state.discard = [{ id: 900, color: 'red', symbol: '5', faceUp: true }]
+      state.color = 'red'
+      give(state, 0, hit === 'wild4' ? ['wild', 'wild4'] : ['red', 'draw2'], ['red', '1'])
+      give(state, 1, ['green', '1'], ['green', '2'])
+      colorMatch.act(state, 0, { type: 'play', card: 1000, color: 'green' }, rng, 0)
+      if (stacking !== 'off') {
+        expect(state.current).toBe(1)
+        colorMatch.act(state, 1, { type: 'draw' }, rng, 0)
+      }
+      expect(state.hands[1]!.length).toBe(hit === 'wild4' ? 6 : 4)
+      return state.current
+    }
+    expect(drawn('four', 'wild4')).toBe(1)
+    expect(drawn('four', 'draw2')).toBe(2)
+    expect(drawn('both', 'draw2')).toBe(1)
+    expect(drawn('none', 'wild4')).toBe(2)
+    // Without stacking the cards are drawn at once: who drew them plays next, or is skipped.
+    expect(drawn('four', 'wild4', 'off')).toBe(1)
+    expect(drawn('none', 'wild4', 'off')).toBe(2)
+  })
+
   it('hands the win to the chosen player when a 0 is played as the last card', () => {
     const state = fresh({ zeroSwap: true })
     state.discard = [{ id: 900, color: 'red', symbol: '5', faceUp: true }]

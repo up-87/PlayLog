@@ -855,9 +855,9 @@
         "stacking": "Stacking draws",
         "stackingValues": {
           "off": "Off",
-          "twos": "+2 on +2",
-          "twosColor": "+2 on +2 of the same colour",
-          "all": "+2 and +4 on +4"
+          "twos": "+2 on +2, +4 on +4",
+          "twosColor": "+2 on +2 of the same colour, +4 on +4",
+          "all": "+2 and +4 on each other"
         },
         "drawUntilPlayable": "Draw until playable",
         "sevenRotate": "7 rotates all hands",
@@ -871,6 +871,12 @@
           "quick": "Quick",
           "calm": "Calm",
           "slow": "Slow"
+        },
+        "playAfterDraw": "Play on after drawing a penalty",
+        "playAfterDrawValues": {
+          "four": "After a +4",
+          "both": "After a +4 or +2",
+          "none": "Never (the turn is lost)"
         }
       },
       "president": {

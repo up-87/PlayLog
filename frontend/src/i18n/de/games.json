@@ -855,9 +855,9 @@
         "stacking": "Ziehkarten stapeln",
         "stackingValues": {
           "off": "Aus",
-          "twos": "+2 auf +2",
-          "twosColor": "+2 auf +2 nur gleicher Farbe",
-          "all": "+2 und +4 auf +4"
+          "twos": "+2 auf +2, +4 auf +4",
+          "twosColor": "+2 auf +2 nur gleicher Farbe, +4 auf +4",
+          "all": "+2 und +4 aufeinander"
         },
         "drawUntilPlayable": "Ziehen, bis eine passt",
         "sevenRotate": "7 reicht alle Hände weiter",
@@ -871,6 +871,12 @@
           "quick": "Schnell",
           "calm": "Ruhig",
           "slow": "Langsam"
+        },
+        "playAfterDraw": "Nach dem Strafziehen weiterspielen",
+        "playAfterDrawValues": {
+          "four": "Nach einer +4",
+          "both": "Nach einer +4 oder +2",
+          "none": "Nie (der Zug ist verloren)"
         }
       },
       "president": {

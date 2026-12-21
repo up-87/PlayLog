@@ -24,7 +24,7 @@ import { colorCardName } from '../describe'
  */
 type View = {
   hands: ColorCard[][]; counts: number[]; top: ColorCard; recent?: ColorCard[]; pile: number; color: ColorName; direction: 1 | -1; current: number
-  pending: number; drawn: number | null; called: boolean[]; catchable: number | null; winner: number | null; playable: number[]; callAt?: number
+  pending: number; stacked?: ColorCard[]; drawn: number | null; called: boolean[]; catchable: number | null; winner: number | null; playable: number[]; callAt?: number
   rules: { lastCard: boolean; zeroSwap: boolean; forcePlay: boolean; jumpIn: boolean; doubles?: boolean }
 }
 const props = defineProps<{ match: MatchView }>()
@@ -136,7 +136,18 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
       <section class="relative flex flex-1 items-center justify-center gap-6 border-2 border-foreground/40 bg-[#26303a] p-4" data-piles>
         <span class="absolute top-1 left-2 text-2xl text-white/80" v-tooltip="t('games.cards.colorMatch.direction')" data-direction>{{ view.direction === 1 ? '↻' : '↺' }}</span>
         <button type="button" class="grid justify-items-center gap-1 p-0 text-xs font-bold text-white disabled:opacity-60" :disabled="!myTurn || (view.drawn !== null && view.pending === 0)" data-draw-pile @click="act({ type: 'draw' })">
-          <DeckStack :count="view.pile"><ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" /></DeckStack>
+          <span class="relative">
+            <DeckStack :count="view.pile"><ColorCardView :card="{ id: -1, color: null, symbol: null, faceUp: false }" /></DeckStack>
+            <!-- The +2s and +4s stacked up and not yet drawn lie on the deck, what the next to draw takes, with their sum. -->
+            <Transition name="owed">
+              <span v-if="view.pending > 0 && view.stacked?.length" class="pointer-events-none absolute inset-0 z-10 grid place-content-center justify-items-center gap-0.5" aria-hidden="true" data-stacked>
+                <TransitionGroup tag="span" name="owed-card" class="flex items-center">
+                  <span v-for="(card, index) in view.stacked" :key="card.id" class="owed-card" :style="{ '--tilt': `${index % 2 ? 6 : -6}deg` }"><ColorCardView :card="{ ...card, id: -1 }" small /></span>
+                </TransitionGroup>
+                <span class="border-2 border-foreground bg-[#d7263d] px-1.5 text-sm font-black text-white tabular-nums shadow-[2px_2px_0_var(--hard-shadow)]" data-stacked-total>+{{ view.pending }}</span>
+              </span>
+            </Transition>
+          </span>
           <span>{{ view.pending ? t('games.cards.colorMatch.drawPending', { count: view.pending }) : t('games.cards.colorMatch.draw') }} ({{ view.pile }})</span>
         </button>
         <div class="grid justify-items-center gap-1 text-xs font-bold text-white">
@@ -241,6 +252,13 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
 .deal-leave-active { transition: transform 0.25s, opacity 0.25s; position: absolute; }
 .deal-leave-to { transform: translateY(-3rem); opacity: 0; }
 .deal-move { transition: transform 0.3s ease; }
+/* The cards owed, on the deck: side by side, each a little turned and over the one before, its sign still in sight; a new one drops on from above. */
+.owed-card { transform: rotate(var(--tilt)); filter: drop-shadow(1px 2px 0 rgb(0 0 0 / 0.5)); }
+.owed-card + .owed-card { margin-left: calc(clamp(1.6rem, min(6.5cqw, 9svh), 2.6rem) * -0.45); }
+.owed-card-enter-active { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.3), opacity 0.2s; }
+.owed-card-enter-from { opacity: 0; transform: translateY(-1rem) scale(1.2) rotate(var(--tilt)); }
+.owed-enter-active, .owed-leave-active { transition: opacity 0.25s, transform 0.25s; }
+.owed-enter-from, .owed-leave-to { opacity: 0; transform: scale(0.8); }
 /* The pile: every card in the same place, the older ones shifted left and turned; larger than the deck, it is what is played on. */
 .pile { display: grid; padding-left: 1.7rem; }
 .pile :deep(.color-card) { --w: clamp(3rem, min(15cqw, 12svh), 5.5rem); }
@@ -249,5 +267,5 @@ const SWATCH: Record<ColorName, string> = { red: 'bg-[#e2262f]', yellow: 'bg-[#f
 .pile-enter-from { opacity: 0; transform: translateY(-1.5rem) scale(1.15) rotate(var(--tilt)); }
 .pile-leave-active { transition: opacity 0.2s; }
 .pile-leave-to { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .deal-enter-active, .deal-leave-active, .deal-move, .pile-card, .pile-enter-active, .pile-leave-active { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .deal-enter-active, .deal-leave-active, .deal-move, .pile-card, .pile-enter-active, .pile-leave-active, .owed-card-enter-active, .owed-enter-active, .owed-leave-active { transition: none; } }
 </style>

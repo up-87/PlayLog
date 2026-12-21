@@ -12,6 +12,8 @@ export type CmState = BaseState & {
   /** Cards the current player owes from stacked +2s and +4s, which it may pass on by stacking. */
   pending: number
   pendingType: 'draw2' | 'wild4' | null
+  /** The +2s and +4s stacked into [pending], as played, shown beside the deck until they are drawn. */
+  stacked?: ColorCard[]
   /** The card the current player drew this turn, which alone it may still play. */
   drawn: number | null
   called: boolean[]
@@ -99,7 +101,14 @@ function stacks(state: CmState, card: ColorCard): boolean {
   // A +2 on a +2 only of the same colour, under that rule.
   if (card.symbol === 'draw2' && rule === 'twosColor') return state.pendingType === 'draw2' && card.color === top(state).color
   if (card.symbol === 'draw2') return state.pendingType === 'draw2' || (rule === 'all' && state.pendingType === 'wild4' && !on(state, 'noTwoOnFour'))
-  return rule === 'all' && card.symbol === 'wild4'
+  // A +4 on a +4 under every rule that stacks; on a +2 only when everything stacks.
+  return card.symbol === 'wild4' && (state.pendingType === 'wild4' || rule === 'all')
+}
+
+/** Whether who drew the cards of a [hit] (+2 or +4) plays next, rather than losing the turn: a rule, after a +4 by default. */
+function playsAfter(state: CmState, hit: 'draw2' | 'wild4' | null): boolean {
+  const rule = state.options.playAfterDraw ?? 'four'
+  return rule === 'both' || (rule === 'four' && hit === 'wild4')
 }
 
 /**
@@ -233,10 +242,11 @@ function play(state: CmState, seat: number, action: Extract<CmAction, { type: 'p
         const victim = nextSeat(seat, count, state.direction)
         give(state, victim, amount, rng)
         note(state, 'cards.events.drawsPenalty', { target: victim, values: { count: amount } })
-        return endTurn(state, seat, 2)
+        return endTurn(state, seat, playsAfter(state, acts.symbol) ? 1 : 2)
       }
       state.pending += amount
       state.pendingType = acts.symbol
+      state.stacked = [...(state.stacked ?? []), ...state.discard.slice(-played.length)]
       return endTurn(state, seat)
     }
   }
@@ -247,11 +257,15 @@ function drawCard(state: CmState, seat: number, rng: Rng): string | undefined {
   if (seat !== state.current) return 'cards.errors.notYourTurn'
   if (state.pending > 0) {
     const owed = state.pending
+    const hit = state.pendingType
     give(state, seat, owed, rng)
     state.pending = 0
     state.pendingType = null
+    state.stacked = []
     note(state, 'cards.events.drawsPenalty', { target: seat, values: { count: owed } })
-    endTurn(state, seat)
+    // Under that rule, the cards drawn, the turn is the drawer's own: play, or draw as ever.
+    if (playsAfter(state, hit)) state.drawn = null
+    else endTurn(state, seat)
     return undefined
   }
   if (state.drawn !== null) return 'cards.errors.alreadyDrew'
@@ -290,6 +304,8 @@ export const colorMatch: CardGame<CmState, CmAction> = {
     { key: 'lastCardPenalty', values: [true, false] },
     { key: 'callAfterSwap', values: [true, false] },
     { key: 'pace', values: ['human', 'auto', 'quick', 'calm', 'slow'] },
+    // Last, so rules codes from before it keep their meaning: who drew a +2's or +4's cards plays next.
+    { key: 'playAfterDraw', values: ['four', 'both', 'none'], initial: 'four' },
   ],
   // Calling after a swap matters only where hands change places.
   irrelevant: options => (options.zeroSwap !== true && options.sevenRotate !== true ? { options: ['callAfterSwap'] } : {}),
@@ -313,6 +329,7 @@ export const colorMatch: CardGame<CmState, CmAction> = {
       current: rng.int(seats.length),
       pending: 0,
       pendingType: null,
+      stacked: [],
       drawn: null,
       called: seats.map(() => false),
       catchable: null,
@@ -359,6 +376,7 @@ export const colorMatch: CardGame<CmState, CmAction> = {
       direction: state.direction,
       current: state.current,
       pending: state.pending,
+      stacked: state.pending > 0 ? state.stacked ?? [] : [],
       drawn: state.current === seat ? state.drawn : null,
       called: state.called,
       catchable: state.catchable,
