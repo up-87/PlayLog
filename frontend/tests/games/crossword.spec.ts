@@ -16,7 +16,7 @@ describe('Crosswords', () => {
   it('reads both clue files, answers in capitals only, none twice', () => {
     for (const text of [en, de]) {
       const entries = cw.parseClues(text)
-      expect(entries.length).toBeGreaterThan(150)
+      expect(entries.length).toBeGreaterThan(500)
       expect(new Set(entries.map(entry => entry.answer)).size).toBe(entries.length)
     }
   })
@@ -27,7 +27,7 @@ describe('Crosswords', () => {
       for (const level of ['easy', 'medium', 'hard'] as const) {
         for (const seed of ['AAAA', 'BCDE', 'XYZ9', 'K2K2']) {
           const puzzle = cw.generate(entries, level, new Random(seed, `${language}|${level}`))
-          expect(puzzle.words.length, `${language} ${level} ${seed}`).toBeGreaterThanOrEqual(cw.SIZE[level].words - 2)
+          expect(puzzle.words.length, `${language} ${level} ${seed}`).toBeGreaterThanOrEqual(cw.SIZE[level].words - 4)
           expect(runs(puzzle)).toEqual(puzzle.words.map(word => word.answer).sort())
           expect(puzzle.rows).toBeLessThanOrEqual(cw.SIZE[level].size)
         }

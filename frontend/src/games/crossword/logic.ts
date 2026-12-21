@@ -12,16 +12,19 @@ export type Word = Entry & { row: number; col: number; direction: Direction; num
 export type Puzzle = { rows: number; cols: number; words: Word[]; /** Each cell's letter, or '' where it is black. */ grid: string[][] }
 
 export const SIZE: Record<Level, { size: number; words: number }> = {
-  easy: { size: 9, words: 8 },
-  medium: { size: 11, words: 13 },
-  hard: { size: 13, words: 18 },
+  easy: { size: 9, words: 13 },
+  medium: { size: 11, words: 20 },
+  hard: { size: 13, words: 28 },
 }
 
 export function parseClues(text: string): Entry[] {
+  const seen = new Set<string>()
   return text.split('\n').flatMap(line => {
     const [answer, clue] = line.split('|')
     const word = answer?.trim().toUpperCase()
-    return word && clue && /^[A-Z]+$/.test(word) ? [{ answer: word, clue: clue.trim() }] : []
+    if (!word || !clue || !/^[A-Z]+$/.test(word) || seen.has(word)) return []
+    seen.add(word)
+    return [{ answer: word, clue: clue.trim() }]
   })
 }
 
@@ -32,7 +35,7 @@ export function generate(entries: readonly Entry[], level: Level, random: Random
   const { size, words: target } = SIZE[level]
   let best: Placed[] = []
   // A few tries, keeping the fullest grid.
-  for (let attempt = 0; attempt < 6 && best.length < target; attempt++) {
+  for (let attempt = 0; attempt < 10 && best.length < target; attempt++) {
     const pool = random.shuffle(entries.filter(entry => entry.answer.length >= 3 && entry.answer.length <= size))
     const placed = layOut(pool, size, target, random)
     if (placed.length > best.length) best = placed
@@ -97,6 +100,8 @@ function fits(board: string[][], word: string, row: number, col: number, directi
     const here = at(r, c)
     if (here) {
       if (here !== word[n]) return 0
+      // Two letters there in a row would be a word on this line already, swallowed into this one.
+      if (n > 0 && at(r - dr, c - dc)) return 0
       crossings++
       continue
     }
