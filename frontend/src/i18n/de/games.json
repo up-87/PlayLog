@@ -4217,5 +4217,28 @@
       "hard": "Alle 18 Bahnen, schnelle Blöcke und kaum eine Ziellinie."
     },
     "holeName": "Name der Bahn"
+  },
+  "pinball": {
+    "name": "Pixel Pinball",
+    "description": "Ein Tisch, zwei Flipper: Bumper, Fallziele, Lanes oben, Missionen und Multiball.",
+    "controls": "Rechte Hälfte halten zieht den Plunger, loslassen schießt. Danach steuert jede Hälfte des Tischs ihren Flipper. Tasten: ← / Z und → / M Flipper, Leertaste Plunger.",
+    "missionDone": "Mission erfüllt!",
+    "multiball": "MULTIBALL!",
+    "multiballHint": "Multiball: Triff die Schüssel für den Jackpot!",
+    "jackpot": "JACKPOT!",
+    "saved": "Ball gerettet",
+    "missions": {
+      "lanes": "Die drei Lanes oben zweimal anzünden",
+      "targets": "Die grünen Ziele zweimal umwerfen",
+      "bumpers": "15-mal die Bumper treffen",
+      "slings": "10-mal die pinken Schleudern treffen"
+    },
+    "guide": {
+      "goal": "Hol so viele Punkte wie möglich, bevor dein letzter Ball ins Aus geht.",
+      "how": "Halte die rechte Tischhälfte (oder die Leertaste), um den Plunger zu spannen, und lass los zum Abschießen. Danach steuern linke und rechte Hälfte die Flipper (← / Z und → / M). Bumper bringen 100, Schleudern 50, jedes grüne Ziel 500 und die ganze Reihe 2500 dazu, jede Lane oben 300; sind alle drei an, zählt jeder weitere Treffer einmal mehr, bis fünffach, für den Rest des Balls. Die Schüssel links fängt den Ball für 1000 und schießt ihn wieder heraus. Die Missionen über dem Tisch kommen nacheinander; jede dritte erfüllte startet Multiball, dann zahlt die Schüssel einen Jackpot von 25.000. Geht ein Ball gleich nach dem Abschuss verloren, gibt es ihn einmal zurück.",
+      "easy": "Fünf Bälle, flacher Tisch, lange Ballrettung.",
+      "medium": "Drei Bälle.",
+      "hard": "Drei Bälle, steiler Tisch, kaum Ballrettung."
+    }
   }
 }

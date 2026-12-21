@@ -4217,5 +4217,28 @@
       "hard": "All 18 holes, fast blocks, and hardly any aiming line."
     },
     "holeName": "Name of the hole"
+  },
+  "pinball": {
+    "name": "Pixel Pinball",
+    "description": "One table, two flippers: bumpers, drop targets, top lanes, missions and multiball.",
+    "controls": "Hold the right half to pull the plunger, let go to shoot. Then each half of the table works its flipper. Keys: ← / Z and → / M flippers, Space plunger.",
+    "missionDone": "Mission complete!",
+    "multiball": "MULTIBALL!",
+    "multiballHint": "Multiball: shoot the saucer for the jackpot!",
+    "jackpot": "JACKPOT!",
+    "saved": "Ball saved",
+    "missions": {
+      "lanes": "Light the three top lanes twice",
+      "targets": "Drop the green targets twice",
+      "bumpers": "Hit the bumpers 15 times",
+      "slings": "Hit the pink slingshots 10 times"
+    },
+    "guide": {
+      "goal": "Score as much as you can before your last ball drains.",
+      "how": "Hold the right half of the table (or Space) to pull the plunger back, and let go to shoot. Then the left and right halves work the flippers (← / Z and → / M). Bumpers pay 100, slingshots 50, each green target 500 and the whole bank 2500 more, each top lane 300; light all three and every score after counts once more, up to five times, for the rest of the ball. The saucer on the left catches the ball for 1000 and kicks it back out. Missions shown above the table come one after another; every third done starts multiball, when the saucer pays a jackpot of 25,000. A ball lost right after the launch is given back once.",
+      "easy": "Five balls, a gentle slope, a long ball save.",
+      "medium": "Three balls.",
+      "hard": "Three balls, a steep slope, hardly any ball save."
+    }
   }
 }
