@@ -14,7 +14,6 @@ const paused = useGamePaused()
 const { t, tm, rt } = useI18n()
 
 const city = newCity(props.seed, props.level)
-;(window as unknown as { __city: unknown }).__city = city // DEBUG
 const stage = ref<HTMLDivElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const map = ref<HTMLCanvasElement | null>(null)
@@ -184,7 +183,6 @@ function render() {
   look.x += (tx - look.x) * 0.12
   look.z += (tz - look.z) * 0.12
   look.h += (cameraHeight(city) - look.h) * 0.04
-  look.h = (window as unknown as { __h?: number }).__h ?? look.h // DEBUG
   const aspect = canvas.value.width / canvas.value.height
   const matrix = camera([look.x, look.h, look.z + look.h * 0.28], [look.x, 0, look.z], aspect)
   const light = lightAt(hourOf(city))
