@@ -73,13 +73,15 @@ export type Game = {
   balloonIn: number
   nextId: number
   over: boolean
+  /** Carnage: a machine gun that never runs dry, and twice the ducks to aim it at. */
+  carnage: boolean
 }
 
-export function newGame(seed: string, level: Level): Game {
+export function newGame(seed: string, level: Level, carnage = false): Game {
   const rules = RULES[level]
   const game: Game = {
     level, rng: new Random(seed, `fowl|${level}`), time: TIME, elapsed: 0, view: PAN / 2, shells: rules.shells, maxShells: rules.shells, reloading: 0,
-    score: 0, shots: 0, hits: 0, targets: [], spawnIn: 0.6, balloonIn: 0, nextId: 1, over: false,
+    score: 0, shots: 0, hits: 0, targets: [], spawnIn: 0.6, balloonIn: 0, nextId: 1, over: false, carnage,
   }
   game.balloonIn = game.rng.between(18, 28)
   for (let n = 0; n < 2; n++) addSheep(game)
@@ -88,6 +90,8 @@ export function newGame(seed: string, level: Level): Game {
 
 /** How wide a layer is: the screen and as much as it pans. */
 export const spanOf = (depth: Depth) => VIEW_W + PAN * PARALLAX[depth]!
+/** How many shots a second the machine gun fires in carnage. */
+export const FIRE_RATE = 12
 /** Where on the screen [target] is now. */
 export const screenX = (game: Game, target: Target) => target.x - game.view * PARALLAX[target.depth]!
 
@@ -113,7 +117,7 @@ function addSheep(game: Game) {
 function spawn(game: Game) {
   const rules = RULES[game.level]
   const flying = game.targets.filter(target => target.kind === 'duck' && target.falling === undefined).length
-  if (flying >= 12) return
+  if (flying >= (game.carnage ? 24 : 12)) return
   const gold = game.rng.next() < 0.04
   const roll = game.rng.next()
   const depth: Depth = gold ? 1 : roll < 0.3 ? 0 : roll < 0.7 ? 1 : 2
@@ -141,7 +145,7 @@ export function step(game: Game, dt: number) {
   if (game.spawnIn <= 0) {
     spawn(game)
     const every = RULES[game.level].every
-    game.spawnIn = every * (0.5 + game.rng.next())
+    game.spawnIn = every * (0.5 + game.rng.next()) * (game.carnage ? 0.5 : 1)
   }
   game.balloonIn -= dt
   if (game.balloonIn <= 0) {
@@ -195,7 +199,7 @@ export function pan(game: Game, by: number) {
 }
 
 export function reload(game: Game): boolean {
-  if (game.over || game.reloading > 0 || game.shells === game.maxShells) return false
+  if (game.over || game.carnage || game.reloading > 0 || game.shells === game.maxShells) return false
   game.reloading = RELOAD
   return true
 }
@@ -206,8 +210,8 @@ export type Shot = { result: 'empty' | 'busy' | 'miss' } | { result: 'hit'; targ
 /** A shot at [x], [y] on the screen: the nearest thing there is hit. */
 export function shoot(game: Game, x: number, y: number): Shot {
   if (game.over || game.reloading > 0) return { result: 'busy' }
-  if (game.shells <= 0) return { result: 'empty' }
-  game.shells--
+  if (!game.carnage && game.shells <= 0) return { result: 'empty' }
+  if (!game.carnage) game.shells--
   game.shots++
   const hit = game.targets
     .filter(target => target.falling === undefined && !target.fleeing)

@@ -4286,10 +4286,14 @@
     "right": "Look right",
     "guide": {
       "goal": "Score as many points as you can in 90 seconds.",
-      "how": "Ducks fly across at three distances: near ones are big and worth 5, those in the middle 10, the small far ones 25. A golden duck is worth 100; a balloon brings 10 more seconds. Don’t hit the sheep: that costs 25. The gun holds a few shells; reload with the right mouse button, Space or R, the Reload button, or by tapping the shells in the corner. The meadow is wider than the screen: move the sight to the edge, use the arrow keys or A/D, the arrow buttons, or drag across it with a finger. With a mouse, click to shoot; on a phone, tap.",
+      "how": "Ducks fly across at three distances: near ones are big and worth 5, those in the middle 10, the small far ones 25. A golden duck is worth 100; a balloon brings 10 more seconds. Don’t hit the sheep: that costs 25. The gun holds a few shells; reload with the right mouse button, Space or R, the Reload button, or by tapping the shells in the corner. The meadow is wider than the screen: move the sight to the edge, use the arrow keys or A/D, the arrow buttons, or drag across it with a finger. With a mouse, click to shoot; on a phone, tap. Under ⚙, Carnage! swaps the shotgun for a machine gun: hold the button, the Space key or your finger to fire, never reload, and twice the ducks fly; such a game counts for no record.",
       "easy": "10 shells, slower ducks.",
       "medium": "8 shells.",
       "hard": "6 shells, quicker ducks, more of them."
-    }
+    },
+    "settings": "Settings",
+    "carnage": "Carnage!",
+    "carnageHint": "A machine gun: hold to fire, no reloading, twice the ducks. A game with carnage on counts for no record.",
+    "carnageResult": "Carnage: {score} points (no record)"
   }
 }

@@ -64,3 +64,19 @@ describe('Fowl Play', () => {
     expect(game.targets.filter(target => target.kind === 'sheep').length).toBe(2)
   })
 })
+
+describe('Fowl Play in carnage', () => {
+  it('never runs dry, needs no reload, and sends more ducks', () => {
+    const game = fp.newGame('X', 'hard', true)
+    for (let n = 0; n < 50; n++) expect(fp.shoot(game, 5, 5).result).toBe('miss')
+    expect(game.shells).toBe(fp.RULES.hard.shells)
+    expect(fp.reload(game)).toBe(false)
+    const plain = fp.newGame('X', 'hard')
+    for (let n = 0; n < 600; n++) {
+      fp.step(game, 1 / 30)
+      fp.step(plain, 1 / 30)
+    }
+    const ducks = (g: fp.Game) => g.targets.filter(target => target.kind === 'duck').length
+    expect(ducks(game)).toBeGreaterThan(ducks(plain))
+  })
+})

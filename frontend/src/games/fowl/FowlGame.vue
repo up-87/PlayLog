@@ -5,7 +5,7 @@ import { bestScore, notForGame } from '../controls'
 import { usePixelScreen } from '../pixels'
 import { Random } from '../random'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
-import { GROUND, newGame, pan, PAN, PARALLAX, reload, RELOAD, SCALE, screenX, shoot, spanOf, step, VIEW_H, VIEW_W, type Depth, type Target } from './logic'
+import { FIRE_RATE, GROUND, newGame, pan, PAN, PARALLAX, reload, RELOAD, SCALE, screenX, shoot, spanOf, step, VIEW_H, VIEW_W, type Depth, type Target } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -14,7 +14,37 @@ const { t } = useI18n()
 
 const W = VIEW_W
 const H = VIEW_H
-const game = newGame(props.seed, props.level)
+/** Carnage, kept on this device: a machine gun that never runs dry. */
+const SETTINGS_KEY = 'playlog.fowl.settings'
+function readCarnage() {
+  try {
+    return (JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as { carnage?: boolean }).carnage === true
+  } catch {
+    return false
+  }
+}
+const carnage = ref(readCarnage())
+const settingsOpen = ref(false)
+const game = newGame(props.seed, props.level, carnage.value)
+/** Once carnage was on in a game, its score counts for no record. */
+let unranked = carnage.value
+
+function toggleCarnage() {
+  carnage.value = !carnage.value
+  game.carnage = carnage.value
+  if (carnage.value) {
+    unranked = true
+    game.reloading = 0
+    game.shells = game.maxShells
+  }
+  firing = false
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ carnage: carnage.value }))
+  } catch {
+    // Then for this game only.
+  }
+  sync()
+}
 const hud = ref({ time: game.time, score: 0, shells: game.shells, reloading: false })
 const best = bestScore(`playlog.fowl.best.${props.level}`)
 const bestShown = ref(best.get())
@@ -28,6 +58,9 @@ const sight = { x: W / 2, y: H / 2, shown: false }
 let held = 0
 let edge = 0
 let emptyFlash = 0
+/** The machine gun held down, and the time to its next shot. */
+let firing = false
+let fireIn = 0
 
 type Bit = { x: number; y: number; vx: number; vy: number; life: number; color: string; depth: Depth }
 let bits: Bit[] = []
@@ -45,6 +78,14 @@ function tick(now: number) {
   if (!paused.value && !game.over) {
     pan(game, (held * 200 + edge) * dt)
     step(game, dt)
+    if (firing && game.carnage) {
+      fireIn -= dt
+      while (fireIn <= 0) {
+        // A machine gun spreads a little.
+        fire(sight.x + (Math.random() - 0.5) * 5, sight.y + (Math.random() - 0.5) * 5)
+        fireIn += 1 / FIRE_RATE
+      }
+    }
     for (const bit of bits) {
       bit.vy += 120 * dt
       bit.x += bit.vx * dt
@@ -52,7 +93,7 @@ function tick(now: number) {
       bit.vx *= 0.96
       bit.life -= dt
     }
-    bits = bits.filter(bit => bit.life > 0)
+    bits = bits.filter(bit => bit.life > 0).slice(-500)
     for (const pop of popups) {
       pop.y -= 14 * dt
       pop.life -= dt
@@ -70,8 +111,20 @@ function tick(now: number) {
 
 function finish() {
   ended = true
+  firing = false
+  if (unranked) {
+    // No record for a score shot with a machine gun.
+    window.setTimeout(() => emit('finished', { outcome: 'DONE', text: t('games.fowl.carnageResult', { score: game.score }) }), 1200)
+    return
+  }
   if (best.offer(game.score)) bestShown.value = game.score
   window.setTimeout(() => emit('finished', { outcome: 'DONE', score: game.score }), 1200)
+}
+
+/** Starts the machine gun at once, firing on while held. */
+function startFiring() {
+  firing = true
+  fireIn = 0
 }
 
 function fire(x: number, y: number) {
@@ -83,7 +136,7 @@ function fire(x: number, y: number) {
     const target = shot.target
     const layerX = x + game.view * PARALLAX[target.depth]!
     const colors = target.kind === 'balloon' ? ['#ff4a5a', '#fffdf4'] : target.kind === 'sheep' ? ['#fffdf4', '#e8e2d0'] : target.kind === 'gold' ? ['#ffd23f', '#fff2a8'] : ['#8a7a68', '#c9bba8', '#2f8a3e']
-    const count = target.kind === 'sheep' ? 6 : 12
+    const count = target.kind === 'sheep' ? 6 : game.carnage ? 20 : 12
     for (let n = 0; n < count; n++) {
       const angle = (n / count) * Math.PI * 2
       const speed = (20 + ((n * 37) % 30)) * (target.depth === 2 ? 0.5 : 1)
@@ -104,12 +157,14 @@ function doReload() {
 let touch: { id: number; x: number; y: number; moved: boolean } | undefined
 
 function onDown(event: PointerEvent) {
+  settingsOpen.value = false
   const at = screen.toScreen(event.clientX, event.clientY)
   if (event.pointerType === 'mouse') {
     sight.x = at.x
     sight.y = at.y
     sight.shown = true
-    if (event.button === 2) doReload()
+    if (event.button === 0 && game.carnage) startFiring()
+    else if (event.button === 2) doReload()
     else if (event.button === 0) {
       if (inShells(at.x, at.y)) doReload()
       else fire(at.x, at.y)
@@ -118,6 +173,13 @@ function onDown(event: PointerEvent) {
   }
   touch = { id: event.pointerId, x: at.x, y: at.y, moved: false }
   ;(event.target as HTMLElement).setPointerCapture?.(event.pointerId)
+  if (game.carnage) {
+    // A finger held down fires where it is, and aims as it moves; the arrows pan.
+    sight.x = at.x
+    sight.y = at.y
+    sight.shown = true
+    startFiring()
+  }
 }
 function onMove(event: PointerEvent) {
   const at = screen.toScreen(event.clientX, event.clientY)
@@ -130,6 +192,11 @@ function onMove(event: PointerEvent) {
     return
   }
   if (!touch || touch.id !== event.pointerId) return
+  if (game.carnage) {
+    sight.x = at.x
+    sight.y = at.y
+    return
+  }
   const dx = at.x - touch.x
   if (!touch.moved && Math.abs(dx) < 6) return
   touch.moved = true
@@ -142,11 +209,20 @@ function onUp(event: PointerEvent) {
   const at = screen.toScreen(event.clientX, event.clientY)
   const tapped = !touch.moved
   touch = undefined
+  if (game.carnage) {
+    firing = false
+    sight.shown = false
+    return
+  }
   if (!tapped) return
   sight.x = at.x
   sight.y = at.y
   if (inShells(at.x, at.y)) doReload()
   else fire(at.x, at.y)
+}
+/** A mouse button let go anywhere stops the machine gun; a finger is let go in [onUp]. */
+function stopFiring(event: PointerEvent) {
+  if (event.pointerType === 'mouse') firing = false
 }
 function onLeave() {
   edge = 0
@@ -158,11 +234,14 @@ function onKey(event: KeyboardEvent) {
   if (notForGame(event)) return
   if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') held = -1
   else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') held = 1
-  else if (event.key === ' ' || event.key === 'r' || event.key === 'R') doReload()
+  else if (event.key === ' ' && game.carnage) {
+    if (!event.repeat) startFiring()
+  } else if (event.key === ' ' || event.key === 'r' || event.key === 'R') doReload()
   else return
   event.preventDefault()
 }
 function onKeyUp(event: KeyboardEvent) {
+  if (event.key === ' ') firing = false
   if ((held < 0 && ['ArrowLeft', 'a', 'A'].includes(event.key)) || (held > 0 && ['ArrowRight', 'd', 'D'].includes(event.key))) held = 0
 }
 
@@ -414,17 +493,32 @@ function paint(context: CanvasRenderingContext2D) {
     context.fillRect(Math.round(flash.x) - 3, Math.round(flash.y), 7, 1)
     context.fillRect(Math.round(flash.x), Math.round(flash.y) - 3, 1, 7)
   }
-  // The shells, bottom right: tap them to reload.
-  const reloaded = game.reloading > 0 ? Math.floor((1 - game.reloading / RELOAD) * game.maxShells) : game.shells
-  for (let n = 0; n < game.maxShells; n++) {
-    const x = W - 8 - n * 5
-    const full = n < reloaded
-    context.fillStyle = emptyFlash > 0 && Math.floor(emptyFlash * 10) % 2 ? '#ff4040' : '#1b1b1b'
-    context.fillRect(x - 1, H - 13, 5, 10)
-    context.fillStyle = full ? '#d8323c' : '#555'
-    context.fillRect(x, H - 12, 3, 6)
-    context.fillStyle = full ? '#e0b84a' : '#777'
-    context.fillRect(x, H - 6, 3, 2)
+  if (game.carnage) {
+    // A belt of cartridges that runs through the gun as it fires.
+    const run = game.shots % 5
+    context.fillStyle = '#1b1b1b'
+    context.fillRect(W - 62, H - 13, 56, 10)
+    for (let n = 0; n < 12; n++) {
+      const x = W - 10 - n * 5 + run
+      if (x < W - 62 || x > W - 9) continue
+      context.fillStyle = '#e0b84a'
+      context.fillRect(x, H - 11, 3, 5)
+      context.fillStyle = '#b0702a'
+      context.fillRect(x, H - 6, 3, 2)
+    }
+  } else {
+    // The shells, bottom right: tap them to reload.
+    const reloaded = game.reloading > 0 ? Math.floor((1 - game.reloading / RELOAD) * game.maxShells) : game.shells
+    for (let n = 0; n < game.maxShells; n++) {
+      const x = W - 8 - n * 5
+      const full = n < reloaded
+      context.fillStyle = emptyFlash > 0 && Math.floor(emptyFlash * 10) % 2 ? '#ff4040' : '#1b1b1b'
+      context.fillRect(x - 1, H - 13, 5, 10)
+      context.fillStyle = full ? '#d8323c' : '#555'
+      context.fillRect(x, H - 12, 3, 6)
+      context.fillStyle = full ? '#e0b84a' : '#777'
+      context.fillRect(x, H - 6, 3, 2)
+    }
   }
   // Arrows where the scene goes on.
   context.fillStyle = 'rgba(255, 253, 244, 0.7)'
@@ -457,11 +551,13 @@ onMounted(() => {
   frame = requestAnimationFrame(tick)
   window.addEventListener('keydown', onKey)
   window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('pointerup', stopFiring)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('keyup', onKeyUp)
+  window.removeEventListener('pointerup', stopFiring)
 })
 </script>
 
@@ -469,14 +565,34 @@ onBeforeUnmount(() => {
   <div class="mx-auto grid w-full max-w-4xl justify-items-center gap-2" data-fowl>
     <div class="flex w-full items-baseline gap-3 font-mono text-sm font-black">
       <span :class="hud.time <= 10 ? 'text-destructive' : ''" data-time>⏱ {{ hud.time }}</span>
-      <span class="text-xs text-muted-foreground" data-best>{{ t('games.fowl.best', { score: bestShown }) }}</span>
+      <span v-if="carnage" class="border-2 border-foreground/80 bg-destructive px-1.5 text-xs text-white" :title="t('games.fowl.carnageHint')" data-carnage>{{ t('games.fowl.carnage') }}</span>
+      <span v-else class="text-xs text-muted-foreground" data-best>{{ t('games.fowl.best', { score: bestShown }) }}</span>
       <span class="ml-auto text-lg tabular-nums" data-score>{{ String(hud.score).padStart(4, '0') }}</span>
     </div>
-    <canvas ref="canvas" class="block cursor-none touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.fowl.name')" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointerleave="onLeave" @pointercancel="touch = undefined" @contextmenu.prevent />
+    <canvas ref="canvas" class="block cursor-none touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.fowl.name')" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointerleave="onLeave" @pointercancel="touch = undefined; firing = false" @contextmenu.prevent />
     <div class="flex w-full justify-center gap-2">
       <button type="button" class="border-2 border-foreground/80 bg-card px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none" :aria-label="t('games.fowl.left')" data-pan-left @pointerdown="held = -1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">◀</button>
-      <button type="button" class="border-2 border-foreground/80 px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" :class="hud.shells === 0 ? 'bg-primary text-primary-foreground' : 'bg-card'" :disabled="hud.reloading || hud.shells === game.maxShells" data-reload @click="doReload">⟳ {{ t('games.fowl.reload') }}</button>
+      <button type="button" class="border-2 border-foreground/80 px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" v-if="!carnage" :class="hud.shells === 0 ? 'bg-primary text-primary-foreground' : 'bg-card'" :disabled="hud.reloading || hud.shells === game.maxShells" data-reload @click="doReload">⟳ {{ t('games.fowl.reload') }}</button>
       <button type="button" class="border-2 border-foreground/80 bg-card px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none" :aria-label="t('games.fowl.right')" data-pan-right @pointerdown="held = 1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">▶</button>
+      <div class="relative">
+        <button type="button" class="border-2 border-foreground/80 bg-card px-3 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)]" :aria-expanded="settingsOpen" aria-controls="fowl-settings" :aria-label="t('games.fowl.settings')" data-settings @click="settingsOpen = !settingsOpen">⚙</button>
+        <div v-if="settingsOpen" id="fowl-settings" class="absolute right-0 bottom-full z-20 mb-2 grid w-72 gap-1 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-settings-menu>
+          <strong class="mb-1 text-sm">{{ t('games.fowl.settings') }}</strong>
+          <label class="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm font-black">
+            {{ t('games.fowl.carnage') }}
+            <button
+              type="button"
+              role="switch"
+              class="relative h-6 w-11 shrink-0 border-2 border-foreground/70 transition"
+              :class="carnage ? 'bg-destructive' : 'bg-muted'"
+              :aria-checked="carnage"
+              data-setting="carnage"
+              @click="toggleCarnage"
+            ><span class="absolute top-0.5 size-4 bg-foreground transition-all" :class="carnage ? 'left-[1.4rem]' : 'left-0.5'" /></button>
+          </label>
+          <p class="m-0 border-t border-border pt-2 text-xs text-muted-foreground">{{ t('games.fowl.carnageHint') }}</p>
+        </div>
+      </div>
     </div>
   </div>
 </template>
