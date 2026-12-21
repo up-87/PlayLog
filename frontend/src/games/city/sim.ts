@@ -68,6 +68,7 @@ export type Car = {
 export const ARMED = (kind: CarKind) => kind === 'tank' || kind === 'fire'
 
 export type Role = 'civ' | 'cop' | 'gang' | 'player'
+export type Errand = 'work' | 'home' | 'shop' | 'bar' | 'jog'
 export type Person = {
   id: number
   role: Role
@@ -84,7 +85,9 @@ export type Person = {
   shirt: string
   skin: string
   /** Where a walker heads: a corner of a block's sidewalk. */
-  walk?: { i: number; j: number; corner: number; dir: 1 | -1 }
+  walk?: { i: number; j: number; corner: number; dir: 1 | -1; cross?: { di: number; dj: number; corner: number } }
+  /** Where they are off to, block (i, j): to work, home, the shops, a bar; or out for a run. At the block, its door. */
+  errand?: { kind: Errand; i: number; j: number; door?: Vec; corners: number }
   /** Seconds left running away. */
   flee: number
   fleeFrom?: Vec
@@ -248,6 +251,8 @@ export type City = {
   shop: boolean
   /** Coming down on a parachute. */
   chute: boolean
+  /** Seconds before a passer-by says anything again. */
+  chatter: number
   /** How far along the railway the train's front is, in metres. */
   train: Train
   /** Seconds until a job won last ends the game. */
@@ -288,7 +293,7 @@ export function newCity(seed: string, level: Level): City {
     player: person(0, 'player', start, '#ffd60a', '#d9a066'),
     car: -1, cash: 100, breath: BREATH, lives: rules.lives, heat: 0, unseen: 0, calm: 0, respect: [0, 0], mission: null,
     offers: ['courier', 'boost', 'race'], done: 0, out: null, over: null, arrest: 0, nextId: 1, sprayCool: 0, copClock: 0, events: [], ending: -1,
-    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false, chute: false, train: newTrain(world),
+    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false, chute: false, chatter: 6, train: newTrain(world),
   }
   city.offers = [nextOffer(city, 0), nextOffer(city, 1), nextOffer(city, 2)]
   // A car right by the start, so the first job is not a long walk.
@@ -843,6 +848,8 @@ function cruise(city: City, car: Car, dt: number) {
     return
   }
   const span = distance(from, to)
+  // Nearly there: parks at the kerb, and the driver gets out and walks in.
+  if (car.goal && car.driver === 'civ' && route.to[0] === car.goal[0] && route.to[1] === car.goal[1] && along > span * 0.45) return park(city, car)
   if (along > span - 4) {
     // At a crossing where a road leads up onto the highway: now and then up it goes.
     if (car.driver === 'civ' && car.kind !== 'police') {
@@ -855,7 +862,7 @@ function cruise(city: City, car: Car, dt: number) {
     }
     route.from = route.to
     route.to = route.next
-    route.next = pickNext(city, route.from, route.to)
+    route.next = pickNext(city, route.from, route.to, car.goal)
     return cruise(city, car, dt)
   }
   const ahead = along + 9
@@ -881,6 +888,34 @@ function cruise(city: City, car: Car, dt: number) {
   }
   if (blocked(city, car, 10)) want = 0
   steerTo(city, car, target, want, dt)
+}
+
+/** How far from its lane's middle a car parks, at the kerb, clear of the traffic. */
+const PARKED = 2.5
+
+/** A commuter at the end of the way: at the kerb, engine off, out and off on foot to the block beside. */
+function park(city: City, car: Car) {
+  const c = Math.cos(car.a)
+  const s = Math.sin(car.a)
+  car.x += -s * PARKED
+  car.z += c * PARKED
+  car.vx = 0
+  car.vz = 0
+  car.driver = 'none'
+  car.route = undefined
+  car.goal = undefined
+  const at = { x: car.x - s * 2.6, z: car.z + c * 2.6 }
+  const [i, j] = blockIndex(at.x, at.z)
+  if (!walkable(blockAt(city.world, i, j))) return
+  const p = addPerson(city, 'civ', at)
+  fixPerson(city, p)
+  p.walk = nearestWalk(city, p)
+  const hour = hourOf(city)
+  p.errand = { kind: hour < 12 ? 'work' : hour < 20 ? 'home' : 'bar', i, j, corners: 0 }
+  if (distance(at, playerAt(city)) < 16 && city.chatter <= 0) {
+    city.chatter = 10
+    say(city, 'park', 'civ')
+  }
 }
 
 function routeFrom(city: City, car: Car): NonNullable<Car['route']> {
@@ -929,7 +964,12 @@ function towards(city: City, from: [number, number], goal: [number, number]): [n
   return [from[0] + di, from[1] + dj]
 }
 
-function pickNext(city: City, from: [number, number], to: [number, number]): [number, number] {
+function pickNext(city: City, from: [number, number], to: [number, number], goal?: [number, number]): [number, number] {
+  // Going somewhere: mostly the shortest way there.
+  if (goal && !(to[0] === goal[0] && to[1] === goal[1]) && city.random.next() < 0.8) {
+    const next = towards(city, to, goal)
+    if (!(next[0] === from[0] && next[1] === from[1])) return next
+  }
   const back: [number, number] = [from[0] - to[0], from[1] - to[1]]
   const straight: [number, number] = [-back[0], -back[1]]
   const options = exits(city.world, to[0], to[1]).filter(([di, dj]) => !(di === back[0] && dj === back[1]))
@@ -946,7 +986,7 @@ function blocked(city: City, car: Car, range: number): boolean {
   const inWay = (x: number, z: number) => {
     const ahead = (x - car.x) * c + (z - car.z) * s
     const aside = Math.abs(-(x - car.x) * s + (z - car.z) * c)
-    return ahead > 1.5 && ahead < range && aside < 2.2
+    return ahead > 1.5 && ahead < range && aside < 1.9
   }
   return city.cars.some(other => other !== car && inWay(other.x, other.z)) || city.people.some(p => p.down < 0 && inWay(p.x, p.z)) || (city.car < 0 && inWay(city.player.x, city.player.z))
 }
@@ -1254,18 +1294,7 @@ function updatePerson(city: City, p: Person, dt: number) {
       const from = p.fleeFrom ?? at
       walkTo(p, { x: p.x + (p.x - from.x), z: p.z + (p.z - from.z) }, 5.5)
     } else {
-      p.walk ??= nearestWalk(city, p)
-      const corner = CORNER(p.walk.i, p.walk.j, p.walk.corner)
-      if (distance(p, corner) < 0.8) {
-        const across = ACROSS[p.walk.corner]!.filter(([di, dj]) => walkable(blockAt(city.world, p.walk!.i + di, p.walk!.j + dj)))
-        if (across.length && city.random.next() < 0.25) {
-          const [di, dj, corner2] = city.random.pick(across)
-          p.walk = { i: p.walk.i + di, j: p.walk.j + dj, corner: corner2, dir: p.walk.dir }
-        } else {
-          p.walk.corner = (p.walk.corner + p.walk.dir + 4) % 4
-        }
-      }
-      walkTo(p, CORNER(p.walk.i, p.walk.j, p.walk.corner), 2.2)
+      walkOn(city, p, dt)
     }
   } else if (p.role === 'cop') {
     const stars = starsOf(city.heat)
@@ -1312,6 +1341,144 @@ function updatePerson(city: City, p: Person, dt: number) {
   p.z += p.vz * dt
   p.stride += Math.hypot(p.vx, p.vz) * dt
   fixPerson(city, p)
+}
+
+/** The crossing at a block's corner: NW, NE, SE, SW. */
+const CORNER_NODE: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+
+/**
+ * A passer-by along the sidewalks, corner to corner: across the road at the lights when they let
+ * them, the shortest way to where they are going, and in at its door; or just round and about.
+ */
+function walkOn(city: City, p: Person, dt: number) {
+  p.walk ??= nearestWalk(city, p)
+  const walk = p.walk
+  const errand = p.errand
+  const speed = errand?.kind === 'jog' ? 4.4 : errand?.kind === 'bar' && hourOf(city) < 5 ? 1.5 : 2.2
+  if (errand?.door) {
+    walkTo(p, errand.door, speed)
+    if (distance(p, errand.door) < 0.9) p.gone = true
+    return
+  }
+  // Waiting at the kerb for the lights.
+  if (walk.cross) {
+    const [ci, cj] = CORNER_NODE[walk.corner]!
+    // Walking along x crosses a road that runs along z: safe while that way is red.
+    const light = signal(city.world, city.time, walk.i + ci, walk.j + cj, walk.cross.dj !== 0)
+    if (light === -1 || light === 2) {
+      walk.i += walk.cross.di
+      walk.j += walk.cross.dj
+      walk.corner = walk.cross.corner
+      walk.cross = undefined
+    } else {
+      p.vx = 0
+      p.vz = 0
+      return
+    }
+  }
+  const corner = CORNER(walk.i, walk.j, walk.corner)
+  if (distance(p, corner) < 0.8) {
+    const across = ACROSS[walk.corner]!.filter(([di, dj]) => walkable(blockAt(city.world, walk.i + di, walk.j + dj)))
+    if (errand && errand.kind !== 'jog') {
+      errand.corners++
+      const far = (i: number, j: number) => Math.abs(i - errand.i) + Math.abs(j - errand.j)
+      if (walk.i === errand.i && walk.j === errand.j) {
+        errand.door = doorOf(city, p, walk.i, walk.j)
+        return
+      }
+      const nearer = across.filter(([di, dj]) => far(walk.i + di, walk.j + dj) < far(walk.i, walk.j))
+      if (errand.corners > 40) {
+        // Lost: they give it up and just walk.
+        p.errand = undefined
+      } else if (nearer.length) {
+        const [di, dj, corner2] = city.random.pick(nearer)
+        walk.cross = { di, dj, corner: corner2 }
+        p.vx = 0
+        p.vz = 0
+        return
+      } else {
+        // Round the block towards the corner nearest where they are going.
+        const goal = { x: blockRect(errand.i, errand.j).x0 + BLOCK / 2, z: blockRect(errand.i, errand.j).z0 + BLOCK / 2 }
+        const ahead = (dir: number) => distance(CORNER(walk.i, walk.j, (walk.corner + dir + 4) % 4), goal)
+        walk.dir = ahead(1) <= ahead(-1) ? 1 : -1
+      }
+      walk.corner = (walk.corner + walk.dir + 4) % 4
+    } else if (across.length && city.random.next() < (errand?.kind === 'jog' ? 0.15 : 0.25)) {
+      const [di, dj, corner2] = city.random.pick(across)
+      walk.cross = { di, dj, corner: corner2 }
+      p.vx = 0
+      p.vz = 0
+      return
+    } else {
+      walk.corner = (walk.corner + walk.dir + 4) % 4
+    }
+  }
+  walkTo(p, CORNER(walk.i, walk.j, walk.corner), speed)
+  // A word now and then, when the player is close by.
+  if (city.chatter <= 0 && distance(p, playerAt(city)) < 9 && city.car < 0 && city.random.next() < dt * 0.4) {
+    city.chatter = 14
+    const hour = hourOf(city)
+    say(city, hour < 5 || hour >= 23 ? 'walkNight' : `walk_${errand?.kind ?? 'about'}`, 'civ')
+  }
+}
+
+/** Where a passer-by at block (i, j) goes in: the side of the nearest building, or the middle of the block's yard. */
+function doorOf(city: City, p: Person, i: number, j: number): Vec {
+  const block = blockAt(city.world, i, j)!
+  let best: Vec = { x: block.rect.x0 + BLOCK / 2, z: block.rect.z0 + BLOCK / 2 }
+  let bestD = Infinity
+  for (const b of block.buildings) {
+    if (b.kind === 'tree' || b.kind === 'pond' || b.kind === 'crane') continue
+    const x = clamp(p.x, b.x0, b.x1)
+    const z = clamp(p.z, b.z0, b.z1)
+    const d = Math.hypot(x - p.x, z - p.z)
+    if (d < bestD) { bestD = d; best = { x: x + Math.sign(p.x - x) * 0.5, z: z + Math.sign(p.z - z) * 0.5 } }
+  }
+  return best
+}
+
+/** How busy the streets are at [hour], 0 to 1 or a little over at the rush hours. */
+function crowd(hour: number) {
+  if (hour < 5) return 0.25
+  if (hour < 6.5) return 0.5
+  if (hour < 9.5) return 1.15
+  if (hour < 16.5) return 0.85
+  if (hour < 19.5) return 1.15
+  if (hour < 22.5) return 0.7
+  return 0.4
+}
+
+/** What a passer-by set out for, by the hour, and where to. */
+function pickErrand(city: City): Person['errand'] {
+  const hour = hourOf(city)
+  const { random } = city
+  const roll = random.next()
+  const kind: Errand | undefined = hour < 5 ? (roll < 0.5 ? 'home' : undefined)
+    : hour < 6.5 ? (roll < 0.4 ? 'jog' : roll < 0.8 ? 'work' : undefined)
+    : hour < 9.5 ? (roll < 0.7 ? 'work' : roll < 0.8 ? 'jog' : undefined)
+    : hour < 16.5 ? (roll < 0.35 ? 'shop' : roll < 0.45 ? 'work' : undefined)
+    : hour < 19.5 ? (roll < 0.6 ? 'home' : roll < 0.75 ? 'shop' : roll < 0.82 ? 'jog' : undefined)
+    : hour < 23 ? (roll < 0.4 ? 'bar' : roll < 0.75 ? 'home' : undefined)
+    : roll < 0.55 ? 'home' : roll < 0.75 ? 'bar' : undefined
+  if (!kind) return undefined
+  if (kind === 'jog') return { kind, i: 0, j: 0, corners: 0 }
+  // Work, shops and bars downtown; home out in the gangs' parts.
+  const blocks = city.world.blocks.filter(b => b.kind === 'city' && (kind === 'home' ? b.turf !== 2 : b.turf === 2))
+  if (!blocks.length) return undefined
+  const block = random.pick(blocks)
+  return { kind, i: block.i, j: block.j, corners: 0 }
+}
+
+/** Where a driver is off to at this hour, if anywhere: a crossing downtown of a morning, out of it at evening. */
+function pickGoal(city: City): [number, number] | undefined {
+  const hour = hourOf(city)
+  const commute = (hour > 6 && hour < 9.5) || (hour > 16 && hour < 19.5)
+  if (city.random.next() > (commute ? 0.6 : 0.15)) return undefined
+  const into = hour < 12
+  const blocks = city.world.blocks.filter(b => b.kind === 'city' && (into ? b.turf === 2 : b.turf !== 2))
+  if (!blocks.length) return undefined
+  const b = city.random.pick(blocks)
+  return nearestNode(city.world, b.rect.x0 + BLOCK / 2, b.rect.z1 + ROAD / 2)
 }
 
 function nearestWalk(city: City, p: Person): NonNullable<Person['walk']> {
@@ -1451,6 +1618,7 @@ function hurtPerson(city: City, p: Person, damage: number, by: Role, push?: Vec)
 export function step(city: City, controls: Controls, dt: number) {
   if (city.over) return
   city.time += dt
+  city.chatter -= dt
   if (city.ending >= 0) {
     city.ending -= dt
     if (city.ending < 0) {
@@ -2022,7 +2190,7 @@ function populate(city: City) {
     car.spot = k
     car.alt = 0
   })
-  if (traffic < rules.traffic) {
+  if (traffic < rules.traffic * Math.min(1.1, crowd(hourOf(city)))) {
     const lane = lanePoint(city.world, random, at, 48, 100)
     const parked = random.next() < 0.3
     const turf = turfAt(city.world, lane.x)
@@ -2032,10 +2200,11 @@ function populate(city: City) {
     const car = addCar(city, kind, lane.x, lane.z, lane.a, parked ? 'none' : gang ? 'gang' : 'civ', color)
     if (parked) {
       // At the kerb, not in the lane.
-      car.x -= Math.sin(lane.a) * 2
-      car.z += Math.cos(lane.a) * 2
+      car.x -= Math.sin(lane.a) * PARKED
+      car.z += Math.cos(lane.a) * PARKED
     } else {
-      car.route = { from: lane.from, to: lane.to, next: pickNext(city, lane.from, lane.to) }
+      if (!gang) car.goal = pickGoal(city)
+      car.route = { from: lane.from, to: lane.to, next: pickNext(city, lane.from, lane.to, car.goal) }
       const speed = car.pace * 0.7
       car.vx = Math.cos(lane.a) * speed
       car.vz = Math.sin(lane.a) * speed
@@ -2061,10 +2230,12 @@ function populate(city: City) {
     }
   }
   const walkers = city.people.filter(p => p.role === 'civ').length
-  if (walkers < rules.walkers) {
+  if (walkers < rules.walkers * crowd(hourOf(city))) {
     const spot = sidewalkPoint(city.world, random, at, 35, 90)
     const p = addPerson(city, 'civ', spot)
     p.walk = nearestWalk(city, p)
+    p.errand = pickErrand(city)
+    if (p.errand?.kind === 'jog') p.shirt = random.pick(['#ff4fd8', '#3bff6a', '#ffd60a', '#3bd1ff'])
   }
   // Each gang hangs about its own turf.
   const turf = turfAt(city.world, at.x)

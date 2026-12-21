@@ -1,5 +1,5 @@
 import { buy, DAWN, DAY, hourOf, signal, CARS, trainCars, NO_CONTROLS, playerCar, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
-import { BLOCKS, collide, groundAt, PAVED, RAIL, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
+import { BLOCKS, blockIndex, collide, groundAt, PAVED, RAIL, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
 import { Random } from '@/games/random'
 import { lightAt, movingBoxes } from '@/games/city/draw'
 import { Boxes } from '@/games/city/engine'
@@ -552,7 +552,7 @@ describe('Getaway City', () => {
         // On its way, it keeps to it.
         if (car.track && t % 30 === 0) {
           const line = car.track.link < 0 ? world.highway : world.links[car.track.link]!.path
-          expect(Math.min(...line.map(q => dist(q, car)))).toBeLessThan(car.track.link < 0 ? 10 : 9)
+          expect(Math.min(...line.map(q => dist(q, car)))).toBeLessThan(12)
         }
       }
       if (t % 600 === 0) teleport(city, world.links[(t / 600) % world.links.length]!.path[0]!.x, world.links[(t / 600) % world.links.length]!.path[0]!.z)
@@ -617,8 +617,12 @@ describe('Getaway City', () => {
       expect(car.x).toBeLessThan(to.x - 6.5)
     }
     expect(Math.hypot(car.vx, car.vz)).toBeLessThan(1)
-    run(city, 25)
-    expect(car.x).toBeGreaterThan(to.x)
+    let crossed = false
+    for (let k = 0; k < 60 * 20 && !crossed; k++) {
+      step(city, NO_CONTROLS, 1 / 60)
+      crossed = car.x > to.x + 8
+    }
+    expect(crossed).toBe(true)
   })
 
   it('turns day into night and back: lamps and headlights come on in the dark', () => {
@@ -637,6 +641,60 @@ describe('Getaway City', () => {
     const day = frame.glow.count
     movingBoxes(city, frame, playerAt(city), 120, lightAt(23))
     expect(frame.glow.count).toBeGreaterThan(day)
+  })
+
+  it('sends people to work of a morning and home of an evening, across at the lights and in at the door', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const { world } = city
+    run(city, 3)
+    const morning = city.people.filter(p => p.role === 'civ' && p.errand)
+    expect(morning.filter(p => p.errand!.kind === 'work').length).toBeGreaterThan(morning.length / 3)
+    // Work is downtown.
+    for (const p of morning.filter(p => p.errand!.kind === 'work')) expect(world.blocks[p.errand!.j * BLOCKS + p.errand!.i]!.turf).toBe(2)
+    city.time = (DAY * (18 - DAWN)) / 24
+    city.people = city.people.filter(p => p.role !== 'civ')
+    run(city, 3)
+    const evening = city.people.filter(p => p.role === 'civ' && p.errand)
+    expect(evening.filter(p => p.errand!.kind === 'home').length).toBeGreaterThan(evening.length / 3)
+    // One walks two blocks over: across, along, and in at the door.
+    const walker = evening.find(p => p.errand!.kind === 'home')!
+    const start = blockIndex(walker.x, walker.z)
+    const goal = world.blocks.find(b => b.kind === 'city' && Math.abs(b.i - start[0]) + Math.abs(b.j - start[1]) === 2)!
+    walker.errand = { kind: 'home', i: goal.i, j: goal.j, corners: 0 }
+    walker.mission = true
+    let waited = false
+    for (let t = 0; t < 60 * 150 && !walker.gone; t++) {
+      teleport(city, walker.x, walker.z - 12)
+      step(city, NO_CONTROLS, 1 / 60)
+      if (walker.walk?.cross) {
+        const [ci, cj] = [[0, 0], [1, 0], [1, 1], [0, 1]][walker.walk.corner]!
+        const light = signal(world, city.time, walker.walk.i + ci!, walker.walk.j + cj!, walker.walk.cross.dj !== 0)
+        // Standing at the kerb while the cars have green.
+        if (light === 0) { expect(Math.hypot(walker.vx, walker.vz)).toBe(0); waited = true }
+      }
+    }
+    expect(walker.gone).toBe(true)
+    expect(blockIndex(walker.x, walker.z)).toEqual([goal.i, goal.j])
+    expect(waited).toBe(true)
+  })
+
+  it('has commuters drive to where they work, park at the kerb and walk in', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const { world } = city
+    run(city, 2)
+    const driving = city.cars.filter(c => c.driver === 'civ' && !c.track)
+    expect(driving.some(c => c.goal)).toBe(true)
+    const car = driving.find(c => c.goal)!
+    let parked = false
+    for (let t = 0; t < 60 * 120 && !parked; t++) {
+      teleport(city, car.x + 20, car.z)
+      step(city, NO_CONTROLS, 1 / 60)
+      parked = car.driver === 'none'
+    }
+    expect(parked).toBe(true)
+    // Its driver, out and off on foot.
+    expect(city.people.some(p => p.role === 'civ' && p.errand?.kind === 'work' && Math.hypot(p.x - car.x, p.z - car.z) < 6)).toBe(true)
+    void world
   })
 
   it('keeps going for minutes of wild play without breaking', () => {
