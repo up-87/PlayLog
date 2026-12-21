@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { useTouchScreen } from '../controls'
 import { useI18n } from 'vue-i18n'
 import { usePixelScreen } from '../pixels'
 import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
 import { useFixedLoop } from '../retro/loop'
-import { coarsePointer, usePad } from '../retro/pad'
+import { usePad } from '../retro/pad'
 import { sfx, soundOn, toggleSound } from '../retro/sound'
 import TouchPad from '../retro/TouchPad.vue'
 import { drawGame, SCREEN_H, SCREEN_W } from './draw'
@@ -24,7 +25,7 @@ const keeper = useGameSave<Save>()
 const seedNumber = [...props.seed].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7)
 const game = shallowRef(newGame(props.level, keeper.restored, seedNumber))
 const pad = usePad()
-const touch = coarsePointer()
+const touch = useTouchScreen()
 let done = false
 
 const card = ref<string>()
@@ -78,7 +79,7 @@ function tick() {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, touch ? 260 : 80, context => drawGame(context, game.value, performance.now() / 1000))
+const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, () => (touch.value ? 260 : 80), context => drawGame(context, game.value, performance.now() / 1000))
 
 function draw() {
   screen.draw()
@@ -102,6 +103,8 @@ const cardText = computed(() => {
   return { text: t(`games.vigil.${key}`) }
 })
 
+// The pad comes and goes with a finger or the mouse: the screen makes room for it.
+watch(touch, () => nextTick(screen.fit))
 const touchButtons = computed(() => [
   { button: 'c' as const, label: '🗡', title: t('games.vigil.touch.sub') },
   { button: 'b' as const, label: 'B', title: t('games.vigil.touch.whip') },

@@ -4340,7 +4340,8 @@
         "jelly": "Gelee",
         "crate": "Kiste"
       }
-    }
+    },
+    "map": "Levelkarte"
   },
   "fowl": {
     "name": "Flatterjagd",

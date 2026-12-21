@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { vTooltip } from '@/directives/tooltip'
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useTouchScreen } from '../controls'
 import { sprite, themeColor, usePixelScreen } from '../pixels'
 import { Random } from '../random'
 import { PLAY_CODE, RESULT_ACTION, useGamePaused, type GameProps, type GameResult } from '../registry'
@@ -180,11 +181,31 @@ async function copyCode() {
   }
 }
 
-const screen = usePixelScreen(canvas, SCREEN.width, SCREEN.height, 72, paint)
+// On a touch screen the strip to steer with takes room below the game, too.
+const touch = useTouchScreen()
+const screen = usePixelScreen(canvas, SCREEN.width, SCREEN.height, () => (touch.value ? 128 : 72), paint)
+watch(touch, () => nextTick(screen.fit))
 
+/** A finger steering: where it went down and where the paddle was then. */
+let drag: { pointer: number; finger: number; from: number } | undefined
+
+/**
+ * A mouse: the paddle follows it. A finger: it slides the paddle by how far it moves, from wherever
+ * it touched (the game, beside it or the strip below), like a trackpad, so it never hides the paddle
+ * or the ball coming back. Pressing launches.
+ */
 function onPointer(event: PointerEvent) {
+  if (event.type === 'pointerup' || event.type === 'pointercancel') {
+    if (drag?.pointer === event.pointerId) drag = undefined
+    return
+  }
   if (state.value === 'over') return
-  movePaddle(screen.toScreen(event.clientX, event.clientY).x)
+  const x = screen.toScreen(event.clientX, event.clientY).x
+  if (event.pointerType === 'mouse') movePaddle(x)
+  else if (event.type === 'pointerdown') {
+    ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+    drag = { pointer: event.pointerId, finger: x, from: paddle }
+  } else if (drag?.pointer === event.pointerId) movePaddle(drag.from + (x - drag.finger) * 1.3)
   if (event.type === 'pointerdown') launch()
 }
 
@@ -256,14 +277,22 @@ onBeforeUnmount(() => {
         <button type="button" class="ml-auto h-9 border-2 border-foreground/70 px-3 text-sm font-bold" @click="editing = false; screen.fit()">{{ t('games.breaker.back') }}</button>
       </div>
     </div>
-    <div v-show="!editing" class="relative grid w-full place-items-center">
+    <!-- The whole width and, on a touch screen, a strip below take a finger, so the thumb can steer without hiding the paddle. -->
+    <div
+      v-show="!editing"
+      class="relative grid w-full touch-none place-items-center gap-1 select-none"
+      data-breaker-pad
+      @pointerdown.prevent="onPointer"
+      @pointermove="onPointer"
+      @pointerup="onPointer"
+      @pointercancel="onPointer"
+    >
       <canvas
         ref="canvas"
         class="block touch-none border-2 border-foreground/80 select-none shadow-[4px_4px_0_var(--hard-shadow)]"
         :aria-label="t('games.breaker.name')"
-        @pointerdown.prevent="onPointer"
-        @pointermove="onPointer"
       />
+      <div v-if="touch" class="pointer-events-none grid h-12 w-full place-items-center border-2 border-dashed border-foreground/25 font-mono text-xs text-muted-foreground" aria-hidden="true">◀ {{ t('games.swarm.slide') }} ▶</div>
       <p v-if="state === 'ready'" class="pointer-events-none absolute bottom-[22%] m-0 bg-card/80 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.breaker.start') }}</p>
     </div>
     <button

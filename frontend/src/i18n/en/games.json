@@ -4340,7 +4340,8 @@
         "jelly": "Jelly",
         "crate": "Crate"
       }
-    }
+    },
+    "map": "Level map"
   },
   "fowl": {
     "name": "Fowl Play",

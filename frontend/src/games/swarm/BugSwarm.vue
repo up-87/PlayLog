@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { vTooltip } from '@/directives/tooltip'
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTouchScreen } from '../controls'
 import { useI18n } from 'vue-i18n'
 import { sprite, themeColor, usePixelScreen } from '../pixels'
 import { Random } from '../random'
@@ -210,8 +211,9 @@ function toggleBug(row: number, col: number) {
 inject(RESULT_ACTION, undefined)?.({ label: t('games.editor.editThis'), run: () => { editing.value = true } })
 
 // On a touch screen the strip to steer with takes room below the game, too.
-const coarse = typeof matchMedia === 'function' && !matchMedia('(pointer: fine)').matches
-const screen = usePixelScreen(canvas, SCREEN.width, SCREEN.height, coarse ? 128 : 72, paint)
+const touch = useTouchScreen()
+const screen = usePixelScreen(canvas, SCREEN.width, SCREEN.height, () => (touch.value ? 128 : 72), paint)
+watch(touch, () => nextTick(screen.fit))
 
 /**
  * A mouse: the byte follows it. A finger: it steers by how far it slides, from wherever it touched
@@ -312,7 +314,7 @@ onBeforeUnmount(() => {
         class="block touch-none border-2 border-foreground/80 select-none shadow-[4px_4px_0_var(--hard-shadow)]"
         :aria-label="t('games.swarm.name')"
       />
-      <div class="pointer-events-none grid h-12 w-full place-items-center border-2 border-dashed border-foreground/25 font-mono text-xs text-muted-foreground [@media(pointer:fine)]:hidden" aria-hidden="true">◀ {{ t('games.swarm.slide') }} ▶</div>
+      <div v-if="touch" class="pointer-events-none grid h-12 w-full place-items-center border-2 border-dashed border-foreground/25 font-mono text-xs text-muted-foreground" aria-hidden="true">◀ {{ t('games.swarm.slide') }} ▶</div>
       <p v-if="state === 'ready'" class="pointer-events-none absolute bottom-[30%] m-0 bg-card/80 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.swarm.start') }}</p>
     </div>
     <button v-if="!editing && state === 'ready'" type="button" class="h-8 border-2 border-foreground/60 px-3 text-sm font-bold hover:border-primary hover:text-primary" data-edit-swarm @click="editing = true">✎ {{ t('games.editor.build') }}</button>

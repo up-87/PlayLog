@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
 export type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -76,3 +76,23 @@ export function bestScore(key: string) {
 
 /** Whether the reader asked for less motion. */
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const touchScreen = ref(typeof matchMedia === 'function' && !matchMedia('(pointer: fine)').matches)
+let watchingTouch = false
+
+/**
+ * Whether the game is being played by touch, for its touch controls: at first whether the device's
+ * main pointer is a finger, then whatever was used last, a finger or a mouse. So a tablet with a
+ * trackpad or a laptop with a touch screen gets its pad at the first touch, and loses it again
+ * when the mouse is used.
+ */
+export function useTouchScreen(): Readonly<Ref<boolean>> {
+  if (!watchingTouch && typeof window !== 'undefined') {
+    watchingTouch = true
+    window.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch') touchScreen.value = true
+      else if (event.pointerType === 'mouse') touchScreen.value = false
+    }, { capture: true, passive: true })
+  }
+  return touchScreen
+}

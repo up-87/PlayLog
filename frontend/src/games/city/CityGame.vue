@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { notForGame } from '../controls'
+import { notForGame, useTouchScreen } from '../controls'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { cameraHeight, cityScene, GIVER_COLORS, GUN_COLORS, lightAt, movingBoxes, SHOP_COLOR } from './draw'
 import { Boxes, camera, Renderer } from './engine'
@@ -113,7 +113,8 @@ function onMouse(event: PointerEvent) {
 function pressJump() {
   jumpPressed = true
 }
-const coarse = typeof matchMedia === 'function' && !matchMedia('(pointer: fine)').matches
+/** The stick and buttons, while the game is played by touch. */
+const coarse = useTouchScreen()
 
 function onStickDown(event: PointerEvent) {
   if (stick.active) return

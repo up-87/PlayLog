@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { bestScore, notForGame } from '../controls'
+import { bestScore, notForGame, useTouchScreen } from '../controls'
 import { usePixelScreen } from '../pixels'
 import { Random } from '../random'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
@@ -275,6 +275,8 @@ function paint(context: CanvasRenderingContext2D) {
 }
 
 const screen = usePixelScreen(canvas, WIDTH * CELL + SIDE, HEIGHT * CELL, 150, paint)
+/** The buttons under the well, while it is played by touch. */
+const touchScreen = useTouchScreen()
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
@@ -299,7 +301,7 @@ const BUTTONS = [
       <canvas ref="canvas" class="block touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.blocks.name')" />
       <p v-if="state === 'ready'" class="pointer-events-none absolute top-[40%] m-0 bg-card/85 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.blocks.start') }}</p>
     </div>
-    <div class="grid w-full max-w-sm grid-cols-7 gap-1 [@media(pointer:fine)]:hidden">
+    <div v-if="touchScreen" class="grid w-full max-w-sm grid-cols-7 gap-1">
       <button v-for="button in BUTTONS" :key="button.action" type="button" class="h-11 touch-manipulation border-2 border-foreground/70 bg-card text-lg font-black active:bg-primary" :aria-label="t(`games.blocks.keys.${button.action}`)" :data-key="button.action" @click="act(button.action)">{{ button.label }}</button>
     </div>
     <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.blocks.controls') }}</p>

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import EditorBar from '../EditorBar.vue'
 import { bestScore, notForGame, reducedMotion } from '../controls'
 import { usePixelScreen } from '../pixels'
+import { newSeed } from '../random'
 import { PLAY_CODE, RESULT_ACTION, useGamePaused, type GameProps, type GameResult } from '../registry'
 import { EPISODES, LEVELS, PER_EPISODE } from './levels'
 import {
@@ -50,6 +51,8 @@ const EPISODE_THEMES = [
   { name: 'caves', ground: '#6b4226', path: '#e8c17a', dark: '#2e1a0c' },
   { name: 'peaks', ground: '#7ab3d9', path: '#ffffff', dark: '#2a4f73' },
 ]
+/** Back to the map: a plain code opens it. */
+const openMap = () => playCode?.(newSeed())
 function openLevel(number: number) {
   if (number > reached.value) return
   playCode?.(levelSeed(number))
@@ -314,6 +317,7 @@ function finish() {
   if (mode.kind === 'level') {
     if (stars) keepStars(levelNumber, stars)
     if (game.over === 'WON' && levelNumber < LEVELS.length) offerAction?.({ label: t('games.swap.nextLevel'), run: () => openLevel(levelNumber + 1) })
+    else offerAction?.({ label: `🗺 ${t('games.swap.map')}`, run: openMap })
   } else if (mode.kind === 'custom') offerAction?.({ label: t('games.editor.editThis'), run: () => startEditing() })
   const text = game.over === 'WON'
     ? t('games.swap.levelWon', { level: levelNumber || '✎', stars: '★'.repeat(stars) + '☆'.repeat(3 - stars), score: game.score.toLocaleString() })
@@ -578,6 +582,8 @@ const goalIcon = (goal: Goal) => (goal.kind === 'jelly' ? 'jelly' : goal.kind ==
 const swatch = (color: number) => ({ backgroundColor: PALETTE[color]![0], borderColor: PALETTE[color]![1] })
 
 onMounted(() => {
+  // The map opens at the furthest level reached.
+  if (screenShown.value === 'map') window.setTimeout(() => document.querySelector(`[data-level="${reached.value}"]`)?.scrollIntoView({ block: 'center', behavior: quick ? 'auto' : 'smooth' }), 50)
   last = performance.now()
   frame = requestAnimationFrame(tick)
   window.addEventListener('keydown', onKey)
@@ -662,6 +668,7 @@ onBeforeUnmount(() => {
   <!-- A game: kept in the page, only hidden, so its canvas is there from the start. -->
   <div v-show="screenShown === 'play'" class="mx-auto grid w-full max-w-xl justify-items-center gap-2" data-swap>
     <div class="flex w-full items-center gap-3 font-mono text-sm font-black">
+      <button v-if="mode.kind !== 'classic'" v-tooltip="t('games.swap.map')" type="button" class="grid size-10 shrink-0 place-items-center border-2 border-foreground/80 bg-card text-lg shadow-[3px_3px_0_var(--hard-shadow)]" :aria-label="t('games.swap.map')" data-open-map @click="openMap">🗺</button>
       <span class="flex flex-col items-center border-2 border-foreground/80 bg-card px-2 leading-tight" :class="hud.moves <= 5 ? 'text-destructive' : ''" data-moves><span class="text-[0.55rem] text-muted-foreground">{{ t('games.swap.movesLeft') }}</span>{{ hud.moves }}</span>
       <div class="grid flex-1 gap-1">
         <div class="flex items-center justify-between text-xs">

@@ -22,9 +22,9 @@ export function themeColor(name: string) {
 /**
  * A screen of [width] × [height] pixels for a pixel game: [paint] draws on a canvas that size, shown
  * enlarged without smoothing, as large as the game's panel lets it be with [reserve] CSS pixels left
- * for what is around it.
+ * for what is around it (or as much as [reserve] says now, for room that comes and goes; call fit then).
  */
-export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: number, height: number, reserve: number, paint: (context: CanvasRenderingContext2D) => void) {
+export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: number, height: number, reserve: number | (() => number), paint: (context: CanvasRenderingContext2D) => void) {
   const buffer = document.createElement('canvas')
   buffer.width = width
   buffer.height = height
@@ -34,7 +34,7 @@ export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: num
     const element = canvas.value
     if (!element?.parentElement) return
     const area = element.closest<HTMLElement>('[data-game-area]')
-    const room = Math.max(120, (area?.clientHeight || window.innerHeight * 0.7) - reserve)
+    const room = Math.max(120, (area?.clientHeight || window.innerHeight * 0.7) - (typeof reserve === 'function' ? reserve() : reserve))
     let scale = Math.min(element.parentElement.clientWidth / width, room / height)
     if (scale >= 2) scale = Math.floor(scale * 2) / 2
     const ratio = window.devicePixelRatio || 1

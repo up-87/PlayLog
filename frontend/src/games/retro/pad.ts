@@ -93,6 +93,3 @@ export function usePad(keys: KeyMap = BASE_KEYS): Pad {
   })
   return pad
 }
-
-/** Whether this device is touched rather than pointed at with a mouse. */
-export const coarsePointer = () => typeof matchMedia === 'function' && !matchMedia('(pointer: fine)').matches

@@ -501,12 +501,38 @@ function onKey(event: KeyboardEvent) {
   event.preventDefault()
 }
 
-/** On a touch screen: a tap jumps; held on the lower part, the runner ducks where the level lets it. */
+/** A finger on the road: where it went down, and whether it has jumped or ducked yet. */
+let finger: { id: number; y: number; done: boolean } | undefined
+/** How far a finger slides, in CSS pixels, before it is a slide and no longer a tap. */
+const SLIDE = 18
+
+/**
+ * On a touch screen: a tap jumps; sliding down ducks for as long as the finger stays down (in the
+ * air the runner drops quicker), sliding up jumps at once. A tap waits for the finger to lift, as it
+ * might still slide down; where the level has nothing to duck under, it jumps as the finger touches.
+ */
 function onPointer(event: PointerEvent) {
-  const box = canvas.value!.getBoundingClientRect()
-  if (event.type === 'pointerdown' && speeds.duck && event.clientY > box.top + box.height * 0.6 && state.value === 'running') ducking = true
-  else if (event.type === 'pointerdown') jump()
-  else ducking = false
+  if (event.type === 'pointerdown') {
+    if (finger) return
+    ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+    const now = state.value !== 'running' || !speeds.duck
+    if (now) jump()
+    finger = { id: event.pointerId, y: event.clientY, done: now }
+    return
+  }
+  if (finger?.id !== event.pointerId) return
+  if (event.type === 'pointermove') {
+    if (finger.done || state.value !== 'running') return
+    const slid = event.clientY - finger.y
+    if (slid > SLIDE) ducking = true
+    else if (slid < -SLIDE) jump()
+    else return
+    finger.done = true
+    return
+  }
+  if (event.type === 'pointerup' && !finger.done) jump()
+  finger = undefined
+  ducking = false
 }
 
 onMounted(() => {
@@ -540,6 +566,7 @@ onBeforeUnmount(() => {
           class="block w-full touch-none select-none"
           :aria-label="t(terrain ? 'games.runner2.name' : 'games.runner.name')"
           @pointerdown.prevent="onPointer"
+          @pointermove="onPointer"
           @pointerup="onPointer"
           @pointercancel="onPointer"
         />
