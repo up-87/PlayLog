@@ -87,7 +87,7 @@ class HighScores(private val dsl: DSLContext, private val userStore: UserStore) 
 
     companion object {
         /** The games played for points, more being better. */
-        val SCORED_GAMES = setOf("runner", "runner2", "bits", "rogue", "rogue-endless", "breaker", "swarm", "worm", "blocks", "crossing", "captcha", "stonks", "cat", "spam", "city", "defense", "pinball", "swap", "fowl")
+        val SCORED_GAMES = setOf("runner", "runner2", "bits", "rogue", "rogue-endless", "breaker", "swarm", "worm", "blocks", "crossing", "captcha", "stonks", "cat", "spam", "city", "defense", "pinball", "swap", "fowl", "vigil")
     }
 }
 

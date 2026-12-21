@@ -174,6 +174,12 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, switches: ['carnage'], load: () => import('./fowl/FowlGame.vue') },
   // A city seen from above: cars to take, jobs for two gangs and a fixer, the police after you.
   { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, load: () => import('./city/CityGame.vue') },
+  // An island seen from above, a room at a time: three flames in three dungeons, built by hand, kept at every door.
+  { id: 'lantern', kind: 'action', icon: '🏮', seeded: false, saves: true, load: () => import('./lantern/LanternGame.vue') },
+  // A station under the ice, explored screen by screen: upgrades open the way, save stations keep it.
+  { id: 'deep', kind: 'action', icon: '🛰️', seeded: false, saves: true, load: () => import('./deep/DeepGame.vue') },
+  // A keep climbed in one night, stage by stage, with a whip: lives, continues, and points.
+  { id: 'vigil', kind: 'action', icon: '🦇', seeded: false, highScores: true, saves: true, load: () => import('./vigil/VigilGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },

@@ -3850,7 +3850,7 @@
     "keysCar": "W S gas and brake · A D steer · Space handbrake · F fires in a tank or fire engine · E gets out",
     "guide": {
       "goal": "Do the jobs the level asks for before your lives run out. Your cash is your score.",
-      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east and down at the docks, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nOn foot you steer like a tank: up and down walk forward and back, left and right turn you any way you like. Shift sprints while you have breath (the yellow bar), Space jumps, F or a click hits. On a phone the stick walks the way you point it, with buttons to jump, sprint, hit and get in.\nYou start with your fists. Whoever sends you on your first job hands you a pistol, a street war comes with an SMG, and guns lie about the city, glowing (they come back a while after you take one). Knocked-out cops and gang members sometimes drop theirs. The blue gun shop downtown sells them: stand in its beam and pick one. Q or a tap on the weapon switches.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.\nBig jobs come in parts. The bank job: leave a getaway car by the bank, get a gun, rob the vault (stay inside while the bags fill), back to the car and to the hideout once the police are shaken off. A kidnapping: pull up next to the one in white, drive them to the hideout, wait for the ransom call, then fetch the money. A ship raid: take a boat at the docks, sail out to the ship at anchor, wait while the crates come down, and race back. You can't swim: off a boat only onto land.\nOut of the ordinary: a fire engine at the fire station (F sprays water, puts burning cars out), tanks at the army base out in the country (F fires the gun; the army minds), a plane on the airfield (fast down the runway and up; E in the air jumps out with a parachute), and boats at the docks.\nA highway curves round the city with roads out to it from the edge of town, a railway runs beyond it (stay off the line: the train stops for no one), and footpaths wind up the mountain and down to the beach.\nIn the fire engine the radio calls you out: drive to the burning building in time and hose it out (F). Every fire in a row pays more, and a hero loses a star.\nThe police don't see everything: out of their sight they head for where they saw you last. From three stars they put roadblocks on the road ahead, from four a helicopter circles over you with a searchlight (shoot it down if you dare), at five the army sends a tank. Caught or knocked out, you come back with no guns.\nA day goes by in twelve minutes. People go to work in the morning, shopping by day, home or to a bar at night; drivers commute and park. Cars stop at red lights, people cross at them. The highway has ramps off and on at its interchanges, and the train stops at its stations.",
+      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east and down at the docks, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nOn foot you steer like a tank: up and down walk forward and back, left and right turn you any way you like. Shift sprints while you have breath (the yellow bar), Space jumps, F or a click hits. On a phone the stick walks the way you point it, with buttons to jump, sprint, hit and get in.\nYou start with your fists. Whoever sends you on your first job hands you a pistol, a street war comes with an SMG, and guns lie about the city, glowing (they come back a while after you take one). Knocked-out cops and gang members sometimes drop theirs. The blue gun shop downtown sells them: stand in its beam and pick one. Q or a tap on the weapon switches.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.\nBig jobs come in parts. The bank job: leave a getaway car by the bank, get a gun, rob the vault (stay inside while the bags fill), back to the car and to the hideout once the police are shaken off. A kidnapping: pull up next to the one in white, drive them to the hideout, wait for the ransom call, then fetch the money. A ship raid: take a boat at the docks, sail out to the ship at anchor, wait while the crates come down, and race back. You can't swim: off a boat only onto land.\nOut of the ordinary: a fire engine at the fire station (F sprays water, puts burning cars out), tanks at the army base out in the country (F fires the gun; the army minds), a plane on the airfield (fast down the runway and up; E in the air jumps out with a parachute), and boats at the docks.\nTwo highways cross the city on pillars over its streets, one over the other where they meet. Ramps take you up from a side street and back down to one; out of town they go into the hills by a tunnel or out over the sea to an island, and whatever goes into one tunnel comes out of the other. A railway rings the city (stay off the line: the train stops for no one), and footpaths wind up the mountain and down to the beach. Out at the edge of town are houses with gardens; one gang's turf has its run-down streets.\nIn the fire engine the radio calls you out: drive to the burning building in time and hose it out (F). Every fire in a row pays more, and a hero loses a star.\nThe police don't see everything: out of their sight they head for where they saw you last. From three stars they put roadblocks on the road ahead, from four a helicopter circles over you with a searchlight (shoot it down if you dare), at five the army sends a tank. Caught or knocked out, you come back with no guns.\nA day goes by in twelve minutes. People go to work in the morning, shopping by day, home or to a bar at night; drivers commute and park. Cars stop at red lights, people cross at them. The highway has ramps off and on at its interchanges, and the train stops at its stations.",
       "easy": "5 jobs, 4 lives; few police, poor shots, generous clocks.",
       "medium": "7 jobs, 3 lives; more police, better shots.",
       "hard": "9 jobs, 2 lives; police everywhere, sharp shots, tight clocks."
@@ -4322,5 +4322,227 @@
       "night": "Night"
     },
     "eggs": "Easter eggs found"
+  },
+  "lantern": {
+    "name": "Lantern Isle",
+    "description": "An island adventure seen from above: the lighthouse went dark, its three flames are hidden in three dungeons, and you are the one to bring them back.",
+    "keys": "Arrows/WASD move · Space/J sword & talk · X/K item · C next item · Enter map",
+    "menuHint": "◀ ▶ or C: choose the item for B",
+    "result": "The lamp burns again · {time} · fallen {deaths}×",
+    "touch": {
+      "sword": "Sword, talk, open",
+      "item": "Use the item",
+      "next": "Next item",
+      "map": "Map"
+    },
+    "guide": {
+      "goal": "Find the three flames of the lighthouse — Ember, Tide and Gale — in the three dungeons of the island, then climb the lighthouse and face what took them.",
+      "how": "Talk to the old keeper in the village first. Each dungeon hides small keys for its locked doors, a big key for its master’s door, and a treasure that opens the way onward: the lantern burns thorns and lights braziers, bombs crack walls and rocks, the hook pulls you to wooden posts over water and pits. Your journey is kept at every door; when you fall, you wake at the last entrance.",
+      "easy": "Four hearts, foes hit softly, many hearts to pick up, and you wake with full hearts.",
+      "medium": "Three hearts, as the island means it.",
+      "hard": "Three hearts, every hit hurts half a heart more, and hearts are rare."
+    },
+    "names": {
+      "keeper": "Moss, the keeper",
+      "baker": "Hazel",
+      "kid": "Pip",
+      "gran": "Old Edda",
+      "merchant": "Tamsin",
+      "fisher": "Brann",
+      "king": "The Drowned King"
+    },
+    "areas": {
+      "over": "Lantern Isle",
+      "well": "The Old Well",
+      "shrine": "The Sunken Shrine",
+      "spire": "The Gale Spire",
+      "tower": "The Lighthouse"
+    },
+    "itemNames": {
+      "sword": "Driftwood sword",
+      "lantern": "Lantern",
+      "bombs": "Bombs",
+      "hook": "Hook"
+    },
+    "intro": {
+      "1": "A storm. A snapped mast. Then nothing but the black sea.",
+      "2": "You wake on a beach with sand in your hood. Far off a lighthouse stands against the sky — but its lamp is dark.",
+      "3": "Smoke rises from a village to the north-east. Somebody there will know what happened."
+    },
+    "keeper": {
+      "intro1": "Washed up in the storm, were you? You were lucky. Ships haven’t been lucky since the lamp went out.",
+      "intro2": "Three nights ago something rose out of the deep. It climbed my lighthouse, tore out the fire, split it in three and carried the pieces off: the Ember, the Tide and the Gale.",
+      "intro3": "I’m too old to fetch them back. You aren’t. The Ember was dragged down the Old Well, in the woods to the north-west.",
+      "sword": "Take my old driftwood sword. It has kept worse things than slimes off this island.",
+      "ember": "The Old Well lies north-west, through the woods. Mind the dark down there — braziers are no use without fire.",
+      "tide": "The Ember! I can feel its warmth from here. The Tide went east, into the drowned shrine in the marsh. Thorns have grown over its door — and fire eats thorns.",
+      "gale": "Two flames! The last one, the Gale, was carried up the Spire in the north-east. Rocks block the way through the hills, but you have something that cracks rocks now, don’t you?",
+      "lighthouse": "All three! Take them to the lighthouse on the island in the south-east. The water is deep — that hook of yours will pull you across. Whatever waits at the top… be quick, and be brave."
+    },
+    "baker": {
+      "first": "The bread burns and no ship comes for it. Without the light nobody sails to Driftwick any more.",
+      "later": "I saw a glow on the hills last night. Is that your doing? Then the next loaf is yours."
+    },
+    "kid": {
+      "first": "I saw it! A great shadow with a crown on, dripping seaweed! …Mum says I dreamt it.",
+      "later": "You’re the one fetching the flames! When I’m big I’ll have a sword too. A real one, not driftwood."
+    },
+    "gran": {
+      "first": "In my day the lamp never went out. The keeper’s family kept it burning for two hundred years.",
+      "later": "Keep going, little hood. The sea remembers who brought the light back."
+    },
+    "fisher": {
+      "first": "No fish since the lamp went dark. They follow the light, you know. So do the ships.",
+      "hook": "That hook could pull a whale out of the sea. Or pull you over it — see the posts in the cove to the east?"
+    },
+    "shop": {
+      "hello": "Tamsin’s wares! What will it be? You have {shells} shells.",
+      "bread": "Fresh bread — fills all hearts ({price} shells)",
+      "bombs": "Ten bombs ({price} shells)",
+      "charm": "A lucky charm — one more heart ({price} shells)",
+      "leave": "Nothing, thanks",
+      "bye": "Come again!",
+      "poor": "You’re short of shells, friend. Bushes and beasts drop them, if you look.",
+      "bought": {
+        "bread": "Still warm! Eat it on the way.",
+        "bombs": "Mind your fingers.",
+        "charm": "It has brought luck to three sailors. Two came home."
+      }
+    },
+    "signs": {
+      "village": "Driftwick. Keeper’s cottage in the middle of the square. The Old Well: north-west, through the woods.",
+      "lighthouse": "A heavy iron door. Three hollows are set into it, each shaped like a flame."
+    },
+    "lighthouse": {
+      "open": "The three flames leap from your hands into the hollows. Bolts slide back, and the door swings open."
+    },
+    "items": {
+      "sword": "You got the driftwood sword! Press A (Space or J) to swing it. Bushes fall to it.",
+      "lantern": "You found the Lantern! Press B (X or K) to throw a flame. Fire lights braziers and burns thorns — and ghosts fear nothing else.",
+      "bombs": "You found Bombs! Press B to set one down, and step away. They crack walls and rocks that look broken.",
+      "hook": "You found the Hook! Press B to fire it. It pulls you to wooden posts, over water and pits, and stuns what it hits.",
+      "key": "A small key! It opens one locked door in this dungeon.",
+      "bosskey": "The big key! It opens the great door to this dungeon’s master.",
+      "heart": "A heart container! Your life grows by one heart.",
+      "shells": "Fifty shells!"
+    },
+    "flames": {
+      "ember": "You took back the Ember flame! It burns warm and red in your hands.",
+      "tide": "You took back the Tide flame! It flickers blue, like moonlight on water.",
+      "gale": "You took back the Gale flame! It roars pale green and pulls at your hood.",
+      "after1": "Two flames are still missing. Moss will want to hear of this.",
+      "after2": "One flame is still missing. Moss will know where.",
+      "after3": "All three flames! The lighthouse waits on the island in the south-east."
+    },
+    "bosses": {
+      "mire": "Mire Mother",
+      "sentinel": "The Stone Sentinel",
+      "hawk": "Gale Hawk",
+      "king": "The Drowned King"
+    },
+    "king": {
+      "1": "Little light-bringer. The sea was dark long before your lamp was lit, and it will be dark long after.",
+      "2": "Every ship that sees that light slips out of my reach. So I took it. Try to take it back."
+    },
+    "ending": {
+      "1": "The Drowned King sinks back into the deep, and his crown rolls across the floor and stops at your feet.",
+      "2": "Up in the lantern room the three flames join into one. The lamp flares, and a beam sweeps out over the black water.",
+      "3": "Far out at sea, a ship turns its bow for home. In Driftwick, somebody starts baking bread again."
+    },
+    "again": "You wake with a start. The journey goes on from the last entrance.",
+    "noSword": "It is pitch dark down there, and something moves. Better not without a sword — the lighthouse keeper in the village may have one."
+  },
+  "deep": {
+    "name": "Signal Deep",
+    "description": "Explore a research station lost under the ice. Every upgrade you find opens more of it, until you reach what grew in its reactor.",
+    "keys": "←→ run · ↑↓ aim · ↑ save/read · Space/J jump · X/K fire (hold) · C rockets · Shift dash · Enter map",
+    "mapHint": "Yellow: save stations · red: what still waits · Enter closes",
+    "logTitle": "Halcyon station log",
+    "result": "Escaped · {time} · {found} finds · lost {deaths}×",
+    "touch": {
+      "jump": "Jump",
+      "fire": "Fire",
+      "rockets": "Rockets on/off",
+      "dash": "Dash",
+      "map": "Map"
+    },
+    "guide": {
+      "goal": "Find out what happened to Halcyon Station, destroy what grew in its reactor, and get back to your ship before the station goes up.",
+      "how": "Shoot blue hatches to open them; red ones need rockets. Each upgrade opens new ways: rockets, a thruster for a second jump, grip claws to jump off walls, and a surge dash that shatters violet crystal. Hidden energy tanks and rocket packs make you tougher. Press ↑ at a save station to keep your progress and refill; when you fall, you go back to the last one. Terminals (↑) tell the station’s story. Enter shows the map.",
+      "easy": "Hits do half damage, foes leave more energy, and the escape gives you 3:30.",
+      "medium": "Hits as they come, and 2:30 for the escape.",
+      "hard": "Hits do half again as much, drops are rare, and 1:50 for the escape."
+    },
+    "intro": "SIGNAL LOST: Halcyon research station, under the ice of the moon Thessa — 40 days without a word.\n\nDispatch: salvage probe K-7. Go down. Find out why.",
+    "saved": "Progress saved. Energy and rockets refilled.",
+    "notYet": "The ship waits. Not yet — the station’s signal still calls from below.",
+    "critical": "The Bloom Heart bursts. REACTOR CRITICAL!\nEvery hatch blows open. Back up the shaft to the ship — you have {seconds} seconds.",
+    "ending": "K-7 lifts off as Halcyon flares white beneath the ice.\n\nSIGNAL SENT: station lost. Bloom destroyed. Probe returning — with nothing from below on board, as asked.",
+    "bosses": {
+      "warden": "Warden unit — overgrown",
+      "wyrm": "Crystal Wyrm",
+      "heart": "The Bloom Heart"
+    },
+    "found": {
+      "rockets": "ARC ROCKETS. C arms them, fire as usual. Red hatches and the hardest shells give way to them.",
+      "thruster": "THRUSTER. Press jump again in mid-air for a second jump.",
+      "grip": "GRIP CLAWS. Touching a wall in mid-air, press jump to kick off it — and climb.",
+      "surge": "SURGE. Shift (or ») dashes ahead, once more in the air. A dash shatters violet crystal.",
+      "tank": "ENERGY TANK. Fifty more energy.",
+      "pack": "ROCKET PACK. Five more rockets."
+    },
+    "logs": {
+      "log1": "Day 1. The drill broke into a cavity under the vents. Something down there glitters like frost on glass. Dr. Moreau calls it “the Bloom”.",
+      "log2": "Day 9. The Bloom eats current. Every cable it touches goes dark, and it grows. We gave the maintenance units arc rockets to burn the growth off the pumps. Spare rockets are in the pump hall.",
+      "log3": "Day 17. The Warden unit stopped answering. Last frame from its camera: crystals growing out of its joints. It guards the pumps now — for the Bloom.",
+      "log4": "Day 30. It has reached the reactor and wrapped itself round the core like a heart. We sealed this gate with crystal-proof plating. Something knocks from the other side.",
+      "log5": "Day 38. Moreau, last entry: “If anyone hears this — burn it out. And do not bring a single crystal home.”"
+    }
+  },
+  "vigil": {
+    "name": "Night Vigil",
+    "description": "One night, one keep, one whip. Climb Duke Valdris’s castle stage by stage and end his curse before dawn.",
+    "keys": "←→ walk · ↑↓ stairs · ↓ crouch · Space/J jump · X/K whip · C or ↑+X sub-weapon",
+    "result": "{score} points · the Duke fell in {time}",
+    "lost": "{score} points · fell in stage {stage}",
+    "stage": "Stage {n}",
+    "onward": "press a button",
+    "over": "Game over",
+    "continueHint": "Continue from the start of this stage — your {score} points are lost.",
+    "continue": "Continue",
+    "end": "End",
+    "touch": {
+      "jump": "Jump",
+      "whip": "Whip",
+      "sub": "Sub-weapon"
+    },
+    "guide": {
+      "goal": "Climb Duke Valdris’s keep through four stages, beat the master at the end of each, and defeat the Duke himself.",
+      "how": "Jumps are set when you leap: choose before you jump. Walk to the foot of a stair and press ↑ (or to its head and press ↓) to climb it. Whip candles for hearts, money, roasts and weapons: a dagger, an axe that arcs high, or holy water that burns along the floor. Each throw costs a heart. Two chain links lengthen and harden the whip. A master leaves an orb; take it to clear the stage, and every heart left counts 100 points. Losing all lives lets you continue from the stage’s start, but your score goes back to nothing.",
+      "easy": "Five lives, hits do half damage, and you are not thrown back.",
+      "medium": "Three lives, and a hit throws you back — off ledges too.",
+      "hard": "Two lives, hits do half again as much, and they throw you back."
+    },
+    "intro": "Once every hundred years the keep on Wolfcrag wakes, and with it Duke Valdris.\n\nThe Vigil’s last hunter, Mira, climbs its walls tonight with her mother’s chain whip.\nShe has until dawn.",
+    "beast": "The Duke laughs as his body falls apart —\nand what was beneath it rises.",
+    "ending": "The sun comes up over Wolfcrag. The keep crumbles into the mist, and the Duke with it.\n\nMira winds the whip round her wrist. A hundred years of quiet — the Vigil is kept.",
+    "stages": {
+      "gate": {
+        "name": "The Outer Gate",
+        "line": "The dead rise in the courtyard. Something hangs from the rafters of the entrance hall."
+      },
+      "bones": {
+        "name": "Hall of Bones",
+        "line": "A crypt of a thousand dead — and one made of all of them."
+      },
+      "clock": {
+        "name": "The Clock Tower",
+        "line": "Up the turning stairs, where time itself keeps watch."
+      },
+      "throne": {
+        "name": "The Throne",
+        "line": "The gallery of knights, and the Duke awaiting at its end."
+      }
+    }
   }
 }

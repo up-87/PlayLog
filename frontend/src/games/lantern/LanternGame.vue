@@ -1,0 +1,150 @@
+<script setup lang="ts">
+import { computed, ref, shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { usePixelScreen } from '../pixels'
+import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
+import { useFixedLoop } from '../retro/loop'
+import { coarsePointer, usePad } from '../retro/pad'
+import { sfx, soundOn, toggleSound } from '../retro/sound'
+import TouchPad from '../retro/TouchPad.vue'
+import { drawGame, drawMap, SCREEN_H, SCREEN_W } from './draw'
+import { newGame, snapshot, step, type Line, type Save } from './logic'
+
+/**
+ * Lantern Isle: an island whose lighthouse went dark, three flames stolen and hidden in three
+ * dungeons, and a hero in a yellow hood to bring them back. Seen from above, a room at a time; the
+ * journey is kept on this device at every door.
+ */
+const props = defineProps<GameProps>()
+const emit = defineEmits<{ finished: [result: GameResult] }>()
+const { t } = useI18n()
+const paused = useGamePaused()
+const keeper = useGameSave<Save>()
+
+const seedNumber = [...props.seed].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7)
+const game = shallowRef(newGame(props.level, keeper.restored, seedNumber))
+const pad = usePad()
+const menu = ref(false)
+const touch = coarsePointer()
+let done = false
+
+/** What the talk box shows, copied from the game each frame it changes. */
+const talk = ref<{ line: Line; speaker?: string; options?: Line[]; pick: number; more: boolean }>()
+const banner = ref<string>()
+
+function lineText(line: Line) {
+  return t(`games.lantern.${line.key}`, line.values ?? {})
+}
+
+function tick() {
+  const g = game.value
+  if (pad.pressed('start') && (g.phase === 'play' || menu.value)) menu.value = !menu.value
+  if (menu.value) {
+    if (pad.pressed('c') || pad.pressed('right') || pad.pressed('left')) {
+      const owned = g.save.items.filter(item => item !== 'sword')
+      if (owned.length) g.save.selected = owned[(owned.indexOf(g.save.selected as never) + (pad.pressed('left') ? owned.length - 1 : 1)) % owned.length] ?? null
+    }
+    if (pad.pressed('a') || pad.pressed('b')) menu.value = false
+    pad.endStep()
+    return
+  }
+  const axis = pad.axis()
+  step(g, {
+    dx: axis.x,
+    dy: axis.y,
+    attack: pad.pressed('a'),
+    item: pad.pressed('b'),
+    next: pad.pressed('c'),
+    up: pad.pressed('up'),
+    down: pad.pressed('down'),
+  })
+  pad.endStep()
+  for (const sound of g.sounds) sfx(sound)
+  g.sounds.length = 0
+  if (g.dirty) {
+    g.dirty = false
+    keeper.save(snapshot(g))
+  }
+  if (g.phase === 'won' && !done) {
+    done = true
+    const seconds = Math.floor(g.save.time)
+    const time = `${Math.floor(seconds / 3600) ? `${Math.floor(seconds / 3600)}:` : ''}${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+    window.setTimeout(() => emit('finished', { outcome: 'WON', text: t('games.lantern.result', { time, deaths: g.save.deaths }) }), 600)
+  }
+}
+
+const canvas = ref<HTMLCanvasElement | null>(null)
+const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, touch ? 260 : 90, context => {
+  const g = game.value
+  const time = performance.now() / 1000
+  drawGame(context, g, time)
+  if (menu.value) drawMap(context, g, time)
+})
+
+/** The canvas's width on the page, which the talk box and the map's words keep to. */
+const frameWidth = ref('0px')
+
+function draw() {
+  screen.draw()
+  const width = canvas.value?.style.width
+  if (width && width !== frameWidth.value) frameWidth.value = width
+  const g = game.value
+  const now = g.talk
+  if (!now) talk.value = undefined
+  else {
+    const last = now.index >= now.lines.length - 1
+    const line = now.lines[now.index]!
+    const options = last ? now.choice?.options : undefined
+    const pick = now.choice?.pick ?? 0
+    const was = talk.value
+    if (!was || was.line !== line || was.pick !== pick || was.options !== options) talk.value = { line, speaker: now.speaker, options, pick, more: !last }
+  }
+  const b = g.banner ? t(`games.lantern.${g.banner.key}`) : undefined
+  if (b !== banner.value) banner.value = b
+}
+
+useFixedLoop(tick, draw, paused)
+
+const items = computed(() => {
+  void menu.value
+  return game.value.save.items
+})
+const touchButtons = computed(() => [
+  { button: 'c' as const, label: '⟳', title: t('games.lantern.touch.next') },
+  { button: 'start' as const, label: '☰', title: t('games.lantern.touch.map') },
+  { button: 'b' as const, label: 'B', title: t('games.lantern.touch.item') },
+  { button: 'a' as const, label: 'A', title: t('games.lantern.touch.sword') },
+])
+</script>
+
+<template>
+  <div class="grid justify-items-center gap-1" data-lantern>
+    <div class="relative w-full">
+      <canvas ref="canvas" class="mx-auto block border-2 border-foreground bg-black [image-rendering:pixelated] shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.lantern.name')" data-lantern-screen />
+      <div class="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2" :style="{ width: frameWidth }">
+      <p v-if="banner" class="pointer-events-none absolute inset-x-0 top-[12%] m-0 text-center font-mono text-sm font-black tracking-widest text-[#ffd23f] uppercase [text-shadow:2px_2px_0_#000]" data-lantern-banner>{{ banner }}</p>
+      <div v-if="talk" class="pointer-events-auto absolute inset-x-[3%] bottom-[4%] border-2 border-[#ffd23f] bg-[#141018]/95 px-3 py-2 font-mono text-[0.8rem] leading-snug text-white shadow-[3px_3px_0_#000] sm:text-sm" data-lantern-talk>
+        <p v-if="talk.speaker" class="m-0 mb-0.5 text-[0.7rem] font-black tracking-wide text-[#ffd23f] uppercase">{{ t(`games.lantern.names.${talk.speaker}`) }}</p>
+        <p class="m-0 whitespace-pre-line">{{ lineText(talk.line) }}</p>
+        <ul v-if="talk.options" class="m-0 mt-1 grid list-none gap-0.5 p-0" data-lantern-options>
+          <li v-for="(option, index) in talk.options" :key="index" :class="index === talk.pick ? 'text-[#ffd23f]' : 'text-white/70'">{{ index === talk.pick ? '▶' : '  ' }} {{ lineText(option) }}</li>
+        </ul>
+        <span v-if="talk.more" class="absolute right-2 bottom-1 animate-pulse text-[#ffd23f]">▼</span>
+      </div>
+      <div v-if="menu" class="pointer-events-none absolute inset-x-0 bottom-[6%] grid justify-items-center gap-1 font-mono text-xs text-white" data-lantern-menu>
+        <p class="m-0 text-[0.7rem] font-black tracking-widest text-[#ffd23f] uppercase">{{ t(`games.lantern.areas.${game.save.area}`) }}</p>
+        <p class="m-0 flex flex-wrap justify-center gap-x-3">
+          <span v-for="item in items" :key="item" :class="item === game.save.selected ? 'text-[#ffd23f]' : ''">{{ item === game.save.selected ? '▶ ' : '' }}{{ t(`games.lantern.itemNames.${item}`) }}</span>
+        </p>
+        <p class="m-0 text-white/60">{{ t('games.lantern.menuHint') }}</p>
+      </div>
+      </div>
+    </div>
+    <div class="flex w-full max-w-[640px] items-center justify-between gap-2 text-xs text-muted-foreground">
+      <span v-if="!touch" data-lantern-keys>{{ t('games.lantern.keys') }}</span>
+      <span v-else />
+      <button type="button" class="border-2 border-foreground/40 bg-card px-2 py-0.5 font-bold hover:border-foreground" :aria-pressed="soundOn" data-lantern-sound @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
+    </div>
+    <TouchPad v-if="touch" class="w-full max-w-[640px]" :pad="pad" :buttons="touchButtons" />
+  </div>
+</template>
