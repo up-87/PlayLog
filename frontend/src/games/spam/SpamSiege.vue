@@ -127,17 +127,27 @@ function type(letter: string) {
 
 function typePatch(letter: string) {
   const now = patchTyped.value
-  if (!now) {
+  if (now && patchWord(now.patch, language)[now.typed] === letter) patchTyped.value = { ...now, typed: now.typed + 1 }
+  else {
+    // A slip starts over, the letter slipped on taken as the first of a name.
     const chosen = offered.value.find(each => patchWord(each, language)[0] === letter)
-    if (chosen) patchTyped.value = { patch: chosen, typed: 1 }
-  } else if (patchWord(now.patch, language)[now.typed] === letter) patchTyped.value = { ...now, typed: now.typed + 1 }
-  else patchTyped.value = undefined
-  const done = patchTyped.value
-  if (done && done.typed >= patchWord(done.patch, language).length) {
-    siege.value = patch(siege.value, done.patch, rules)
-    patchTyped.value = undefined
-    nextWave()
+    patchTyped.value = chosen ? { patch: chosen, typed: 1 } : undefined
+    if (now && !chosen) {
+      missed.value++
+      window.setTimeout(() => { missed.value-- }, 200)
+    }
   }
+  const done = patchTyped.value
+  if (done && done.typed >= patchWord(done.patch, language).length) install(done.patch)
+}
+
+/** A patch taken, typed through or tapped: on into the next wave with it. */
+function install(chosen: Patch) {
+  if (phase.value !== 'choice') return
+  siege.value = patch(siege.value, chosen, rules)
+  patchTyped.value = undefined
+  nextWave()
+  focus()
 }
 
 function wipe() {
@@ -200,6 +210,9 @@ const PATCH_ICON: Record<Patch, string> = { repair: '🔧', coffee: '☕', filte
       <span class="text-sm tracking-tight" v-tooltip="t('games.spam.integrity', { count: siege.integrity })" :aria-label="t('games.spam.integrity', { count: siege.integrity })" data-integrity>
         <span v-for="n in rules.integrity" :key="n">{{ n <= siege.integrity ? '🟩' : '⬛' }}</span>
       </span>
+      <span v-if="phase === 'wave' && (siege.coffee || siege.filter)" class="text-sm" data-active-patches>
+        <span v-if="siege.coffee" v-tooltip="t('games.spam.patches.coffee')">☕</span><span v-if="siege.filter" v-tooltip="t('games.spam.patches.filter')">🧹</span>
+      </span>
       <span class="mr-auto font-mono text-xs font-bold" :class="mult > 1 ? 'text-primary' : 'text-muted-foreground'" data-combo>×{{ mult }}</span>
       <span class="font-mono text-xs text-muted-foreground" data-best>{{ t('games.spam.best', { score: bestShown }) }}</span>
       <span class="font-mono text-lg font-black tabular-nums" data-score>{{ String(siege.score).padStart(5, '0') }}</span>
@@ -245,11 +258,11 @@ const PATCH_ICON: Record<Patch, string> = { repair: '🔧', coffee: '☕', filte
       <div v-if="phase === 'choice'" class="absolute inset-0 grid content-center justify-items-center gap-3 bg-black/70 p-3" data-choice>
         <p class="m-0 font-mono text-sm font-bold text-white">{{ t('games.spam.choose') }}</p>
         <div class="grid w-full max-w-md grid-cols-2 gap-3">
-          <div v-for="option in offered" :key="option" class="grid justify-items-center gap-1 border-2 bg-card p-2 text-center" :class="patchTyped?.patch === option ? 'border-primary' : 'border-foreground'" :data-patch="option">
+          <button v-for="option in offered" :key="option" type="button" class="grid cursor-pointer justify-items-center gap-1 border-2 bg-card p-2 text-center hover:border-primary" :class="patchTyped?.patch === option ? 'border-primary' : 'border-foreground'" :data-patch="option" @click="install(option)">
             <span class="text-3xl">{{ PATCH_ICON[option] }}</span>
             <span class="font-mono text-lg font-black"><span class="text-primary">{{ patchWord(option, language).slice(0, patchTyped?.patch === option ? patchTyped.typed : 0) }}</span>{{ patchWord(option, language).slice(patchTyped?.patch === option ? patchTyped.typed : 0) }}</span>
             <span class="text-xs text-muted-foreground">{{ t(`games.spam.patches.${option}`) }}</span>
-          </div>
+          </button>
         </div>
       </div>
 

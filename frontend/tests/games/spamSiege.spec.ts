@@ -73,6 +73,13 @@ describe('Spam Siege', () => {
     expect(spam.patch(hurt, 'coffee', rules).coffee).toBe(true)
     const purging = spam.patch(siegeWith(['CAT', 50]), 'purge', rules)
     expect(spam.purge(purging).spam).toHaveLength(0)
+    // A filter keeps words short and coffee slows spam down, at any wave.
+    for (const language of ['en', 'de']) {
+      const filtered = spam.waveOf(9, { coffee: true, filter: true }, rules, 'SEED', 'medium', language)
+      const plain = spam.waveOf(9, { coffee: false, filter: true }, rules, 'SEED', 'medium', language)
+      for (const each of filtered.filter(each => !each.chain)) expect(each.word.length).toBeLessThanOrEqual(spam.FILTER)
+      expect(filtered[0]!.speed).toBeCloseTo(plain[0]!.speed * spam.COFFEE)
+    }
   })
 
   it('has typeable words, distinct patch initials and a multiplier capped at five', () => {
@@ -110,5 +117,41 @@ describe('Spam Siege, played', () => {
     await vi.advanceTimersByTimeAsync(50)
     expect(wrapper.find(`[data-spam-word="${word}"]`).exists()).toBe(false)
     expect(wrapper.get('[data-score]').text()).not.toBe('00000')
+  })
+
+  async function holdFirstWave(): Promise<VueWrapper> {
+    const mounted = mount(SpamSiege, { props: { seed: 'K7F3Q2', level: 'easy', language: 'en' }, global: { plugins: [i18n] }, attachTo: document.body })
+    await mounted.get('[data-start]').trigger('click')
+    const typer = mounted.get('[data-typer]')
+    for (let i = 0; i < 400 && !mounted.find('[data-choice]').exists(); i++) {
+      await vi.advanceTimersByTimeAsync(100)
+      for (const each of mounted.findAll('[data-spam-word]')) {
+        ;(typer.element as HTMLInputElement).value = each.attributes('data-spam-word')!
+        await typer.trigger('input')
+      }
+    }
+    expect(mounted.find('[data-choice]').exists()).toBe(true)
+    return mounted
+  }
+
+  it('installs a patch tapped between waves', async () => {
+    wrapper = await holdFirstWave()
+    const option = wrapper.get('[data-patch]')
+    const chosen = option.attributes('data-patch')
+    await option.trigger('click')
+    expect(wrapper.find('[data-choice]').exists()).toBe(false)
+    expect(wrapper.get('[data-wave]').text()).toContain('2')
+    if (chosen === 'coffee' || chosen === 'filter') expect(wrapper.find('[data-active-patches]').exists()).toBe(true)
+  })
+
+  it('installs a patch typed after a slip, the slipped letter starting its name', async () => {
+    wrapper = await holdFirstWave()
+    const chosen = wrapper.get('[data-patch]').attributes('data-patch') as spam.Patch
+    const name = PATCH_WORDS.en![chosen]
+    const typer = wrapper.get('[data-typer]')
+    ;(typer.element as HTMLInputElement).value = `${name.slice(0, 2)}Q${name}`
+    await typer.trigger('input')
+    expect(wrapper.find('[data-choice]').exists()).toBe(false)
+    expect(wrapper.get('[data-wave]').text()).toContain('2')
   })
 })

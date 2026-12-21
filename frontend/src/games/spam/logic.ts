@@ -30,9 +30,9 @@ export const RULES: Record<Level, Rules> = {
 export const LANES = 4
 /** Every how many waves a chain letter comes. */
 export const CHAIN_EVERY = 5
-/** How much slower spam is after coffee, and how many letters shorter after a filter. */
-export const COFFEE = 0.7
-export const FILTER = 2
+/** How much slower spam is after coffee, and how long words are at most after a filter. */
+export const COFFEE = 0.6
+export const FILTER = 4
 export const MAX_COMBO_STEPS = 4
 export const LOOKS = ['📧', '💌', '🎁', '🪙', '👑', '🔗', '⚠️', '📢'] as const
 export const CHAIN_LOOK = '📜'
@@ -74,7 +74,7 @@ export function wordsUpTo(language: string, longest: number): string[] {
 export function waveOf(wave: number, siege: Pick<Siege, 'coffee' | 'filter'>, rules: Rules, seed: string, level: Level, language: string): Spawn[] {
   const random = new Random(seed, `spam|${level}|${wave}`)
   const count = 5 + 2 * wave
-  const longest = Math.max(4, Math.min(10, 3 + wave) - (siege.filter ? FILTER : 0))
+  const longest = siege.filter ? FILTER : Math.max(4, Math.min(10, 3 + wave))
   const known = SPAM_WORDS[language] ? language : 'en'
   const fits = (word: string) => word.length >= 3 && word.length <= longest
   // Spam's own words three times in four, plain ones between.

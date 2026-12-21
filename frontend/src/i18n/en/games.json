@@ -3753,7 +3753,7 @@
     "wave": "Wave {wave}",
     "chainWave": "Wave {wave}: a chain letter is coming!",
     "held": "Wave {wave} held! +{bonus}",
-    "choose": "Type a patch to install it:",
+    "choose": "Type a patch's name or tap it to install it:",
     "integrity": "{count} integrity left | {count} integrity left",
     "best": "Best {score}",
     "purged": "PURGED!",
@@ -3764,13 +3764,13 @@
     "typeHere": "Type here",
     "patches": {
       "repair": "+1 integrity",
-      "coffee": "Spam crawls slower next wave",
-      "filter": "Shorter words next wave",
+      "coffee": "Spam crawls much slower next wave",
+      "filter": "Only short words (4 letters at most) next wave",
       "purge": "Wipe the screen once (Enter or 💣)"
     },
     "guide": {
       "goal": "Hold out against as many waves of spam as you can.",
-      "how": "Each spam carries a word. Type its first letter to lock on (the nearest one with that letter), then the rest to shred it. A wrong letter breaks your combo; every 10 right letters in a row raise your multiplier, up to ×5. Esc or ⌫ lets go of a word.\nSpam that reaches the server costs integrity; with none left, the server is down. Every fifth wave ends with a chain letter: a whole sentence, spaces included, worth double and hurting double.\nAfter each wave, type the name of one of two patches: repair, coffee (slower spam), filter (shorter words) or purge (one screen wipe with Enter).",
+      "how": "Each spam carries a word. Type its first letter to lock on (the nearest one with that letter), then the rest to shred it. A wrong letter breaks your combo; every 10 right letters in a row raise your multiplier, up to ×5. Esc or ⌫ lets go of a word.\nSpam that reaches the server costs integrity; with none left, the server is down. Every fifth wave ends with a chain letter: a whole sentence, spaces included, worth double and hurting double.\nAfter each wave, type the name of one of two patches (or tap it): repair, coffee (slower spam), filter (shorter words) or purge (one screen wipe with Enter).",
       "easy": "5 integrity, slow spam, lots of time between them.",
       "medium": "4 integrity, faster spam, closer together.",
       "hard": "3 integrity, fast spam in quick succession."

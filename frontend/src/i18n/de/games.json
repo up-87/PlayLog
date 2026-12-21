@@ -3753,7 +3753,7 @@
     "wave": "Welle {wave}",
     "chainWave": "Welle {wave}: ein Kettenbrief kommt!",
     "held": "Welle {wave} gehalten! +{bonus}",
-    "choose": "Tippe einen Patch, um ihn zu installieren:",
+    "choose": "Tippe den Namen eines Patches oder tippe ihn an:",
     "integrity": "Noch {count} Integrität | Noch {count} Integrität",
     "best": "Bestwert {score}",
     "purged": "GESÄUBERT!",
@@ -3764,13 +3764,13 @@
     "typeHere": "Hier tippen",
     "patches": {
       "repair": "+1 Integrität",
-      "coffee": "Spam kriecht in der nächsten Welle langsamer",
-      "filter": "Kürzere Wörter in der nächsten Welle",
+      "coffee": "Spam kriecht in der nächsten Welle viel langsamer",
+      "filter": "Nur kurze Wörter (höchstens 4 Buchstaben) in der nächsten Welle",
       "purge": "Einmal alles wegputzen (Enter oder 💣)"
     },
     "guide": {
       "goal": "Halte so vielen Wellen Spam stand wie möglich.",
-      "how": "Jeder Spam trägt ein Wort. Tippe seinen ersten Buchstaben, um ihn anzuvisieren (den nächsten mit diesem Buchstaben), dann den Rest, um ihn zu schreddern. Ein falscher Buchstabe beendet deine Serie; je 10 richtige Buchstaben in Folge erhöhen den Multiplikator, bis ×5. Esc oder ⌫ lässt ein Wort los.\nSpam, der den Server erreicht, kostet Integrität; ist keine mehr übrig, fällt der Server aus. Jede fünfte Welle endet mit einem Kettenbrief: ein ganzer Satz mit Leerzeichen, doppelt so viel wert und doppelt so schmerzhaft.\nNach jeder Welle tippst du den Namen eines von zwei Patches: Reparatur, Kaffee (langsamerer Spam), Filter (kürzere Wörter) oder Putzen (einmal alles wegputzen mit Enter).",
+      "how": "Jeder Spam trägt ein Wort. Tippe seinen ersten Buchstaben, um ihn anzuvisieren (den nächsten mit diesem Buchstaben), dann den Rest, um ihn zu schreddern. Ein falscher Buchstabe beendet deine Serie; je 10 richtige Buchstaben in Folge erhöhen den Multiplikator, bis ×5. Esc oder ⌫ lässt ein Wort los.\nSpam, der den Server erreicht, kostet Integrität; ist keine mehr übrig, fällt der Server aus. Jede fünfte Welle endet mit einem Kettenbrief: ein ganzer Satz mit Leerzeichen, doppelt so viel wert und doppelt so schmerzhaft.\nNach jeder Welle tippst du den Namen eines von zwei Patches (oder tippst ihn an): Reparatur, Kaffee (langsamerer Spam), Filter (kürzere Wörter) oder Putzen (einmal alles wegputzen mit Enter).",
       "easy": "5 Integrität, langsamer Spam mit viel Zeit dazwischen.",
       "medium": "4 Integrität, schnellerer Spam, dichter hintereinander.",
       "hard": "3 Integrität, schneller Spam in kurzer Folge."
