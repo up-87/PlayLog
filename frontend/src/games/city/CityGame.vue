@@ -5,7 +5,7 @@ import { notForGame } from '../controls'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { cameraHeight, cityBoxes, GIVER_COLORS, GUN_COLORS, movingBoxes, SHOP_COLOR } from './draw'
 import { Boxes, camera, Renderer, rgb } from './engine'
-import { ARMED, BREATH, buy, GUNS, NO_CONTROLS, WEAPONS, type Weapon, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
+import { ARMED, BREATH, buy, trainCars, GUNS, NO_CONTROLS, WEAPONS, type Weapon, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
 import { type Gun, BLOCKS, exits, HILL, node, PIER, PITCH, ROAD, SAND, SIZE, TILE, TILES, URBAN, WATER } from './world'
 
 const props = defineProps<GameProps>()
@@ -225,6 +225,22 @@ function baseMap(ratio: number): HTMLCanvasElement {
     rect(r.x0, r.z0, r.x1, r.z1, block.kind === 'park' ? '#3f7a34' : block.kind === 'docks' ? '#6d6a62' : ['#6a3a28', '#4a3a66', '#34465a'][block.turf]!)
   }
   for (const park of world.parks) rect(park.x0, park.z0, park.x1, park.z1, '#3f7a34')
+  // The highway, the roads out to it and the railway, as lines.
+  const stroke = (line: { x: number; z: number }[], loop: boolean, color: string, width: number, dash: number[] = []) => {
+    if (line.length < 2) return
+    paint.strokeStyle = color
+    paint.lineWidth = width * scale
+    paint.setLineDash(dash.map(d => d * scale))
+    paint.beginPath()
+    line.forEach((p, k) => (k ? paint.lineTo(p.x * scale, p.z * scale) : paint.moveTo(p.x * scale, p.z * scale)))
+    if (loop) paint.closePath()
+    paint.stroke()
+    paint.setLineDash([])
+  }
+  stroke(world.rail, world.railLoop, '#5a3f2a', 4, [8, 6])
+  for (const spoke of world.spokes) stroke(spoke, false, '#7c7e85', 12)
+  stroke(world.highway, world.highwayLoop, '#9a9ca3', 14)
+  for (const path of world.paths) stroke(path, false, '#c9b98f', 3)
   const dot = (x: number, z: number, color: string) => rect(x - 4, z - 4, x + 4, z + 4, color)
   dot(world.hospital.x, world.hospital.z, '#ff4a4a')
   dot(world.station.x, world.station.z, '#4a7bff')
@@ -271,6 +287,7 @@ function drawMap() {
     context.fillStyle = color
     context.fillRect(px / 2 + dx * k - (size * ratio) / 2, px / 2 + dy * k - (size * ratio) / 2, size * ratio, size * ratio)
   }
+  if (city.world.rail.length > 1) { const train = trainCars(city.world, city.train)[2]!; dot(train.x, train.z, '#c8281e', 4) }
   city.world.stashes.forEach((stash, k) => { if (!city.stashes[k]) dot(stash.x, stash.z, GUN_COLORS[stash.weapon], 3) })
   if (!city.mission) city.world.givers.forEach((spot, giver) => edge(spot.x, spot.z, GIVER_COLORS[giver]!, 6))
   for (const car of city.cars) if (car.kind === 'police' && car.chase && !car.wreck) dot(car.x, car.z, blink ? '#ff3b3b' : '#3b7bff', 4)

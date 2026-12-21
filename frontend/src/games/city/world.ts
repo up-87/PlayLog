@@ -33,6 +33,8 @@ export const URBAN = 4
 export const PIER = 5
 /** Concrete out in the country: the army base, the airfield. */
 export const PAVED = 6
+/** A railway's gravel bed. */
+export const RAIL = 7
 
 /** The guns there are, besides fists. */
 export type Gun = 'pistol' | 'smg' | 'shotgun'
@@ -73,6 +75,19 @@ export type World = {
   /** The army base and the airfield's runway, where there was room for them. */
   base?: Rect
   runway?: Rect
+  /** The highway round the city, a closed curve of points about 4 m apart, and the roads out to it from the city. */
+  highway: Vec[]
+  /** Whether the highway and the railway go all the way round, or stop short of the docks. */
+  highwayLoop: boolean
+  railLoop: boolean
+  spokes: Vec[][]
+  /** The railway round it all, closed, and how far along it each of its points is. */
+  rail: Vec[]
+  railAt: number[]
+  /** Footpaths winding out over the land. */
+  paths: Vec[][]
+  /** The squares of sea a bridge crosses: cars drive over them, boats pass under. */
+  bridge: Uint8Array
   /** Where each of the three hands out jobs (the two gangs, then the fixer). */
   givers: [Vec, Vec, Vec]
   /** Where each of the three wants cars and packages brought. */
@@ -85,6 +100,29 @@ export function blockRect(i: number, j: number): Rect {
   const x0 = i * PITCH + ROAD
   const z0 = j * PITCH + ROAD
   return { x0, z0, x1: x0 + BLOCK, z1: z0 + BLOCK }
+}
+
+/** A smooth curve through [points] (Catmull-Rom), a point every [step] metres or so; closed when [loop]. */
+export function curve(points: Vec[], step: number, loop: boolean): Vec[] {
+  const out: Vec[] = []
+  const n = points.length
+  const at = (k: number) => points[loop ? ((k % n) + n) % n : Math.max(0, Math.min(n - 1, k))]!
+  for (let k = 0; k < (loop ? n : n - 1); k++) {
+    const p0 = at(k - 1)
+    const p1 = at(k)
+    const p2 = at(k + 1)
+    const p3 = at(k + 2)
+    const parts = Math.max(1, Math.round(Math.hypot(p2.x - p1.x, p2.z - p1.z) / step))
+    for (let m = 0; m < parts; m++) {
+      const t = m / parts
+      const t2 = t * t
+      const t3 = t2 * t
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
+      out.push({ x: f(p0.x, p1.x, p2.x, p3.x), z: f(p0.z, p1.z, p2.z, p3.z) })
+    }
+  }
+  if (!loop) out.push(points[n - 1]!)
+  return out
 }
 
 /** The middle of the crossing (i, j), 0 to [BLOCKS] each. */
@@ -148,7 +186,8 @@ export function groundAt(world: World, x: number, z: number): number {
   const tx = Math.floor(x / TILE)
   const tz = Math.floor(z / TILE)
   if (tx < 0 || tz < 0 || tx >= TILES || tz >= TILES) return HILL
-  return world.ground[tz * TILES + tx]!
+  // A bridge is ground to stand on.
+  return world.bridge[tz * TILES + tx] ? PAVED : world.ground[tz * TILES + tx]!
 }
 
 /** Whether nothing can pass the square there: the sea, a pond's edge or a hill. */
@@ -434,6 +473,134 @@ export function makeWorld(seed: string): World {
       for (let tx = Math.floor(pier.x0 / TILE); tx < Math.ceil(pier.x1 / TILE); tx++) if (tx < TILES && tz < TILES) ground[tz * TILES + tx] = PIER
     }
   }
+  // ── A highway and a railway round the city, roads out to the highway, footpaths over the land ──
+  const bridge = new Uint8Array(TILES * TILES)
+  const urbanBlocks = blocks.filter(b => b.kind !== 'land')
+  const mx = urbanBlocks.reduce((sum, b) => sum + (b.rect.x0 + b.rect.x1) / 2, 0) / urbanBlocks.length
+  const mz = urbanBlocks.reduce((sum, b) => sum + (b.rect.z0 + b.rect.z1) / 2, 0) / urbanBlocks.length
+  const corners: (readonly [number, number])[] = urbanBlocks.flatMap(b => [[b.rect.x0 - ROAD, b.rect.z0 - ROAD], [b.rect.x1 + ROAD, b.rect.z0 - ROAD], [b.rect.x0 - ROAD, b.rect.z1 + ROAD], [b.rect.x1 + ROAD, b.rect.z1 + ROAD]] as const)
+  // The piers too, and the ship between them, with room.
+  for (const p of piers) corners.push([p.x1 + 14, p.z0 - 10], [p.x1 + 14, p.z1 + 10])
+  /** A loop round the city [gap] metres beyond its outer roads, kept [margin] from the map's edge. */
+  const ring = (gap: number, margin: number): { line: Vec[]; loop: boolean } => {
+    const n = 48
+    let radius = Array.from({ length: n }, (_, k) => {
+      const a = (k / n) * Math.PI * 2
+      let far = 0
+      for (const [x, z] of corners) {
+        const off = Math.abs(Math.atan2(Math.sin(Math.atan2(z - mz, x - mx) - a), Math.cos(Math.atan2(z - mz, x - mx) - a)))
+        if (off < 0.45) far = Math.max(far, Math.hypot(x - mx, z - mz) * Math.cos(off))
+      }
+      return far + gap
+    })
+    // Smoothed, so it sweeps round rather than following every corner.
+    for (let pass = 0; pass < 3; pass++) radius = radius.map((r, k) => Math.max(r, (radius[(k + n - 1) % n]! + r * 2 + radius[(k + 1) % n]!) / 4))
+    const points = radius.map((r, k) => {
+      const a = (k / n) * Math.PI * 2
+      return { x: Math.max(margin, Math.min(SIZE - margin, mx + Math.cos(a) * r)), z: Math.max(margin, Math.min(SIZE - margin, mz + Math.sin(a) * r)) }
+    })
+    // Pushed in by the map's edge onto the docks, it stops there: open, from one side of them round to the other.
+    const smooth = curve(points, 4, true)
+    const m = smooth.length
+    const blocked = smooth.map(p => piers.some(q => p.x > q.x0 - 12 && p.x < q.x1 + 12 && p.z > q.z0 - 16 && p.z < q.z1 + 16))
+    if (!blocked.some(Boolean)) return { line: smooth, loop: true }
+    let best: Vec[] = []
+    for (let start = 0; start < m; start++) {
+      if (!blocked[start] || blocked[(start + 1) % m]) continue
+      const run: Vec[] = []
+      for (let k = 1; k <= m && !blocked[(start + k) % m]; k++) run.push(smooth[(start + k) % m]!)
+      if (run.length > best.length) best = run
+    }
+    return best.length >= 10 ? { line: best, loop: false } : { line: [], loop: false }
+  }
+  /** Lays [kind] under a line [half] metres each side: flat through the hills, a bridge over the sea. */
+  const lay = (line: Vec[], half: number, kind: number) => {
+    for (let k = 0; k < line.length; k++) {
+      const a = line[k]!
+      const b = line[Math.min(line.length - 1, k + 1)]!
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 2))
+      for (let s = 0; s <= steps; s++) {
+        const x = a.x + ((b.x - a.x) * s) / steps
+        const z = a.z + ((b.z - a.z) * s) / steps
+        for (let tz = Math.floor((z - half) / TILE); tz <= Math.floor((z + half) / TILE); tz++) {
+          for (let tx = Math.floor((x - half) / TILE); tx <= Math.floor((x + half) / TILE); tx++) {
+            if (tx < 0 || tz < 0 || tx >= TILES || tz >= TILES) continue
+            if (Math.hypot((tx + 0.5) * TILE - x, (tz + 0.5) * TILE - z) > half + TILE * 0.5) continue
+            const t = tz * TILES + tx
+            const g = ground[t]!
+            if (g === URBAN || g === PIER) continue
+            if (g === WATER) { bridge[t] = 1; continue }
+            if (kind === RAIL && g === PAVED) continue
+            ground[t] = kind
+            height[t] = 0
+          }
+        }
+      }
+    }
+  }
+  const { line: rail, loop: railLoop } = ring(36, 10)
+  const { line: highway, loop: highwayLoop } = ring(16, 22)
+  lay(rail, 3, RAIL)
+  lay(highway, 7, PAVED)
+  // Roads out to the highway: from the outermost crossings, four ways round.
+  const spokes: Vec[][] = []
+  const turn0 = random.next() * Math.PI * 2
+  for (let k = 0; k < 4; k++) {
+    const a = turn0 + (k * Math.PI) / 2
+    let best: Vec | undefined
+    let far = -Infinity
+    for (let j = 0; j <= BLOCKS; j++) for (let i = 0; i <= BLOCKS; i++) {
+      if (!roads[nodeIndex(i, j)]) continue
+      const at = node(i, j)
+      const along = (at.x - mx) * Math.cos(a) + (at.z - mz) * Math.sin(a) - Math.abs(-(at.x - mx) * Math.sin(a) + (at.z - mz) * Math.cos(a)) * 0.7
+      if (along > far) { far = along; best = at }
+    }
+    if (!best) continue
+    if (!highway.length) continue
+    const end = highway.reduce((p, q) => (Math.hypot(q.x - best!.x, q.z - best!.z) < Math.hypot(p.x - best!.x, p.z - best!.z) ? q : p))
+    if (Math.hypot(end.x - best.x, end.z - best.z) < 8) continue
+    const spoke = [best, { x: (best.x + end.x) / 2, z: (best.z + end.z) / 2 }, end]
+    if (spokes.some(other => Math.hypot(other[0]!.x - best!.x, other[0]!.z - best!.z) < 40)) continue
+    const laid = curve(spoke, 4, false)
+    // Not across the docks.
+    if (laid.some(p => tileOf(p.x, p.z) === PIER || piers.some(q => p.x > q.x0 - 8 && p.x < q.x1 + 8 && p.z > q.z0 - 10 && p.z < q.z1 + 10))) continue
+    spokes.push(laid)
+    lay(spokes[spokes.length - 1]!, 6, PAVED)
+  }
+  const railAt: number[] = [0]
+  for (let k = 1; k < rail.length; k++) railAt.push(railAt[k - 1]! + Math.hypot(rail[k]!.x - rail[k - 1]!.x, rail[k]!.z - rail[k - 1]!.z))
+  // Footpaths: from the city's edge out to the mountain, the beach and a meadow, winding.
+  const paths: Vec[][] = []
+  {
+    const ends: Vec[] = []
+    let peak: Vec | undefined
+    let top = 0
+    let beach: Vec | undefined
+    for (let tz = 0; tz < TILES; tz += 2) for (let tx = 0; tx < TILES; tx += 2) {
+      const t = tz * TILES + tx
+      if (ground[t] === HILL && height[t]! > top && height[t]! < 34) { top = height[t]!; peak = { x: (tx + 0.5) * TILE, z: (tz + 0.5) * TILE } }
+      if (ground[t] === SAND && (!beach || random.next() < 0.004)) beach = { x: (tx + 0.5) * TILE, z: (tz + 0.5) * TILE }
+    }
+    if (peak) ends.push(peak)
+    if (beach) ends.push(beach)
+    for (const end of ends) {
+      if (!highway.length) continue
+      const from = highway.reduce((p, q) => (Math.hypot(q.x - end.x, q.z - end.z) < Math.hypot(p.x - end.x, p.z - end.z) ? q : p))
+      const length = Math.hypot(end.x - from.x, end.z - from.z)
+      if (length < 20) continue
+      // Through a few points pushed aside, for its bends.
+      const points: Vec[] = [from]
+      const bends = Math.max(2, Math.round(length / 40))
+      for (let b = 1; b < bends; b++) {
+        const t = b / bends
+        const side = (random.next() - 0.5) * Math.min(40, length * 0.35)
+        points.push({ x: from.x + (end.x - from.x) * t - ((end.z - from.z) / length) * side, z: from.z + (end.z - from.z) * t + ((end.x - from.x) / length) * side })
+      }
+      points.push(end)
+      paths.push(curve(points, 2.5, false).filter(p => p.x > 4 && p.z > 4 && p.x < SIZE - 4 && p.z < SIZE - 4))
+    }
+  }
+
   const vehicles: World['vehicles'] = []
   {
     const [fi, fj] = special.firestation
@@ -449,25 +616,33 @@ export function makeWorld(seed: string): World {
     }
   }
   // Out in the country, on flat open land clear of the city: the army base and the airfield.
-  const findOpen = (w: number, d: number): Rect | undefined => {
-    for (let attempt = 0; attempt < 300; attempt++) {
+  // Open flat grass first; else low land of any kind, levelled.
+  const findOpen = (w: number, d: number): Rect | undefined => open(w, d, false) ?? open(w, d, true)
+  const open = (w: number, d: number, loose: boolean): Rect | undefined => {
+    const fits = (x: number, z: number) => {
+      const tx = Math.floor(x / TILE)
+      const tz = Math.floor(z / TILE)
+      const g = tileOf(x, z)
+      return g === GRASS || (loose && (g === SAND || (g === HILL && height[tz * TILES + tx]! < 16)))
+    }
+    for (let attempt = 0; attempt < 400; attempt++) {
       const x0 = 40 + random.next() * (SIZE - 80 - w)
       const z0 = 40 + random.next() * (SIZE - 80 - d)
       const r = { x0, z0, x1: x0 + w, z1: z0 + d }
       let ok = true
-      for (let z = z0 - 14; z <= r.z1 + 14 && ok; z += TILE) for (let x = x0 - 14; x <= r.x1 + 14 && ok; x += TILE) if (tileOf(x, z) !== GRASS) ok = false
+      for (let z = z0 - 8; z <= r.z1 + 8 && ok; z += TILE) for (let x = x0 - 8; x <= r.x1 + 8 && ok; x += TILE) if (!fits(x, z)) ok = false
       if (ok) return r
     }
     return undefined
   }
   const country = (r: Rect, items: Building[]) => {
-    for (let tz = Math.floor(r.z0 / TILE); tz < Math.ceil(r.z1 / TILE); tz++) for (let tx = Math.floor(r.x0 / TILE); tx < Math.ceil(r.x1 / TILE); tx++) ground[tz * TILES + tx] = PAVED
+    for (let tz = Math.floor(r.z0 / TILE); tz < Math.ceil(r.z1 / TILE); tz++) for (let tx = Math.floor(r.x0 / TILE); tx < Math.ceil(r.x1 / TILE); tx++) { ground[tz * TILES + tx] = PAVED; height[tz * TILES + tx] = 0 }
     for (const item of items) {
       const [bi, bj] = blockIndex((item.x0 + item.x1) / 2, (item.z0 + item.z1) / 2)
       blocks[Math.max(0, Math.min(BLOCKS - 1, bj)) * BLOCKS + Math.max(0, Math.min(BLOCKS - 1, bi))]!.buildings.push(item)
     }
   }
-  const runway = findOpen(200, 28) ?? findOpen(28, 200)
+  const runway = findOpen(200, 28) ?? findOpen(28, 200) ?? findOpen(160, 26) ?? findOpen(26, 160)
   if (runway) {
     const along = runway.x1 - runway.x0 > runway.z1 - runway.z0
     country(runway, [])
@@ -481,7 +656,7 @@ export function makeWorld(seed: string): World {
     }
     vehicles.push(along ? { kind: 'plane', x: runway.x0 + 14, z: (runway.z0 + runway.z1) / 2, a: 0 } : { kind: 'plane', x: (runway.x0 + runway.x1) / 2, z: runway.z0 + 14, a: Math.PI / 2 })
   }
-  const base = findOpen(60, 52)
+  const base = findOpen(60, 52) ?? findOpen(50, 44)
   if (base) {
     // A fence round it, the gate in the middle of its south side; a hangar; two tanks.
     const t = 0.5
@@ -492,7 +667,7 @@ export function makeWorld(seed: string): World {
       fence(base.x0, base.z1 - t, gate - 7, base.z1), fence(gate + 7, base.z1 - t, base.x1, base.z1),
       { x0: base.x0 + 4, z0: base.z0 + 4, x1: base.x0 + 30, z1: base.z0 + 22, h: 9, color: '#5f6b4a', kind: 'hangar' },
     ])
-    vehicles.push({ kind: 'tank', x: base.x0 + 40, z: base.z0 + 18, a: Math.PI / 2 }, { kind: 'tank', x: base.x0 + 52, z: base.z0 + 18, a: Math.PI / 2 })
+    vehicles.push({ kind: 'tank', x: base.x1 - 20, z: base.z0 + 18, a: Math.PI / 2 }, { kind: 'tank', x: base.x1 - 8, z: base.z0 + 18, a: Math.PI / 2 })
   }
 
   // A ship at anchor: open water well off the coast, the nearest such to the docks (or the city).
@@ -504,7 +679,7 @@ export function makeWorld(seed: string): World {
     for (let z = 26; z < SIZE - 26; z += 4) {
       for (let x = 36; x < SIZE - 36; x += 4) {
         let open = true
-        for (let dz = -22; dz <= 22 && open; dz += 4) for (let dx = -32; dx <= 32 && open; dx += 4) if (tileOf(x + dx, z + dz) !== WATER) open = false
+        for (let dz = -22; dz <= 22 && open; dz += 4) for (let dx = -32; dx <= 32 && open; dx += 4) if (tileOf(x + dx, z + dz) !== WATER || bridge[Math.floor((z + dz) / TILE) * TILES + Math.floor((x + dx) / TILE)]) open = false
         if (!open) continue
         const d = Math.hypot(x - from.x, z - from.z)
         if (d < best) { best = d; anchorage = { x, z } }
@@ -551,7 +726,7 @@ export function makeWorld(seed: string): World {
     block.bounds = b
   }
   return {
-    blocks, ground, height, roads, parks, piers, cuts, stashes, vehicles, base, runway, anchorage,
+    blocks, ground, height, roads, parks, piers, cuts, stashes, vehicles, base, runway, anchorage, highway, highwayLoop, spokes, rail, railLoop, railAt, paths, bridge,
     bank: front(special.bank),
     gunshop: front(special.gunshop),
     hospital: front(special.hospital),
@@ -656,7 +831,8 @@ export function collide(world: World, x: number, z: number, r: number, boat = fa
   for (let tz = tz0; tz <= tz1; tz++) {
     for (let tx = tx0; tx <= tx1; tx++) {
       const g = tx < 0 || tz < 0 || tx >= TILES || tz >= TILES ? HILL : world.ground[tz * TILES + tx]!
-      if (boat ? g !== WATER : g === WATER || g === HILL) out(tx * TILE, tz * TILE, (tx + 1) * TILE, (tz + 1) * TILE)
+      const over = g === WATER && tx >= 0 && tz >= 0 && tx < TILES && tz < TILES && world.bridge[tz * TILES + tx] === 1
+      if (boat ? g !== WATER : (g === WATER && !over) || g === HILL) out(tx * TILE, tz * TILE, (tx + 1) * TILE, (tz + 1) * TILE)
     }
   }
   // The ship at anchor, for boats.

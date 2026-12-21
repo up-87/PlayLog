@@ -1,5 +1,5 @@
-import { buy, CARS, NO_CONTROLS, playerCar, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
-import { BLOCKS, collide, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
+import { buy, CARS, trainCars, NO_CONTROLS, playerCar, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
+import { BLOCKS, collide, groundAt, PAVED, RAIL, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
 import { Random } from '@/games/random'
 
 const run = (city: City, seconds: number, controls: Partial<Controls> = {}) => {
@@ -483,6 +483,41 @@ describe('Getaway City', () => {
     step(city, NO_CONTROLS, 1 / 60)
     expect(city.mission).toBeNull()
     expect(city.done).toBe(1)
+  })
+
+  it('rings the city with a highway and a railway, roads out to it, bridges over the sea', () => {
+    for (const seed of ['K7F3Q2', 'M3NT4N', 'B4NKJ0']) {
+      const world = makeWorld(seed)
+      expect(world.highway.length).toBeGreaterThan(100)
+      expect(world.spokes.length).toBeGreaterThanOrEqual(2)
+      // Every point of both drivable or a bridge, never hill or sea.
+      for (const p of [...world.highway, ...world.spokes.flat()]) expect([PAVED, 4]).toContain(groundAt(world, p.x, p.z))
+      for (const p of world.rail) expect([RAIL, PAVED, 4]).toContain(groundAt(world, p.x, p.z))
+      // Closed: the last point next to the first.
+      const h = world.highway
+      if (world.highwayLoop) expect(Math.hypot(h[0]!.x - h[h.length - 1]!.x, h[0]!.z - h[h.length - 1]!.z)).toBeLessThan(8)
+      expect(world.paths.length).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  it('drives traffic round the highway, and the train throws aside whoever stands on the line', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const p = city.world.highway[0]!
+    teleport(city, p.x, p.z)
+    run(city, 8)
+    const cars = city.cars.filter(car => car.track)
+    expect(cars.length).toBeGreaterThan(0)
+    // They keep near the curve.
+    for (const car of cars) expect(Math.min(...city.world.highway.map(q => Math.hypot(q.x - car.x, q.z - car.z)))).toBeLessThan(9)
+    // On the line ahead of the train.
+    // A little ahead of the engine, the way it goes.
+    const engine = trainCars(city.world, city.train)[0]!
+    const ahead = { x: engine.x + Math.cos(engine.a) * 25, z: engine.z + Math.sin(engine.a) * 25 }
+    city.people = []
+    teleport(city, ahead.x, ahead.z)
+    run(city, 3)
+    expect(city.out?.kind).toBe('ko')
+    expect(city.events.some(e => e.kind === 'quip' && e.key === 'train')).toBe(true)
   })
 
   it('keeps going for minutes of wild play without breaking', () => {

@@ -55,6 +55,8 @@ export type Car = {
   spot?: number
   /** Seconds until a tank's gun or a fire engine's hose is ready again. */
   cool?: number
+  /** On the highway: the point it is nearest, and which way round it goes. */
+  track?: { at: number; dir: 1 | -1 }
 }
 
 /** Whether a vehicle has a gun or a hose of its own, fired with the fire button. */
@@ -241,6 +243,8 @@ export type City = {
   shop: boolean
   /** Coming down on a parachute. */
   chute: boolean
+  /** How far along the railway the train's front is, in metres. */
+  train: number
   /** Seconds until a job won last ends the game. */
   ending: number
 }
@@ -257,7 +261,7 @@ export function newCity(seed: string, level: Level): City {
     player: person(0, 'player', start, '#ffd60a', '#d9a066'),
     car: -1, cash: 100, breath: BREATH, lives: rules.lives, heat: 0, unseen: 0, calm: 0, respect: [0, 0], mission: null,
     offers: ['courier', 'boost', 'race'], done: 0, out: null, over: null, arrest: 0, nextId: 1, sprayCool: 0, copClock: 0, events: [], ending: -1,
-    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false, chute: false,
+    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false, chute: false, train: 0,
   }
   city.offers = [nextOffer(city, 0), nextOffer(city, 1), nextOffer(city, 2)]
   // A car right by the start, so the first job is not a long walk.
@@ -969,6 +973,103 @@ function chase(city: City, car: Car, dt: number) {
   steerTo(city, car, target, off > 0.6 && distance(car, target) < 20 ? 10 : CARS.police.max * 0.95, dt)
 }
 
+/** A driver on the highway: along the curve, keeping to the right, fast. */
+function highway(city: City, car: Car, dt: number) {
+  const line = city.world.highway
+  const n = line.length
+  const track = car.track!
+  // The nearest point, looked for close to where it was.
+  let best = track.at
+  let bestD = Infinity
+  const wrap = (k: number) => (city.world.highwayLoop ? (k + n) % n : Math.max(0, Math.min(n - 1, k)))
+  for (let k = -4; k <= 4; k++) {
+    const m = wrap(track.at + k)
+    const d = distance(line[m]!, car)
+    if (d < bestD) { bestD = d; best = m }
+  }
+  track.at = best
+  // At an end of the road it turns round.
+  if (!city.world.highwayLoop && (best + track.dir * 6 < 0 || best + track.dir * 6 >= n)) track.dir = -track.dir as 1 | -1
+  const ahead = line[wrap(best + track.dir * 4)]!
+  const next = line[wrap(best + track.dir * 5)]!
+  const a = Math.atan2(next.z - ahead.z, next.x - ahead.x)
+  const target = { x: ahead.x - Math.sin(a) * 3.2, z: ahead.z + Math.cos(a) * 3.2 }
+  let want = car.pace * 1.7
+  if (blocked(city, car, 14)) want = 0
+  if (bestD > 20) car.track = undefined
+  steerTo(city, car, target, want, dt)
+}
+
+/** How far round the railway, and where that is and which way it runs. */
+export function railPoint(world: World, s: number): Vec & { a: number } {
+  const rail = world.rail
+  const total = world.railAt[world.railAt.length - 1]! + (world.railLoop ? distance(rail[rail.length - 1]!, rail[0]!) : 0)
+  const at = world.railLoop ? ((s % total) + total) % total : Math.max(0, Math.min(total - 0.01, s))
+  let lo = 0
+  let hi = rail.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (world.railAt[mid]! <= at) lo = mid
+    else hi = mid - 1
+  }
+  const a = rail[lo]!
+  const b = rail[(lo + 1) % rail.length]!
+  const span = distance(a, b) || 1
+  const t = Math.min(1, (at - world.railAt[lo]!) / span)
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, a: Math.atan2(b.z - a.z, b.x - a.x) }
+}
+export const TRAIN = { cars: 5, length: 12, gap: 1.2, speed: 17 }
+
+/** Where each of the train's cars is, the engine first, facing the way it goes: round and round a loop, back and forth on a line. */
+export function trainCars(world: World, run: number): (Vec & { a: number })[] {
+  const pitch = TRAIN.length + TRAIN.gap
+  const long = TRAIN.cars * pitch
+  const total = world.railAt[world.railAt.length - 1]!
+  let head = run
+  let back = false
+  if (!world.railLoop) {
+    const span = Math.max(1, total - long)
+    const u = ((run % (2 * span)) + 2 * span) % (2 * span)
+    back = u > span
+    head = back ? 2 * span - u : u
+    head += long
+  }
+  return Array.from({ length: TRAIN.cars }, (_, k) => {
+    const s = back ? head - long + k * pitch + TRAIN.length / 2 : head - k * pitch - TRAIN.length / 2
+    const at = railPoint(world, s)
+    return back ? { ...at, a: at.a + Math.PI } : at
+  })
+}
+
+/** The train goes round and round, stopping for nothing: what stands on the line is thrown aside. */
+function runTrain(city: City, dt: number) {
+  if (city.world.rail.length < 2) return
+  city.train += TRAIN.speed * dt
+  const everyone = city.car < 0 && !city.out ? [...city.people, city.player] : city.people
+  for (const at of trainCars(city.world, city.train)) {
+    const c = Math.cos(at.a)
+    const s = Math.sin(at.a)
+    const inside = (x: number, z: number, wide: number) => Math.abs((x - at.x) * c + (z - at.z) * s) < TRAIN.length / 2 + wide && Math.abs(-(x - at.x) * s + (z - at.z) * c) < 1.6 + wide
+    for (const p of everyone) {
+      if (p.down >= 0 || p.y > 3.5 || !inside(p.x, p.z, 0.4)) continue
+      const side = Math.sign(-(p.x - at.x) * s + (p.z - at.z) * c) || 1
+      hurtPerson(city, p, 200, 'civ', { x: -s * side * 12, z: c * side * 12 })
+      p.x += -s * side * 2.5
+      p.z += c * side * 2.5
+      if (p === city.player) say(city, 'train', 'you')
+    }
+    for (const car of city.cars) {
+      if ((car.alt ?? 0) > 3 || car.kind === 'boat' || !inside(car.x, car.z, CARS[car.kind].width / 2)) continue
+      const side = Math.sign(-(car.x - at.x) * s + (car.z - at.z) * c) || 1
+      hurtCar(city, car, 120)
+      car.vx = -s * side * 14 + c * TRAIN.speed
+      car.vz = c * side * 14 + s * TRAIN.speed
+      car.x += -s * side * 1.5
+      car.z += c * side * 1.5
+    }
+  }
+}
+
 // ── People ──────────────────────────────────────────────────────────────────
 
 /** Moves a person by its speed and keeps it out of the walls. */
@@ -1233,7 +1334,9 @@ export function step(city: City, controls: Controls, dt: number) {
   }
   for (const car of city.cars) {
     if (car.driver === 'player') continue
-    if (car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'cop' && (!car.chase || starsOf(city.heat) === 0))) {
+    if (car.track && (car.driver === 'civ' || car.driver === 'gang')) {
+      highway(city, car, dt)
+    } else if (car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'cop' && (!car.chase || starsOf(city.heat) === 0))) {
       if (car.driver === 'cop') car.chase = false
       cruise(city, car, dt)
     } else if (car.driver === 'cop') {
@@ -1243,6 +1346,7 @@ export function step(city: City, controls: Controls, dt: number) {
     }
   }
   bumpCars(city)
+  runTrain(city, dt)
   for (const p of city.people) updatePerson(city, p, dt)
   runOver(city)
   flyBullets(city, dt)
@@ -1403,6 +1507,7 @@ function enterCar(city: City) {
   }
   car.driver = 'player'
   car.route = undefined
+  car.track = undefined
   car.chase = false
   city.car = car.id
 }
@@ -1775,7 +1880,7 @@ function populate(city: City) {
   city.people = city.people.filter(p => !p.gone && (p.mission || distance(p, at) < far) && !(p.down > 25 && distance(p, at) > 40))
   city.pickups = city.pickups.filter(pickup => distance(pickup, at) < far)
   const { random, rules } = city
-  const traffic = city.cars.filter(car => car.spot === undefined && (car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'none' && !car.mission))).length
+  const traffic = city.cars.filter(car => car.spot === undefined && !car.track && (car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'none' && !car.mission))).length
   // Vehicles out of the ordinary stand in their places again once the last one is gone.
   city.world.vehicles.forEach((v, k) => {
     if (distance(v, at) > 105 || city.cars.some(car => car.spot === k)) return
@@ -1801,6 +1906,23 @@ function populate(city: City) {
       const speed = car.pace * 0.7
       car.vx = Math.cos(lane.a) * speed
       car.vz = Math.sin(lane.a) * speed
+    }
+  }
+  // Traffic on the highway, when the player is near it.
+  const line = city.world.highway
+  if (line.length && city.cars.filter(car => car.track).length < 6 && random.next() < 0.2) {
+    const k = random.int(line.length)
+    const p = line[k]!
+    const d = distance(p, at)
+    if (d > 50 && d < 105 && !city.cars.some(car => distance(car, p) < 14)) {
+      const dir: 1 | -1 = random.next() < 0.5 ? 1 : -1
+      const next = line[(k + dir + line.length) % line.length]!
+      const a = Math.atan2(next.z - p.z, next.x - p.x)
+      const car = addCar(city, random.pick(['compact', 'sedan', 'sedan', 'van', 'sports'] as const), p.x - Math.sin(a) * 3.2, p.z + Math.cos(a) * 3.2, a, 'civ', random.pick(CIVIL_COLORS))
+      car.track = { at: k, dir }
+      car.pace = 12 + random.next() * 3
+      car.vx = Math.cos(a) * 18
+      car.vz = Math.sin(a) * 18
     }
   }
   const walkers = city.people.filter(p => p.role === 'civ').length
