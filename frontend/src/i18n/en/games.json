@@ -3792,7 +3792,23 @@
       "hit": "Take out the {gang}: {left} left",
       "heat": "Lose the police: {time}s",
       "raceCar": "Get a car to race in",
-      "race": "Gate {gate}/{gates}: {time}s"
+      "race": "Gate {gate}/{gates}: {time}s",
+      "heistCar": "Leave a getaway car at the marked spot by the bank",
+      "heistGun": "Get yourself a gun",
+      "heistBank": "Walk into the bank",
+      "heistRob": "Filling the bags… {pct}%",
+      "heistBack": "Back to the getaway car!",
+      "heistHide": "Drive to the hideout",
+      "heistLose": "Lose the police, then the hideout",
+      "kidnapCar": "Get a car, then pick up the one in white",
+      "kidnapGrab": "Pull up next to the one in white",
+      "kidnapHide": "Drive them to the hideout",
+      "kidnapWait": "Wait for the ransom call: {wait}s",
+      "kidnapCash": "Pick up the ransom: {time}s",
+      "shipBoat": "Get a boat at the docks",
+      "shipSail": "Sail out to the ship at anchor",
+      "shipLoading": "Loading crates… {pct}%",
+      "shipBack": "Back to the docks with the loot: {time}s"
     },
     "gangs": {
       "0": "Rust Dogs",
@@ -3808,7 +3824,10 @@
       "courier": "Courier run",
       "hit": "Street war",
       "heat": "Draw the heat",
-      "race": "Street race"
+      "race": "Street race",
+      "heist": "Bank job",
+      "kidnap": "Kidnapping",
+      "ship": "Ship raid"
     },
     "jobDone": "JOB DONE",
     "jobFailed": "JOB FAILED",
@@ -3824,10 +3843,10 @@
     "shoot": "Shoot",
     "handbrake": "Handbrake",
     "keysFoot": "W S forward and back · A D turn · Shift sprints · Space jumps · F or click hits or shoots · Q next weapon · E gets into a car",
-    "keysCar": "W S gas and brake · A D steer · Space handbrake · E gets out",
+    "keysCar": "W S gas and brake · A D steer · Space handbrake · F fires in a tank or fire engine · E gets out",
     "guide": {
       "goal": "Do the jobs the level asks for before your lives run out. Your cash is your score.",
-      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east and down at the docks, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nOn foot you steer like a tank: up and down walk forward and back, left and right turn you any way you like. Shift sprints while you have breath (the yellow bar), Space jumps, F or a click hits. On a phone the stick walks the way you point it, with buttons to jump, sprint, hit and get in.\nYou start with your fists. Whoever sends you on your first job hands you a pistol, a street war comes with an SMG, and guns lie about the city, glowing (they come back a while after you take one). Knocked-out cops and gang members sometimes drop theirs. The blue gun shop downtown sells them: stand in its beam and pick one. Q or a tap on the weapon switches.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.",
+      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east and down at the docks, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nOn foot you steer like a tank: up and down walk forward and back, left and right turn you any way you like. Shift sprints while you have breath (the yellow bar), Space jumps, F or a click hits. On a phone the stick walks the way you point it, with buttons to jump, sprint, hit and get in.\nYou start with your fists. Whoever sends you on your first job hands you a pistol, a street war comes with an SMG, and guns lie about the city, glowing (they come back a while after you take one). Knocked-out cops and gang members sometimes drop theirs. The blue gun shop downtown sells them: stand in its beam and pick one. Q or a tap on the weapon switches.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.\nBig jobs come in parts. The bank job: leave a getaway car by the bank, get a gun, rob the vault (stay inside while the bags fill), back to the car and to the hideout once the police are shaken off. A kidnapping: pull up next to the one in white, drive them to the hideout, wait for the ransom call, then fetch the money. A ship raid: take a boat at the docks, sail out to the ship at anchor, wait while the crates come down, and race back. You can't swim: off a boat only onto land.\nOut of the ordinary: a fire engine at the fire station (F sprays water, puts burning cars out), tanks at the army base out in the country (F fires the gun; the army minds), a plane on the airfield (fast down the runway and up; E in the air jumps out with a parachute), and boats at the docks.",
       "easy": "5 jobs, 4 lives; few police, poor shots, generous clocks.",
       "medium": "7 jobs, 3 lives; more police, better shots.",
       "hard": "9 jobs, 2 lives; police everywhere, sharp shots, tight clocks."
@@ -3844,6 +3863,150 @@
     "gaveGun": "A gift from {giver}",
     "shopTitle": "GUN SHOP",
     "switchWeapon": "Next weapon",
-    "punch": "Punch"
+    "punch": "Punch",
+    "speakers": {
+      "0": "Rust Dogs",
+      "1": "Velvet Crew",
+      "2": "The Fixer",
+      "you": "You",
+      "cop": "Cop",
+      "civ": "Driver",
+      "mark": "In the boot"
+    },
+    "quips": {
+      "brief_boost": [
+        "Gold paint, leather seats, owner's in a meeting. Go.",
+        "It's not stealing if you return it to us.",
+        "Don't scratch it. I mean it."
+      ],
+      "brief_courier": [
+        "Don't open it. It's soup. Very important soup.",
+        "The package ticks a bit. Totally normal.",
+        "Fast, quiet, and don't shake it."
+      ],
+      "brief_hit": [
+        "They took our parking spot. All of them.",
+        "Go tell them we said hello. Loudly.",
+        "They called our jackets tacky. Unforgivable."
+      ],
+      "brief_heat": [
+        "Make some noise, then disappear. Like a rock band.",
+        "I need the cops busy for a while. Be busy."
+      ],
+      "brief_race": [
+        "My cousin says you drive like a grandma. Prove him wrong.",
+        "Gates, clock, gas pedal. You know the drill."
+      ],
+      "brief_heist": [
+        "Car, gun, bank, money. Four steps. Even you can count to four.",
+        "The vault is full and the guard is bored. Perfect timing.",
+        "Park something fast by the bank. Then go shopping. Then go banking."
+      ],
+      "brief_kidnap": [
+        "The one in white owes us money and a birthday card.",
+        "Pick them up nicely. Then not so nicely.",
+        "Their family is rich and very worried. Help them worry."
+      ],
+      "brief_ship": [
+        "A ship full of goodies, sitting out there doing nothing. Rude.",
+        "Take a boat. You can't swim, so don't fall out.",
+        "Crates on a ship, ship on the sea. Bring the crates, leave the sea."
+      ],
+      "done": [
+        "Nice work. Don't spend it all on snacks.",
+        "See? Crime pays. Sometimes.",
+        "You're almost as good as me. Almost.",
+        "Pleasure doing business."
+      ],
+      "fail": [
+        "That went great. For someone else.",
+        "My grandma could've done that. And she's in jail.",
+        "Next time, try doing the job."
+      ],
+      "cop": [
+        "Stop right there! Or at least slow down!",
+        "Hey! That's a crime! Probably!",
+        "Freeze! Not you, the other one. No, you!",
+        "I just started my shift…"
+      ],
+      "carjack": [
+        "Hey! I just washed that!",
+        "My groceries are in there!",
+        "That's a rental! Take good care of it!",
+        "Not again!"
+      ],
+      "tank": [
+        "Who left the keys in a tank?",
+        "Parking will be easy now.",
+        "Traffic jam? What traffic jam?"
+      ],
+      "fire": [
+        "Nee-naw. Nee-naw.",
+        "Everyone loves a fire engine. Not the owner, though.",
+        "Time to put out some fires. Or start some."
+      ],
+      "plane": [
+        "How hard can flying be? Gas, and up.",
+        "Seatbelts? Never heard of them."
+      ],
+      "chute": [
+        "Good thing this seat had a parachute!",
+        "Wheeeee!",
+        "Goodbye, plane. You were great."
+      ],
+      "swim": [
+        "You never learned to swim. Not here, not now.",
+        "That's water. You and water are not friends.",
+        "Glub."
+      ],
+      "heistParked": [
+        "Engine's warm, keys are in. Now for the fun part."
+      ],
+      "heistIn": [
+        "Everybody be cool! This is a… withdrawal.",
+        "Hands up! And no, you can't finish your coffee."
+      ],
+      "heistOut": [
+        "Bags full. Time to leave, very quickly.",
+        "Thank you for banking with us!"
+      ],
+      "heistNoCar": [
+        "Where's my getaway car?! Oh. It's on fire."
+      ],
+      "markGrab": [
+        "Hey! What! Who are you?!",
+        "Is this a taxi? I didn't call a taxi!",
+        "I want to speak to your manager!"
+      ],
+      "markTalk": [
+        "Could you at least turn on the radio?",
+        "My father will pay! Probably! He's very cheap!",
+        "It smells like old fries in here.",
+        "Are we there yet?",
+        "Do you take credit cards?",
+        "I get carsick! Just so you know!"
+      ],
+      "markFlat": [
+        "You were supposed to kidnap them, not flatten them."
+      ],
+      "markGone": [
+        "You lost the car. With the hostage in it. Impressive."
+      ],
+      "ransomCall": [
+        "Hello, family? We have your… yes. Pay up. Bye."
+      ],
+      "ransomPaid": [
+        "They paid! The bag's waiting at the drop. Go!"
+      ],
+      "shipAhoy": [
+        "Ahoy! I'm a sailor now."
+      ],
+      "shipLoad": [
+        "Pull up alongside, crates coming down!"
+      ],
+      "shipLoaded": [
+        "Loaded! And the coast guard is awake. Go go go!"
+      ]
+    }
   }
 }

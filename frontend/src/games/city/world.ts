@@ -31,11 +31,15 @@ export const GRASS = 2
 export const HILL = 3
 export const URBAN = 4
 export const PIER = 5
+/** Concrete out in the country: the army base, the airfield. */
+export const PAVED = 6
 
 /** The guns there are, besides fists. */
 export type Gun = 'pistol' | 'smg' | 'shotgun'
 
-export type BuildingKind = 'house' | 'tree' | 'hospital' | 'police' | 'garage' | 'spray' | 'gunshop' | 'pond' | 'container' | 'crane' | 'warehouse' | 'ship'
+export type SpecialKind = 'fire' | 'tank' | 'plane' | 'boat'
+
+export type BuildingKind = 'house' | 'tree' | 'hospital' | 'police' | 'garage' | 'spray' | 'gunshop' | 'firestation' | 'bank' | 'fence' | 'hangar' | 'tower' | 'pond' | 'container' | 'crane' | 'warehouse' | 'ship'
 export type Building = Rect & { h: number; color: string; kind: BuildingKind; base?: number }
 export type BlockKind = 'city' | 'park' | 'docks' | 'land'
 export type Block = { i: number; j: number; rect: Rect; turf: Turf; kind: BlockKind; buildings: Building[]; bounds: Rect }
@@ -58,8 +62,17 @@ export type World = {
   spray: Vec
   /** Where guns are sold. */
   gunshop: Vec
+  /** The bank's door. */
+  bank: Vec
+  /** A cargo ship at anchor out at sea, where a boat can lie alongside: its middle. */
+  anchorage?: Vec
   /** Guns lying about, each in its place: back a while after it was taken. */
   stashes: (Vec & { weapon: Gun })[]
+  /** Vehicles out of the ordinary, where they are kept: back there a while after one is wrecked. */
+  vehicles: { kind: SpecialKind; x: number; z: number; a: number }[]
+  /** The army base and the airfield's runway, where there was room for them. */
+  base?: Rect
+  runway?: Rect
   /** Where each of the three hands out jobs (the two gangs, then the fixer). */
   givers: [Vec, Vec, Vec]
   /** Where each of the three wants cars and packages brought. */
@@ -345,7 +358,7 @@ export function makeWorld(seed: string): World {
     giver0: take(rust), garage0: take(rust),
     giver1: take(velvet), garage1: take(velvet),
     giver2: take(downtown), garage2: take(downtown),
-    hospital: take(downtown), police: take(downtown), gunshop: take(downtown), spray: take(random.shuffle([...rust, ...velvet])),
+    hospital: take(downtown), police: take(downtown), gunshop: take(downtown), bank: take(downtown), firestation: take(random.shuffle([...downtown, ...rust, ...velvet])), spray: take(random.shuffle([...rust, ...velvet])),
   }
   const kindAt = new Map<string, keyof typeof special>()
   for (const [name, [i, j]] of Object.entries(special) as [keyof typeof special, [number, number]][]) kindAt.set(`${i},${j}`, name)
@@ -368,10 +381,10 @@ export function makeWorld(seed: string): World {
       } else if (kind === 'docks') {
         dockYard(buildings, piers, random, rect, inner, seaBeyond(rect) ?? 0)
       } else if (kind === 'city' && special) {
-        const own = special === 'hospital' ? 'hospital' : special === 'police' ? 'police' : special === 'spray' ? 'spray' : special === 'gunshop' ? 'gunshop' : 'garage'
-        const colors = { hospital: '#e8e4dc', police: '#3d5a99', spray: '#2bb3a8', gunshop: '#3a3a3a', garage: '#6b6b6b' }
+        const own = special === 'hospital' ? 'hospital' : special === 'police' ? 'police' : special === 'spray' ? 'spray' : special === 'gunshop' ? 'gunshop' : special === 'firestation' ? 'firestation' : special === 'bank' ? 'bank' : 'garage'
+        const colors = { hospital: '#e8e4dc', police: '#3d5a99', spray: '#2bb3a8', gunshop: '#3a3a3a', firestation: '#b23a2a', bank: '#d8cfb4', garage: '#6b6b6b' }
         // Set back behind a forecourt.
-        buildings.push({ x0: inner.x0 + 10, z0: inner.z0 + 4, x1: inner.x1 - 10, z1: inner.z1 - 22, h: own === 'hospital' ? 14 : 8, color: colors[own], kind: own })
+        buildings.push({ x0: inner.x0 + 10, z0: inner.z0 + 4, x1: inner.x1 - 10, z1: inner.z1 - 22, h: own === 'hospital' ? 14 : own === 'bank' ? 16 : 8, color: colors[own], kind: own })
       } else if (kind === 'city') {
         // The block cut into lots, each with a house.
         const lots: Rect[] = [inner]
@@ -421,6 +434,84 @@ export function makeWorld(seed: string): World {
       for (let tx = Math.floor(pier.x0 / TILE); tx < Math.ceil(pier.x1 / TILE); tx++) if (tx < TILES && tz < TILES) ground[tz * TILES + tx] = PIER
     }
   }
+  const vehicles: World['vehicles'] = []
+  {
+    const [fi, fj] = special.firestation
+    const r = blockRect(fi, fj)
+    vehicles.push({ kind: 'fire', x: r.x0 + BLOCK / 2, z: r.z1 - SIDEWALK - 11, a: Math.PI / 2 })
+  }
+  // Boats moored by the outer piers, on the side away from the ship.
+  for (const block of blocks.filter(b => b.kind === 'docks')) {
+    const own = piers.filter(p => p.z0 >= block.rect.z0 && p.z1 <= block.rect.z1)
+    const ends = own.length ? [{ x: own[0]!.x1 - 8, z: own[0]!.z0 - 4.2 }, { x: own[own.length - 1]!.x1 - 8, z: own[own.length - 1]!.z1 + 4.2 }] : []
+    for (const { x, z } of ends) {
+      if ([x - 4, x, x + 4].every(bx => tileOf(bx, z) === WATER && tileOf(bx, z - 1.3) === WATER && tileOf(bx, z + 1.3) === WATER)) vehicles.push({ kind: 'boat', x, z, a: 0 })
+    }
+  }
+  // Out in the country, on flat open land clear of the city: the army base and the airfield.
+  const findOpen = (w: number, d: number): Rect | undefined => {
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const x0 = 40 + random.next() * (SIZE - 80 - w)
+      const z0 = 40 + random.next() * (SIZE - 80 - d)
+      const r = { x0, z0, x1: x0 + w, z1: z0 + d }
+      let ok = true
+      for (let z = z0 - 14; z <= r.z1 + 14 && ok; z += TILE) for (let x = x0 - 14; x <= r.x1 + 14 && ok; x += TILE) if (tileOf(x, z) !== GRASS) ok = false
+      if (ok) return r
+    }
+    return undefined
+  }
+  const country = (r: Rect, items: Building[]) => {
+    for (let tz = Math.floor(r.z0 / TILE); tz < Math.ceil(r.z1 / TILE); tz++) for (let tx = Math.floor(r.x0 / TILE); tx < Math.ceil(r.x1 / TILE); tx++) ground[tz * TILES + tx] = PAVED
+    for (const item of items) {
+      const [bi, bj] = blockIndex((item.x0 + item.x1) / 2, (item.z0 + item.z1) / 2)
+      blocks[Math.max(0, Math.min(BLOCKS - 1, bj)) * BLOCKS + Math.max(0, Math.min(BLOCKS - 1, bi))]!.buildings.push(item)
+    }
+  }
+  const runway = findOpen(200, 28) ?? findOpen(28, 200)
+  if (runway) {
+    const along = runway.x1 - runway.x0 > runway.z1 - runway.z0
+    country(runway, [])
+    // A tower and a hangar beside the strip, on its own concrete.
+    const side = along ? { x0: runway.x0 + 20, z0: runway.z1, x1: runway.x0 + 60, z1: runway.z1 + 22 } : { x0: runway.x1, z0: runway.z0 + 20, x1: runway.x1 + 22, z1: runway.z0 + 60 }
+    if ([side.x0, side.x1].every(x => [side.z0, side.z1].every(z => tileOf(x, z) === GRASS))) {
+      country(side, [
+        { x0: side.x0 + 2, z0: side.z0 + 4, x1: side.x0 + 6, z1: side.z0 + 8, h: 12, color: '#d8d4c8', kind: 'tower' },
+        along ? { x0: side.x0 + 12, z0: side.z0 + 4, x1: side.x0 + 36, z1: side.z1 - 1, h: 8, color: '#8a8f99', kind: 'hangar' } : { x0: side.x0 + 4, z0: side.z0 + 12, x1: side.x1 - 1, z1: side.z0 + 36, h: 8, color: '#8a8f99', kind: 'hangar' },
+      ])
+    }
+    vehicles.push(along ? { kind: 'plane', x: runway.x0 + 14, z: (runway.z0 + runway.z1) / 2, a: 0 } : { kind: 'plane', x: (runway.x0 + runway.x1) / 2, z: runway.z0 + 14, a: Math.PI / 2 })
+  }
+  const base = findOpen(60, 52)
+  if (base) {
+    // A fence round it, the gate in the middle of its south side; a hangar; two tanks.
+    const t = 0.5
+    const gate = (base.x0 + base.x1) / 2
+    const fence = (x0: number, z0: number, x1: number, z1: number): Building => ({ x0, z0, x1, z1, h: 2.4, color: '#7c7f74', kind: 'fence' })
+    country(base, [
+      fence(base.x0, base.z0, base.x1, base.z0 + t), fence(base.x0, base.z0, base.x0 + t, base.z1), fence(base.x1 - t, base.z0, base.x1, base.z1),
+      fence(base.x0, base.z1 - t, gate - 7, base.z1), fence(gate + 7, base.z1 - t, base.x1, base.z1),
+      { x0: base.x0 + 4, z0: base.z0 + 4, x1: base.x0 + 30, z1: base.z0 + 22, h: 9, color: '#5f6b4a', kind: 'hangar' },
+    ])
+    vehicles.push({ kind: 'tank', x: base.x0 + 40, z: base.z0 + 18, a: Math.PI / 2 }, { kind: 'tank', x: base.x0 + 52, z: base.z0 + 18, a: Math.PI / 2 })
+  }
+
+  // A ship at anchor: open water well off the coast, the nearest such to the docks (or the city).
+  let anchorage: Vec | undefined
+  {
+    const docks = blocks.filter(b => b.kind === 'docks')
+    const from = docks.length ? { x: docks[0]!.rect.x1, z: (docks[0]!.rect.z0 + docks[0]!.rect.z1) / 2 } : { x: SIZE / 2, z: SIZE / 2 }
+    let best = Infinity
+    for (let z = 26; z < SIZE - 26; z += 4) {
+      for (let x = 36; x < SIZE - 36; x += 4) {
+        let open = true
+        for (let dz = -22; dz <= 22 && open; dz += 4) for (let dx = -32; dx <= 32 && open; dx += 4) if (tileOf(x + dx, z + dz) !== WATER) open = false
+        if (!open) continue
+        const d = Math.hypot(x - from.x, z - from.z)
+        if (d < best) { best = d; anchorage = { x, z } }
+      }
+    }
+  }
+
   // Woods on the open land: thick in places, none in others.
   const woods = (x: number, z: number) => 0.5 + 0.35 * Math.sin(x / 47 + phase[1]!) * Math.cos(z / 39 + phase[3]!) + 0.15 * Math.sin((x - z) / 23 + phase[2]!)
   for (let tz = 1; tz < TILES - 1; tz++) {
@@ -460,7 +551,8 @@ export function makeWorld(seed: string): World {
     block.bounds = b
   }
   return {
-    blocks, ground, height, roads, parks, piers, cuts, stashes,
+    blocks, ground, height, roads, parks, piers, cuts, stashes, vehicles, base, runway, anchorage,
+    bank: front(special.bank),
     gunshop: front(special.gunshop),
     hospital: front(special.hospital),
     station: front(special.police),
@@ -520,7 +612,7 @@ export type Push = { x: number; z: number; nx: number; nz: number; hit: boolean 
  * A circle of radius [r] at (x, z) pushed out of every building, the sea, the hills and the map's
  * edge it overlaps: where it ends up, and the direction it was pushed in (the wall's normal) if it was.
  */
-export function collide(world: World, x: number, z: number, r: number): Push {
+export function collide(world: World, x: number, z: number, r: number, boat = false): Push {
   let nx = 0
   let nz = 0
   let hit = false
@@ -556,12 +648,19 @@ export function collide(world: World, x: number, z: number, r: number): Push {
     }
   }
   // The sea and the hills, a square at a time.
-  for (let tz = Math.floor((z - r) / TILE); tz <= Math.floor((z + r) / TILE); tz++) {
-    for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
+  // The squares under where it was at first: x and z move as it is pushed, and the squares must not follow.
+  const tz0 = Math.floor((z - r) / TILE)
+  const tz1 = Math.floor((z + r) / TILE)
+  const tx0 = Math.floor((x - r) / TILE)
+  const tx1 = Math.floor((x + r) / TILE)
+  for (let tz = tz0; tz <= tz1; tz++) {
+    for (let tx = tx0; tx <= tx1; tx++) {
       const g = tx < 0 || tz < 0 || tx >= TILES || tz >= TILES ? HILL : world.ground[tz * TILES + tx]!
-      if (g === WATER || g === HILL) out(tx * TILE, tz * TILE, (tx + 1) * TILE, (tz + 1) * TILE)
+      if (boat ? g !== WATER : g === WATER || g === HILL) out(tx * TILE, tz * TILE, (tx + 1) * TILE, (tz + 1) * TILE)
     }
   }
+  // The ship at anchor, for boats.
+  if (boat && world.anchorage) out(world.anchorage.x - 26, world.anchorage.z - 7, world.anchorage.x + 26, world.anchorage.z + 7)
   if (x < r) { x = r; nx += 1; hit = true }
   if (z < r) { z = r; nz += 1; hit = true }
   if (x > SIZE - r) { x = SIZE - r; nx -= 1; hit = true }

@@ -5,13 +5,13 @@ import { notForGame } from '../controls'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { cameraHeight, cityBoxes, GIVER_COLORS, GUN_COLORS, movingBoxes, SHOP_COLOR } from './draw'
 import { Boxes, camera, Renderer, rgb } from './engine'
-import { BREATH, buy, GUNS, NO_CONTROLS, WEAPONS, type Weapon, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
+import { ARMED, BREATH, buy, GUNS, NO_CONTROLS, WEAPONS, type Weapon, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
 import { type Gun, BLOCKS, exits, HILL, node, PIER, PITCH, ROAD, SAND, SIZE, TILE, TILES, URBAN, WATER } from './world'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const paused = useGamePaused()
-const { t } = useI18n()
+const { t, tm, rt } = useI18n()
 
 const city = newCity(props.seed, props.level)
 const stage = ref<HTMLDivElement | null>(null)
@@ -20,10 +20,22 @@ const map = ref<HTMLCanvasElement | null>(null)
 const failed = ref(false)
 
 /** What the overlays show, copied from the city each frame. */
-const hud = reactive({ weapon: 'fists' as Weapon, rounds: 0, shop: false, breath: BREATH, hp: PLAYER_HP, lives: city.lives, cash: city.cash, stars: 0, inCar: false, out: '' as '' | 'ko' | 'arrested', done: 0, goal: city.rules.goal, objective: objective(city), mph: 0 })
+const hud = reactive({ weapon: 'fists' as Weapon, rounds: 0, shop: false, breath: BREATH, hp: PLAYER_HP, lives: city.lives, cash: city.cash, stars: 0, inCar: false, armed: false, out: '' as '' | 'ko' | 'arrested', done: 0, goal: city.rules.goal, objective: objective(city), mph: 0 })
 /** A job just taken: who gave it and what it is, for a few seconds. */
 const briefing = ref<{ giver: Giver; mission: MissionKind; reward: number } | null>(null)
 /** A word or two over the street, as something happens (a job done, cash picked up). */
+/** A line someone says, in a bubble over the player. */
+const bubble = ref<{ id: number; who: string; text: string; color: string } | null>(null)
+let bubbleId = 0
+/** Says one of the lines under games.city.quips.[key], at random, in a bubble for a few seconds. */
+function say(key: string, who = '', color = '#ffffff', values: Record<string, string | number> = {}) {
+  const lines = tm(`games.city.quips.${key}`) as unknown
+  if (!Array.isArray(lines) || !lines.length) return
+  const line = rt(lines[Math.floor(Math.random() * lines.length)], values)
+  const id = ++bubbleId
+  bubble.value = { id, who, text: line, color }
+  window.setTimeout(() => { if (bubble.value?.id === id) bubble.value = null }, Math.max(2600, line.length * 70))
+}
 const flashes = ref<{ id: number; text: string; big: boolean; color: string }[]>([])
 let flashId = 0
 
@@ -55,6 +67,7 @@ function pressSwap() {
 function shopBuy(gun: Gun) {
   if (buy(city, gun)) copyHud()
 }
+const SPEAKER_COLORS: Record<string, string> = { 0: GIVER_COLORS[0], 1: GIVER_COLORS[1], 2: GIVER_COLORS[2], you: '#ffd60a', cop: '#4a8bff', civ: '#ffffff', mark: '#ff6b6b' }
 const WEAPON_ICONS: Record<Weapon, string> = { fists: '👊', pistol: '🔫', smg: '🔫', shotgun: '🔫' }
 
 function onKey(event: KeyboardEvent) {
@@ -127,7 +140,10 @@ function controls(): Controls {
   result.throttle = -keysY
   result.steer = keysX
   if (inCar) {
-    result.handbrake = held.has(' ') || fireHeld.value
+    const car = playerCar(city)
+    const armed = !!car && ARMED(car.kind)
+    result.handbrake = held.has(' ') || (fireHeld.value && !armed)
+    if (armed) result.fire = any(FIRE) || fireHeld.value || mouseFire
     if (stick.active) result.heading = { x: stick.x, z: stick.y }
   } else {
     if (stick.active) {
@@ -214,6 +230,9 @@ function baseMap(ratio: number): HTMLCanvasElement {
   dot(world.station.x, world.station.z, '#4a7bff')
   dot(world.spray.x, world.spray.z, '#ff4fd8')
   dot(world.gunshop.x, world.gunshop.z, SHOP_COLOR)
+  if (world.runway) rect(world.runway.x0, world.runway.z0, world.runway.x1, world.runway.z1, '#b8b5ac')
+  if (world.base) rect(world.base.x0, world.base.z0, world.base.x1, world.base.z1, '#5f6b4a')
+  for (const v of world.vehicles) if (v.kind !== 'tank') dot(v.x, v.z, v.kind === 'fire' ? '#ff3b2a' : v.kind === 'plane' ? '#ffffff' : '#8fd6ff')
   return base
 }
 
@@ -327,6 +346,7 @@ function copyHud() {
   hud.cash = city.cash
   hud.stars = starsOf(city.heat)
   hud.inCar = !!car
+  hud.armed = !!car && ARMED(car.kind)
   hud.out = city.out?.kind ?? ''
   hud.done = city.done
   hud.objective = objective(city)
@@ -342,6 +362,9 @@ function flash(text: string, color = '#ffd60a', big = false, seconds = 1.6) {
 let briefingTimer = 0
 function happened(event: CityEvent) {
   switch (event.kind) {
+    case 'quip':
+      say(event.key, event.who === undefined ? '' : t(`games.city.speakers.${event.who}`), event.who === undefined ? '#ffffff' : SPEAKER_COLORS[event.who] ?? '#ffffff')
+      break
     case 'start':
       briefing.value = { giver: event.giver, mission: event.mission, reward: event.reward }
       window.clearTimeout(briefingTimer)
@@ -495,6 +518,14 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
         </div>
       </div>
 
+      <!-- Who says what: a bubble over the player. -->
+      <div v-if="bubble" :key="bubble.id" class="pointer-events-none absolute left-1/2 top-[22%] max-w-[80%] -translate-x-1/2" data-city-bubble>
+        <div class="relative border-2 border-black bg-white px-2 py-1 font-mono text-xs text-black shadow-[3px_3px_0_#000] sm:text-sm">
+          <span v-if="bubble.who" class="mr-1 font-black [text-shadow:1px_1px_0_#000]" :style="{ color: bubble.color }">{{ bubble.who }}:</span>{{ bubble.text }}
+          <span class="absolute -bottom-[9px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-black bg-white"></span>
+        </div>
+      </div>
+
       <div class="pointer-events-none absolute inset-x-0 top-[38%] grid justify-items-center gap-1">
         <span v-for="f in flashes" :key="f.id" class="font-mono font-black [text-shadow:2px_2px_0_#000]" :class="f.big ? 'text-2xl sm:text-3xl' : 'text-lg'" :style="{ color: f.color }">{{ f.text }}</span>
       </div>
@@ -547,13 +578,13 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
           <button
             type="button"
             class="size-14 border-2 border-black bg-white/85 text-xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
-            :aria-label="hud.inCar ? t('games.city.handbrake') : hud.weapon === 'fists' ? t('games.city.punch') : t('games.city.shoot')"
+            :aria-label="hud.armed ? t('games.city.shoot') : hud.inCar ? t('games.city.handbrake') : hud.weapon === 'fists' ? t('games.city.punch') : t('games.city.shoot')"
             data-city-fire
             @pointerdown.prevent="fireHeld = true"
             @pointerup="fireHeld = false"
             @pointercancel="fireHeld = false"
             @pointerleave="fireHeld = false"
-          >{{ hud.inCar ? '🛑' : hud.weapon === 'fists' ? '👊' : '💥' }}</button>
+          >{{ hud.armed ? '💥' : hud.inCar ? '🛑' : hud.weapon === 'fists' ? '👊' : '💥' }}</button>
         </div>
       </template>
       <p v-else class="pointer-events-none absolute bottom-2 left-2 m-0 bg-black/50 px-1.5 font-mono text-[0.65rem] text-white/80" data-city-keys>{{ hud.inCar ? t('games.city.keysCar') : t('games.city.keysFoot') }}</p>

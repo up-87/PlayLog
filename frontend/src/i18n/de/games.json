@@ -3792,7 +3792,23 @@
       "hit": "Schalte die {gang} aus: noch {left}",
       "heat": "Häng die Polizei ab: {time} s",
       "raceCar": "Besorg dir ein Auto fürs Rennen",
-      "race": "Tor {gate}/{gates}: {time} s"
+      "race": "Tor {gate}/{gates}: {time} s",
+      "heistCar": "Stell einen Fluchtwagen an der markierten Stelle bei der Bank ab",
+      "heistGun": "Besorg dir eine Waffe",
+      "heistBank": "Geh in die Bank",
+      "heistRob": "Säcke füllen… {pct} %",
+      "heistBack": "Zurück zum Fluchtwagen!",
+      "heistHide": "Fahr zum Versteck",
+      "heistLose": "Häng die Polizei ab, dann ins Versteck",
+      "kidnapCar": "Hol dir ein Auto, dann sammel die Person in Weiß ein",
+      "kidnapGrab": "Halt neben der Person in Weiß",
+      "kidnapHide": "Bring sie ins Versteck",
+      "kidnapWait": "Warte auf den Lösegeld-Anruf: {wait} s",
+      "kidnapCash": "Hol das Lösegeld: {time} s",
+      "shipBoat": "Hol dir ein Boot am Hafen",
+      "shipSail": "Fahr raus zum Schiff vor Anker",
+      "shipLoading": "Kisten werden verladen… {pct} %",
+      "shipBack": "Mit der Beute zurück zum Hafen: {time} s"
     },
     "gangs": {
       "0": "Rust Dogs",
@@ -3808,7 +3824,10 @@
       "courier": "Kurierfahrt",
       "hit": "Straßenkrieg",
       "heat": "Lockvogel",
-      "race": "Straßenrennen"
+      "race": "Straßenrennen",
+      "heist": "Bankraub",
+      "kidnap": "Entführung",
+      "ship": "Schiffsüberfall"
     },
     "jobDone": "JOB ERLEDIGT",
     "jobFailed": "JOB VERPATZT",
@@ -3824,10 +3843,10 @@
     "shoot": "Schießen",
     "handbrake": "Handbremse",
     "keysFoot": "W S vor und zurück · A D drehen · Umschalt sprintet · Leertaste springt · F oder Klick schlägt oder schießt · Q nächste Waffe · E steigt in ein Auto",
-    "keysCar": "W S Gas und Bremse · A D lenken · Leertaste Handbremse · E steigt aus",
+    "keysCar": "W S Gas und Bremse · A D lenken · Leertaste Handbremse · F feuert im Panzer oder Feuerwehrauto · E steigt aus",
     "guide": {
       "goal": "Erledige so viele Jobs, wie die Stufe verlangt, bevor deine Leben aufgebraucht sind. Dein Geld ist deine Punktzahl.",
-      "how": "Lauf in einen farbigen Lichtstrahl, um einen Job anzunehmen: orange von den Rust Dogs im Westen, lila von der Velvet Crew im Osten und unten am Hafen, gelb vom Vermittler in der Innenstadt. Jobs: ein goldenes Auto stehlen und in die Garage bringen, ein Paket gegen die Uhr liefern, eine feindliche Crew ausschalten, drei Sterne Polizei abhängen oder durch Tore rasen. Der gelbe Pfeil und die Karte zeigen, wohin.\nZu Fuß steuerst du wie ein Panzer: hoch und runter gehen vor und zurück, links und rechts drehen dich in jede beliebige Richtung. Umschalt sprintet, solange du Atem hast (der gelbe Balken), Leertaste springt, F oder ein Klick schlägt zu. Auf dem Handy geht der Stick dorthin, wohin du ihn drückst, mit Knöpfen zum Springen, Sprinten, Zuschlagen und Einsteigen.\nDu fängst mit den Fäusten an. Wer dich auf deinen ersten Job schickt, gibt dir eine Pistole, zum Straßenkrieg gibt es eine MP, und in der Stadt liegen leuchtende Waffen herum (eine Weile nachdem du eine genommen hast, liegt wieder eine da). K.o. geschlagene Polizisten und Gangmitglieder lassen ihre manchmal fallen. Der blaue Waffenladen in der Innenstadt verkauft sie: stell dich in seinen Lichtstrahl und such dir eine aus. Q oder ein Tipp auf die Waffe wechselt.\nJedes Auto gehört dir: hingehen und E drücken (🚗 auf dem Handy); wer am Steuer sitzt, wird herausgezogen. Taten, die die Polizei sieht, bringen Sterne. Bleib außer Sicht, dann verblassen sie einer nach dem anderen, oder fahr durch die pinke Lackiererei für eine neue Farbe. Festgenommen oder k.o., verlierst du ein Leben und etwas Geld, und der Job ist verpatzt.\nWer für eine Gang arbeitet, wird von der anderen in ihrem Viertel sofort beschossen.",
+      "how": "Lauf in einen farbigen Lichtstrahl, um einen Job anzunehmen: orange von den Rust Dogs im Westen, lila von der Velvet Crew im Osten und unten am Hafen, gelb vom Vermittler in der Innenstadt. Jobs: ein goldenes Auto stehlen und in die Garage bringen, ein Paket gegen die Uhr liefern, eine feindliche Crew ausschalten, drei Sterne Polizei abhängen oder durch Tore rasen. Der gelbe Pfeil und die Karte zeigen, wohin.\nZu Fuß steuerst du wie ein Panzer: hoch und runter gehen vor und zurück, links und rechts drehen dich in jede beliebige Richtung. Umschalt sprintet, solange du Atem hast (der gelbe Balken), Leertaste springt, F oder ein Klick schlägt zu. Auf dem Handy geht der Stick dorthin, wohin du ihn drückst, mit Knöpfen zum Springen, Sprinten, Zuschlagen und Einsteigen.\nDu fängst mit den Fäusten an. Wer dich auf deinen ersten Job schickt, gibt dir eine Pistole, zum Straßenkrieg gibt es eine MP, und in der Stadt liegen leuchtende Waffen herum (eine Weile nachdem du eine genommen hast, liegt wieder eine da). K.o. geschlagene Polizisten und Gangmitglieder lassen ihre manchmal fallen. Der blaue Waffenladen in der Innenstadt verkauft sie: stell dich in seinen Lichtstrahl und such dir eine aus. Q oder ein Tipp auf die Waffe wechselt.\nJedes Auto gehört dir: hingehen und E drücken (🚗 auf dem Handy); wer am Steuer sitzt, wird herausgezogen. Taten, die die Polizei sieht, bringen Sterne. Bleib außer Sicht, dann verblassen sie einer nach dem anderen, oder fahr durch die pinke Lackiererei für eine neue Farbe. Festgenommen oder k.o., verlierst du ein Leben und etwas Geld, und der Job ist verpatzt.\nWer für eine Gang arbeitet, wird von der anderen in ihrem Viertel sofort beschossen.\nGroße Jobs haben mehrere Teile. Der Bankraub: einen Fluchtwagen bei der Bank abstellen, eine Waffe besorgen, den Tresor ausräumen (drinbleiben, bis die Säcke voll sind), zurück zum Auto und ins Versteck, sobald die Polizei abgehängt ist. Eine Entführung: neben der Person in Weiß halten, sie ins Versteck bringen, auf den Lösegeld-Anruf warten, dann das Geld holen. Ein Schiffsüberfall: ein Boot am Hafen nehmen, zum Schiff vor Anker fahren, warten, bis die Kisten unten sind, und zurückrasen. Du kannst nicht schwimmen: von einem Boot nur an Land.\nBesondere Fahrzeuge: ein Feuerwehrauto an der Feuerwache (F spritzt Wasser, löscht brennende Autos), Panzer auf dem Armeegelände draußen auf dem Land (F feuert; die Armee merkt das), ein Flugzeug auf dem Flugplatz (schnell die Startbahn runter und hoch; E in der Luft springt mit Fallschirm ab) und Boote am Hafen.",
       "easy": "5 Jobs, 4 Leben; wenig Polizei, schlechte Schützen, großzügige Uhren.",
       "medium": "7 Jobs, 3 Leben; mehr Polizei, bessere Schützen.",
       "hard": "9 Jobs, 2 Leben; Polizei überall, scharfe Schützen, knappe Uhren."
@@ -3844,6 +3863,150 @@
     "gaveGun": "Ein Geschenk von {giver}",
     "shopTitle": "WAFFENLADEN",
     "switchWeapon": "Nächste Waffe",
-    "punch": "Zuschlagen"
+    "punch": "Zuschlagen",
+    "speakers": {
+      "0": "Rust Dogs",
+      "1": "Velvet Crew",
+      "2": "Der Vermittler",
+      "you": "Du",
+      "cop": "Polizist",
+      "civ": "Fahrer",
+      "mark": "Im Kofferraum"
+    },
+    "quips": {
+      "brief_boost": [
+        "Goldlack, Ledersitze, der Besitzer sitzt in einem Meeting. Los.",
+        "Es ist kein Diebstahl, wenn du es uns bringst.",
+        "Kein Kratzer. Ich mein's ernst."
+      ],
+      "brief_courier": [
+        "Nicht aufmachen. Das ist Suppe. Sehr wichtige Suppe.",
+        "Das Paket tickt ein bisschen. Ganz normal.",
+        "Schnell, leise, und nicht schütteln."
+      ],
+      "brief_hit": [
+        "Die haben unseren Parkplatz genommen. Alle.",
+        "Sag ihnen schöne Grüße. Laut.",
+        "Die haben unsere Jacken geschmacklos genannt. Unverzeihlich."
+      ],
+      "brief_heat": [
+        "Mach Lärm, dann verschwinde. Wie eine Rockband.",
+        "Ich brauch die Polizei eine Weile beschäftigt. Beschäftige sie."
+      ],
+      "brief_race": [
+        "Mein Cousin sagt, du fährst wie eine Oma. Beweis ihm das Gegenteil.",
+        "Tore, Uhr, Gaspedal. Du kennst das."
+      ],
+      "brief_heist": [
+        "Auto, Waffe, Bank, Geld. Vier Schritte. Sogar du kannst bis vier zählen.",
+        "Der Tresor ist voll und der Wachmann gelangweilt. Perfekt.",
+        "Park was Schnelles bei der Bank. Dann einkaufen. Dann abheben."
+      ],
+      "brief_kidnap": [
+        "Die Person in Weiß schuldet uns Geld und eine Geburtstagskarte.",
+        "Hol sie freundlich ab. Dann weniger freundlich.",
+        "Die Familie ist reich und sehr besorgt. Hilf ihr beim Sorgen."
+      ],
+      "brief_ship": [
+        "Ein Schiff voller Zeug liegt da draußen und tut nichts. Unhöflich.",
+        "Nimm ein Boot. Du kannst nicht schwimmen, also fall nicht raus.",
+        "Kisten auf dem Schiff, Schiff auf dem Meer. Bring die Kisten, lass das Meer."
+      ],
+      "done": [
+        "Gute Arbeit. Gib nicht alles für Snacks aus.",
+        "Siehst du? Verbrechen lohnt sich. Manchmal.",
+        "Du bist fast so gut wie ich. Fast.",
+        "Angenehme Geschäfte."
+      ],
+      "fail": [
+        "Das lief super. Für jemand anderen.",
+        "Das hätte meine Oma geschafft. Und die sitzt.",
+        "Nächstes Mal versuch, den Job zu machen."
+      ],
+      "cop": [
+        "Stehen bleiben! Oder wenigstens langsamer!",
+        "He! Das ist verboten! Wahrscheinlich!",
+        "Keine Bewegung! Nicht du, der andere. Nein, du!",
+        "Meine Schicht hat gerade erst angefangen…"
+      ],
+      "carjack": [
+        "He! Den hab ich gerade gewaschen!",
+        "Meine Einkäufe sind da drin!",
+        "Das ist ein Mietwagen! Pass gut drauf auf!",
+        "Nicht schon wieder!"
+      ],
+      "tank": [
+        "Wer lässt denn den Schlüssel im Panzer stecken?",
+        "Parken wird jetzt einfach.",
+        "Stau? Welcher Stau?"
+      ],
+      "fire": [
+        "Tatü. Tata.",
+        "Alle lieben Feuerwehrautos. Nur der Besitzer gerade nicht.",
+        "Zeit, ein paar Brände zu löschen. Oder zu legen."
+      ],
+      "plane": [
+        "Wie schwer kann Fliegen sein? Gas, und hoch.",
+        "Anschnallen? Nie gehört."
+      ],
+      "chute": [
+        "Gut, dass der Sitz einen Fallschirm hatte!",
+        "Juhuuu!",
+        "Tschüss, Flugzeug. Du warst toll."
+      ],
+      "swim": [
+        "Schwimmen hast du nie gelernt. Nicht hier, nicht jetzt.",
+        "Das ist Wasser. Du und Wasser, ihr seid keine Freunde.",
+        "Blubb."
+      ],
+      "heistParked": [
+        "Motor warm, Schlüssel steckt. Jetzt der lustige Teil."
+      ],
+      "heistIn": [
+        "Alle ganz ruhig! Das ist eine… Abhebung.",
+        "Hände hoch! Und nein, den Kaffee trinkst du nicht aus."
+      ],
+      "heistOut": [
+        "Säcke voll. Zeit zu gehen, sehr schnell.",
+        "Danke, dass Sie bei uns Kunde sind!"
+      ],
+      "heistNoCar": [
+        "Wo ist mein Fluchtwagen?! Ach. Der brennt."
+      ],
+      "markGrab": [
+        "He! Was! Wer bist du?!",
+        "Ist das ein Taxi? Ich hab kein Taxi bestellt!",
+        "Ich will Ihren Vorgesetzten sprechen!"
+      ],
+      "markTalk": [
+        "Könntest du wenigstens das Radio anmachen?",
+        "Mein Vater zahlt! Wahrscheinlich! Er ist sehr geizig!",
+        "Hier riecht's nach alten Pommes.",
+        "Sind wir bald da?",
+        "Nehmt ihr Kreditkarten?",
+        "Mir wird beim Autofahren schlecht! Nur damit du's weißt!"
+      ],
+      "markFlat": [
+        "Du solltest sie entführen, nicht plattfahren."
+      ],
+      "markGone": [
+        "Du hast das Auto verloren. Mit der Geisel drin. Beeindruckend."
+      ],
+      "ransomCall": [
+        "Hallo, Familie? Wir haben eure… ja. Zahlen. Tschüss."
+      ],
+      "ransomPaid": [
+        "Sie haben gezahlt! Die Tasche wartet an der Übergabe. Los!"
+      ],
+      "shipAhoy": [
+        "Ahoi! Ich bin jetzt Seemann."
+      ],
+      "shipLoad": [
+        "Längsseits gehen, die Kisten kommen runter!"
+      ],
+      "shipLoaded": [
+        "Beladen! Und die Küstenwache ist wach. Los, los, los!"
+      ]
+    }
   }
 }

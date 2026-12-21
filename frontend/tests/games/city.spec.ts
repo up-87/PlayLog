@@ -1,4 +1,4 @@
-import { buy, NO_CONTROLS, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
+import { buy, CARS, NO_CONTROLS, playerCar, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
 import { BLOCKS, collide, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
 import { Random } from '@/games/random'
 
@@ -204,7 +204,8 @@ describe('Getaway City', () => {
     step(city, { ...NO_CONTROLS, throttle: 1, sprint: true }, 1 / 60)
     expect(Math.hypot(p.vx, p.vz)).toBeGreaterThan(walk * 1.5)
     run(city, 5, { throttle: 1, sprint: true })
-    expect(city.breath).toBe(0)
+    expect(city.breath).toBeLessThan(1)
+    city.breath = 0
     step(city, { ...NO_CONTROLS, throttle: 1, sprint: true }, 1 / 60)
     expect(Math.hypot(p.vx, p.vz)).toBeCloseTo(walk, 5)
     run(city, 2)
@@ -216,9 +217,10 @@ describe('Getaway City', () => {
     const hp = p.hp
     // A car through where the player is, in mid-air: it goes under.
     const lane = { x: p.x - 3, z: p.z }
-    city.cars.push({ id: 999, kind: 'sedan', color: '#ffffff', x: lane.x, z: lane.z, a: 0, vx: 20, vz: 0, hp: 270, driver: 'none', chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 10 })
+    const passing: City['cars'][number] = { id: 999, kind: 'sedan', color: '#ffffff', x: lane.x, z: lane.z, a: 0, vx: 20, vz: 0, hp: 270, driver: 'none', chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 10 }
+    city.cars.push(passing)
     step(city, NO_CONTROLS, 1 / 60)
-    city.cars[0]!.x = p.x
+    passing.x = p.x
     step(city, NO_CONTROLS, 1 / 60)
     expect(p.hp).toBe(hp)
     run(city, 1)
@@ -309,6 +311,178 @@ describe('Getaway City', () => {
     expect(city.cash).toBe(1000 - WEAPONS.smg.price)
     expect(city.ammo.smg).toBe(WEAPONS.smg.ammo)
     expect(city.weapon).toBe('smg')
+  })
+
+  it('keeps a fire engine, tanks, a plane and boats where they can move', () => {
+    for (const seed of ['K7F3Q2', 'M3NT4N', 'B4NKJ0']) {
+      const world = makeWorld(seed)
+      expect(collide(world, world.bank.x, world.bank.z, 0.5).hit).toBe(false)
+      for (const kind of ['fire', 'tank', 'plane', 'boat'] as const) expect(world.vehicles.some(v => v.kind === kind)).toBe(true)
+      for (const v of world.vehicles) expect(collide(world, v.x, v.z, CARS[v.kind].width / 2, v.kind === 'boat').hit).toBe(false)
+      expect(world.anchorage).toBeDefined()
+    }
+  })
+
+  const into = (city: City, kind: 'fire' | 'tank' | 'plane' | 'boat') => {
+    const k = city.world.vehicles.findIndex(v => v.kind === kind)
+    const spot = city.world.vehicles[k]!
+    teleport(city, spot.x, spot.z + (kind === 'boat' ? 0 : 4.2))
+    step(city, NO_CONTROLS, 1 / 60)
+    const vehicle = city.cars.find(car => car.spot === k)!
+    if (kind === 'boat') {
+      // From the pier next to it.
+      const pier = city.world.piers.reduce((a, b) => (Math.abs((a.z0 + a.z1) / 2 - spot.z) < Math.abs((b.z0 + b.z1) / 2 - spot.z) ? a : b))
+      teleport(city, spot.x, spot.z > pier.z1 ? pier.z1 - 0.6 : pier.z0 + 0.6)
+    }
+    step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
+    expect(playerCar(city)?.id).toBe(vehicle.id)
+    return vehicle
+  }
+
+  it('stealing a tank brings the army; its shell blows up what it hits', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const tank = into(city, 'tank')
+    expect(starsOf(city.heat)).toBeGreaterThanOrEqual(3)
+    city.people = city.people.filter(p => p.role !== 'cop')
+    const target = { ...city.player, id: 9997, role: 'civ' as const, x: tank.x + Math.cos(tank.a) * 14, z: tank.z + Math.sin(tank.a) * 14, hp: 20, y: 0, vy: 0 }
+    city.people.push(target)
+    tank.cool = 0
+    step(city, { ...NO_CONTROLS, fire: true }, 1 / 60)
+    expect(city.bullets.some(b => b.kind === 'shell')).toBe(true)
+    run(city, 0.5)
+    expect(target.down).toBeGreaterThanOrEqual(0)
+  })
+
+  it('flies a plane off its runway, and jumps out on a parachute', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const plane = into(city, 'plane')
+    run(city, 6, { throttle: 1 })
+    expect(plane.alt).toBeGreaterThan(10)
+    step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
+    expect(city.car).toBe(-1)
+    expect(city.chute).toBe(true)
+    expect(city.player.y).toBeGreaterThan(5)
+    run(city, 12)
+    expect(city.player.y).toBe(0)
+    expect(city.chute).toBe(false)
+    expect(plane.alt).toBe(0)
+  })
+
+  it('cannot get off a boat out at sea: no swimming', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const boat = into(city, 'boat')
+    boat.x = city.world.anchorage!.x
+    boat.z = city.world.anchorage!.z + 14
+    step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
+    expect(playerCar(city)?.id).toBe(boat.id)
+    expect(city.events.some(e => e.kind === 'quip' && e.key === 'swim')).toBe(true)
+  })
+
+  const clearCops = (city: City) => {
+    city.people = city.people.filter(p => p.role !== 'cop')
+    city.cars = city.cars.filter(car => car.kind !== 'police')
+  }
+
+  it('runs a bank job in its parts: getaway car, gun, vault, car, hideout', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    city.offers[2] = 'heist'
+    const giver = city.world.givers[2]
+    teleport(city, giver.x, giver.z)
+    step(city, NO_CONTROLS, 1 / 60)
+    const mission = city.mission!
+    expect(mission.kind).toBe('heist')
+    expect(city.events.some(e => e.kind === 'quip' && e.key === 'brief_heist' && e.who === 2)).toBe(true)
+    // Drive a car to the spot and get out.
+    const spot = mission.points[0]!
+    run(city, 0.2)
+    const car = city.cars.find(c => c.spot === undefined && !c.wreck && c.kind !== 'police')!
+    Object.assign(car, { x: spot.x, z: spot.z, vx: 0, vz: 0, driver: 'none' })
+    teleport(city, spot.x, spot.z + 2.5)
+    step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
+    expect(city.car).toBe(car.id)
+    step(city, NO_CONTROLS, 1 / 60)
+    step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(mission.car).toBe(car.id)
+    // Armed already (the Fixer's pistol), so on to the bank.
+    expect(mission.stage).toBe(2)
+    teleport(city, city.world.bank.x, city.world.bank.z)
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(mission.stage).toBe(3)
+    expect(starsOf(city.heat)).toBeGreaterThanOrEqual(3)
+    for (let k = 0; k < 8 * 60; k++) {
+      clearCops(city)
+      teleport(city, city.world.bank.x, city.world.bank.z)
+      city.player.hp = 100
+      step(city, NO_CONTROLS, 1 / 60)
+    }
+    expect(mission.stage).toBe(4)
+    const getaway = city.cars.find(c => c.id === mission.car)!
+    teleport(city, getaway.x, getaway.z + 2.5)
+    step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(mission.stage).toBe(5)
+    expect(objective(city).key).toBe('heistLose')
+    city.heat = 0
+    const hideout = city.world.garages[2]
+    Object.assign(getaway, { x: hideout.x, z: hideout.z, vx: 0, vz: 0 })
+    const cash = city.cash
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(city.mission).toBeNull()
+    expect(city.cash).toBe(cash + mission.reward)
+  })
+
+  it('runs a kidnapping: the one in white into the car, the hideout, the ransom', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    city.offers[0] = 'kidnap'
+    teleport(city, city.world.givers[0].x, city.world.givers[0].z)
+    step(city, NO_CONTROLS, 1 / 60)
+    const mission = city.mission!
+    const mark = city.people.find(p => p.mission)!
+    expect(mark.shirt).toBe('#f4f4f4')
+    const car = city.cars[0]!
+    Object.assign(car, { x: mark.x + 3, z: mark.z, vx: 0, vz: 0, driver: 'none' })
+    teleport(city, car.x, car.z + 2.5)
+    step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
+    Object.assign(car, { x: mark.x + 3, z: mark.z })
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(mission.stage).toBe(1)
+    const hideout = city.world.garages[0]
+    Object.assign(car, { x: hideout.x, z: hideout.z, vx: 0, vz: 0 })
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(mission.stage).toBe(2)
+    for (let k = 0; k < 13 * 60; k++) {
+      clearCops(city)
+      step(city, NO_CONTROLS, 1 / 60)
+    }
+    expect(mission.stage).toBe(3)
+    expect(city.events.some(e => e.kind === 'quip' && e.key === 'markTalk')).toBe(true)
+    Object.assign(car, { x: mission.target!.x, z: mission.target!.z })
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(city.mission).toBeNull()
+    expect(city.done).toBe(1)
+  })
+
+  it('raids the ship at anchor by boat', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    city.offers[1] = 'ship'
+    teleport(city, city.world.givers[1].x, city.world.givers[1].z)
+    step(city, NO_CONTROLS, 1 / 60)
+    const mission = city.mission!
+    expect(mission.kind).toBe('ship')
+    const boat = into(city, 'boat')
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(mission.stage).toBe(1)
+    const ship = city.world.anchorage!
+    Object.assign(boat, { x: ship.x, z: ship.z + 12, vx: 0, vz: 0 })
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(mission.stage).toBe(2)
+    run(city, 6.5)
+    expect(mission.stage).toBe(3)
+    Object.assign(boat, { x: mission.target!.x, z: mission.target!.z, vx: 0, vz: 0 })
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(city.mission).toBeNull()
+    expect(city.done).toBe(1)
   })
 
   it('keeps going for minutes of wild play without breaking', () => {

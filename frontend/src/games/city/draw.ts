@@ -1,6 +1,6 @@
 import { Boxes, GLOW, rgb, shade, WINDOWS, type Rgb } from './engine'
-import { CARS, objective, speedOf, starsOf, type City, type Person } from './sim'
-import { BLOCK, BLOCKS, exits, GRASS as GRASS_TILE, HILL, PIER, PITCH, ROAD, SAND as SAND_TILE, SIDEWALK, SIZE, TILES, TILE, URBAN, WATER, node, type Building, type Gun, type World } from './world'
+import { CARS, type Car, objective, speedOf, starsOf, type City, type Person } from './sim'
+import { BLOCK, BLOCKS, exits, GRASS as GRASS_TILE, HILL, PAVED, PIER, PITCH, ROAD, SAND as SAND_TILE, SIDEWALK, SIZE, TILES, TILE, URBAN, WATER, node, type Building, type Gun, type World } from './world'
 
 /** What the city and everything in it look like, as boxes. */
 
@@ -67,6 +67,30 @@ export function cityBoxes(world: World): Boxes {
       [park.x0 + 7, (park.z0 + park.z1) / 2, 2, park.z1 - park.z0 - 14], [park.x1 - 7, (park.z0 + park.z1) / 2, 2, park.z1 - park.z0 - 14],
     ] as const) boxes.add(x, 0, z, sx, 0.32, sz, 0, GRAVEL)
   }
+  if (world.runway) {
+    const r = world.runway
+    const along = r.x1 - r.x0 > r.z1 - r.z0
+    const cx = (r.x0 + r.x1) / 2
+    const cz = (r.z0 + r.z1) / 2
+    const length = along ? r.x1 - r.x0 : r.z1 - r.z0
+    for (let d = -length / 2 + 12; d < length / 2 - 10; d += 12) boxes.add(along ? cx + d : cx, 0.08, along ? cz : cz + d, along ? 6 : 0.8, 0.03, along ? 0.8 : 6, 0, WHITE)
+    for (const end of [-1, 1]) {
+      for (let k = -3; k <= 3; k++) {
+        const off = k * 3
+        boxes.add(along ? cx + end * (length / 2 - 5) : cx + off, 0.08, along ? cz + off : cz + end * (length / 2 - 5), along ? 6 : 1.2, 0.03, along ? 1.2 : 6, 0, WHITE)
+      }
+    }
+  }
+  if (world.anchorage) {
+    // A cargo ship at anchor, stacked with containers.
+    const { x, z } = world.anchorage
+    boxes.add(x, -2, z, 52, 6, 14, 0, rgb('#3c4a5c'))
+    boxes.add(x + 27, -2, z, 4, 6, 9, Math.PI / 4, rgb('#3c4a5c'))
+    boxes.add(x, 4, z, 51, 0.4, 13, 0, rgb('#7a3b2a'))
+    boxes.add(x - 20, 4.4, z, 8, 7, 11, 0, WHITE, 1, WINDOWS)
+    boxes.add(x - 22, 11.4, z, 2, 4, 2, 0, rgb('#c23b22'))
+    for (let k = 0; k < 6; k++) for (let r = 0; r < 2; r++) boxes.add(x - 10 + k * 6, 4.4, z - 3 + r * 6, 5.6, 2.5 + ((k + r) % 3) * 2.5, 5.4, 0, rgb(['#c23b22', '#2f6fb0', '#d9822b', '#2f8f5a'][(k + r * 3) % 4]!))
+  }
   for (const pier of world.piers) {
     const cx = (pier.x0 + pier.x1) / 2
     const cz = (pier.z0 + pier.z1) / 2
@@ -126,6 +150,24 @@ function building(boxes: Boxes, b: Building) {
       boxes.add(b.x0 + 4, b.h + 5, bz, 1.6, 3, 1.6, 0, rgb('#222222'))
       for (let x = b.x0 + 12; x < b.x1 - 3; x += 6.5) boxes.add(x, b.h + 0.3, bz, 6, 2.5, d - 2, 0, rgb(['#c23b22', '#2f6fb0', '#d9822b', '#2f8f5a'][Math.floor(x) % 4]!))
       return
+    case 'fence':
+      boxes.add(bx, 0.08, bz, w, b.h, d, 0, color)
+      return
+    case 'hangar': {
+      boxes.add(bx, 0.08, bz, w, b.h, d, 0, color)
+      // A rounded roof, in steps, and a big door.
+      const across = w < d
+      for (let k = 1; k <= 3; k++) boxes.add(bx, b.h + (k - 1) * 0.8, bz, across ? w - k * w * 0.22 : w, 0.8, across ? d : d - k * d * 0.22, 0, shade(color, 0.9 - k * 0.06))
+      if (across) boxes.add(b.x1 + 0.05, 0.08, bz, 0.2, b.h * 0.8, d * 0.7, 0, shade(color, 0.5))
+      else boxes.add(bx, 0.08, b.z1 + 0.05, w * 0.7, b.h * 0.8, 0.2, 0, shade(color, 0.5))
+      return
+    }
+    case 'tower':
+      boxes.add(bx, 0.08, bz, w, b.h, d, 0, color)
+      boxes.add(bx, b.h, bz, w + 2, 2.2, d + 2, 0, GLASS)
+      boxes.add(bx, b.h + 2.2, bz, w + 2.4, 0.4, d + 2.4, 0, shade(color, 0.7))
+      boxes.add(bx, b.h + 2.6, bz, 0.3, 2, 0.3, 0, rgb('#ff3b3b'), 1, GLOW)
+      return
     case 'warehouse':
       boxes.add(bx, 0.25, bz, w, b.h, d, 0, color)
       for (let z = b.z0 + 1; z < b.z1; z += 2) boxes.add(bx, b.h + 0.25, z, w, 0.2, 0.8, 0, shade(color, 0.8))
@@ -146,6 +188,16 @@ function building(boxes: Boxes, b: Building) {
     boxes.add(bx, top + 0.5, bz, 2.4, 0.15, 8, 0, rgb('#e23c3c'), 1, GLOW)
   } else if (b.kind === 'police') {
     boxes.add(bx, top + 0.5, bz, w - 3, 0.6, 1, 0, rgb('#2f6bff'), 1, GLOW)
+  } else if (b.kind === 'bank') {
+    // Columns along its front, steps, and a golden sign.
+    for (let x = b.x0 + 2; x < b.x1 - 1; x += 4) boxes.add(x, 0.25, b.z1 + 1.2, 1, 7, 1, 0, rgb('#efe9d6'))
+    boxes.add(bx, 7.25, b.z1 + 1.2, w, 1, 2.6, 0, rgb('#efe9d6'))
+    boxes.add(bx, 0.25, b.z1 + 1.5, w * 0.6, 0.3, 3, 0, rgb('#cfc8b2'))
+    boxes.add(bx, 8.5, b.z1 + 2.55, w * 0.4, 1, 0.2, 0, rgb('#ffd60a'), 1, GLOW)
+  } else if (b.kind === 'firestation') {
+    // Three big doors, a red stripe and a siren on top.
+    for (const k of [-1, 0, 1]) boxes.add(bx + k * w * 0.28, 0.25, b.z1 + 0.05, w * 0.22, 5, 0.2, 0, rgb('#d9d4c8'))
+    boxes.add(bx, 6, b.z1 + 0.1, w, 0.6, 0.2, 0, rgb('#ffd60a'), 1, GLOW)
   } else if (b.kind === 'garage' || b.kind === 'spray' || b.kind === 'gunshop') {
     boxes.add(bx, 0.25, b.z1 + 0.05, w * 0.5, 4, 0.2, 0, shade(color, 0.5))
     if (b.kind === 'gunshop') boxes.add(bx, 4.5, b.z1 + 0.1, w * 0.6, 0.8, 0.2, 0, rgb(SHOP_COLOR), 1, GLOW)
@@ -175,7 +227,7 @@ function land(world: World, boxes: Boxes) {
       const g = world.ground[k]!
       if (g === WATER || g === URBAN || g === PIER) { tx++; continue }
       const step = g === HILL ? Math.max(2, Math.round(world.height[k]! / 2) * 2) : 0
-      const color = g === HILL ? hillColor(step, tx, tz) : shade(g === SAND_TILE ? SAND : GRASS_LAND, TINTS[tintOf(tx, tz)]!)
+      const color = g === HILL ? hillColor(step, tx, tz) : g === PAVED ? CONCRETE : shade(g === SAND_TILE ? SAND : GRASS_LAND, TINTS[tintOf(tx, tz)]!)
       let end = tx + 1
       while (end < TILES) {
         const n = tz * TILES + end
@@ -183,7 +235,7 @@ function land(world: World, boxes: Boxes) {
         if (!same) break
         end++
       }
-      const top = g === HILL ? step : g === SAND_TILE ? 0.02 : 0.06
+      const top = g === HILL ? step : g === SAND_TILE ? 0.02 : g === PAVED ? 0.08 : 0.06
       boxes.add(((tx + end) / 2) * TILE, -1.5, (tz + 0.5) * TILE, (end - tx) * TILE, top + 1.5, TILE, 0, color)
       // Bushes, flowers and stones here and there, where nothing grows tall.
       for (let t = tx; t < end; t++) {
@@ -211,6 +263,10 @@ export function movingBoxes(city: City, solid: Boxes, see: Boxes, focus: { x: nu
   for (const car of city.cars) {
     if (!near(car.x, car.z)) continue
     const spec = CARS[car.kind]
+    if (car.kind === 'fire' || car.kind === 'tank' || car.kind === 'plane' || car.kind === 'boat') {
+      special(city, car, solid, see)
+      continue
+    }
     const part = Math.max(0, car.hp / spec.hp)
     const body = car.wreck ? rgb('#2b2522') : hurt(rgb(car.color), 0.4 + 0.6 * part)
     const c = Math.cos(car.a)
@@ -278,9 +334,18 @@ export function movingBoxes(city: City, solid: Boxes, see: Boxes, focus: { x: nu
     if (p.role === 'gang') solid.add(p.x - c * 0.05, 1.93, p.z - s * 0.05, 0.48, 0.12, 0.48, p.a, shade(shirt, 0.6))
     if (p.role === 'player') solid.add(p.x, lift + 1.97, p.z, 0.44, 0.1, 0.44, p.a, rgb('#2a2a2a'))
     if (p.role !== 'civ' && (p.role !== 'player' || city.weapon !== 'fists')) solid.add(p.x + c * 0.45, lift + 1.05, p.z + s * 0.45, 0.5, 0.15, 0.15, p.a, BLACK)
+    if (p.role === 'player' && city.chute && p.y > 0) {
+      solid.add(p.x, lift + 3.4, p.z, 3.6, 0.4, 3.6, p.a, rgb('#ff7a3b'))
+      solid.add(p.x, lift + 3.8, p.z, 2.4, 0.3, 2.4, p.a, rgb('#ffd60a'))
+    }
     if (p.mission) see.add(p.x, 2.6, p.z, 0.5, 0.5, 0.5, t * 3, rgb('#ff3b3b'), 0.9, GLOW)
   }
-  for (const bullet of city.bullets) solid.add(bullet.x, 1.15, bullet.z, 0.8, 0.12, 0.12, Math.atan2(bullet.dz, bullet.dx), rgb('#fff27a'), 1, GLOW)
+  for (const bullet of city.bullets) {
+    const a = Math.atan2(bullet.dz, bullet.dx)
+    if (bullet.kind === 'water') see.add(bullet.x, 1.4, bullet.z, 1.6, 0.4, 0.4, a, rgb('#8fd6ff'), 0.7)
+    else if (bullet.kind === 'shell') solid.add(bullet.x, 1.9, bullet.z, 1, 0.35, 0.35, a, rgb('#ffb02e'), 1, GLOW)
+    else solid.add(bullet.x, 1.15, bullet.z, 0.8, 0.12, 0.12, a, rgb('#fff27a'), 1, GLOW)
+  }
   for (const pickup of city.pickups) {
     if (!near(pickup.x, pickup.z)) continue
     if (pickup.weapon) gunLying(solid, pickup.x, pickup.z, pickup.weapon, t)
@@ -296,11 +361,117 @@ export function movingBoxes(city: City, solid: Boxes, see: Boxes, focus: { x: nu
     } else if (fx.kind === 'smoke') {
       const size = 0.8 + k * 1.5
       see.add(fx.x, fx.y + k * 4, fx.z, size, size, size, k, rgb('#5a5a5a'), 0.5 * (1 - k))
+    } else if (fx.kind === 'splash') {
+      see.add(fx.x, fx.y + k, fx.z, 0.6 + k, 0.6 + k, 0.6 + k, k, rgb('#bfe8ff'), 0.7 * (1 - k))
     } else {
       see.add(fx.x, fx.y, fx.z, 0.5, 0.5, 0.5, 0, rgb(fx.kind === 'flash' ? '#fff27a' : '#ffd27a'), 1 - k, GLOW)
     }
   }
   markers(city, solid, see)
+}
+
+/** A fire engine, a tank, a plane or a boat. */
+function special(city: City, car: Car, solid: Boxes, see: Boxes) {
+  const spec = CARS[car.kind]
+  const t = city.time
+  const part = Math.max(0, car.hp / spec.hp)
+  const body = car.wreck ? rgb('#2b2522') : hurt(rgb(car.color), 0.4 + 0.6 * part)
+  const c = Math.cos(car.a)
+  const s = Math.sin(car.a)
+  const at = (along: number, aside: number) => [car.x + c * along - s * aside, car.z + s * along + c * aside] as const
+  const alt = car.alt ?? 0
+  const lights = !car.wreck
+  if (car.kind === 'boat') {
+    const bob = Math.sin(t * 2 + car.x) * 0.08
+    see.add(car.x, -0.05, car.z, spec.length + 1.5, 0.02, spec.width + 1.2, car.a, WHITE, Math.min(0.5, Math.hypot(car.vx, car.vz) / 30))
+    solid.add(car.x, -0.5 + bob, car.z, spec.length, 1.1, spec.width, car.a, body)
+    const [bx, bz] = at(spec.length / 2 + 0.4, 0)
+    solid.add(bx, -0.3 + bob, bz, 1.2, 0.8, spec.width * 0.5, car.a + Math.PI / 4, body)
+    solid.add(car.x, 0.6 + bob, car.z, spec.length - 0.6, 0.15, spec.width - 0.5, car.a, rgb('#b5894e'))
+    const [wx, wz] = at(0.4, 0)
+    solid.add(wx, 0.75 + bob, wz, 1.4, 1, spec.width - 0.8, car.a, GLASS)
+    const [mx, mz] = at(-spec.length / 2 - 0.2, 0)
+    solid.add(mx, 0 + bob, mz, 0.6, 1, 0.6, car.a, BLACK)
+    // Loot from the ship, stacked behind.
+    if (city.mission?.kind === 'ship' && city.mission.stage === 3 && city.mission.car === car.id) {
+      for (const along of [-1.2, -2.3]) {
+        const [kx, kz] = at(along, 0)
+        solid.add(kx, 0.75 + bob, kz, 1, 0.9, 1.6, car.a, rgb('#b5894e'))
+      }
+    }
+    return
+  }
+  if (car.kind === 'plane') {
+    const y = 0.6 + alt
+    // Its shadow on the ground, smaller and fainter the higher it flies.
+    const shrink = Math.max(0.4, 1 - alt / 50)
+    see.add(car.x + alt * 0.3, 0.05, car.z + alt * 0.3, spec.length * shrink, 0.02, 10 * shrink, car.a, BLACK, 0.3 * shrink)
+    solid.add(car.x, y, car.z, spec.length, 1.4, spec.width, car.a, body)
+    const [nx, nz] = at(spec.length / 2 + 0.3, 0)
+    solid.add(nx, y + 0.2, nz, 0.6, 1, 1.2, car.a, shade(body, 0.8))
+    // The propeller, turning.
+    if (lights) solid.add(nx + c * 0.4, y + 0.7, nz + s * 0.4, 0.1, 0.25, 2.4, car.a + Math.sin(t * 40) * 0.3, BLACK)
+    const [cx, cz] = at(1.6, 0)
+    solid.add(cx, y + 1.4, cz, 1.8, 0.6, 1.4, car.a, GLASS)
+    const [wx, wz] = at(0.8, 0)
+    solid.add(wx, y + 1, wz, 2.2, 0.25, 11, car.a, rgb('#d23b3b'))
+    const [tx, tz] = at(-spec.length / 2 + 0.6, 0)
+    solid.add(tx, y + 0.8, tz, 1.2, 0.2, 4, car.a, rgb('#d23b3b'))
+    solid.add(tx, y + 1, tz, 1.2, 1.6, 0.2, car.a, rgb('#d23b3b'))
+    if (alt < 0.5) for (const aside of [1.4, -1.4]) {
+      const [gx, gz] = at(1, aside)
+      solid.add(gx, 0, gz, 0.6, 0.6, 0.3, car.a, BLACK)
+    }
+    if (lights) {
+      const blink = Math.floor(t * 2) % 2 === 0
+      const [lx, lz] = at(0.8, 5.5)
+      const [rx, rz] = at(0.8, -5.5)
+      solid.add(lx, y + 1, lz, 0.3, 0.3, 0.3, 0, rgb(blink ? '#3bff6a' : '#145a24'), 1, blink ? GLOW : 0)
+      solid.add(rx, y + 1, rz, 0.3, 0.3, 0.3, 0, rgb(blink ? '#ff3b3b' : '#5a1414'), 1, blink ? GLOW : 0)
+    }
+    return
+  }
+  see.add(car.x + 0.4, 0.02, car.z + 0.4, spec.length + 0.3, 0.02, spec.width + 0.3, car.a, BLACK, 0.35)
+  if (car.kind === 'tank') {
+    // Tracks, the hull, and a turret with its long gun.
+    for (const aside of [spec.width / 2 - 0.4, -spec.width / 2 + 0.4]) {
+      const [kx, kz] = at(0, aside)
+      solid.add(kx, 0, kz, spec.length, 1, 0.8, car.a, BLACK)
+    }
+    solid.add(car.x, 0.6, car.z, spec.length - 0.6, 1, spec.width - 1.4, car.a, body)
+    const [tx, tz] = at(-0.4, 0)
+    solid.add(tx, 1.6, tz, 3, 1, 2.2, car.a, shade(body, 1.1))
+    const [gx, gz] = at(2.2, 0)
+    solid.add(gx, 1.95, gz, 3.6, 0.3, 0.3, car.a, shade(body, 0.7))
+    const [hx, hz] = at(-0.9, 0.5)
+    solid.add(hx, 2.6, hz, 0.8, 0.2, 0.8, car.a, shade(body, 0.8))
+    return
+  }
+  // The fire engine: a long red truck with a ladder, lights flashing while someone drives it.
+  const high = 1.7
+  solid.add(car.x, 0.4, car.z, spec.length, high, spec.width, car.a, body)
+  const [cx, cz] = at(spec.length / 2 - 1.1, 0)
+  solid.add(cx, 0.4 + high * 0.45, cz, 0.3, high * 0.45, spec.width - 0.2, car.a, GLASS)
+  const [lx, lz] = at(-0.6, 0)
+  solid.add(lx, 0.4 + high, lz, spec.length - 2.6, 0.25, 1, car.a, rgb('#d9d9d9'))
+  for (let k = -2; k <= 2; k++) {
+    const [rx, rz] = at(-0.6 + k * 1, 0)
+    solid.add(rx, 0.4 + high + 0.25, rz, 0.15, 0.1, 1, car.a, rgb('#9aa0a6'))
+  }
+  const [sx, sz] = at(0, 0)
+  solid.add(sx, 0.9, sz, spec.length - 0.4, 0.2, spec.width + 0.04, car.a, WHITE)
+  const on = car.driver === 'player' && lights
+  const flash = on ? Math.floor(t * 7) % 2 : -1
+  for (const [side, k] of [[1, 0], [-1, 1]] as const) {
+    const [fx, fz] = at(spec.length / 2 - 1.1, side * 0.7)
+    solid.add(fx, 0.4 + high, fz, 0.5, 0.3, 0.5, car.a, flash === k ? rgb('#ff2a2a') : rgb('#7a1a1a'), 1, flash === k ? GLOW : 0)
+  }
+  for (const along of [spec.length / 2 - 1.2, -spec.length / 2 + 1.4, -spec.length / 2 + 2.6]) {
+    for (const aside of [spec.width / 2, -spec.width / 2]) {
+      const [wx, wz] = at(along, aside)
+      solid.add(wx, 0, wz, 1.1, 1, 0.35, car.a, BLACK)
+    }
+  }
 }
 
 /** A gun lying about: a turning shape in its colour, with a faint glow under it. */
@@ -362,6 +533,8 @@ function markers(city: City, solid: Boxes, see: Boxes) {
 /** Where the camera looks and from how high: higher the faster the player goes. */
 export function cameraHeight(city: City): number {
   const car = city.car >= 0 ? city.cars.find(c => c.id === city.car) : undefined
+  if (car?.kind === 'plane') return 40 + (car.alt ?? 0) * 1.6 + Math.min(20, speedOf(car) * 0.4)
+  if (city.chute) return 36 + city.player.y
   return car ? 36 + Math.min(34, speedOf(car) * 1.1) : 36
 }
 

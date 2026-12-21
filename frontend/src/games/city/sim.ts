@@ -2,20 +2,25 @@ import { Random } from '../random'
 import type { Level } from '../registry'
 import {
   type Gun,
+  HILL, SIZE, WATER, groundAt,
   BLOCK, BLOCKS, PITCH, SIDEWALK, LANE, blockAt, blockIndex, blockRect, clearLine, collide, exits, hasRoad, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt, walkable,
   type Turf, type Vec, type World,
 } from './world'
 
 /** Getaway City's rules and its whole state, without drawing: the component steps it and draws it. */
 
-export type CarKind = 'compact' | 'sedan' | 'sports' | 'van' | 'police' | 'gold'
-export const CARS: Record<CarKind, { length: number; width: number; max: number; accel: number; grip: number; turn: number; hp: number }> = {
+export type CarKind = 'compact' | 'sedan' | 'sports' | 'van' | 'police' | 'gold' | 'fire' | 'tank' | 'plane' | 'boat'
+export const CARS: Record<CarKind, { length: number; width: number; max: number; accel: number; grip: number; turn: number; hp: number; mass?: number; armor?: number }> = {
   compact: { length: 3.8, width: 1.8, max: 25, accel: 13, grip: 7, turn: 2.6, hp: 230 },
   sedan: { length: 4.4, width: 2, max: 28, accel: 13, grip: 7, turn: 2.4, hp: 270 },
   sports: { length: 4.4, width: 1.9, max: 36, accel: 20, grip: 8, turn: 2.6, hp: 240 },
   van: { length: 5.2, width: 2.2, max: 22, accel: 9, grip: 6, turn: 2, hp: 400 },
   police: { length: 4.6, width: 2, max: 34, accel: 19, grip: 8, turn: 2.6, hp: 360 },
   gold: { length: 4.4, width: 1.9, max: 38, accel: 21, grip: 8.5, turn: 2.7, hp: 320 },
+  fire: { length: 7.6, width: 2.5, max: 25, accel: 9, grip: 6.5, turn: 1.9, hp: 800, mass: 3 },
+  tank: { length: 6.6, width: 3.3, max: 13, accel: 7, grip: 14, turn: 1.5, hp: 2400, mass: 10, armor: 0.1 },
+  plane: { length: 9, width: 2, max: 55, accel: 14, grip: 4, turn: 1.4, hp: 300, mass: 1.5 },
+  boat: { length: 6, width: 2.4, max: 26, accel: 10, grip: 2.2, turn: 1.9, hp: 300, mass: 1.5 },
 }
 const CIVIL_COLORS = ['#d94141', '#3b6fd9', '#e8e8e8', '#2a2a2a', '#e0b23a', '#3aa36b', '#8a8f99', '#c2622d', '#6a4ac2', '#2bb3c2']
 
@@ -44,7 +49,16 @@ export type Car = {
   stuck: number
   /** The cruising speed of its driver. */
   pace: number
+  /** A plane's height above the ground. */
+  alt?: number
+  /** One of the world's vehicles out of the ordinary: its place in world.vehicles. */
+  spot?: number
+  /** Seconds until a tank's gun or a fire engine's hose is ready again. */
+  cool?: number
 }
+
+/** Whether a vehicle has a gun or a hose of its own, fired with the fire button. */
+export const ARMED = (kind: CarKind) => kind === 'tank' || kind === 'fire'
 
 export type Role = 'civ' | 'cop' | 'gang' | 'player'
 export type Person = {
@@ -86,7 +100,7 @@ export type Person = {
   vy: number
 }
 
-export type Bullet = { x: number; z: number; dx: number; dz: number; life: number; from: Role; dmg: number }
+export type Bullet = { x: number; z: number; dx: number; dz: number; life: number; from: Role; dmg: number; kind?: 'shell' | 'water' }
 export type Pickup = { x: number; z: number; cash: number; t: number; weapon?: Gun; ammo?: number }
 
 /** What the player fights with: fists always, guns once found, given or bought. */
@@ -100,9 +114,11 @@ export const WEAPONS: Record<Weapon, { cool: number; dmg: number; pellets: numbe
 export const GUNS: readonly Gun[] = ['pistol', 'smg', 'shotgun']
 /** Seconds until a gun taken from where it lay is back. */
 const STASH_BACK = 90
-export type Fx = { x: number; z: number; y: number; t: number; life: number; kind: 'boom' | 'smoke' | 'fire' | 'flash' | 'spark' }
+export type Fx = { x: number; z: number; y: number; t: number; life: number; kind: 'boom' | 'smoke' | 'fire' | 'flash' | 'spark' | 'splash' }
 
-export type MissionKind = 'boost' | 'courier' | 'hit' | 'heat' | 'race'
+export type MissionKind = 'boost' | 'courier' | 'hit' | 'heat' | 'race' | 'heist' | 'kidnap' | 'ship'
+/** Who says a line: one of the three, the player, a cop, a passer-by, or the one kidnapped. */
+export type Speaker = Giver | 'you' | 'cop' | 'civ' | 'mark'
 export type Giver = 0 | 1 | 2
 export type Mission = {
   kind: MissionKind
@@ -116,12 +132,18 @@ export type Mission = {
   car: number
   /** The gang a hit is on. */
   rival: 0 | 1
+  /** Seconds spent so far on what takes a while: robbing, loading, waiting for a ransom. */
+  hold: number
+  /** Seconds until the next thing someone says. */
+  chat: number
 }
 
 export type CityEvent =
   | { kind: 'start' | 'done' | 'fail'; giver: Giver; mission: MissionKind; reward: number }
   | { kind: 'ko' | 'arrested' | 'spray' | 'won' | 'lost' | 'checkpoint' }
   | { kind: 'cash'; amount: number }
+  /** Something someone says, or the game: a line's key in games.city.quips. */
+  | { kind: 'quip'; key: string; who?: Speaker }
   | { kind: 'weapon'; weapon: Gun; ammo: number; from: 'found' | 'bought' | Giver }
 
 export const RULES: Record<Level, {
@@ -217,6 +239,8 @@ export type City = {
   stashes: number[]
   /** Standing in the gun shop. */
   shop: boolean
+  /** Coming down on a parachute. */
+  chute: boolean
   /** Seconds until a job won last ends the game. */
   ending: number
 }
@@ -233,7 +257,7 @@ export function newCity(seed: string, level: Level): City {
     player: person(0, 'player', start, '#ffd60a', '#d9a066'),
     car: -1, cash: 100, breath: BREATH, lives: rules.lives, heat: 0, unseen: 0, calm: 0, respect: [0, 0], mission: null,
     offers: ['courier', 'boost', 'race'], done: 0, out: null, over: null, arrest: 0, nextId: 1, sprayCool: 0, copClock: 0, events: [], ending: -1,
-    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false,
+    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false, chute: false,
   }
   city.offers = [nextOffer(city, 0), nextOffer(city, 1), nextOffer(city, 2)]
   // A car right by the start, so the first job is not a long walk.
@@ -276,7 +300,9 @@ export const speedOf = (car: Car) => Math.hypot(car.vx, car.vz)
 
 /** Raises the heat by [amount]: the stars follow. */
 function crime(city: City, amount: number) {
+  const before = starsOf(city.heat)
   city.heat = Math.min(HEAT_MAX, city.heat + amount)
+  if (before === 0 && starsOf(city.heat) > 0) say(city, 'cop', 'cop')
   city.unseen = 0
   // The police near enough come for the player.
   if (starsOf(city.heat) > 0) {
@@ -292,19 +318,28 @@ function copNear(city: City, at: Vec, range = 40) {
 // ── Jobs ────────────────────────────────────────────────────────────────────
 
 function nextOffer(city: City, giver: Giver): MissionKind {
-  const kinds: MissionKind[] = giver === 2 ? ['courier', 'boost', 'heat', 'race', 'hit'] : ['boost', 'courier', 'hit', 'race']
+  const sea = !!city.world.anchorage && city.world.vehicles.some(v => v.kind === 'boat')
+  const kinds: MissionKind[] = giver === 2 ? ['courier', 'boost', 'heat', 'race', 'hit', 'heist', 'heist', 'kidnap']
+    : giver === 0 ? ['boost', 'courier', 'hit', 'race', 'kidnap', 'kidnap']
+    : ['boost', 'courier', 'hit', 'race', ...(sea ? ['ship', 'ship'] as const : ['kidnap'] as const)]
   const last = city.offers?.[giver]
   return city.random.pick(kinds.filter(kind => kind !== last))
 }
 
-export const GIVER_REWARD: Record<MissionKind, [number, number]> = { boost: [400, 700], courier: [250, 500], hit: [500, 900], heat: [350, 600], race: [300, 600] }
+export const GIVER_REWARD: Record<MissionKind, [number, number]> = { boost: [400, 700], courier: [250, 500], hit: [500, 900], heat: [350, 600], race: [300, 600], heist: [1400, 2200], kidnap: [800, 1300], ship: [1000, 1600] }
+const HEIST_ROB = 7
+const SHIP_LOAD = 6
+const RANSOM_WAIT = 12
+/** Says a line: [key] in games.city.quips, by [who]. */
+const say = (city: City, key: string, who?: Speaker) => city.events.push({ kind: 'quip', key, who })
+const armed = (city: City) => GUNS.some(gun => city.ammo[gun] > 0)
 
 function startMission(city: City, giver: Giver) {
   const kind = city.offers[giver]
   const [lo, hi] = GIVER_REWARD[kind]
   const reward = Math.round((lo + city.random.next() * (hi - lo)) * (giver === 2 ? 1.2 : 1) / 10) * 10
   const at = playerAt(city)
-  const mission: Mission = { kind, giver, reward, stage: 0, timer: -1, points: [], car: -1, rival: giver === 2 ? (city.random.int(2) as 0 | 1) : ((1 - giver) as 0 | 1) }
+  const mission: Mission = { kind, giver, reward, stage: 0, timer: -1, points: [], car: -1, hold: 0, chat: 8, rival: giver === 2 ? (city.random.int(2) as 0 | 1) : ((1 - giver) as 0 | 1) }
   const { random, world, rules } = city
   if (kind === 'boost') {
     const lane = lanePoint(world, random, at, 110, 220)
@@ -329,15 +364,39 @@ function startMission(city: City, giver: Giver) {
     city.heat = Math.max(city.heat, STARS[2])
     city.unseen = 0
     mission.timer = 80 * rules.time
+  } else if (kind === 'heist') {
+    // A getaway car first, left round the corner from the bank.
+    const lane = lanePoint(world, random, world.bank, 25, 50)
+    mission.points = [{ x: lane.x - Math.sin(lane.a) * 2, z: lane.z + Math.cos(lane.a) * 2 }]
+    mission.target = mission.points[0]
+  } else if (kind === 'kidnap') {
+    const spot = sidewalkPoint(world, random, at, 90, 190)
+    const mark = addPerson(city, 'civ', spot)
+    mark.shirt = '#f4f4f4'
+    mark.mission = true
+    mark.home = { x: spot.x, z: spot.z }
+    mission.car = -1
+    mission.points = [spot]
+    mission.target = spot
+  } else if (kind === 'ship') {
+    mission.target = nearestBoat(city)
   } else {
     mission.stage = playerCar(city) ? 1 : 0
     if (mission.stage) planRace(city, mission)
   }
   city.mission = mission
   city.events.push({ kind: 'start', giver, mission: kind, reward })
+  say(city, `brief_${kind}`, giver)
   // Sent out empty-handed? They give you something to work with.
   if (GUNS.every(gun => city.ammo[gun] <= 0)) giveGun(city, 'pistol', WEAPONS.pistol.ammo, giver)
   if (kind === 'hit' && city.ammo.smg <= 0) giveGun(city, 'smg', 60, giver)
+}
+
+/** Where the nearest boat is, or its place by the piers. */
+function nearestBoat(city: City): Vec {
+  const at = playerAt(city)
+  const boats = [...city.cars.filter(car => car.kind === 'boat' && !car.wreck), ...city.world.vehicles.filter(v => v.kind === 'boat')]
+  return boats.reduce<Vec>((best, b) => (distance(b, at) < distance(best, at) ? { x: b.x, z: b.z } : best), { x: boats[0]?.x ?? at.x, z: boats[0]?.z ?? at.z })
 }
 
 /** A race's gates: crossings one after another from the nearest, never straight back. */
@@ -380,9 +439,11 @@ function finishMission(city: City, won: boolean) {
     }
     if (mission.kind === 'hit' && mission.giver === 2) city.respect[mission.rival]--
     city.events.push({ kind: 'done', giver: mission.giver, mission: mission.kind, reward: mission.reward })
+    say(city, 'done', mission.giver)
     if (city.done >= city.rules.goal) city.ending = 2.5
   } else {
     city.events.push({ kind: 'fail', giver: mission.giver, mission: mission.kind, reward: mission.reward })
+    say(city, 'fail', mission.giver)
   }
   for (const p of city.people) if (p.mission) p.mission = false
   city.offers[mission.giver] = nextOffer(city, mission.giver)
@@ -435,6 +496,12 @@ function updateMission(city: City, dt: number) {
     mission.target = { x: left.reduce((s, p) => s + p.x, 0) / left.length, z: left.reduce((s, p) => s + p.z, 0) / left.length }
   } else if (mission.kind === 'heat') {
     if (starsOf(city.heat) === 0) finishMission(city, true)
+  } else if (mission.kind === 'heist') {
+    heist(city, mission, dt)
+  } else if (mission.kind === 'kidnap') {
+    kidnap(city, mission, dt)
+  } else if (mission.kind === 'ship') {
+    shipHeist(city, mission, dt)
   } else if (mission.kind === 'race') {
     if (mission.stage === 0) {
       if (car) {
@@ -448,6 +515,178 @@ function updateMission(city: City, dt: number) {
       city.events.push({ kind: 'checkpoint' })
     }
   }
+}
+
+/** The bank job: a getaway car left by the bank, a gun, the vault, back to the car, and lie low at the hideout. */
+function heist(city: City, mission: Mission, dt: number) {
+  const at = playerAt(city)
+  const car = playerCar(city)
+  const getaway = city.cars.find(c => c.id === mission.car)
+  if (mission.stage >= 1 && (!getaway || getaway.wreck || getaway.burning >= 0)) {
+    say(city, 'heistNoCar', 'you')
+    return finishMission(city, false)
+  }
+  if (mission.stage === 0) {
+    // Any car will do, left at the spot.
+    const spot = mission.points[0]!
+    if (car && distance(car, spot) < 8) mission.car = car.id
+    const left = !car && city.cars.find(c => c.id === mission.car && !c.wreck && distance(c, spot) < 8)
+    if (left) {
+      left.mission = true
+      mission.car = left.id
+      mission.stage = 1
+      say(city, 'heistParked', 'you')
+    } else return
+  }
+  if (mission.stage === 1) {
+    if (armed(city)) {
+      mission.stage = 2
+    } else {
+      // The nearest gun: lying about, or in the shop.
+      const guns = [city.world.gunshop, ...city.world.stashes.filter((_, k) => !city.stashes[k])]
+      mission.target = guns.reduce((a, b) => (distance(a, at) < distance(b, at) ? a : b))
+      return
+    }
+  }
+  if (mission.stage === 2) {
+    mission.target = city.world.bank
+    if (!car && distance(at, city.world.bank) < MARKER) {
+      mission.stage = 3
+      mission.hold = 0
+      // The alarm, and the guards.
+      crime(city, STARS[2])
+      for (let k = 0; k < 2; k++) {
+        const guard = addPerson(city, 'cop', { x: city.world.bank.x + (k ? 6 : -6), z: city.world.bank.z + 3 })
+        fixPerson(city, guard)
+      }
+      say(city, 'heistIn', 'you')
+    }
+    return
+  }
+  if (mission.stage === 3) {
+    mission.target = city.world.bank
+    if (distance(at, city.world.bank) < 7 && !car) mission.hold += dt
+    if (mission.hold >= HEIST_ROB) {
+      mission.stage = 4
+      crime(city, STARS[3])
+      say(city, 'heistOut', 'you')
+    }
+    return
+  }
+  if (mission.stage === 4) {
+    mission.target = { x: getaway!.x, z: getaway!.z }
+    if (car?.id === getaway!.id) mission.stage = 5
+    return
+  }
+  // Lie low: the hideout with the police shaken off.
+  mission.target = city.world.garages[mission.giver]
+  if (car?.id === getaway!.id && starsOf(city.heat) === 0 && distance(car, mission.target!) < 7 && speedOf(car) < 5) {
+    getaway!.mission = false
+    finishMission(city, true)
+  }
+}
+
+/** A kidnapping: pick the mark up in a car, take them to the hideout, wait for the family to pay, fetch the money. */
+function kidnap(city: City, mission: Mission, dt: number) {
+  const at = playerAt(city)
+  const car = playerCar(city)
+  const hideout = city.world.garages[mission.giver]
+  if (mission.stage === 0) {
+    const mark = city.people.find(p => p.mission && p.role === 'civ')
+    if (!mark || mark.down >= 0) {
+      say(city, 'markFlat', mission.giver)
+      return finishMission(city, false)
+    }
+    // The mark stays put, and runs from guns.
+    mission.target = { x: mark.x, z: mark.z }
+    if (car && distance(car, mark) < 6 && speedOf(car) < 3) {
+      mark.gone = true
+      mark.mission = false
+      mission.car = car.id
+      mission.stage = 1
+      if (copNear(city, car, 35)) crime(city, STARS[1])
+      say(city, 'markGrab', 'mark')
+    }
+    return
+  }
+  const getaway = city.cars.find(c => c.id === mission.car)
+  if (mission.stage <= 2 && (!getaway || getaway.wreck || getaway.burning >= 0)) {
+    say(city, 'markGone', mission.giver)
+    return finishMission(city, false)
+  }
+  if (mission.stage <= 2) {
+    // Someone in the boot has things to say.
+    mission.chat -= dt
+    if (mission.chat <= 0) {
+      mission.chat = 9
+      say(city, 'markTalk', 'mark')
+    }
+  }
+  if (mission.stage === 1) {
+    mission.target = hideout
+    if (car?.id === mission.car && distance(car, hideout) < 8 && speedOf(car) < 4) {
+      mission.stage = 2
+      mission.hold = 0
+      say(city, 'ransomCall', 'you')
+    }
+    return
+  }
+  if (mission.stage === 2) {
+    mission.target = hideout
+    if (distance(at, hideout) < 18) mission.hold += dt
+    if (mission.hold >= RANSOM_WAIT) {
+      mission.stage = 3
+      const drop = sidewalkPoint(city.world, city.random, at, 140, 240)
+      mission.target = drop
+      mission.timer = (distance(at, drop) / 12 + 18) * city.rules.time
+      say(city, 'ransomPaid', mission.giver)
+    }
+    return
+  }
+  if (distance(at, mission.target!) < MARKER + (car ? 2 : 0)) finishMission(city, true)
+}
+
+/** The ship job: a boat, out to the ship at anchor, crates loaded, back to the docks before the coast guard is about. */
+function shipHeist(city: City, mission: Mission, dt: number) {
+  const car = playerCar(city)
+  const ship = city.world.anchorage
+  if (!ship) return finishMission(city, false)
+  const alongside = { x: ship.x, z: ship.z + 12 }
+  if (mission.stage === 0) {
+    mission.target = nearestBoat(city)
+    if (car?.kind === 'boat') {
+      mission.stage = 1
+      mission.car = car.id
+      say(city, 'shipAhoy', 'you')
+    }
+    return
+  }
+  const boat = city.cars.find(c => c.id === mission.car)
+  if (!boat || boat.wreck || boat.burning >= 0) return finishMission(city, false)
+  if (mission.stage === 1) {
+    mission.target = alongside
+    if (car?.id === boat.id && distance(boat, alongside) < 12 && speedOf(boat) < 7) {
+      mission.stage = 2
+      mission.hold = 0
+      say(city, 'shipLoad', 'you')
+    }
+    return
+  }
+  if (mission.stage === 2) {
+    mission.target = alongside
+    if (distance(boat, alongside) < 16 && speedOf(boat) < 8) mission.hold += dt
+    if (mission.hold >= SHIP_LOAD) {
+      mission.stage = 3
+      // Back to the boats' place at the docks, with the coast guard told.
+      const home = city.world.vehicles.filter(v => v.kind === 'boat').reduce<Vec | undefined>((best, v) => (!best || distance(v, boat) < distance(best, boat) ? { x: v.x, z: v.z } : best), undefined) ?? alongside
+      mission.target = home
+      mission.timer = (distance(boat, home) / 12 + 25) * city.rules.time
+      crime(city, STARS[1])
+      say(city, 'shipLoaded', 'you')
+    }
+    return
+  }
+  if (car?.id === boat.id && distance(boat, mission.target!) < 12) finishMission(city, true)
 }
 
 /** What the player is to do now: a text's key in games.city.goal, its values, and where it is. */
@@ -464,6 +703,18 @@ export function objective(city: City): { key: string; values: Record<string, str
       return { key: 'hit', values: { left: city.people.filter(p => p.mission && p.down < 0).length, gang: mission.rival }, target: mission.target }
     case 'heat':
       return { key: 'heat', values: { time } }
+    case 'heist': {
+      const keys = ['heistCar', 'heistGun', 'heistBank', 'heistRob', 'heistBack', 'heistHide']
+      return { key: mission.stage === 5 && starsOf(city.heat) > 0 ? 'heistLose' : keys[mission.stage]!, values: { pct: Math.min(100, Math.round((mission.hold / HEIST_ROB) * 100)) }, target: mission.target }
+    }
+    case 'kidnap': {
+      const keys = [playerCar(city) ? 'kidnapGrab' : 'kidnapCar', 'kidnapHide', 'kidnapWait', 'kidnapCash']
+      return { key: keys[mission.stage]!, values: { time, wait: Math.max(0, Math.ceil(RANSOM_WAIT - mission.hold)) }, target: mission.target }
+    }
+    case 'ship': {
+      const keys = ['shipBoat', 'shipSail', 'shipLoading', 'shipBack']
+      return { key: keys[mission.stage]!, values: { time, pct: Math.min(100, Math.round((mission.hold / SHIP_LOAD) * 100)) }, target: mission.target }
+    }
     case 'race':
       return mission.stage ? { key: 'race', values: { gate: mission.stage, gates: mission.points.length, time }, target: mission.target } : { key: 'raceCar', values: {} }
   }
@@ -492,22 +743,42 @@ function drive(city: City, car: Car, throttle: number, steer: number, handbrake:
     forward -= Math.sign(forward) * Math.min(Math.abs(forward), 3 * dt)
   }
   forward -= forward * 0.12 * dt
+  // A plane: up once fast enough with the gas on, down when it is off or too slow; it never stops in the air.
+  if (car.kind === 'plane') {
+    const alt = car.alt ?? 0
+    if (alt > 0 || (forward > 30 && throttle > 0)) {
+      const up = throttle >= 0 && forward > 24 && car.driver === 'player'
+      car.alt = up ? Math.min(30, alt + 7 * dt) : Math.max(0, alt - 6 * dt)
+      if (car.alt > 0.5) forward = Math.max(forward, 26)
+      if (alt > 0 && car.alt === 0) {
+        // Down: on open flat land it rolls on, anywhere else it is a crash.
+        if (collide(city.world, car.x, car.z, 2.5).hit || forward > 44) hurtCar(city, car, 9999)
+      }
+    }
+  }
   if (handbrake) forward -= Math.sign(forward) * Math.min(Math.abs(forward), 9 * dt)
   side *= Math.exp(-(handbrake ? 1.3 : spec.grip) * dt)
-  car.a += steer * spec.turn * clamp(forward / 7, -1, 1) * (handbrake ? 1.35 : 1) * dt
+  const flying = (car.alt ?? 0) > 1
+  car.a += steer * spec.turn * (flying ? 1 : clamp(forward / 7, -1, 1)) * (handbrake ? 1.35 : 1) * dt
   c = Math.cos(car.a)
   s = Math.sin(car.a)
   car.vx = forward * c - side * s
   car.vz = forward * s + side * c
   car.x += car.vx * dt
   car.z += car.vz * dt
+  if (flying) {
+    // Over everything; only the map's edge turns it.
+    car.x = clamp(car.x, 12, SIZE - 12)
+    car.z = clamp(car.z, 12, SIZE - 12)
+    return
+  }
   // Two circles, front and back, against the walls.
   const r = spec.width / 2 + 0.1
   const reach = spec.length / 2 - r
   for (const end of [1, -1]) {
     const px = car.x + c * reach * end
     const pz = car.z + s * reach * end
-    const push = collide(city.world, px, pz, r)
+    const push = collide(city.world, px, pz, r, car.kind === 'boat')
     if (!push.hit) continue
     car.x += push.x - px
     car.z += push.z - pz
@@ -515,7 +786,7 @@ function drive(city: City, car: Car, throttle: number, steer: number, handbrake:
     if (into < 0) {
       car.vx -= push.nx * into * 1.3
       car.vz -= push.nz * into * 1.3
-      hurtCar(city, car, (-into - 9) * 2.5)
+      hurtCar(city, car, (-into - 9) * 2.5 * (car.kind === 'tank' ? 0.1 : 1))
     }
   }
 }
@@ -1013,10 +1284,27 @@ function control(city: City, controls: Controls, dt: number) {
         steer = 0
       }
     }
-    drive(city, now, throttle, steer, controls.handbrake, dt)
+    drive(city, now, throttle, steer, controls.handbrake && !ARMED(now.kind), dt)
     p.x = now.x
     p.z = now.z
     p.a = now.a
+    now.cool = (now.cool ?? 0) - dt
+    if (controls.fire && ARMED(now.kind) && now.cool <= 0 && !now.wreck) {
+      const c = Math.cos(now.a)
+      const s = Math.sin(now.a)
+      const reach = CARS[now.kind].length / 2 + 0.6
+      if (now.kind === 'tank') {
+        now.cool = 1.1
+        city.bullets.push({ x: now.x + c * reach, z: now.z + s * reach, dx: c, dz: s, life: 0.9, from: 'player', dmg: 0, kind: 'shell' })
+        city.fx.push({ x: now.x + c * reach, z: now.z + s * reach, y: 2, t: 0, life: 0.12, kind: 'flash' })
+        now.vx -= c * 2
+        now.vz -= s * 2
+      } else {
+        now.cool = 0.05
+        const wobble = (city.random.next() - 0.5) * 0.12
+        city.bullets.push({ x: now.x + c * reach, z: now.z + s * reach, dx: Math.cos(now.a + wobble), dz: Math.sin(now.a + wobble), life: 0.4, from: 'player', dmg: 0, kind: 'water' })
+      }
+    }
   } else {
     // A finger's stick walks the way it points; keys steer like a tank: turn, then forward or back.
     const length = Math.hypot(controls.moveX, controls.moveZ)
@@ -1035,7 +1323,12 @@ function control(city: City, controls: Controls, dt: number) {
     } else {
       city.breath = Math.min(BREATH, city.breath + (pace ? 12 : 20) * dt)
     }
-    // In the air it keeps the way it jumped.
+    // In the air it keeps the way it jumped; under a parachute it drifts where it is steered.
+    if (city.chute && p.y > 0) {
+      p.vx = Math.cos(p.a) * Math.max(pace, 3)
+      p.vz = Math.sin(p.a) * Math.max(pace, 3)
+      p.vy = -3.5
+    }
     if (p.y <= 0) {
       p.vx = Math.cos(p.a) * pace
       p.vz = Math.sin(p.a) * pace
@@ -1044,7 +1337,18 @@ function control(city: City, controls: Controls, dt: number) {
     if (p.y > 0 || p.vy > 0) {
       p.vy -= GRAVITY * dt
       p.y += p.vy * dt
-      if (p.y <= 0) { p.y = 0; p.vy = 0 }
+      if (p.y <= 0) {
+        p.y = 0
+        p.vy = 0
+        if (city.chute) {
+          city.chute = false
+          // Down in the sea: no one taught you to swim.
+          if (groundAt(city.world, p.x, p.z) === WATER) {
+            city.events.push({ kind: 'quip', key: 'swim', who: 'you' })
+            p.hp = 0
+          }
+        }
+      }
     }
     p.x += p.vx * dt
     p.z += p.vz * dt
@@ -1074,19 +1378,28 @@ function control(city: City, controls: Controls, dt: number) {
 
 function enterCar(city: City) {
   const p = city.player
-  const car = city.cars.filter(c => !c.wreck && c.burning < 0 && distance(c, p) < ENTER + CARS[c.kind].length / 4).sort((a, b) => distance(a, p) - distance(b, p))[0]
+  const car = city.cars.filter(c => !c.wreck && c.burning < 0 && (c.alt ?? 0) < 1 && distance(c, p) < ENTER + CARS[c.kind].length / (c.kind === 'boat' ? 2 : 4)).sort((a, b) => distance(a, p) - distance(b, p))[0]
   if (!car) return
   if (car.driver !== 'none') {
     // Pulled out of their seat: a driver runs off, a cop stays to arrest.
     const role: Role = car.driver === 'cop' ? 'cop' : car.driver === 'gang' ? 'gang' : 'civ'
     const out = addPerson(city, role, { x: car.x - Math.sin(car.a) * 2.2, z: car.z + Math.cos(car.a) * 2.2 }, role === 'gang' ? (turfAt(city.world, car.x) === 1 ? 1 : 0) : -1)
     fixPerson(city, out)
-    if (role === 'civ') { out.flee = 6; out.fleeFrom = { x: car.x, z: car.z } }
+    if (role === 'civ') { out.flee = 6; out.fleeFrom = { x: car.x, z: car.z }; say(city, 'carjack', 'civ') }
     if (role === 'gang') out.angry = true
     if (role === 'cop') crime(city, 2)
     else if (copNear(city, car)) crime(city, 1)
   } else if (car.kind === 'police') {
     crime(city, 1)
+  } else if (car.kind === 'tank') {
+    // The army notices.
+    crime(city, STARS[2])
+    city.events.push({ kind: 'quip', key: 'tank', who: 'you' })
+  } else if (car.kind === 'fire') {
+    crime(city, 1)
+    city.events.push({ kind: 'quip', key: 'fire', who: 'you' })
+  } else if (car.kind === 'plane') {
+    city.events.push({ kind: 'quip', key: 'plane', who: 'you' })
   }
   car.driver = 'player'
   car.route = undefined
@@ -1097,6 +1410,35 @@ function enterCar(city: City) {
 function leaveCar(city: City, car: Car) {
   const p = city.player
   const spec = CARS[car.kind]
+  if ((car.alt ?? 0) > 1) {
+    // Out of a plane in the air: on a parachute, and the plane goes on alone.
+    p.x = car.x
+    p.z = car.z
+    p.y = car.alt!
+    p.vy = 0
+    city.chute = true
+    car.driver = 'none'
+    city.car = -1
+    city.events.push({ kind: 'quip', key: 'chute', who: 'you' })
+    return
+  }
+  if (car.kind === 'boat') {
+    // Off a boat only onto land: there is no swimming.
+    for (let r = 2.5; r <= 7; r += 1.5) {
+      for (let k = 0; k < 12; k++) {
+        const x = car.x + Math.cos((k / 12) * Math.PI * 2) * r
+        const z = car.z + Math.sin((k / 12) * Math.PI * 2) * r
+        if (groundAt(city.world, x, z) === WATER || collide(city.world, x, z, 0.4).hit) continue
+        p.x = x
+        p.z = z
+        car.driver = 'none'
+        city.car = -1
+        return
+      }
+    }
+    city.events.push({ kind: 'quip', key: 'swim', who: 'you' })
+    return
+  }
   for (const side of [-1, 1]) {
     const x = car.x + Math.sin(car.a) * (spec.width / 2 + 0.8) * side
     const z = car.z - Math.cos(car.a) * (spec.width / 2 + 0.8) * side
@@ -1117,9 +1459,12 @@ function bumpCars(city: City) {
     const a = cars[m]!
     for (let n = m + 1; n < cars.length; n++) {
       const b = cars[n]!
-      if (Math.abs(a.x - b.x) > 7 || Math.abs(a.z - b.z) > 7) continue
+      if (Math.abs(a.x - b.x) > 10 || Math.abs(a.z - b.z) > 10) continue
+      if ((a.alt ?? 0) > 1 || (b.alt ?? 0) > 1) continue
       const sa = CARS[a.kind]
       const sb = CARS[b.kind]
+      const ma = sa.mass ?? 1
+      const mb = sb.mass ?? 1
       const ra = sa.width / 2 + 0.1
       const rb = sb.width / 2 + 0.1
       for (const ea of [1, -1]) {
@@ -1135,20 +1480,23 @@ function bumpCars(city: City) {
           if (overlap <= 0 || d < 1e-6) continue
           const nx = dx / d
           const nz = dz / d
-          const wa = a.wreck ? 0.25 : 0.5
+          const wa = (a.wreck ? 0.5 : 1) * mb / ((a.wreck ? 0.5 : 1) * mb + ma)
           a.x -= nx * overlap * wa
           a.z -= nz * overlap * wa
           b.x += nx * overlap * (1 - wa)
           b.z += nz * overlap * (1 - wa)
           const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz
           if (closing <= 0) continue
-          const impulse = closing * 0.65
-          a.vx -= nx * impulse
-          a.vz -= nz * impulse
-          b.vx += nx * impulse
-          b.vz += nz * impulse
-          hurtCar(city, a, (closing - 8) * 2)
-          hurtCar(city, b, (closing - 8) * 2)
+          const impulse = closing * 1.3
+          a.vx -= nx * impulse * mb / (ma + mb)
+          a.vz -= nz * impulse * mb / (ma + mb)
+          b.vx += nx * impulse * ma / (ma + mb)
+          b.vz += nz * impulse * ma / (ma + mb)
+          // A heavy one hurts a light one more, and a tank crushes what it rolls into.
+          hurtCar(city, a, (closing - 8) * 2 * Math.min(4, mb / ma) * (sa.armor ?? 1))
+          hurtCar(city, b, (closing - 8) * 2 * Math.min(4, ma / mb) * (sb.armor ?? 1))
+          if (a.kind === 'tank' && a.driver === 'player') hurtCar(city, b, closing * 6 + 4)
+          if (b.kind === 'tank' && b.driver === 'player') hurtCar(city, a, closing * 6 + 4)
           if (closing > 6 && (a.driver === 'player' || b.driver === 'player')) {
             const other = a.driver === 'player' ? b : a
             if (other.kind === 'police') crime(city, 1)
@@ -1165,7 +1513,7 @@ function runOver(city: City) {
   const everyone = city.car < 0 && !city.out ? [...city.people, city.player] : city.people
   for (const car of city.cars) {
     const speed = speedOf(car)
-    if (speed < 1) continue
+    if (speed < 1 || (car.alt ?? 0) > 1.5) continue
     const spec = CARS[car.kind]
     const c = Math.cos(car.a)
     const s = Math.sin(car.a)
@@ -1196,27 +1544,47 @@ function flyBullets(city: City, dt: number) {
     for (let k = 0; k < steps; k++) {
       bullet.x += (bullet.dx * 70 * dt) / steps
       bullet.z += (bullet.dz * 70 * dt) / steps
-      if (collide(city.world, bullet.x, bullet.z, 0.05).hit) {
-        city.fx.push({ x: bullet.x, z: bullet.z, y: 1.2, t: 0, life: 0.15, kind: 'spark' })
+      const ground = groundAt(city.world, bullet.x, bullet.z)
+      if (ground !== WATER && ground !== HILL && collide(city.world, bullet.x, bullet.z, 0.05).hit || ground === HILL) {
+        if (bullet.kind === 'shell') blast(city, bullet, 7, bullet.from)
+        else city.fx.push({ x: bullet.x, z: bullet.z, y: 1.2, t: 0, life: 0.15, kind: bullet.kind === 'water' ? 'splash' : 'spark' })
         return false
       }
       for (const p of everyone) {
         if (p.down >= 0 || p.role === bullet.from || (bullet.from === 'player' && p.role === 'player')) continue
-        if (Math.hypot(p.x - bullet.x, p.z - bullet.z) < 0.6) {
-          hurtPerson(city, p, bullet.dmg, bullet.from, { x: bullet.dx * 2, z: bullet.dz * 2 })
+        if (Math.hypot(p.x - bullet.x, p.z - bullet.z) < (bullet.kind === 'water' ? 1 : 0.6)) {
+          if (bullet.kind === 'shell') blast(city, bullet, 7, bullet.from)
+          else if (bullet.kind === 'water') {
+            // Knocked flat by the hose, now and then.
+            p.vx += bullet.dx * 4
+            p.vz += bullet.dz * 4
+            if (city.random.next() < 0.08) hurtPerson(city, p, 2, bullet.from, { x: bullet.dx * 3, z: bullet.dz * 3 })
+            if (p.role === 'civ') { p.flee = 4; p.fleeFrom = { x: bullet.x - bullet.dx * 5, z: bullet.z - bullet.dz * 5 } }
+          } else hurtPerson(city, p, bullet.dmg, bullet.from, { x: bullet.dx * 2, z: bullet.dz * 2 })
           return false
         }
       }
       for (const car of city.cars) {
         if (car.driver === 'player' && bullet.from === 'player') continue
+        if ((car.alt ?? 0) > 3) continue
         const spec = CARS[car.kind]
         const c = Math.cos(car.a)
         const s = Math.sin(car.a)
         const ahead = (bullet.x - car.x) * c + (bullet.z - car.z) * s
         const aside = -(bullet.x - car.x) * s + (bullet.z - car.z) * c
         if (Math.abs(ahead) < spec.length / 2 && Math.abs(aside) < spec.width / 2) {
-          hurtCar(city, car, bullet.dmg * 0.35)
-          if (car.driver === 'player') hurtPerson(city, city.player, bullet.dmg * 0.3, bullet.from)
+          if (bullet.kind === 'shell') {
+            blast(city, bullet, 7, bullet.from)
+            return false
+          }
+          if (bullet.kind === 'water') {
+            // The hose puts a burning car out.
+            if (car.burning >= 0) { car.burning = -1; car.hp = Math.max(car.hp, 1) }
+            city.fx.push({ x: bullet.x, z: bullet.z, y: 1, t: 0, life: 0.3, kind: 'splash' })
+            return false
+          }
+          hurtCar(city, car, bullet.dmg * 0.35 * (spec.armor ?? 1))
+          if (car.driver === 'player' && car.kind !== 'tank') hurtPerson(city, city.player, bullet.dmg * 0.3, bullet.from)
           if (bullet.from === 'player' && car.kind === 'police') crime(city, 0.5)
           city.fx.push({ x: bullet.x, z: bullet.z, y: 1, t: 0, life: 0.12, kind: 'spark' })
           return false
@@ -1226,6 +1594,25 @@ function flyBullets(city: City, dt: number) {
     bullet.life -= dt
     return bullet.life > 0
   })
+}
+
+/** A shell going off: people and cars round about hurt and thrown. */
+function blast(city: City, at: Vec, radius: number, by: Role) {
+  city.fx.push({ x: at.x, z: at.z, y: 1, t: 0, life: 0.8, kind: 'boom' })
+  for (const p of [...city.people, ...(city.car < 0 ? [city.player] : [])]) {
+    const d = distance(p, at)
+    if (d > radius || (p === city.player && by === 'player' && d > radius * 0.6)) continue
+    hurtPerson(city, p, 110 * (1 - d / radius), by, { x: ((p.x - at.x) / (d || 1)) * 9, z: ((p.z - at.z) / (d || 1)) * 9 })
+  }
+  for (const car of city.cars) {
+    const d = distance(car, at)
+    if (d > radius + 1 || car.driver === 'player') continue
+    hurtCar(city, car, 260 * (1 - d / (radius + 1)))
+    car.vx += ((car.x - at.x) / (d || 1)) * 8
+    car.vz += ((car.z - at.z) / (d || 1)) * 8
+  }
+  for (const p of city.people) if (p.role === 'civ' && distance(p, at) < 40) { p.flee = 6; p.fleeFrom = { x: at.x, z: at.z } }
+  if (by === 'player') crime(city, copNear(city, at, 60) ? 2 : 0.6)
 }
 
 function burn(city: City, dt: number) {
@@ -1388,7 +1775,15 @@ function populate(city: City) {
   city.people = city.people.filter(p => !p.gone && (p.mission || distance(p, at) < far) && !(p.down > 25 && distance(p, at) > 40))
   city.pickups = city.pickups.filter(pickup => distance(pickup, at) < far)
   const { random, rules } = city
-  const traffic = city.cars.filter(car => car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'none' && !car.mission)).length
+  const traffic = city.cars.filter(car => car.spot === undefined && (car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'none' && !car.mission))).length
+  // Vehicles out of the ordinary stand in their places again once the last one is gone.
+  city.world.vehicles.forEach((v, k) => {
+    if (distance(v, at) > 105 || city.cars.some(car => car.spot === k)) return
+    if (city.cars.some(car => distance(car, v) < 7)) return
+    const car = addCar(city, v.kind, v.x, v.z, v.a, 'none', v.kind === 'fire' ? '#c8281e' : v.kind === 'tank' ? '#4f5d3a' : v.kind === 'plane' ? '#e8e8e8' : '#f0f0f0')
+    car.spot = k
+    car.alt = 0
+  })
   if (traffic < rules.traffic) {
     const lane = lanePoint(city.world, random, at, 48, 100)
     const parked = random.next() < 0.3
