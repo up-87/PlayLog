@@ -1,5 +1,5 @@
 import { buy, DAWN, DAY, hourOf, signal, CARS, trainCars, NO_CONTROLS, playerCar, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
-import { BLOCKS, blockIndex, collide, groundAt, PAVED, RAIL, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
+import { BLOCKS, PITCH, nearestNode, blockIndex, collide, groundAt, PAVED, RAIL, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
 import { Random } from '@/games/random'
 import { lightAt, movingBoxes } from '@/games/city/draw'
 import { Boxes } from '@/games/city/engine'
@@ -7,12 +7,14 @@ import { Boxes } from '@/games/city/engine'
 const run = (city: City, seconds: number, controls: Partial<Controls> = {}) => {
   for (let k = 0; k < seconds * 60; k++) step(city, { ...NO_CONTROLS, ...controls }, 1 / 60)
 }
+const nearestNodeOf = (world: ReturnType<typeof makeWorld>, at: { x: number; z: number }) => nearestNode(world, at.x, at.z)
 const teleport = (city: City, x: number, z: number) => {
   city.player.x = x
   city.player.z = z
 }
 
-describe('Getaway City', () => {
+// Whole minutes of the city simulated: slow when the machine is busy with the other suites.
+describe('Getaway City', { timeout: 30_000 }, () => {
   it('deals the same city from the same seed, with every place to go standing free', () => {
     const world = makeWorld('K7F3Q2')
     expect(JSON.stringify(world)).toBe(JSON.stringify(makeWorld('K7F3Q2')))
@@ -152,6 +154,128 @@ describe('Getaway City', () => {
     expect(city.lives).toBe(lives - 1)
     expect(starsOf(city.heat)).toBe(0)
     expect(Math.hypot(playerAt(city).x - city.world.station.x, playerAt(city).z - city.world.station.z)).toBeLessThan(6)
+  })
+
+  it('takes every gun off a player who is arrested or knocked out', () => {
+    for (const kind of ['arrested', 'ko'] as const) {
+      const city = newCity('K7F3Q2', 'medium')
+      city.ammo = { pistol: 20, smg: 50, shotgun: 8 }
+      city.weapon = 'smg'
+      if (kind === 'arrested') {
+        city.heat = STARS[0]
+        city.people.push({ ...city.player, id: 9999, role: 'cop', gone: false, x: city.player.x + 0.5, hp: 45, shirt: '#1f3c88' })
+      } else city.player.hp = 0
+      run(city, 5)
+      expect(city.out).toBeNull()
+      expect(city.ammo).toEqual({ pistol: 0, smg: 0, shotgun: 0 })
+      expect(city.weapon).toBe('fists')
+    }
+  })
+
+  it('has the police look where they last saw the player, not where the player is', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const { world } = city
+    city.heat = STARS[1]
+    city.cars = []
+    city.people = []
+    // Seen last at one crossing; now somewhere else, out of sight.
+    const seen = node(...nearestNodeOf(world, world.hospital))
+    city.lastSeen = { ...seen }
+    city.unseen = 2
+    const hiding = { x: seen.x + PITCH * 3, z: seen.z }
+    teleport(city, hiding.x, hiding.z)
+    const lane = { x: seen.x - PITCH * 2, z: seen.z + 3 }
+    city.cars.push({ id: 777, kind: 'police', color: '#fff', x: lane.x, z: lane.z, a: 0, vx: 0, vz: 0, hp: 360, driver: 'cop', chase: true, burning: -1, wreck: false, mission: true, stuck: 0, pace: 12 })
+    const cop = city.cars[0]!
+    let closest = Infinity
+    for (let k = 0; k < 60 * 12; k++) {
+      step(city, NO_CONTROLS, 1 / 60)
+      city.copClock = 99
+      closest = Math.min(closest, Math.hypot(cop.x - seen.x, cop.z - seen.z))
+      // Never straight for the player while it cannot see them.
+      if (cop.aim) expect(Math.hypot(cop.x - hiding.x, cop.z - hiding.z)).toBeLessThan(56)
+    }
+    expect(closest).toBeLessThan(20)
+  })
+
+  it('brings out roadblocks, the helicopter and the army as the stars go up', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const { world } = city
+    // Driving east along a long straight road.
+    let start: [number, number] | undefined
+    for (let j = 1; j < BLOCKS && !start; j++) for (let i = 0; i < BLOCKS - 3 && !start; i++) {
+      if ([0, 1, 2].every(k => hasRoad(world, i + k, j, 1, 0))) start = [i, j]
+    }
+    const from = node(...start!)
+    teleport(city, from.x + 2, from.z + 3)
+    city.cars = []
+    run(city, 0.1, { enter: false })
+    city.cars.push({ id: 888, kind: 'sports', color: '#fff', x: from.x + 2, z: from.z + 3, a: 0, vx: 20, vz: 0, hp: 9999, driver: 'player', chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 12 })
+    city.car = 888
+    city.heat = STARS[2]
+    city.blockClock = 0
+    step(city, { ...NO_CONTROLS, throttle: 1 }, 1 / 60)
+    expect(city.cars.filter(c => c.kind === 'barrier').length).toBe(2)
+    expect(city.cars.filter(c => c.kind === 'police' && c.driver === 'none').length).toBe(2)
+    expect(city.cars.some(c => c.kind === 'heli')).toBe(false)
+    expect(city.events.some(e => e.kind === 'quip' && e.key === 'roadblock')).toBe(true)
+    city.heat = STARS[4]
+    step(city, NO_CONTROLS, 1 / 60)
+    const heli = city.cars.find(c => c.kind === 'heli')!
+    expect(heli).toBeDefined()
+    expect(city.cars.some(c => c.kind === 'tank' && c.driver === 'cop')).toBe(true)
+    // The helicopter comes over and keeps the player in sight, and can be shot down.
+    city.cars = city.cars.filter(c => c.kind === 'heli' || c.id === 888)
+    city.people = []
+    run(city, 10)
+    expect(Math.hypot(heli.x - playerAt(city).x, heli.z - playerAt(city).z)).toBeLessThan(30)
+    expect(city.unseen).toBe(0)
+    city.heat = STARS[4]
+    heli.hp = 1
+    city.bullets.push({ x: heli.x - 3, z: heli.z, dx: 1, dz: 0, life: 0.5, from: 'player', dmg: 25 })
+    run(city, 4)
+    expect(heli.wreck).toBe(true)
+    expect(heli.alt).toBe(0)
+  })
+
+  it('calls the fire engine out to fires, and pays for each one hosed out', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const engine = city.world.vehicles.find(v => v.kind === 'fire')!
+    teleport(city, engine.x + 3, engine.z)
+    run(city, 0.2)
+    city.player.x = engine.x
+    city.player.z = engine.z + 2
+    step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
+    expect(playerCar(city)?.kind).toBe('fire')
+    expect(objective(city).key).toBe('fireWait')
+    run(city, 6)
+    const blaze = city.blaze!
+    expect(blaze).toBeTruthy()
+    expect(objective(city).key).toBe('fireGo')
+    expect(city.events.some(e => e.kind === 'quip' && e.key === 'fireCall')).toBe(true)
+    // Up to the burning building, facing it, hose on.
+    const car = playerCar(city)!
+    const b = blaze.building
+    // A side of it with nothing between the hose and the wall.
+    const cx = (b.x0 + b.x1) / 2
+    const cz = (b.z0 + b.z1) / 2
+    const spots = [{ x: cx, z: b.z1 + 9, a: -Math.PI / 2 }, { x: cx, z: b.z0 - 9, a: Math.PI / 2 }, { x: b.x1 + 9, z: cz, a: Math.PI }, { x: b.x0 - 9, z: cz, a: 0 }]
+    const spot = spots.find(p => {
+      if (collide(city.world, p.x, p.z, 1.4).hit) return false
+      for (let d = 3; d < 8; d += 0.5) if (collide(city.world, p.x + Math.cos(p.a) * d, p.z + Math.sin(p.a) * d, 0.05).hit) return false
+      return true
+    })!
+    expect(spot).toBeDefined()
+    Object.assign(car, { x: spot.x, z: spot.z, a: spot.a, vx: 0, vz: 0 })
+    city.heat = STARS[0]
+    const cash = city.cash
+    for (let k = 0; k < 60 * 20 && city.blaze === blaze; k++) {
+      step(city, { ...NO_CONTROLS, fire: true }, 1 / 60)
+    }
+    expect(city.blaze === null || city.blaze !== blaze).toBe(true)
+    expect(city.fireChain).toBe(1)
+    expect(city.cash).toBeGreaterThan(cash)
+    expect(starsOf(city.heat)).toBe(0)
   })
 
   it('is won when the last job the level asks for is done', () => {

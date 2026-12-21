@@ -67,7 +67,7 @@ function pressSwap() {
 function shopBuy(gun: Gun) {
   if (buy(city, gun)) copyHud()
 }
-const SPEAKER_COLORS: Record<string, string> = { 0: GIVER_COLORS[0], 1: GIVER_COLORS[1], 2: GIVER_COLORS[2], you: '#ffd60a', cop: '#4a8bff', civ: '#ffffff', mark: '#ff6b6b' }
+const SPEAKER_COLORS: Record<string, string> = { 0: GIVER_COLORS[0], 1: GIVER_COLORS[1], 2: GIVER_COLORS[2], you: '#ffd60a', cop: '#4a8bff', civ: '#ffffff', mark: '#ff6b6b', walker: '#d9f0ff', radio: '#ff8a5a' }
 const WEAPON_ICONS: Record<Weapon, string> = { fists: '👊', pistol: '🔫', smg: '🔫', shotgun: '🔫' }
 
 function onKey(event: KeyboardEvent) {

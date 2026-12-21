@@ -653,7 +653,7 @@ export function movingBoxes(city: City, frame: Frame, focus: { x: number; z: num
   for (const car of city.cars) {
     if (!near(car.x, car.z)) continue
     const spec = CARS[car.kind]
-    if (car.kind === 'fire' || car.kind === 'tank' || car.kind === 'plane' || car.kind === 'boat') {
+    if (car.kind === 'fire' || car.kind === 'tank' || car.kind === 'plane' || car.kind === 'boat' || car.kind === 'heli' || car.kind === 'barrier') {
       special(city, car, solid, see, glow, light)
       continue
     }
@@ -779,7 +779,7 @@ export function movingBoxes(city: City, frame: Frame, focus: { x: number; z: num
       see.add(fx.x, fx.y, fx.z, 0.5, 0.5, 0.5, 0, rgb(fx.kind === 'flash' ? '#fff27a' : '#ffd27a'), 1 - k, GLOW)
     }
   }
-  markers(city, solid, see)
+  markers(city, solid, see, glow)
 }
 
 /** A fire engine, a tank, a plane or a boat. */
@@ -810,6 +810,49 @@ function special(city: City, car: Car, solid: Boxes, see: Boxes, glow: Boxes, li
         const [kx, kz] = at(along, 0)
         solid.add(kx, 0.75 + bob, kz, 1, 0.9, 1.6, car.a, rgb('#b5894e'))
       }
+    }
+    return
+  }
+  if (car.kind === 'barrier') {
+    // A striped bar on two legs.
+    for (const side of [1, -1]) {
+      const [lx, lz] = at(side * 1.3, 0)
+      solid.add(lx, 0, lz, 0.2, 1, 0.6, car.a, rgb('#3a3d42'))
+    }
+    for (let k = 0; k < 4; k++) {
+      const [bx, bz] = at(-1.275 + k * 0.85, 0)
+      solid.add(bx, 0.8, bz, 0.85, 0.35, 0.25, car.a, car.wreck ? BLACK : rgb(k % 2 ? '#f2f2f2' : '#e04a3a'))
+    }
+    if (light.night > 0.05 && !car.wreck) {
+      const [fx, fz] = at(0, 0)
+      solid.add(fx, 1.15, fz, 0.25, 0.25, 0.25, 0, rgb(Math.floor(t * 3) % 2 ? '#ffb000' : '#5a3a00'), 1, Math.floor(t * 3) % 2 ? GLOW : 0)
+    }
+    return
+  }
+  if (car.kind === 'heli') {
+    const y = alt
+    // Its shadow, its searchlight on the ground below, the body, tail and spinning rotor.
+    see.add(car.x + alt * 0.3, 0.05, car.z + alt * 0.3, 7, 0.02, 3, car.a, BLACK, 0.25)
+    if (!car.wreck && car.hp > 0 && city.car >= -1) {
+      const target = city.car >= 0 ? city.cars.find(c => c.id === city.car) ?? city.player : city.player
+      glow.add(target.x, 0.31, target.z, 12, 0.01, 12, 0, rgb('#fff6d8'), 0.3 + 0.5 * light.night, FLARE)
+    }
+    solid.ball(car.x, y, car.z, 5.2, 2.6, 2.6, car.a, body)
+    const [gx, gz] = at(1.4, 0)
+    solid.ball(gx, y + 0.5, gz, 2.4, 1.6, 2.2, car.a, GLASS)
+    const [tx, tz] = at(-4, 0)
+    solid.add(tx, y + 1, tz, 4.4, 0.5, 0.5, car.a, body)
+    solid.add(tx - Math.cos(car.a) * 1.8, y + 1, tz - Math.sin(car.a) * 1.8, 0.4, 1.6, 0.2, car.a, body)
+    const spin = car.hp > 0 ? t * 30 : t * 8
+    for (const k of [0, Math.PI / 2]) solid.add(car.x, y + 2.7, car.z, 10, 0.08, 0.4, spin + k, rgb('#222222'))
+    solid.cylinder(car.x, y + 2.3, car.z, 0.4, 0.4, 0.4, 0, rgb('#222222'))
+    for (const side of [1, -1]) {
+      const [sx, sz] = at(0, side * 1.3)
+      solid.add(sx, y - 1.6, sz, 4, 0.15, 0.2, car.a, rgb('#222222'))
+    }
+    if (lights) {
+      const blink = Math.floor(t * 2) % 2 === 0
+      solid.add(car.x, y + 1.35, car.z, 0.3, 0.3, 0.3, 0, rgb(blink ? '#ff3b3b' : '#5a1414'), 1, blink ? GLOW : 0)
     }
     return
   }
@@ -911,7 +954,7 @@ function beam(see: Boxes, solid: Boxes, x: number, z: number, color: Rgb, t: num
   solid.add(x, 0.26, z, 4.2, 0.06, 4.2, t * 0.6, color, 1, GLOW)
 }
 
-function markers(city: City, solid: Boxes, see: Boxes) {
+function markers(city: City, solid: Boxes, see: Boxes, glow: Boxes) {
   const t = city.time
   const { world } = city
   const mission = city.mission
@@ -923,6 +966,11 @@ function markers(city: City, solid: Boxes, see: Boxes) {
   world.stashes.forEach((stash, k) => {
     if (!city.stashes[k] && Math.abs(stash.x - city.player.x) < 120 && Math.abs(stash.z - city.player.z) < 120) gunLying(solid, stash.x, stash.z, stash.weapon, t)
   })
+  if (city.blaze) {
+    beam(see, solid, city.blaze.x, city.blaze.z, rgb('#ff4a1a'), t, city.blaze.building.h + 14)
+    const b = city.blaze.building
+    glow.add(city.blaze.x, 0.31, city.blaze.z, b.x1 - b.x0 + 14, 0.01, b.z1 - b.z0 + 14, 0, rgb('#ff7a2a'), 0.5 * (city.blaze.hp / city.blaze.full), FLARE)
+  }
   const goal = objective(city)
   const target = goal.target
   if (target && mission && mission.kind !== 'hit') {
