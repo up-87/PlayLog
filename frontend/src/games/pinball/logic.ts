@@ -1,32 +1,31 @@
 import type { Level } from '../registry'
 
 /**
- * Pixel Pinball: one table of 160 × 256 pixels seen from above, tilted so the ball rolls down.
+ * Pixel Pinball: one table of 192 × 320 pixels seen from above, tilted so the ball rolls down, laid
+ * out as real tables are. The ball is shot from the lane on the right round the top arch; softly it
+ * drops into three top lanes over three pop bumpers (the blinking lane is a skill shot). The left
+ * orbit, with a spinner in it, takes the ball round the arch to the pops. A ramp from the middle
+ * rises over the left side and brings the ball back on a wire to the left inlane. A scoop on the
+ * left, a bank of three drop targets on the right; slingshots, inlanes and outlanes on both sides,
+ * a kickback in the left outlane.
  *
- * The shots: an orbit round the top (in on the left, out on the right, or the other way), a ramp
- * from the centre over the table onto the left inlane, a scoop on the left, a bank of three drop
- * targets, three top lanes over three pop bumpers, slingshots above the flippers, and an outlane
- * on the right with a kickback. The ball is shot from the lane on the right: softly it drops into
- * the top lanes (where one blinks for the skill shot), hard it goes round the orbit.
- *
- * The rules: the top lanes, all lit, raise the bonus multiplier and light the kickback; the
+ * The rules: the top lanes, all lit, raise the bonus multiplier and relight the kickback; the
  * flippers move the lit lanes. The drop targets light a lock at the scoop; two balls locked start
  * a three-ball multiball, when the ramp pays a jackpot that grows each time and, after two, the
  * scoop a super jackpot. Every third bank of targets lights an extra ball on the ramp. Shots made
  * one right after another are combos. When a ball drains, its bonus is counted, times the
- * multiplier. Pixels and seconds throughout; the table's own coordinates, the display above it
- * not counted.
+ * multiplier. Pixels and seconds throughout, in the table's own coordinates.
  */
-export const WIDTH = 160
-export const HEIGHT = 256
-export const BALL_R = 2.8
-const MAX_SPEED = 720
+export const WIDTH = 192
+export const HEIGHT = 320
+export const BALL_R = 4
+const MAX_SPEED = 560
 
 export type Vec = { x: number; y: number }
 const v = (x: number, y: number): Vec => ({ x, y })
 
 /** A wall: a capsule from [a] to [b], [r] thick; slingshots kick from it, the flap only stops balls coming from the table. */
-export type Wall = { a: Vec; b: Vec; r: number; bounce: number; kind?: 'sling' | 'flap' }
+export type Wall = { a: Vec; b: Vec; r: number; bounce: number; kind?: 'sling' | 'flap' | 'gate' }
 export type Bumper = Vec & { r: number; lit: number }
 export type Flipper = { side: 'left' | 'right'; pivot: Vec; length: number; rest: number; up: number; angle: number; omega: number; pressed: boolean }
 export type Ball = {
@@ -52,27 +51,34 @@ function arc(cx: number, cy: number, r: number, from: number, to: number, steps:
 }
 const chain = (points: Vec[], r = 1, bounce = 0.4): Wall[] => points.slice(1).map((point, n) => ({ a: points[n]!, b: point, r, bounce }))
 
-export const OUTER_ARC = arc(81.5, 76, 75.5, Math.PI, 2 * Math.PI, 36)
-export const INNER_ARC = [v(18, 150), ...arc(81.5, 76, 63.5, Math.PI, 1.62 * Math.PI, 24)]
-export const LANE_X = 143
-export const PLUNGER = v(150, 248)
-export const FLAP = { a: v(143, 100), b: v(156, 62) }
-export const LEFT_WALL = [v(6, 76), v(6, 172), v(44, 220)]
-export const RIGHT_GUIDE = [v(131, 182), v(131, 198), v(105, 221)]
-export const LEFT_SLING = [v(30, 162), v(30, 188), v(42, 198)] as const
-export const RIGHT_SLING = [v(119, 162), v(119, 188), v(107, 198)] as const
-export const OUTLANE_POST = v(137, 169)
-export const LANE_POSTS = [92, 105, 118, 131]
-export const POST_SPAN = [42, 55] as const
-export const LANES: readonly Vec[] = [v(98.5, 49), v(111.5, 49), v(124.5, 49)]
-export const TARGETS: readonly Vec[] = [v(21, 104), v(21, 114), v(21, 124)]
-export const TARGET_LENGTH = 7
-export const SCOOP = v(40, 96)
-export const SPINNER_Y = 136
-export const ORBIT_TOP = v(81.5, 6.5)
-export const KICKBACK_X = 131
-/** The ramp: from its mouth in the middle up over the scoop and down the left side to the inlane. */
-export const RAMP: readonly Vec[] = [v(60, 132), v(58, 110), v(53, 92), v(45, 77), v(34, 68), v(23, 70), v(15, 82), v(12, 100), v(12, 125), v(13, 150), v(16, 168), v(21, 180)]
+export const ARCH = { x: 96, y: 96, r: 92 }
+export const OUTER_ARC = arc(96, 96, 92, Math.PI, 2 * Math.PI, 44)
+/** The left orbit's inner wall: up the left side and round under the top-left of the arch. */
+export const INNER_ARC = [v(20, 182), ...arc(96, 96, 76, Math.PI, 1.42 * Math.PI, 26)]
+export const LANE_X = 172
+export const PLUNGER = v(180, 308)
+export const FLAP = { a: v(172, 112), b: v(187, 82) }
+/** The one-way gate at the top of the left orbit: a ball shot up the orbit passes, one coming round the arch from the right is turned back. */
+export const GATE = { a: v(77, 23), b: v(73, 5) }
+export const LEFT_WALL = [v(4, 96), v(4, 276), v(42, 318)]
+export const RIGHT_WALL = [v(LANE_X, 276), v(134, 318)]
+export const LEFT_GUIDE = [v(22, 224), v(22, 262), v(57, 276)]
+export const RIGHT_GUIDE = [v(154, 224), v(154, 262), v(119, 276)]
+export const LEFT_SLING = [v(38, 206), v(38, 246), v(52, 256)] as const
+export const RIGHT_SLING = [v(138, 206), v(138, 246), v(124, 256)] as const
+export const POSTS: readonly Vec[] = [v(22, 222), v(154, 222)]
+export const LANE_POSTS = [112, 126, 140, 154]
+export const POST_SPAN = [44, 60] as const
+export const LANES: readonly Vec[] = [v(119, 54), v(133, 54), v(147, 54)]
+export const TARGETS: readonly Vec[] = [v(160, 146), v(160, 159), v(160, 172)]
+export const TARGET_LENGTH = 10
+export const SCOOP = v(50, 132)
+export const SPINNER_Y = 170
+export const ORBIT_TOP = v(96, 9)
+export const KICKBACK = { left: 4, right: 22, top: 240, bottom: 258 }
+export const FLIPPER_Y = 288
+/** The ramp: from its mouth in the middle up over the left side, then down a wire to the left inlane. */
+export const RAMP: readonly Vec[] = [v(88, 178), v(87, 146), v(82, 118), v(71, 98), v(56, 88), v(42, 92), v(33, 106), v(30, 128), v(30, 160), v(30, 192), v(30, 230)]
 const RAMP_LENGTHS = RAMP.slice(1).map((point, n) => Math.hypot(point.x - RAMP[n]!.x, point.y - RAMP[n]!.y))
 export const RAMP_LENGTH = RAMP_LENGTHS.reduce((sum, each) => sum + each, 0)
 
@@ -80,38 +86,41 @@ export function walls(): Wall[] {
   return [
     ...chain(OUTER_ARC, 1.2),
     ...chain(LEFT_WALL, 1.2),
-    ...chain([v(157, 76), v(157, 262)], 1.2),
-    ...chain([v(LANE_X, 100), v(LANE_X, 262)], 1.2),
+    ...chain(RIGHT_WALL, 1.2),
+    ...chain([v(188, 96), v(188, HEIGHT + 10)], 1.2),
+    ...chain([v(LANE_X, FLAP.a.y), v(LANE_X, HEIGHT + 10)], 1.2),
     { a: FLAP.a, b: FLAP.b, r: 1, bounce: 0.3, kind: 'flap' },
+    { a: GATE.a, b: GATE.b, r: 1, bounce: 0.25, kind: 'gate' },
     ...chain(INNER_ARC, 1.2),
     // The slingshots: back and bottom dead, the inner edge kicks.
     ...chain([LEFT_SLING[0], LEFT_SLING[1], LEFT_SLING[2]], 1.5, 0.3),
     { a: LEFT_SLING[0], b: LEFT_SLING[2], r: 1.5, bounce: 0.5, kind: 'sling' },
     ...chain([RIGHT_SLING[0], RIGHT_SLING[1], RIGHT_SLING[2]], 1.5, 0.3),
     { a: RIGHT_SLING[2], b: RIGHT_SLING[0], r: 1.5, bounce: 0.5, kind: 'sling' },
-    // The right outlane's post and the guide into the flipper.
+    // The guides from the inlanes to the flippers, and the rubber posts between inlane and outlane.
+    ...chain(LEFT_GUIDE, 1.2),
     ...chain(RIGHT_GUIDE, 1.2),
-    { a: OUTLANE_POST, b: OUTLANE_POST, r: 2, bounce: 0.5 },
+    ...POSTS.map((post): Wall => ({ a: post, b: post, r: 2.5, bounce: 0.55 })),
     // Posts between the top lanes.
-    ...LANE_POSTS.map((x): Wall => ({ a: v(x, POST_SPAN[0]), b: v(x, POST_SPAN[1]), r: 1.2, bounce: 0.4 })),
+    ...LANE_POSTS.map((x): Wall => ({ a: v(x, POST_SPAN[0]), b: v(x, POST_SPAN[1]), r: 1.5, bounce: 0.4 })),
   ]
 }
 
 export function flippers(): Flipper[] {
   return [
-    { side: 'left', pivot: v(47, 226), length: 25, rest: 0.52, up: -0.5, angle: 0.52, omega: 0, pressed: false },
-    { side: 'right', pivot: v(102, 226), length: 25, rest: Math.PI - 0.52, up: Math.PI + 0.5, angle: Math.PI - 0.52, omega: 0, pressed: false },
+    { side: 'left', pivot: v(54, FLIPPER_Y), length: 30, rest: 0.5, up: -0.45, angle: 0.5, omega: 0, pressed: false },
+    { side: 'right', pivot: v(122, FLIPPER_Y), length: 30, rest: Math.PI - 0.5, up: Math.PI + 0.45, angle: Math.PI - 0.5, omega: 0, pressed: false },
   ]
 }
 export const tipOf = (flipper: Flipper) => v(flipper.pivot.x + Math.cos(flipper.angle) * flipper.length, flipper.pivot.y + Math.sin(flipper.angle) * flipper.length)
-export const FLIPPER_R = { pivot: 3.5, tip: 1.6 }
+export const FLIPPER_R = { pivot: 5, tip: 2.5 }
 
 // ---- The game ----
 
 export const RULES: Record<Level, { balls: number; gravity: number; save: number }> = {
-  easy: { balls: 5, gravity: 330, save: 12 },
-  medium: { balls: 3, gravity: 380, save: 8 },
-  hard: { balls: 3, gravity: 430, save: 5 },
+  easy: { balls: 5, gravity: 225, save: 12 },
+  medium: { balls: 3, gravity: 255, save: 8 },
+  hard: { balls: 3, gravity: 290, save: 5 },
 }
 
 /** Something that happened, for the screen to show: lights, sparks, words on the display. */
@@ -170,7 +179,7 @@ const newBall = (time: number): Ball => ({ x: PLUNGER.x, y: PLUNGER.y, vx: 0, vy
 export function newPinball(level: Level): Pinball {
   return {
     level, walls: walls(), flippers: flippers(),
-    bumpers: [{ x: 99, y: 74, r: 8, lit: 0 }, { x: 125, y: 74, r: 8, lit: 0 }, { x: 112, y: 95, r: 8, lit: 0 }],
+    bumpers: [{ x: 121, y: 88, r: 10, lit: 0 }, { x: 150, y: 86, r: 10, lit: 0 }, { x: 136, y: 112, r: 10, lit: 0 }],
     balls: [newBall(0)], time: 0, score: 0, ball: 1, ballsLeft: RULES[level].balls - 1, extraBalls: 0, bonusX: 1,
     lanes: [false, false, false], skillLane: 1, skillUntil: 0, targets: [true, true, true], banks: 0,
     lockLit: false, locked: 0, multiball: false, jackpot: 50000, jackpots: 0, superLit: false, extraLit: false, kickback: true,
@@ -183,7 +192,7 @@ function award(game: Pinball, kind: string, points: number, at: Vec) {
   game.score += points
   game.events.push({ kind, x: at.x, y: at.y, points })
 }
-const say = (game: Pinball, kind: string, value?: number) => game.events.push({ kind, x: 80, y: 120, value })
+const say = (game: Pinball, kind: string, value?: number) => game.events.push({ kind, x: WIDTH / 2, y: HEIGHT / 2, value })
 
 /** True once in [wait] seconds for [key]: a sensor touched again and again counts once. */
 function ready(game: Pinball, key: string, wait: number) {
@@ -215,7 +224,7 @@ export function setPlunger(game: Pinball, pulling: boolean) {
   game.charging = false
   const ball = waitingBall(game)
   if (ball) {
-    ball.vy = -(330 + 430 * game.charge)
+    ball.vy = -(250 + 360 * game.charge)
     if (game.saveArmed) {
       game.saveUntil = game.time + RULES[game.level].save
       game.saveArmed = false
@@ -304,7 +313,7 @@ export function step(game: Pinball, dt: number) {
   for (let n = 0; n < steps; n++) {
     for (const flipper of game.flippers) {
       const target = flipper.pressed ? flipper.up : flipper.rest
-      const turn = (flipper.pressed ? 32 : 18) * h
+      const turn = (flipper.pressed ? 21 : 13) * h
       const before = flipper.angle
       flipper.angle = Math.abs(target - flipper.angle) <= turn ? target : flipper.angle + Math.sign(target - flipper.angle) * turn
       flipper.omega = (flipper.angle - before) / h
@@ -331,10 +340,10 @@ export function step(game: Pinball, dt: number) {
 
 function kickOut(game: Pinball, ball: Ball) {
   ball.heldUntil = undefined
-  ball.x = SCOOP.x + 4
-  ball.y = SCOOP.y + 3
-  ball.vx = 120 + Math.sin(game.time * 7) * 25
-  ball.vy = 60
+  ball.x = SCOOP.x + 6
+  ball.y = SCOOP.y + 4
+  ball.vx = 95 + Math.sin(game.time * 7) * 20
+  ball.vy = 40
   ball.still = { x: ball.x, y: ball.y, since: game.time }
   game.events.push({ kind: 'kickout', x: SCOOP.x, y: SCOOP.y })
 }
@@ -349,7 +358,7 @@ function searchIfStuck(game: Pinball, ball: Ball) {
     ball.still = { x: ball.x, y: ball.y, since: game.time }
     return
   }
-  const cradled = game.flippers.some(flipper => flipper.pressed && Math.hypot(ball.x - flipper.pivot.x, ball.y - flipper.pivot.y) < flipper.length + 6)
+  const cradled = game.flippers.some(flipper => flipper.pressed && Math.hypot(ball.x - flipper.pivot.x, ball.y - flipper.pivot.y) < flipper.length + 8)
   if (!cradled && game.time - ball.still.since > 4) {
     ball.vx += (Math.sin(game.time * 13) > 0 ? 1 : -1) * 120
     ball.vy -= 200
@@ -370,12 +379,13 @@ function moveBall(game: Pinball, ball: Ball, h: number, gravity: number) {
 
   for (const wall of game.walls) {
     if (wall.kind === 'flap' && ball.inLane) continue
+    if (wall.kind === 'gate' && ball.vx > 0) continue
     const normal = collideCapsule(ball, wall.a, wall.b, wall.r, wall.r, wall.bounce)
     if (normal && wall.kind === 'sling') {
       const left = wall.a === LEFT_SLING[0]
       if (ready(game, left ? 'slingL' : 'slingR', 0.12)) {
-        ball.vx += normal.x * 210
-        ball.vy += normal.y * 210
+        ball.vx += normal.x * 150
+        ball.vy += normal.y * 150
         game.slingKick[left ? 'left' : 'right'] = 0.12
         award(game, 'sling', 30, ball)
       }
@@ -383,15 +393,15 @@ function moveBall(game: Pinball, ball: Ball, h: number, gravity: number) {
   }
   for (const flipper of game.flippers) {
     const omega = flipper.omega
-    collideCapsule(ball, flipper.pivot, tipOf(flipper), FLIPPER_R.pivot, FLIPPER_R.tip, 0.2, p => v(-omega * (p.y - flipper.pivot.y), omega * (p.x - flipper.pivot.x)))
+    collideCapsule(ball, flipper.pivot, tipOf(flipper), FLIPPER_R.pivot, FLIPPER_R.tip, 0.15, p => v(-omega * (p.y - flipper.pivot.y), omega * (p.x - flipper.pivot.x)))
   }
   game.bumpers.forEach((bumper, index) => {
     const normal = collideCapsule(ball, bumper, bumper, bumper.r, bumper.r, 0.5)
     if (!normal) return
     const out = ball.vx * normal.x + ball.vy * normal.y
-    if (out < 230) {
-      ball.vx += normal.x * (230 - out)
-      ball.vy += normal.y * (230 - out)
+    if (out < 175) {
+      ball.vx += normal.x * (175 - out)
+      ball.vy += normal.y * (175 - out)
     }
     if (ready(game, `bumper${index}`, 0.06)) {
       bumper.lit = 0.18
@@ -410,8 +420,8 @@ function moveBall(game: Pinball, ball: Ball, h: number, gravity: number) {
     ball.vx *= MAX_SPEED / speed
     ball.vy *= MAX_SPEED / speed
   }
-  if (ball.x > LANE_X && ball.y > 100) ball.inLane = true
-  else if (ball.y < 60) ball.inLane = false
+  if (ball.x > LANE_X && ball.y > FLAP.a.y) ball.inLane = true
+  else if (ball.y < 70) ball.inLane = false
   if (ball.inLane && ball.y >= PLUNGER.y && ball.vy > 0) {
     ball.x = PLUNGER.x
     ball.y = PLUNGER.y
@@ -441,13 +451,13 @@ function hitTarget(game: Pinball, index: number) {
 function sensors(game: Pinball, ball: Ball, py: number) {
   // The ramp's mouth: a ball going up it fast enough rides up.
   const mouth = RAMP[0]!
-  if (ball.vy < -110 && Math.abs(ball.x - mouth.x) < 6 && Math.abs(ball.y - mouth.y) < 4) {
-    ball.ramp = { s: 0, u: Math.hypot(ball.vx, ball.vy) * 0.92 }
+  if (ball.vy < -100 && Math.abs(ball.x - mouth.x) < 8 && Math.abs(ball.y - mouth.y) < 5) {
+    ball.ramp = { s: 0, u: Math.hypot(ball.vx, ball.vy) * 0.9 }
     game.events.push({ kind: 'rampIn', x: mouth.x, y: mouth.y })
     return
   }
   LANES.forEach((lane, index) => {
-    if (Math.hypot(ball.x - lane.x, ball.y - lane.y) > 4.5 || !ready(game, `lane${index}`, 0.5)) return
+    if (Math.hypot(ball.x - lane.x, ball.y - lane.y) > 6 || !ready(game, `lane${index}`, 0.5)) return
     if (game.time < game.skillUntil && index === game.skillLane) {
       game.skillUntil = 0
       award(game, 'skill', 20000, lane)
@@ -470,23 +480,23 @@ function sensors(game: Pinball, ball: Ball, py: number) {
     }
   })
   // The spinner across the orbit spins as long as the ball was fast.
-  if (ball.x < 18 && (py - SPINNER_Y) * (ball.y - SPINNER_Y) <= 0 && py !== ball.y) {
-    const spins = Math.max(1, Math.floor(Math.abs(ball.vy) / 35))
+  if (ball.x < 20 && (py - SPINNER_Y) * (ball.y - SPINNER_Y) <= 0 && py !== ball.y) {
+    const spins = Math.max(1, Math.floor(Math.abs(ball.vy) / 30))
     game.spinner = Math.min(4, game.spinner + spins / 4)
     game.tally.spins += spins
     award(game, 'spinner', 50 * spins, v(12, SPINNER_Y))
   }
-  if (Math.hypot(ball.x - ORBIT_TOP.x, ball.y - ORBIT_TOP.y) < 7 && ready(game, 'orbit', 1.2)) {
+  if (Math.hypot(ball.x - ORBIT_TOP.x, ball.y - ORBIT_TOP.y) < 9 && ready(game, 'orbit', 1.2)) {
     game.tally.orbits++
     award(game, 'orbit', 2500, ORBIT_TOP)
     shot(game, ORBIT_TOP)
   }
-  if (Math.hypot(ball.x - SCOOP.x, ball.y - SCOOP.y) < 4 && Math.hypot(ball.vx, ball.vy) < 420) scoop(game, ball)
-  // The kickback sends a ball in the right outlane back up.
-  if (game.kickback && ball.x > KICKBACK_X + 2 && ball.x < LANE_X && ball.y > 210 && ball.y < 222 && ball.vy > 0) {
+  if (Math.hypot(ball.x - SCOOP.x, ball.y - SCOOP.y) < 5 && Math.hypot(ball.vx, ball.vy) < 360) scoop(game, ball)
+  // The kickback sends a ball in the left outlane back up.
+  if (game.kickback && ball.x > KICKBACK.left && ball.x < KICKBACK.right && ball.y > KICKBACK.top && ball.y < KICKBACK.bottom && ball.vy > 0) {
     game.kickback = false
-    ball.vx = -15
-    ball.vy = -560
+    ball.vx = 10
+    ball.vy = -470
     say(game, 'kickback')
     game.events.push({ kind: 'kick', x: ball.x, y: ball.y })
   }
@@ -536,7 +546,7 @@ function scoop(game: Pinball, ball: Ball) {
 function rideRamp(game: Pinball, ball: Ball, h: number) {
   const ramp = ball.ramp!
   const share = ramp.s / RAMP_LENGTH
-  const slope = share < 0.35 ? -330 : share < 0.5 ? 0 : 190
+  const slope = share < 0.4 ? -230 : share < 0.55 ? 0 : 150
   ramp.u += (slope - 25 * Math.sign(ramp.u)) * h
   ramp.s += ramp.u * h
   const { at, dir } = rampPoint(ramp.s)
@@ -547,13 +557,13 @@ function rideRamp(game: Pinball, ball: Ball, h: number) {
     ball.ramp = undefined
     ball.vx = dir.x * ramp.u
     ball.vy = Math.abs(dir.y * ramp.u) + 20
-    ball.y = RAMP[0]!.y + 5
+    ball.y = RAMP[0]!.y + 7
     game.events.push({ kind: 'rampBack', x: ball.x, y: ball.y })
     return
   }
   if (ramp.s >= RAMP_LENGTH) {
     ball.ramp = undefined
-    const speed = Math.min(300, ramp.u)
+    const speed = Math.min(220, ramp.u)
     ball.vx = dir.x * speed
     ball.vy = dir.y * speed
     rampMade(game)
@@ -563,7 +573,7 @@ function rideRamp(game: Pinball, ball: Ball, h: number) {
 function rampMade(game: Pinball) {
   const at = RAMP[RAMP.length - 1]!
   game.tally.ramps++
-  shot(game, RAMP[3]!)
+  shot(game, RAMP[4]!)
   if (game.multiball) {
     award(game, 'jackpot', game.jackpot, at)
     say(game, 'jackpotSay', game.jackpot)
@@ -579,7 +589,7 @@ function rampMade(game: Pinball) {
 }
 
 function drain(game: Pinball) {
-  const lost = game.balls.filter(ball => ball.y > HEIGHT + 8 && !ball.ramp)
+  const lost = game.balls.filter(ball => ball.y > HEIGHT + 10 && !ball.ramp)
   if (!lost.length) return
   game.balls = game.balls.filter(ball => !lost.includes(ball))
   for (const ball of lost) {
@@ -600,7 +610,7 @@ function drain(game: Pinball) {
   // The ball is over: count its bonus first.
   const tally = game.tally
   const bonus = (tally.ramps * 2000 + tally.orbits * 1500 + tally.lanes * 1000 + tally.targets * 300 + tally.bumpers * 20 + tally.spins * 10) * game.bonusX
-  game.events.push({ kind: 'bonus', x: 80, y: 120, value: bonus, points: game.bonusX })
+  game.events.push({ kind: 'bonus', x: WIDTH / 2, y: HEIGHT / 2, value: bonus, points: game.bonusX })
   game.score += bonus
   game.bonusUntil = game.time + 2.4
 }

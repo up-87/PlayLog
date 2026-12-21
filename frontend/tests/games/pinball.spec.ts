@@ -22,7 +22,7 @@ const kinds = (game: pb.Pinball, seconds: number) => {
 function flipper(game: pb.Pinball) {
   for (const side of ['left', 'right'] as const) {
     const pivot = game.flippers.find(each => each.side === side)!.pivot
-    const near = game.balls.some(ball => !ball.ramp && ball.y > 205 && ball.y < 236 && ball.vy > 30 && Math.abs(ball.x - (pivot.x + (side === 'left' ? 12 : -12))) < 14)
+    const near = game.balls.some(ball => !ball.ramp && ball.y > 262 && ball.y < 300 && ball.vy > 30 && Math.abs(ball.x - (pivot.x + (side === 'left' ? 15 : -15))) < 17)
     pb.setFlipper(game, side, near)
   }
 }
@@ -35,7 +35,7 @@ describe('Pixel Pinball', () => {
   })
 
   it('a softer plunge drops into the top lanes', () => {
-    const lanes = [0.2, 0.3, 0.4, 0.5, 0.6].filter(hold => {
+    const lanes = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].filter(hold => {
       const game = pb.newPinball('medium')
       launch(game, hold)
       const seen = kinds(game, 3)
@@ -54,12 +54,12 @@ describe('Pixel Pinball', () => {
 
   it('a ball fast up the ramp rides it to the left inlane; a slow one rolls back', () => {
     const fast = pb.newPinball('medium')
-    Object.assign(fast.balls[0]!, { x: 60, y: 140, vx: 0, vy: -480, inLane: false })
+    Object.assign(fast.balls[0]!, { x: 88, y: 192, vx: 0, vy: -420, inLane: false })
     const seen = kinds(fast, 2)
     expect(seen.has('rampIn')).toBe(true)
     expect(seen.has('ramp')).toBe(true)
     const slow = pb.newPinball('medium')
-    Object.assign(slow.balls[0]!, { x: 60, y: 140, vx: 0, vy: -200, inLane: false })
+    Object.assign(slow.balls[0]!, { x: 88, y: 192, vx: 0, vy: -190, inLane: false })
     const back = kinds(slow, 2)
     expect(back.has('rampBack')).toBe(true)
     expect(back.has('ramp')).toBe(false)
@@ -76,14 +76,14 @@ describe('Pixel Pinball', () => {
     run(game, 3.5)
     expect(game.balls.length).toBe(3)
     const ball = game.balls[0]!
-    Object.assign(ball, { x: 60, y: 140, vx: 0, vy: -480, inLane: false, heldUntil: undefined })
+    Object.assign(ball, { x: 88, y: 192, vx: 0, vy: -420, inLane: false, heldUntil: undefined })
     expect(kinds(game, 2).has('jackpot')).toBe(true)
   })
 
   it('knocking down the bank lights the lock', () => {
     const game = pb.newPinball('medium')
     for (const target of pb.TARGETS) {
-      Object.assign(game.balls[0]!, { x: target.x + 8, y: target.y + 3, vx: -250, vy: 0, inLane: false })
+      Object.assign(game.balls[0]!, { x: target.x - 8, y: target.y + 4, vx: 250, vy: 0, inLane: false })
       run(game, 0.1)
     }
     expect(game.lockLit).toBe(true)
@@ -119,6 +119,7 @@ describe('Pixel Pinball', () => {
     }
     const idle = play(false)
     const active = play(true)
+    console.log('BOT', idle, active)
     expect(active.time).toBeGreaterThan(idle.time * 1.5)
     expect(idle.searches + active.searches).toBeLessThan(3)
   }, 30000)
