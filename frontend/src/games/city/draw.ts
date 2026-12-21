@@ -1,6 +1,6 @@
 import { Boxes, GLOW, rgb, shade, WINDOWS, type Rgb } from './engine'
 import { CARS, objective, speedOf, starsOf, type City, type Person } from './sim'
-import { BLOCKS, PITCH, ROAD, SIDEWALK, SIZE, node, type World } from './world'
+import { BLOCK, BLOCKS, exits, GRASS as GRASS_TILE, HILL, PIER, PITCH, ROAD, SAND as SAND_TILE, SIDEWALK, SIZE, TILES, TILE, URBAN, WATER, node, type Building, type World } from './world'
 
 /** What the city and everything in it look like, as boxes. */
 
@@ -14,6 +14,11 @@ const WHITE = rgb('#eeeeee')
 const BLACK = rgb('#141414')
 const GLASS = rgb('#243241')
 const TRUNK = rgb('#6b4a2b')
+const SEA = rgb('#2b6f9e')
+const SAND = rgb('#d9c48a')
+const GRASS_LAND = rgb('#6aa64f')
+const GRAVEL = rgb('#c9b98f')
+const CONCRETE = rgb('#9a978e')
 
 /** A number from 0 to 1 that depends only on where, for details that must stay put. */
 const hash = (x: number, z: number) => {
@@ -22,65 +27,172 @@ const hash = (x: number, z: number) => {
 }
 
 export function cityBoxes(world: World): Boxes {
-  const boxes = new Boxes(4096)
-  boxes.add(SIZE / 2, -1, SIZE / 2, SIZE + 400, 1, SIZE + 400, 0, ASPHALT)
-  // A low wall round the city.
-  for (const [x, z, sx, sz] of [[SIZE / 2, -0.6, SIZE + 1.2, 1.2], [SIZE / 2, SIZE + 0.6, SIZE + 1.2, 1.2], [-0.6, SIZE / 2, 1.2, SIZE], [SIZE + 0.6, SIZE / 2, 1.2, SIZE]] as const) {
-    boxes.add(x, 0, z, sx, 1.4, sz, 0, rgb('#6d6f75'))
-  }
-  // The middle lines, dashed between the crossings.
-  for (let k = 0; k <= BLOCKS; k++) {
-    const middle = node(k, k)
-    for (let n = 0; n < BLOCKS; n++) {
-      for (let d = n * PITCH + ROAD + 2; d < (n + 1) * PITCH - 2; d += 5) {
-        boxes.add(d + 1.25, 0, middle.z, 2.5, 0.03, 0.3, 0, LINE)
-        boxes.add(middle.x, 0, d + 1.25, 0.3, 0.03, 2.5, 0, LINE)
-      }
-      // Stripes to cross by at the start of each block's side.
-      for (let s = -ROAD / 2 + 1.5; s < ROAD / 2 - 1; s += 1.6) {
-        boxes.add(n * PITCH + ROAD + 1.2, 0, middle.z + s, 1.6, 0.03, 0.7, 0, WHITE)
-        boxes.add(middle.x + s, 0, n * PITCH + ROAD + 1.2, 0.7, 0.03, 1.6, 0, WHITE)
+  const boxes = new Boxes(8192)
+  // The sea, far beyond the map.
+  boxes.add(SIZE / 2, -2, SIZE / 2, SIZE + 1600, 1.6, SIZE + 1600, 0, SEA)
+  land(world, boxes)
+  // The roads: a square at each crossing, a strip along each road there is.
+  for (let j = 0; j <= BLOCKS; j++) {
+    for (let i = 0; i <= BLOCKS; i++) {
+      const ways = exits(world, i, j)
+      if (!ways.length) continue
+      const at = node(i, j)
+      boxes.add(at.x, -1, at.z, ROAD, 1, ROAD, 0, ASPHALT)
+      for (const [di, dj] of ways) {
+        if (di < 0 || dj < 0) continue
+        const mx = at.x + (di * PITCH) / 2
+        const mz = at.z + (dj * PITCH) / 2
+        boxes.add(mx, -1, mz, di ? BLOCK : ROAD, 1, dj ? BLOCK : ROAD, 0, ASPHALT)
+        // The middle line, dashed, and stripes to cross by at each end.
+        for (let d = ROAD / 2 + 2; d < PITCH - ROAD / 2 - 2; d += 5) {
+          boxes.add(at.x + di * (d + 1.25), 0, at.z + dj * (d + 1.25), di ? 2.5 : 0.3, 0.03, dj ? 2.5 : 0.3, 0, LINE)
+        }
+        for (const end of [ROAD / 2 + 1.2, PITCH - ROAD / 2 - 1.2]) {
+          for (let s = -ROAD / 2 + 1.5; s < ROAD / 2 - 1; s += 1.6) {
+            boxes.add(at.x + di * end + dj * s, 0, at.z + dj * end + di * s, di ? 1.6 : 0.7, 0.03, dj ? 1.6 : 0.7, 0, WHITE)
+          }
+        }
       }
     }
+  }
+  for (const park of world.parks) {
+    boxes.add((park.x0 + park.x1) / 2, 0, (park.z0 + park.z1) / 2, park.x1 - park.x0, 0.22, park.z1 - park.z0, 0, PAVEMENT)
+    boxes.add((park.x0 + park.x1) / 2, 0, (park.z0 + park.z1) / 2, park.x1 - park.x0 - SIDEWALK * 2, 0.3, park.z1 - park.z0 - SIDEWALK * 2, 0, GRASS)
+    // A gravel path round it.
+    for (const [x, z, sx, sz] of [
+      [(park.x0 + park.x1) / 2, park.z0 + 7, park.x1 - park.x0 - 14, 2], [(park.x0 + park.x1) / 2, park.z1 - 7, park.x1 - park.x0 - 14, 2],
+      [park.x0 + 7, (park.z0 + park.z1) / 2, 2, park.z1 - park.z0 - 14], [park.x1 - 7, (park.z0 + park.z1) / 2, 2, park.z1 - park.z0 - 14],
+    ] as const) boxes.add(x, 0, z, sx, 0.32, sz, 0, GRAVEL)
+  }
+  for (const pier of world.piers) {
+    const cx = (pier.x0 + pier.x1) / 2
+    const cz = (pier.z0 + pier.z1) / 2
+    boxes.add(cx, -1.2, cz, pier.x1 - pier.x0, 1.5, pier.z1 - pier.z0, 0, CONCRETE)
+    for (let x = pier.x0 + 4; x < pier.x1; x += 8) {
+      boxes.add(x, 0.3, pier.z0 + 0.5, 0.5, 0.6, 0.5, 0, BLACK)
+      boxes.add(x, 0.3, pier.z1 - 0.5, 0.5, 0.6, 0.5, 0, BLACK)
+    }
+    // The crane's boom out over the water, and its cab.
+    boxes.add(pier.x0 + 18, 10, cz, 26, 0.8, 1.2, 0, rgb('#e0b23a'))
+    boxes.add(pier.x0 + 6.5, 8.5, cz, 2.6, 2, 2.6, 0, rgb('#c99a2a'))
   }
   for (const block of world.blocks) {
     const { rect } = block
     const cx = (rect.x0 + rect.x1) / 2
     const cz = (rect.z0 + rect.z1) / 2
-    boxes.add(cx, 0, cz, rect.x1 - rect.x0, 0.22, rect.z1 - rect.z0, 0, PAVEMENT)
-    boxes.add(cx, 0, cz, rect.x1 - rect.x0 - 0.4, 0.24, rect.z1 - rect.z0 - 0.4, 0, KERB)
-    boxes.add(cx, 0, cz, rect.x1 - rect.x0 - 1, 0.25, rect.z1 - rect.z0 - 1, 0, PAVEMENT)
-    if (block.park) boxes.add(cx, 0, cz, rect.x1 - rect.x0 - SIDEWALK * 2, 0.3, rect.z1 - rect.z0 - SIDEWALK * 2, 0, GRASS)
-    for (const b of block.buildings) {
-      const bx = (b.x0 + b.x1) / 2
-      const bz = (b.z0 + b.z1) / 2
-      const w = b.x1 - b.x0
-      const d = b.z1 - b.z0
-      const color = rgb(b.color)
-      if (b.kind === 'tree') {
-        boxes.add(bx, 0.3, bz, 0.5, 2, 0.5, 0, TRUNK)
-        boxes.add(bx, 2, bz, 2.6, b.h - 2, 2.6, hash(bx, bz), color)
-        continue
-      }
-      boxes.add(bx, 0.25, bz, w, b.h, d, 0, color, 1, WINDOWS)
-      const top = b.h + 0.25
-      boxes.add(bx, top, bz, w - 0.6, 0.5, d - 0.6, 0, shade(color, 0.72))
-      if (b.kind === 'house') {
-        // Something on the roof now and then.
-        if (hash(bx, bz) > 0.4) boxes.add(bx + (hash(bz, bx) - 0.5) * w * 0.5, top, bz + (hash(bx + 1, bz) - 0.5) * d * 0.5, 2, 1.4, 2, 0, rgb('#9aa0a6'))
-        if (hash(bx + 3, bz) > 0.75) boxes.add(bx - w * 0.25, top, bz - d * 0.2, 1, 3, 1, 0, rgb('#5a5f66'))
-      } else if (b.kind === 'hospital') {
-        boxes.add(bx, top + 0.5, bz, 8, 0.15, 2.4, 0, rgb('#e23c3c'), 1, GLOW)
-        boxes.add(bx, top + 0.5, bz, 2.4, 0.15, 8, 0, rgb('#e23c3c'), 1, GLOW)
-      } else if (b.kind === 'police') {
-        boxes.add(bx, top + 0.5, bz, w - 3, 0.6, 1, 0, rgb('#2f6bff'), 1, GLOW)
-      } else if (b.kind === 'garage' || b.kind === 'spray') {
-        boxes.add(bx, 0.25, b.z1 + 0.05, w * 0.5, 4, 0.2, 0, shade(color, 0.5))
-        if (b.kind === 'spray') boxes.add(bx, 4.5, b.z1 + 0.1, w * 0.6, 0.8, 0.2, 0, rgb('#ff4fd8'), 1, GLOW)
-      }
+    if (block.kind === 'city' || block.kind === 'docks' || (block.kind === 'park' && !world.parks.some(p => cx > p.x0 && cx < p.x1 && cz > p.z0 && cz < p.z1))) {
+      boxes.add(cx, 0, cz, rect.x1 - rect.x0, 0.22, rect.z1 - rect.z0, 0, PAVEMENT)
+      boxes.add(cx, 0, cz, rect.x1 - rect.x0 - 0.4, 0.24, rect.z1 - rect.z0 - 0.4, 0, KERB)
+      boxes.add(cx, 0, cz, rect.x1 - rect.x0 - 1, 0.25, rect.z1 - rect.z0 - 1, 0, block.kind === 'docks' ? CONCRETE : PAVEMENT)
+      if (block.kind === 'park') boxes.add(cx, 0, cz, rect.x1 - rect.x0 - SIDEWALK * 2, 0.3, rect.z1 - rect.z0 - SIDEWALK * 2, 0, GRASS)
     }
+    for (const b of block.buildings) building(boxes, b)
   }
   return boxes
+}
+
+function building(boxes: Boxes, b: Building) {
+  const bx = (b.x0 + b.x1) / 2
+  const bz = (b.z0 + b.z1) / 2
+  const w = b.x1 - b.x0
+  const d = b.z1 - b.z0
+  const color = rgb(b.color)
+  switch (b.kind) {
+    case 'tree': {
+      const base = b.base ?? 0.3
+      boxes.add(bx, base, bz, 0.5, 2, 0.5, 0, TRUNK)
+      boxes.add(bx, base + 1.7, bz, 2.6, b.h - 2, 2.6, hash(bx, bz), color)
+      return
+    }
+    case 'pond':
+      boxes.add(bx, 0, bz, w + 1.6, 0.33, d + 1.6, 0, SAND)
+      boxes.add(bx, 0, bz, w, 0.36, d, 0, rgb(b.color))
+      return
+    case 'container': {
+      const levels = Math.round(b.h / 2.6)
+      for (let k = 0; k < levels; k++) boxes.add(bx, 0.25 + k * 2.6, bz, w, 2.5, d, 0, shade(color, k % 2 ? 0.85 : 1))
+      return
+    }
+    case 'crane':
+      boxes.add(bx, 0.3, bz, w, b.h, d, 0, color)
+      return
+    case 'ship':
+      boxes.add(bx, -1.5, bz, w, b.h + 1.5, d, 0, color)
+      boxes.add(bx, b.h, bz, w - 1, 0.3, d - 1, 0, rgb('#8a7a5a'))
+      boxes.add(b.x0 + 5, b.h, bz, 6, 5, d - 1.5, 0, WHITE, 1, WINDOWS)
+      boxes.add(b.x0 + 4, b.h + 5, bz, 1.6, 3, 1.6, 0, rgb('#222222'))
+      for (let x = b.x0 + 12; x < b.x1 - 3; x += 6.5) boxes.add(x, b.h + 0.3, bz, 6, 2.5, d - 2, 0, rgb(['#c23b22', '#2f6fb0', '#d9822b', '#2f8f5a'][Math.floor(x) % 4]!))
+      return
+    case 'warehouse':
+      boxes.add(bx, 0.25, bz, w, b.h, d, 0, color)
+      for (let z = b.z0 + 1; z < b.z1; z += 2) boxes.add(bx, b.h + 0.25, z, w, 0.2, 0.8, 0, shade(color, 0.8))
+      boxes.add(b.x1 + 0.05, 0.25, bz, 0.2, 4.5, d * 0.4, 0, shade(color, 0.5))
+      return
+    default:
+      break
+  }
+  boxes.add(bx, 0.25, bz, w, b.h, d, 0, color, 1, WINDOWS)
+  const top = b.h + 0.25
+  boxes.add(bx, top, bz, w - 0.6, 0.5, d - 0.6, 0, shade(color, 0.72))
+  if (b.kind === 'house') {
+    // Something on the roof now and then.
+    if (hash(bx, bz) > 0.4) boxes.add(bx + (hash(bz, bx) - 0.5) * w * 0.5, top, bz + (hash(bx + 1, bz) - 0.5) * d * 0.5, 2, 1.4, 2, 0, rgb('#9aa0a6'))
+    if (hash(bx + 3, bz) > 0.75) boxes.add(bx - w * 0.25, top, bz - d * 0.2, 1, 3, 1, 0, rgb('#5a5f66'))
+  } else if (b.kind === 'hospital') {
+    boxes.add(bx, top + 0.5, bz, 8, 0.15, 2.4, 0, rgb('#e23c3c'), 1, GLOW)
+    boxes.add(bx, top + 0.5, bz, 2.4, 0.15, 8, 0, rgb('#e23c3c'), 1, GLOW)
+  } else if (b.kind === 'police') {
+    boxes.add(bx, top + 0.5, bz, w - 3, 0.6, 1, 0, rgb('#2f6bff'), 1, GLOW)
+  } else if (b.kind === 'garage' || b.kind === 'spray') {
+    boxes.add(bx, 0.25, b.z1 + 0.05, w * 0.5, 4, 0.2, 0, shade(color, 0.5))
+    if (b.kind === 'spray') boxes.add(bx, 4.5, b.z1 + 0.1, w * 0.6, 0.8, 0.2, 0, rgb('#ff4fd8'), 1, GLOW)
+  }
+}
+
+/** The colour of a hill's square by its height: meadow, scrub, rock, then snow at the top. */
+/** Soft patches of lighter and darker ground, 0 to 2, that follow no grid. */
+const tintOf = (tx: number, tz: number) => {
+  const n = Math.sin(tx * 0.21 + 1.3) * Math.cos(tz * 0.17 + 0.4) + 0.55 * Math.sin((tx + tz) * 0.11 + 2) + 0.35 * Math.sin(tx * 0.53 - tz * 0.41)
+  return n > 0.55 ? 2 : n > -0.35 ? 1 : 0
+}
+const TINTS = [0.9, 1, 1.07]
+function hillColor(h: number, tx: number, tz: number): Rgb {
+  const tint = TINTS[tintOf(tx, tz)]!
+  const base = h < 6 ? '#5f9a46' : h < 12 ? '#4c8438' : h < 20 ? '#6e6a52' : h < 36 ? '#86837b' : '#e9eef1'
+  return shade(rgb(base), tint)
+}
+
+/** The land outside the city, square by square, runs of the same kind along a row made one box. */
+function land(world: World, boxes: Boxes) {
+  for (let tz = 0; tz < TILES; tz++) {
+    let tx = 0
+    while (tx < TILES) {
+      const k = tz * TILES + tx
+      const g = world.ground[k]!
+      if (g === WATER || g === URBAN || g === PIER) { tx++; continue }
+      const step = g === HILL ? Math.max(2, Math.round(world.height[k]! / 2) * 2) : 0
+      const color = g === HILL ? hillColor(step, tx, tz) : shade(g === SAND_TILE ? SAND : GRASS_LAND, TINTS[tintOf(tx, tz)]!)
+      let end = tx + 1
+      while (end < TILES) {
+        const n = tz * TILES + end
+        const same = world.ground[n] === g && (g !== HILL || (Math.max(2, Math.round(world.height[n]! / 2) * 2) === step && tintOf(end, tz) === tintOf(tx, tz))) && tintOf(end, tz) === tintOf(tx, tz)
+        if (!same) break
+        end++
+      }
+      const top = g === HILL ? step : g === SAND_TILE ? 0.02 : 0.06
+      boxes.add(((tx + end) / 2) * TILE, -1.5, (tz + 0.5) * TILE, (end - tx) * TILE, top + 1.5, TILE, 0, color)
+      // Bushes, flowers and stones here and there, where nothing grows tall.
+      for (let t = tx; t < end; t++) {
+        const r = hash(t * 7.13, tz * 3.71)
+        const x = (t + hash(tz, t)) * TILE
+        const z = (tz + hash(t + 0.5, tz)) * TILE
+        if (g === GRASS_TILE && r < 0.07) boxes.add(x, top, z, 1.4, 0.9, 1.2, r * 40, shade(rgb('#3f7a34'), 0.9 + r))
+        else if (g === GRASS_TILE && r < 0.1) boxes.add(x, top, z, 0.35, 0.3, 0.35, 0, rgb(['#f2e14b', '#f28fb0', '#ffffff', '#b98ff2'][Math.floor(r * 400) % 4]!))
+        else if ((g === HILL && r < 0.05) || (g === SAND_TILE && r < 0.025)) boxes.add(x, top, z, 1.2 + r * 10, 0.7, 1 + r * 8, r * 30, rgb('#8d8a84'))
+      }
+      tx = end
+    }
+  }
 }
 
 const hurt = (color: Rgb, part: number): Rgb => shade(color, 0.35 + 0.65 * part)

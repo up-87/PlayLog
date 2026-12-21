@@ -1,10 +1,12 @@
 import { Random } from '../random'
 
 /**
- * Getaway City's map: a square grid of blocks with roads between them, dealt from the seed. Units
- * are metres, more or less; x runs east, z south. Roads have two lanes, traffic keeps right.
+ * Getaway City's map, dealt from the seed: a valley with mountains along its north and west, a sea
+ * coast in its east and south, and a city of blocks and two-lane roads in the flat land between,
+ * its edge as ragged as the land lets it be. Units are metres; x runs east, z south. Traffic keeps
+ * right.
  */
-export const BLOCKS = 9
+export const BLOCKS = 14
 export const ROAD = 12
 export const BLOCK = 32
 export const PITCH = BLOCK + ROAD
@@ -12,6 +14,9 @@ export const SIDEWALK = 3
 /** How far a lane's middle is from its road's middle. */
 export const LANE = 3
 export const SIZE = BLOCKS * PITCH + ROAD
+/** The land outside the city comes in squares this many metres wide. */
+export const TILE = 4
+export const TILES = Math.ceil(SIZE / TILE)
 
 export type Vec = { x: number; z: number }
 export type Rect = { x0: number; z0: number; x1: number; z1: number }
@@ -19,11 +24,32 @@ export type Rect = { x0: number; z0: number; x1: number; z1: number }
 export type Turf = 0 | 1 | 2
 export const DOWNTOWN: Turf = 2
 
-export type Building = Rect & { h: number; color: string; kind: 'house' | 'tree' | 'hospital' | 'police' | 'garage' | 'spray' }
-export type Block = { i: number; j: number; rect: Rect; turf: Turf; park: boolean; buildings: Building[] }
+/** What a square of land is. */
+export const WATER = 0
+export const SAND = 1
+export const GRASS = 2
+export const HILL = 3
+export const URBAN = 4
+export const PIER = 5
+
+export type BuildingKind = 'house' | 'tree' | 'hospital' | 'police' | 'garage' | 'spray' | 'pond' | 'container' | 'crane' | 'warehouse' | 'ship'
+export type Building = Rect & { h: number; color: string; kind: BuildingKind; base?: number }
+export type BlockKind = 'city' | 'park' | 'docks' | 'land'
+export type Block = { i: number; j: number; rect: Rect; turf: Turf; kind: BlockKind; buildings: Building[]; bounds: Rect }
 
 export type World = {
   blocks: Block[]
+  /** Each square of land's kind, row by row from the north-west. */
+  ground: Uint8Array
+  /** Each square's height: above 0 a hill, which nothing gets through. */
+  height: Float32Array
+  /** Each crossing's roads, a bit for each of [DIRECTIONS]. */
+  roads: Uint8Array
+  /** The big parks: a few blocks together, without roads between them. */
+  parks: Rect[]
+  piers: Rect[]
+  /** Where the turfs part: blocks west of the first are the first gang's, east of the second the second's. */
+  cuts: [number, number]
   hospital: Vec
   station: Vec
   spray: Vec
@@ -33,14 +59,7 @@ export type World = {
   garages: [Vec, Vec, Vec]
 }
 
-/** Which turf a column of blocks lies in: the west belongs to the first gang, the east to the second. */
-export function turfOfColumn(i: number): Turf {
-  return i < 3 ? 0 : i >= BLOCKS - 3 ? 1 : DOWNTOWN
-}
-
-export function turfAt(x: number, _z?: number): Turf {
-  return turfOfColumn(Math.max(0, Math.min(BLOCKS - 1, Math.floor((x - ROAD) / PITCH))))
-}
+export const DIRECTIONS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]]
 
 export function blockRect(i: number, j: number): Rect {
   const x0 = i * PITCH + ROAD
@@ -53,9 +72,42 @@ export function node(i: number, j: number): Vec {
   return { x: i * PITCH + ROAD / 2, z: j * PITCH + ROAD / 2 }
 }
 
-export function nearestNode(x: number, z: number): [number, number] {
-  const clamp = (v: number) => Math.max(0, Math.min(BLOCKS, Math.round(v)))
-  return [clamp((x - ROAD / 2) / PITCH), clamp((z - ROAD / 2) / PITCH)]
+const nodeIndex = (i: number, j: number) => j * (BLOCKS + 1) + i
+const inGrid = (i: number, j: number) => i >= 0 && j >= 0 && i <= BLOCKS && j <= BLOCKS
+
+/** The ways out of crossing (i, j) that have a road. */
+export function exits(world: World, i: number, j: number): [number, number][] {
+  if (!inGrid(i, j)) return []
+  const bits = world.roads[nodeIndex(i, j)]!
+  return DIRECTIONS.filter((_, k) => bits & (1 << k)) as [number, number][]
+}
+
+export function hasRoad(world: World, i: number, j: number, di: number, dj: number): boolean {
+  return exits(world, i, j).some(([a, b]) => a === di && b === dj)
+}
+
+/** The nearest crossing that has roads. */
+export function nearestNode(world: World, x: number, z: number): [number, number] {
+  const ci = Math.round((x - ROAD / 2) / PITCH)
+  const cj = Math.round((z - ROAD / 2) / PITCH)
+  let best: [number, number] = [ci, cj]
+  let bestD = Infinity
+  for (let r = 0; r < BLOCKS && bestD === Infinity; r++) {
+    for (let j = cj - r; j <= cj + r; j++) {
+      for (let i = ci - r; i <= ci + r; i++) {
+        if (!inGrid(i, j) || !world.roads[nodeIndex(i, j)]) continue
+        const at = node(i, j)
+        const d = Math.hypot(at.x - x, at.z - z)
+        if (d < bestD) { bestD = d; best = [i, j] }
+      }
+    }
+  }
+  return best
+}
+
+export function turfAt(world: World, x: number): Turf {
+  const i = Math.floor((x - ROAD) / PITCH)
+  return i < world.cuts[0] ? 0 : i >= world.cuts[1] ? 1 : DOWNTOWN
 }
 
 /** Whether a point is on a road (not on a block). */
@@ -70,86 +122,332 @@ const PALETTES: Record<Turf, string[]> = {
   1: ['#5b4a7a', '#6e5a91', '#4a4560', '#7f6aa3', '#5d5470', '#8a7fa8'],
   2: ['#5f7f9a', '#6c8aa3', '#4e6b85', '#8aa0b3', '#3f5f7a', '#7895ab', '#9aa7b0'],
 }
+const TREES = ['#2f8f46', '#3a9e52', '#277a3c', '#4a8f3a']
+
+export function groundAt(world: World, x: number, z: number): number {
+  const tx = Math.floor(x / TILE)
+  const tz = Math.floor(z / TILE)
+  if (tx < 0 || tz < 0 || tx >= TILES || tz >= TILES) return HILL
+  return world.ground[tz * TILES + tx]!
+}
+
+/** Whether nothing can pass the square there: the sea, a pond's edge or a hill. */
+export function blockedAt(world: World, x: number, z: number): boolean {
+  const g = groundAt(world, x, z)
+  return g === WATER || g === HILL
+}
 
 export function makeWorld(seed: string): World {
   const random = new Random(seed, 'city|world')
-  const blocks: Block[] = []
-  // The special places, each in a block of its own; the rest is houses and some parks.
-  const all: [number, number][] = []
-  for (let j = 0; j < BLOCKS; j++) for (let i = 0; i < BLOCKS; i++) all.push([i, j])
-  const inTurf = (turf: Turf) => random.shuffle(all.filter(([i, j]) => turfOfColumn(i) === turf && j > 0 && j < BLOCKS - 1))
+  const phase = Array.from({ length: 8 }, () => random.next() * Math.PI * 2)
+  const wobble = (v: number, a: number, b: number) => Math.sin(v / a + phase[b]!) + 0.45 * Math.sin(v / (a * 0.37) + phase[b + 1]!)
+  // The coasts, east and south, and the mountains: along the north and west, and one big one.
+  const coastX = (z: number) => SIZE - 58 + 20 * wobble(z, 80, 0)
+  const coastZ = (x: number) => SIZE - 52 + 18 * wobble(x, 70, 2)
+  const peak = { x: SIZE * (0.16 + random.next() * 0.08), z: SIZE * (0.16 + random.next() * 0.1), r: 120 + random.next() * 30 }
+  const lump = (x: number, z: number) => Math.sin(x / 19 + phase[4]!) * Math.cos(z / 23 + phase[5]!) + 0.5 * Math.sin((x + z) / 11 + phase[6]!)
+  const heightAt = (x: number, z: number) => {
+    const edge = Math.min(x, z) - (14 + 10 * wobble(x + z, 60, 4))
+    const ridge = edge < 40 ? 34 * Math.pow(1 - Math.max(0, edge) / 40, 1.3) : 0
+    const d = Math.hypot(x - peak.x, z - peak.z) / peak.r
+    const mountain = d < 1 ? 62 * Math.pow(1 - d, 1.5) : 0
+    const h = Math.max(ridge, mountain)
+    return h > 0 ? h + lump(x, z) * Math.min(4, h * 0.3) : 0
+  }
+
+  const ground = new Uint8Array(TILES * TILES)
+  const height = new Float32Array(TILES * TILES)
+  for (let tz = 0; tz < TILES; tz++) {
+    for (let tx = 0; tx < TILES; tx++) {
+      const x = tx * TILE + TILE / 2
+      const z = tz * TILE + TILE / 2
+      const k = tz * TILES + tx
+      const sea = Math.min(coastX(z) - x, coastZ(x) - z)
+      const h = heightAt(x, z)
+      if (sea < 0) ground[k] = WATER
+      else if (h > 1.2) { ground[k] = HILL; height[k] = h }
+      else ground[k] = sea < 12 + 3 * wobble(x - z, 30, 6) ? SAND : GRASS
+    }
+  }
+  const tileOf = (x: number, z: number) => ground[Math.max(0, Math.min(TILES - 1, Math.floor(z / TILE))) * TILES + Math.max(0, Math.min(TILES - 1, Math.floor(x / TILE)))]!
+  /** Whether a whole rectangle is flat dry land. */
+  const flat = (r: Rect) => {
+    for (let z = r.z0; z <= r.z1; z += TILE / 2) for (let x = r.x0; x <= r.x1; x += TILE / 2) if (tileOf(x, z) !== GRASS) return false
+    return true
+  }
+
+  // The city: blocks on flat land with room for their roads round them, in a ragged round shape.
+  const candidate: boolean[] = []
+  let ci = 0
+  let cj = 0
+  let count = 0
+  for (let j = 0; j < BLOCKS; j++) {
+    for (let i = 0; i < BLOCKS; i++) {
+      const r = blockRect(i, j)
+      const ok = flat({ x0: r.x0 - ROAD, z0: r.z0 - ROAD, x1: r.x1 + ROAD, z1: r.z1 + ROAD })
+      candidate.push(ok)
+      if (ok) { ci += i; cj += j; count++ }
+    }
+  }
+  ci /= count || 1
+  cj /= count || 1
+  // Leaning towards the east coast, so the city has a waterfront.
+  ci += 1.3
+  const inCity = (i: number, j: number) => {
+    if (i < 0 || j < 0 || i >= BLOCKS || j >= BLOCKS || !candidate[j * BLOCKS + i]) return false
+    const angle = Math.atan2(j - cj, i - ci)
+    return Math.hypot(i - ci, j - cj) < 6.1 + 1.1 * Math.sin(angle * 3 + phase[7]!) + 0.7 * Math.sin(angle * 5 + phase[0]!)
+  }
+  // Only the largest piece joined together, so every road leads everywhere.
+  const kinds: BlockKind[] = Array.from({ length: BLOCKS * BLOCKS }, () => 'land')
+  {
+    let best: number[] = []
+    const seen = new Set<number>()
+    for (let start = 0; start < BLOCKS * BLOCKS; start++) {
+      if (seen.has(start) || !inCity(start % BLOCKS, Math.floor(start / BLOCKS))) continue
+      const piece = [start]
+      seen.add(start)
+      for (let n = 0; n < piece.length; n++) {
+        const i = piece[n]! % BLOCKS
+        const j = Math.floor(piece[n]! / BLOCKS)
+        for (const [di, dj] of DIRECTIONS) {
+          const k = (j + dj) * BLOCKS + i + di
+          if (inCity(i + di, j + dj) && !seen.has(k)) { seen.add(k); piece.push(k) }
+        }
+      }
+      if (piece.length > best.length) best = piece
+    }
+    for (const k of best) kinds[k] = 'city'
+  }
+  const kindOf = (i: number, j: number): BlockKind => (i < 0 || j < 0 || i >= BLOCKS || j >= BLOCKS ? 'land' : kinds[j * BLOCKS + i]!)
+  const urban = (i: number, j: number) => kindOf(i, j) !== 'land'
+
+  /** How far east of a block's road the sea begins, if near enough for piers. */
+  const seaBeyond = (r: Rect) => {
+    for (let d = 0; d <= 48; d += 2) if ([r.z0 + 8, r.z1 - 8].every(z => tileOf(r.x1 + ROAD + d, z) === WATER)) return d
+    return undefined
+  }
+  // The docks: city blocks on the east coast, with the sea close beyond their road.
+  const shore = random.shuffle(Array.from({ length: BLOCKS * BLOCKS }, (_, k) => k).filter(k => {
+    const i = k % BLOCKS
+    const j = Math.floor(k / BLOCKS)
+    if (kinds[k] !== 'city' || urban(i + 1, j)) return false
+    return seaBeyond(blockRect(i, j)) !== undefined
+  }))
+  const docks: number[] = []
+  for (const k of shore) {
+    if (docks.length >= 3) break
+    if (!docks.length || docks.some(d => Math.abs(Math.floor(d / BLOCKS) - Math.floor(k / BLOCKS)) === 1 && d % BLOCKS === k % BLOCKS)) docks.push(k)
+  }
+  for (const k of docks) kinds[k] = 'docks'
+
+  // Big parks: two by two blocks, the roads inside them gone.
+  const parks: Rect[] = []
+  const closed = new Set<string>()
+  for (const k of random.shuffle(Array.from({ length: BLOCKS * BLOCKS }, (_, n) => n))) {
+    if (parks.length >= 2) break
+    const i = k % BLOCKS
+    const j = Math.floor(k / BLOCKS)
+    const square = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]] as const
+    if (!square.every(([a, b]) => kindOf(a, b) === 'city')) continue
+    // Not right beside another park, and not where the inner roads hold the city together alone.
+    if (parks.some(p => Math.abs(p.x0 - blockRect(i, j).x0) < PITCH * 3 && Math.abs(p.z0 - blockRect(i, j).z0) < PITCH * 3)) continue
+    for (const [a, b] of square) kinds[b * BLOCKS + a] = 'park'
+    const centre = [i + 1, j + 1] as const
+    for (const [di, dj] of DIRECTIONS) closed.add(`${centre[0]},${centre[1]},${di},${dj}`).add(`${centre[0] + di},${centre[1] + dj},${-di},${-dj}`)
+    parks.push({ x0: blockRect(i, j).x0, z0: blockRect(i, j).z0, x1: blockRect(i + 1, j + 1).x1, z1: blockRect(i + 1, j + 1).z1 })
+  }
+
+  // The roads: along every side of a block of the city.
+  const roads = new Uint8Array((BLOCKS + 1) * (BLOCKS + 1))
+  for (let j = 0; j <= BLOCKS; j++) {
+    for (let i = 0; i <= BLOCKS; i++) {
+      DIRECTIONS.forEach(([di, dj], bit) => {
+        if (!inGrid(i + di, j + dj) || closed.has(`${i},${j},${di},${dj}`)) return
+        // The two blocks either side of the road from (i, j) towards (i + di, j + dj).
+        const sides = di ? [[Math.min(i, i + di), j - 1], [Math.min(i, i + di), j]] : [[i - 1, Math.min(j, j + dj)], [i, Math.min(j, j + dj)]]
+        if (sides.some(([a, b]) => urban(a!, b!))) roads[nodeIndex(i, j)]! |= 1 << bit
+      })
+    }
+  }
+  // The ground under the city is the city's.
+  const pave = (r: Rect) => {
+    for (let tz = Math.floor(r.z0 / TILE); tz < Math.ceil(r.z1 / TILE); tz++) for (let tx = Math.floor(r.x0 / TILE); tx < Math.ceil(r.x1 / TILE); tx++) if (tx >= 0 && tz >= 0 && tx < TILES && tz < TILES) ground[tz * TILES + tx] = URBAN
+  }
+  for (let j = 0; j <= BLOCKS; j++) {
+    for (let i = 0; i <= BLOCKS; i++) {
+      const bits = roads[nodeIndex(i, j)]!
+      if (!bits) continue
+      const at = node(i, j)
+      pave({ x0: at.x - ROAD / 2, z0: at.z - ROAD / 2, x1: at.x + ROAD / 2, z1: at.z + ROAD / 2 })
+      if (bits & 1) pave({ x0: at.x, z0: at.z - ROAD / 2, x1: at.x + PITCH, z1: at.z + ROAD / 2 })
+      if (bits & 2) pave({ x0: at.x - ROAD / 2, z0: at.z, x1: at.x + ROAD / 2, z1: at.z + PITCH })
+    }
+  }
+  for (let k = 0; k < kinds.length; k++) if (kinds[k] !== 'land') pave(blockRect(k % BLOCKS, Math.floor(k / BLOCKS)))
+  for (const park of parks) pave(park)
+
+  // The turfs, by the city's own width: its west third, its east third, downtown between.
+  const columns = kinds.map((kind, k) => (kind === 'land' ? -1 : k % BLOCKS)).filter(i => i >= 0)
+  const lo = Math.min(...columns)
+  const hi = Math.max(...columns)
+  const third = (hi - lo + 1) / 3
+  const cuts: [number, number] = [Math.round(lo + third), Math.round(hi + 1 - third)]
+  const turfOf = (i: number): Turf => (i < cuts[0] ? 0 : i >= cuts[1] ? 1 : DOWNTOWN)
+
+  // The special places, each in a city block of its own.
+  const cityBlocks = (turf: Turf) => random.shuffle(kinds.map((kind, k) => [k % BLOCKS, Math.floor(k / BLOCKS), kind] as const).filter(([i, , kind]) => kind === 'city' && turfOf(i) === turf).map(([i, j]) => [i, j] as [number, number]))
   const taken = new Set<string>()
   const take = (choices: [number, number][]) => {
-    const found = choices.find(([i, j]) => !taken.has(`${i},${j}`))!
+    const found = choices.find(([i, j]) => !taken.has(`${i},${j}`)) ?? choices[0]!
     taken.add(`${found[0]},${found[1]}`)
     return found
   }
-  const rust = inTurf(0)
-  const velvet = inTurf(1)
-  const downtown = inTurf(DOWNTOWN)
+  const rust = cityBlocks(0)
+  const velvet = cityBlocks(1)
+  const downtown = cityBlocks(DOWNTOWN)
   const special = {
     giver0: take(rust), garage0: take(rust),
     giver1: take(velvet), garage1: take(velvet),
     giver2: take(downtown), garage2: take(downtown),
-    hospital: take(downtown), police: take(downtown), spray: take(random.shuffle([...rust.slice(2), ...velvet.slice(2)])),
+    hospital: take(downtown), police: take(downtown), spray: take(random.shuffle([...rust, ...velvet])),
   }
   const kindAt = new Map<string, keyof typeof special>()
   for (const [name, [i, j]] of Object.entries(special) as [keyof typeof special, [number, number]][]) kindAt.set(`${i},${j}`, name)
-
   /** In front of a block: on its sidewalk, the middle of its south side. */
   const front = ([i, j]: [number, number]): Vec => ({ x: blockRect(i, j).x0 + BLOCK / 2, z: blockRect(i, j).z1 - SIDEWALK / 2 })
 
-  for (const [i, j] of all) {
-    const rect = blockRect(i, j)
-    const turf = turfOfColumn(i)
-    const kind = kindAt.get(`${i},${j}`)
-    const park = !kind && random.next() < 0.1
-    const buildings: Building[] = []
-    const inner: Rect = { x0: rect.x0 + SIDEWALK, z0: rect.z0 + SIDEWALK, x1: rect.x1 - SIDEWALK, z1: rect.z1 - SIDEWALK }
-    if (park) {
-      for (let k = random.between(5, 9); k > 0; k--) {
-        const x = inner.x0 + 2 + random.next() * (inner.x1 - inner.x0 - 4)
-        const z = inner.z0 + 2 + random.next() * (inner.z1 - inner.z0 - 4)
-        buildings.push({ x0: x - 0.5, z0: z - 0.5, x1: x + 0.5, z1: z + 0.5, h: 4 + random.next() * 3, color: random.pick(['#2f8f46', '#3a9e52', '#277a3c']), kind: 'tree' })
-      }
-    } else if (kind === 'hospital' || kind === 'police' || kind === 'spray' || kind?.startsWith('garage')) {
-      // One wide building, set back so the place in front of it has room.
-      const own = kind === 'hospital' ? 'hospital' : kind === 'police' ? 'police' : kind === 'spray' ? 'spray' : 'garage'
-      const colors = { hospital: '#e8e4dc', police: '#3d5a99', spray: '#2bb3a8', garage: '#6b6b6b' }
-      buildings.push({ x0: inner.x0 + 2, z0: inner.z0 + 1, x1: inner.x1 - 2, z1: inner.z1 - 6, h: own === 'hospital' ? 14 : 7, color: colors[own], kind: own })
-    } else {
-      // The block cut into lots, each with a house.
-      const lots: Rect[] = [inner]
-      for (let cut = random.between(1, 3); cut > 0; cut--) {
-        const lot = lots.shift()!
-        const wide = lot.x1 - lot.x0 >= lot.z1 - lot.z0
-        const at = 0.35 + random.next() * 0.3
-        if (wide) {
-          const x = lot.x0 + (lot.x1 - lot.x0) * at
-          lots.push({ ...lot, x1: x }, { ...lot, x0: x })
-        } else {
-          const z = lot.z0 + (lot.z1 - lot.z0) * at
-          lots.push({ ...lot, z1: z }, { ...lot, z0: z })
+  const blocks: Block[] = []
+  const piers: Rect[] = []
+  for (let j = 0; j < BLOCKS; j++) {
+    for (let i = 0; i < BLOCKS; i++) {
+      const rect = blockRect(i, j)
+      const kind = kinds[j * BLOCKS + i]!
+      const turf = turfOf(i)
+      const buildings: Building[] = []
+      const inner: Rect = { x0: rect.x0 + SIDEWALK, z0: rect.z0 + SIDEWALK, x1: rect.x1 - SIDEWALK, z1: rect.z1 - SIDEWALK }
+      const special = kindAt.get(`${i},${j}`)
+      const smallPark = kind === 'city' && !special && random.next() < 0.08
+      if (kind === 'park' || smallPark) {
+        trees(buildings, random, inner, smallPark ? random.between(5, 8) : random.between(4, 7))
+      } else if (kind === 'docks') {
+        dockYard(buildings, piers, random, rect, inner, seaBeyond(rect) ?? 0)
+      } else if (kind === 'city' && special) {
+        const own = special === 'hospital' ? 'hospital' : special === 'police' ? 'police' : special === 'spray' ? 'spray' : 'garage'
+        const colors = { hospital: '#e8e4dc', police: '#3d5a99', spray: '#2bb3a8', garage: '#6b6b6b' }
+        buildings.push({ x0: inner.x0 + 2, z0: inner.z0 + 1, x1: inner.x1 - 2, z1: inner.z1 - 6, h: own === 'hospital' ? 14 : 7, color: colors[own], kind: own })
+      } else if (kind === 'city') {
+        // The block cut into lots, each with a house.
+        const lots: Rect[] = [inner]
+        for (let cut = random.between(1, 3); cut > 0; cut--) {
+          const lot = lots.shift()!
+          const wide = lot.x1 - lot.x0 >= lot.z1 - lot.z0
+          const at = 0.35 + random.next() * 0.3
+          if (wide) {
+            const x = lot.x0 + (lot.x1 - lot.x0) * at
+            lots.push({ ...lot, x1: x }, { ...lot, x0: x })
+          } else {
+            const z = lot.z0 + (lot.z1 - lot.z0) * at
+            lots.push({ ...lot, z1: z }, { ...lot, z0: z })
+          }
+        }
+        const middle = Math.max(0, 1 - Math.hypot(i - ci, j - cj) / 6)
+        for (const lot of lots) {
+          // Low enough that the camera above always sees over them.
+          const h = turf === DOWNTOWN ? 9 + random.next() * 14 * middle + random.next() * 6 : 4 + random.next() * 9
+          buildings.push({ x0: lot.x0 + 0.8, z0: lot.z0 + 0.8, x1: lot.x1 - 0.8, z1: lot.z1 - 0.8, h, color: random.pick(PALETTES[turf]), kind: 'house' })
         }
       }
-      const tall = turf === DOWNTOWN ? 1 : 0
-      const middle = 1 - (Math.abs(i - (BLOCKS - 1) / 2) + Math.abs(j - (BLOCKS - 1) / 2)) / BLOCKS
-      for (const lot of lots) {
-        // Low enough that the camera above always sees over them.
-        const h = tall ? 9 + random.next() * 14 * middle + random.next() * 6 : 4 + random.next() * 9
-        buildings.push({ x0: lot.x0 + 0.8, z0: lot.z0 + 0.8, x1: lot.x1 - 0.8, z1: lot.z1 - 0.8, h, color: random.pick(PALETTES[turf]), kind: 'house' })
-      }
+      blocks.push({ i, j, rect, turf, kind: smallPark ? 'park' : kind, buildings, bounds: rect })
     }
-    blocks.push({ i, j, rect, turf, park, buildings })
+  }
+  // A pond in each big park.
+  for (const park of parks) {
+    const block = blocks.find(b => b.rect.x0 === park.x0 && b.rect.z0 === park.z0)!
+    const cx = (park.x0 + park.x1) / 2 + (random.next() - 0.5) * 20
+    const cz = (park.z0 + park.z1) / 2 + (random.next() - 0.5) * 20
+    const w = 14 + random.next() * 10
+    const d = 10 + random.next() * 8
+    block.buildings.push({ x0: cx - w / 2, z0: cz - d / 2, x1: cx + w / 2, z1: cz + d / 2, h: 0.05, color: '#3d7fb0', kind: 'pond' })
+    for (const b of blocks) {
+      if (b.rect.x0 < park.x0 || b.rect.x1 > park.x1 || b.rect.z0 < park.z0 || b.rect.z1 > park.z1) continue
+      b.buildings = b.buildings.filter(tree => tree.kind !== 'tree' || tree.x1 < cx - w / 2 - 1 || tree.x0 > cx + w / 2 + 1 || tree.z1 < cz - d / 2 - 1 || tree.z0 > cz + d / 2 + 1)
+    }
+    // Trees on the ground where the roads were, too.
+    trees(block.buildings, random, { x0: park.x0 + BLOCK, z0: park.z0 + 3, x1: park.x0 + BLOCK + ROAD, z1: park.z1 - 3 }, 3)
+    trees(block.buildings, random, { x0: park.x0 + 3, z0: park.z0 + BLOCK, x1: park.x1 - 3, z1: park.z0 + BLOCK + ROAD }, 3)
+  }
+  for (const pier of piers) {
+    for (let tz = Math.floor(pier.z0 / TILE); tz < Math.ceil(pier.z1 / TILE); tz++) {
+      for (let tx = Math.floor(pier.x0 / TILE); tx < Math.ceil(pier.x1 / TILE); tx++) if (tx < TILES && tz < TILES) ground[tz * TILES + tx] = PIER
+    }
+  }
+  // Woods on the open land: thick in places, none in others.
+  const woods = (x: number, z: number) => 0.5 + 0.35 * Math.sin(x / 47 + phase[1]!) * Math.cos(z / 39 + phase[3]!) + 0.15 * Math.sin((x - z) / 23 + phase[2]!)
+  for (let tz = 1; tz < TILES - 1; tz++) {
+    for (let tx = 1; tx < TILES - 1; tx++) {
+      const x = tx * TILE + random.next() * TILE
+      const z = tz * TILE + random.next() * TILE
+      const g = tileOf(x, z)
+      const k = Math.floor(z / TILE) * TILES + Math.floor(x / TILE)
+      const onHill = g === HILL && height[k]! < 20
+      // Forests where the woods run thick, a lone tree now and then on the meadows.
+      const thick = Math.max(0, Math.min(1, (woods(x, z) - 0.45) * 2.2))
+      if (!(g === GRASS || onHill) || random.next() > thick * (onHill ? 0.4 : 0.55) + 0.025) continue
+      const near = [[x - 3, z], [x + 3, z], [x, z - 3], [x, z + 3]].every(([a, b]) => tileOf(a!, b!) === g || tileOf(a!, b!) === HILL)
+      if (!near) continue
+      const block = blocks[Math.max(0, Math.min(BLOCKS - 1, Math.floor((z - ROAD) / PITCH))) * BLOCKS + Math.max(0, Math.min(BLOCKS - 1, Math.floor((x - ROAD) / PITCH)))]!
+      const base = onHill ? Math.floor(height[k]! / 2) * 2 : 0
+      block.buildings.push({ x0: x - 0.5, z0: z - 0.5, x1: x + 0.5, z1: z + 0.5, h: 4 + random.next() * 4, color: random.pick(TREES), kind: 'tree', base })
+    }
+  }
+  for (const block of blocks) {
+    const b = { ...block.rect }
+    for (const bd of block.buildings) {
+      b.x0 = Math.min(b.x0, bd.x0); b.z0 = Math.min(b.z0, bd.z0); b.x1 = Math.max(b.x1, bd.x1); b.z1 = Math.max(b.z1, bd.z1)
+    }
+    block.bounds = b
   }
   return {
-    blocks,
+    blocks, ground, height, roads, parks, piers, cuts,
     hospital: front(special.hospital),
     station: front(special.police),
     spray: front(special.spray),
     givers: [front(special.giver0), front(special.giver1), front(special.giver2)],
     garages: [front(special.garage0), front(special.garage1), front(special.garage2)],
   }
+}
+
+function trees(into: Building[], random: Random, area: Rect, count: number) {
+  for (let k = count; k > 0; k--) {
+    const x = area.x0 + 2 + random.next() * Math.max(0, area.x1 - area.x0 - 4)
+    const z = area.z0 + 2 + random.next() * Math.max(0, area.z1 - area.z0 - 4)
+    into.push({ x0: x - 0.5, z0: z - 0.5, x1: x + 0.5, z1: z + 0.5, h: 4 + random.next() * 3, color: random.pick(TREES), kind: 'tree' })
+  }
+}
+
+/** A dock block: a warehouse, stacks of containers and a crane; and piers out into the sea, a ship by one. */
+function dockYard(into: Building[], piers: Rect[], random: Random, rect: Rect, inner: Rect, beach: number) {
+  into.push({ x0: inner.x0 + 1, z0: inner.z0 + 1, x1: inner.x0 + 12, z1: inner.z1 - 1, h: 7, color: random.pick(['#7d8a8f', '#8f7d6a', '#6a7d8f']), kind: 'warehouse' })
+  const colors = ['#c23b22', '#2f6fb0', '#d9822b', '#2f8f5a', '#8a8f99', '#b0a12f']
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 2; col++) {
+      const x0 = inner.x0 + 15 + col * 7
+      const z0 = inner.z0 + 2 + row * 8.5
+      const stack = random.between(1, 3)
+      into.push({ x0, z0, x1: x0 + 6, z1: z0 + 2.6, h: 2.6 * stack, color: random.pick(colors), kind: 'container' })
+    }
+  }
+  // Piers from the far side of the road east, into the sea.
+  const start = rect.x1 + ROAD
+  for (const z of [rect.z0 + 4, rect.z0 + 20]) {
+    const pier = { x0: start, z0: z, x1: start + beach + 36, z1: z + 8 }
+    piers.push(pier)
+    // A crane at its root, its legs on the pier's sides.
+    into.push({ x0: start + 6, z0: z, x1: start + 7, z1: z + 1, h: 10, color: '#e0b23a', kind: 'crane' })
+    into.push({ x0: start + 6, z0: z + 7, x1: start + 7, z1: z + 8, h: 10, color: '#e0b23a', kind: 'crane' })
+  }
+  if (random.next() < 0.8) into.push({ x0: start + beach + 2, z0: rect.z0 + 12.5, x1: start + beach + 34, z1: rect.z0 + 19.5, h: 5, color: random.pick(['#8c2f2f', '#2f4f8c', '#2f6b4f']), kind: 'ship' })
 }
 
 export function blockAt(world: World, i: number, j: number): Block | undefined {
@@ -165,42 +463,49 @@ export function blockIndex(x: number, z: number): [number, number] {
 export type Push = { x: number; z: number; nx: number; nz: number; hit: boolean }
 
 /**
- * A circle of radius [r] at (x, z) pushed out of every building and the city's edge it overlaps:
- * where it ends up, and the direction it was pushed in (the wall's normal) if it was.
+ * A circle of radius [r] at (x, z) pushed out of every building, the sea, the hills and the map's
+ * edge it overlaps: where it ends up, and the direction it was pushed in (the wall's normal) if it was.
  */
 export function collide(world: World, x: number, z: number, r: number): Push {
   let nx = 0
   let nz = 0
   let hit = false
+  const out = (x0: number, z0: number, x1: number, z1: number) => {
+    const cx = Math.max(x0, Math.min(x1, x))
+    const cz = Math.max(z0, Math.min(z1, z))
+    const dx = x - cx
+    const dz = z - cz
+    const d2 = dx * dx + dz * dz
+    if (d2 >= r * r) return
+    hit = true
+    if (d2 > 1e-6) {
+      const d = Math.sqrt(d2)
+      x = cx + (dx / d) * r
+      z = cz + (dz / d) * r
+      nx += dx / d
+      nz += dz / d
+    } else {
+      // The middle inside: out by the nearest side.
+      const sides = [x - x0, x1 - x, z - z0, z1 - z]
+      const side = sides.indexOf(Math.min(...sides))
+      if (side === 0) { x = x0 - r; nx -= 1 } else if (side === 1) { x = x1 + r; nx += 1 } else if (side === 2) { z = z0 - r; nz -= 1 } else { z = z1 + r; nz += 1 }
+    }
+  }
   const [bi, bj] = blockIndex(x, z)
   for (let dj = -1; dj <= 1; dj++) {
     for (let di = -1; di <= 1; di++) {
       const block = blockAt(world, bi + di, bj + dj)
       if (!block) continue
-      const { rect } = block
-      if (x + r < rect.x0 || x - r > rect.x1 || z + r < rect.z0 || z - r > rect.z1) continue
-      for (const b of block.buildings) {
-        const cx = Math.max(b.x0, Math.min(b.x1, x))
-        const cz = Math.max(b.z0, Math.min(b.z1, z))
-        const dx = x - cx
-        const dz = z - cz
-        const d2 = dx * dx + dz * dz
-        if (d2 >= r * r) continue
-        hit = true
-        if (d2 > 1e-6) {
-          const d = Math.sqrt(d2)
-          x = cx + (dx / d) * r
-          z = cz + (dz / d) * r
-          nx += dx / d
-          nz += dz / d
-        } else {
-          // The middle inside: out by the nearest side.
-          const sides = [x - b.x0, b.x1 - x, z - b.z0, b.z1 - z]
-          const least = Math.min(...sides)
-          const side = sides.indexOf(least)
-          if (side === 0) { x = b.x0 - r; nx -= 1 } else if (side === 1) { x = b.x1 + r; nx += 1 } else if (side === 2) { z = b.z0 - r; nz -= 1 } else { z = b.z1 + r; nz += 1 }
-        }
-      }
+      const { bounds } = block
+      if (x + r < bounds.x0 || x - r > bounds.x1 || z + r < bounds.z0 || z - r > bounds.z1) continue
+      for (const b of block.buildings) if (b.kind !== 'crane' || r > 0.3) out(b.x0, b.z0, b.x1, b.z1)
+    }
+  }
+  // The sea and the hills, a square at a time.
+  for (let tz = Math.floor((z - r) / TILE); tz <= Math.floor((z + r) / TILE); tz++) {
+    for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
+      const g = tx < 0 || tz < 0 || tx >= TILES || tz >= TILES ? HILL : world.ground[tz * TILES + tx]!
+      if (g === WATER || g === HILL) out(tx * TILE, tz * TILE, (tx + 1) * TILE, (tz + 1) * TILE)
     }
   }
   if (x < r) { x = r; nx += 1; hit = true }
@@ -211,27 +516,32 @@ export function collide(world: World, x: number, z: number, r: number): Push {
   return { x, z, nx: nx / length, nz: nz / length, hit }
 }
 
-/** Whether a straight line from a to b runs clear of buildings (sampled every couple of metres). */
+/** Whether a straight line from a to b runs clear of buildings and hills (sampled every couple of metres). */
 export function clearLine(world: World, a: Vec, b: Vec): boolean {
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 2)
   for (let s = 1; s < steps; s++) {
     const x = a.x + ((b.x - a.x) * s) / steps
     const z = a.z + ((b.z - a.z) * s) / steps
+    if (groundAt(world, x, z) === HILL) return false
     if (onRoad(x, z)) continue
     const [i, j] = blockIndex(x, z)
     const block = blockAt(world, i, j)
-    if (block?.buildings.some(bd => bd.kind !== 'tree' && x > bd.x0 && x < bd.x1 && z > bd.z0 && z < bd.z1)) return false
+    if (block?.buildings.some(bd => bd.kind !== 'tree' && bd.kind !== 'pond' && bd.kind !== 'crane' && x > bd.x0 && x < bd.x1 && z > bd.z0 && z < bd.z1)) return false
   }
   return true
 }
 
-/** A free point on a road lane near [near], at least [min] and at most [max] away; heading along the lane. */
-export function lanePoint(random: Random, near: Vec, min: number, max: number): { x: number; z: number; a: number; from: [number, number]; to: [number, number] } {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const i = random.int(BLOCKS + 1)
-    const j = random.int(BLOCKS + 1)
-    const dirs = DIRECTIONS.filter(([di, dj]) => i + di >= 0 && i + di <= BLOCKS && j + dj >= 0 && j + dj <= BLOCKS)
-    const [di, dj] = random.pick(dirs)
+/** A point on a road lane near [near], at least [min] and at most [max] away; heading along the lane. */
+export function lanePoint(world: World, random: Random, near: Vec, min: number, max: number): { x: number; z: number; a: number; from: [number, number]; to: [number, number] } {
+  // Crossings round about, then a road out of one of them.
+  const [ci, cj] = nearestNode(world, near.x, near.z)
+  const reach = Math.ceil(max / PITCH) + 1
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const i = ci + random.between(-reach, reach)
+    const j = cj + random.between(-reach, reach)
+    const ways = exits(world, i, j)
+    if (!ways.length) continue
+    const [di, dj] = random.pick(ways)
     const from = node(i, j)
     const t = 10 + random.next() * (PITCH - 20)
     const x = from.x + di * t - dj * LANE
@@ -239,27 +549,27 @@ export function lanePoint(random: Random, near: Vec, min: number, max: number): 
     const d = Math.hypot(x - near.x, z - near.z)
     if (d >= min && d <= max) return { x, z, a: Math.atan2(dj, di), from: [i, j], to: [i + di, j + dj] }
   }
-  const [i, j] = nearestNode(near.x, near.z)
-  const at = node(i, j)
-  return { x: at.x, z: at.z + LANE, a: 0, from: [i, j], to: [Math.min(BLOCKS, i + 1), j] }
+  const [di, dj] = exits(world, ci, cj)[0] ?? [1, 0]
+  const at = node(ci, cj)
+  return { x: at.x + di * 10 - dj * LANE, z: at.z + dj * 10 + di * LANE, a: Math.atan2(dj, di), from: [ci, cj], to: [ci + di, cj + dj] }
 }
 
-export const DIRECTIONS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]]
+/** Whether a block has sidewalks people walk on. */
+export const walkable = (block: Block | undefined) => block?.kind === 'city' || block?.kind === 'docks'
 
-/** A spot on some block's sidewalk, at least [min] and at most [max] from [near], in [turf] if given. */
+/** A spot on some city block's sidewalk, at least [min] and at most [max] from [near], in [turf] if given. */
 export function sidewalkPoint(world: World, random: Random, near: Vec, min: number, max: number, turf?: Turf): Vec {
   let best: Vec | undefined
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const block = random.pick(world.blocks)
-    if (turf !== undefined && block.turf !== turf) continue
-    const { rect } = block
+  const choices = world.blocks.filter(block => walkable(block) && (turf === undefined || block.turf === turf))
+  for (let attempt = 0; attempt < 80 && choices.length; attempt++) {
+    const { rect } = random.pick(choices)
     const side = random.int(4)
     const t = 2 + random.next() * (BLOCK - 4)
     const edge = SIDEWALK / 2
     const point = side === 0 ? { x: rect.x0 + t, z: rect.z0 + edge } : side === 1 ? { x: rect.x1 - edge, z: rect.z0 + t } : side === 2 ? { x: rect.x0 + t, z: rect.z1 - edge } : { x: rect.x0 + edge, z: rect.z0 + t }
     const d = Math.hypot(point.x - near.x, point.z - near.z)
     if (d >= min && d <= max) return point
-    best ??= point
+    if (!best || Math.abs(d - (min + max) / 2) < Math.abs(Math.hypot(best.x - near.x, best.z - near.z) - (min + max) / 2)) best = point
   }
-  return best ?? { x: SIZE / 2, z: SIZE / 2 }
+  return best ?? world.hospital
 }

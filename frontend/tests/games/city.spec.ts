@@ -1,5 +1,5 @@
 import { NO_CONTROLS, newCity, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
-import { BLOCKS, collide, makeWorld, SIZE } from '@/games/city/world'
+import { BLOCKS, collide, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
 import { Random } from '@/games/random'
 
 const run = (city: City, seconds: number, controls: Partial<Controls> = {}) => {
@@ -20,21 +20,53 @@ describe('Getaway City', () => {
       expect(collide(world, spot.x, spot.z, 0.5).hit).toBe(false)
     }
     for (const block of world.blocks) {
-      for (const b of block.buildings) {
+      for (const b of block.buildings.filter(b => b.kind === 'house')) {
         expect(b.x0).toBeGreaterThanOrEqual(block.rect.x0)
         expect(b.x1).toBeLessThanOrEqual(block.rect.x1)
-        expect(b.h).toBeGreaterThan(0)
       }
     }
   })
 
-  it('pushes a body out of a wall and keeps it in the city', () => {
+  for (const seed of ['K7F3Q2', 'ABCDEF', 'ZZ99XY', 'M3NT4N']) {
+    it(`lays out a whole valley for ${seed}: sealed edges, a mountain, docks, big parks, one road network`, () => {
+      const world = makeWorld(seed)
+      // Nothing gets off the map: its edge is sea or hills all round.
+      for (let t = 0; t < TILES; t++) {
+        for (const k of [t, (TILES - 1) * TILES + t, t * TILES, t * TILES + TILES - 1]) expect([WATER, HILL]).toContain(world.ground[k])
+      }
+      expect(Math.max(...world.height)).toBeGreaterThan(30)
+      expect(world.ground.filter(g => g === WATER).length).toBeGreaterThan(TILES * 10)
+      expect(world.blocks.filter(b => b.kind === 'docks').length).toBeGreaterThanOrEqual(1)
+      expect(world.piers.length).toBeGreaterThanOrEqual(2)
+      expect(world.parks.length).toBe(2)
+      const city = world.blocks.filter(b => b.kind !== 'land').length
+      expect(city).toBeGreaterThan(50)
+      expect(city).toBeLessThan(BLOCKS * BLOCKS)
+      // Every crossing with roads reaches every other.
+      const nodes: [number, number][] = []
+      for (let j = 0; j <= BLOCKS; j++) for (let i = 0; i <= BLOCKS; i++) if (exits(world, i, j).length) nodes.push([i, j])
+      const seen = new Set([nodes[0]!.join()])
+      const queue = [nodes[0]!]
+      for (let n = 0; n < queue.length; n++) {
+        const [i, j] = queue[n]!
+        for (const [di, dj] of exits(world, i, j)) {
+          expect(hasRoad(world, i + di, j + dj, -di, -dj)).toBe(true)
+          if (!seen.has([i + di, j + dj].join())) { seen.add([i + di, j + dj].join()); queue.push([i + di, j + dj]) }
+        }
+      }
+      expect(seen.size).toBe(nodes.length)
+      // The roads are on dry land, clear of hills and sea.
+      for (const [i, j] of nodes) expect(collide(world, node(i, j).x, node(i, j).z, 1).hit).toBe(false)
+    })
+  }
+
+  it('pushes a body out of a wall and out of the sea', () => {
     const world = makeWorld('K7F3Q2')
     const house = world.blocks.flatMap(block => block.buildings).find(b => b.kind === 'house')!
     const push = collide(world, (house.x0 + house.x1) / 2, house.z0 + 0.2, 0.5)
     expect(push.hit).toBe(true)
     expect(collide(world, push.x, push.z, 0.49).hit).toBe(false)
-    expect(collide(world, -5, SIZE + 5, 1)).toMatchObject({ x: 1, z: SIZE - 1, hit: true })
+    expect(collide(world, SIZE - 2, SIZE - 2, 1).hit).toBe(true)
   })
 
   it('takes a car from its driver, who runs off', () => {

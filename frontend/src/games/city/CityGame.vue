@@ -6,7 +6,7 @@ import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { cameraHeight, cityBoxes, GIVER_COLORS, movingBoxes } from './draw'
 import { Boxes, camera, Renderer, rgb } from './engine'
 import { NO_CONTROLS, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
-import { blockRect, SIZE } from './world'
+import { BLOCKS, exits, HILL, node, PIER, PITCH, ROAD, SAND, SIZE, TILE, TILES, URBAN, WATER } from './world'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -131,9 +131,56 @@ function render() {
   renderer.draw(matrix, solid, see)
 }
 
-/** The whole city small, in a corner: the turfs, the player, the police and where to go. */
+/** A map in a corner: the land about the player, the police, and where to go, an arrow at the edge when it is off the map. */
 let mapBase: HTMLCanvasElement | undefined
 const MAP = 112
+/** Map pixels a metre, on the map drawn once. */
+const MAP_SCALE = 0.5
+function baseMap(ratio: number): HTMLCanvasElement {
+  const scale = MAP_SCALE * ratio
+  const base = document.createElement('canvas')
+  base.width = Math.ceil(SIZE * scale)
+  base.height = base.width
+  const paint = base.getContext('2d')!
+  paint.fillStyle = '#2b6f9e'
+  paint.fillRect(0, 0, base.width, base.height)
+  const { world } = city
+  for (let tz = 0; tz < TILES; tz++) {
+    for (let tx = 0; tx < TILES; tx++) {
+      const k = tz * TILES + tx
+      const g = world.ground[k]!
+      if (g === WATER || g === URBAN) continue
+      const h = world.height[k]!
+      paint.fillStyle = g === SAND ? '#d9c48a' : g === PIER ? '#9a978e' : g === HILL ? (h < 12 ? '#4c8438' : h < 24 ? '#6e6a52' : h < 36 ? '#8f8c84' : '#e9eef1') : '#5f9a46'
+      paint.fillRect(tx * TILE * scale, tz * TILE * scale, TILE * scale + 0.5, TILE * scale + 0.5)
+    }
+  }
+  const rect = (x0: number, z0: number, x1: number, z1: number, color: string) => {
+    paint.fillStyle = color
+    paint.fillRect(x0 * scale, z0 * scale, (x1 - x0) * scale, (z1 - z0) * scale)
+  }
+  for (let j = 0; j <= BLOCKS; j++) {
+    for (let i = 0; i <= BLOCKS; i++) {
+      const at = node(i, j)
+      for (const [di, dj] of exits(world, i, j)) {
+        if (di < 0 || dj < 0) continue
+        rect(at.x - ROAD / 2, at.z - ROAD / 2, at.x + ROAD / 2 + di * PITCH, at.z + ROAD / 2 + dj * PITCH, '#7c7e85')
+      }
+    }
+  }
+  for (const block of world.blocks) {
+    if (block.kind === 'land') continue
+    const r = block.rect
+    rect(r.x0, r.z0, r.x1, r.z1, block.kind === 'park' ? '#3f7a34' : block.kind === 'docks' ? '#6d6a62' : ['#6a3a28', '#4a3a66', '#34465a'][block.turf]!)
+  }
+  for (const park of world.parks) rect(park.x0, park.z0, park.x1, park.z1, '#3f7a34')
+  const dot = (x: number, z: number, color: string) => rect(x - 4, z - 4, x + 4, z + 4, color)
+  dot(world.hospital.x, world.hospital.z, '#ff4a4a')
+  dot(world.station.x, world.station.z, '#4a7bff')
+  dot(world.spray.x, world.spray.z, '#ff4fd8')
+  return base
+}
+
 function drawMap() {
   const element = map.value
   if (!element) return
@@ -142,43 +189,51 @@ function drawMap() {
   if (element.width !== px) { element.width = px; element.height = px; mapBase = undefined }
   const context = element.getContext('2d')
   if (!context) return
-  const scale = px / SIZE
-  if (!mapBase) {
-    mapBase = document.createElement('canvas')
-    mapBase.width = px
-    mapBase.height = px
-    const base = mapBase.getContext('2d')!
-    base.fillStyle = '#5b5d64'
-    base.fillRect(0, 0, px, px)
-    for (const block of city.world.blocks) {
-      base.fillStyle = block.park ? '#3f7a34' : ['#5a3324', '#3f3357', '#2c3a4a'][block.turf]!
-      const r = blockRect(block.i, block.j)
-      base.fillRect(r.x0 * scale, r.z0 * scale, (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale)
-    }
-    const dot = (x: number, z: number, color: string) => { base.fillStyle = color; base.fillRect(x * scale - 2 * ratio, z * scale - 2 * ratio, 4 * ratio, 4 * ratio) }
-    dot(city.world.hospital.x, city.world.hospital.z, '#ff4a4a')
-    dot(city.world.station.x, city.world.station.z, '#4a7bff')
-    dot(city.world.spray.x, city.world.spray.z, '#ff4fd8')
-  }
-  context.drawImage(mapBase, 0, 0)
-  const blink = Math.floor(city.time * 4) % 2 === 0
-  const dot = (x: number, z: number, color: string, size = 3) => { context.fillStyle = color; context.fillRect(x * scale - size * ratio / 2, z * scale - size * ratio / 2, size * ratio, size * ratio) }
-  if (!city.mission) city.world.givers.forEach((spot, giver) => dot(spot.x, spot.z, GIVER_COLORS[giver]!, 6))
-  for (const car of city.cars) if (car.kind === 'police' && car.chase && !car.wreck) dot(car.x, car.z, blink ? '#ff3b3b' : '#3b7bff', 3)
-  const target = hud.objective.target
-  if (target && blink) dot(target.x, target.z, '#ffd60a', 7)
+  mapBase ??= baseMap(ratio)
+  const scale = MAP_SCALE * ratio
   const at = playerAt(city)
+  // The window of the map round the player.
+  const left = at.x * scale - px / 2
+  const top = at.z * scale - px / 2
+  context.fillStyle = '#2b6f9e'
+  context.fillRect(0, 0, px, px)
+  context.drawImage(mapBase, -left, -top)
+  const blink = Math.floor(city.time * 4) % 2 === 0
+  const toMap = (x: number, z: number) => [x * scale - left, z * scale - top] as const
+  const dot = (x: number, z: number, color: string, size: number) => {
+    const [mx, my] = toMap(x, z)
+    context.fillStyle = color
+    context.fillRect(mx - (size * ratio) / 2, my - (size * ratio) / 2, size * ratio, size * ratio)
+  }
+  /** A spot off the map: a mark on its edge, in its direction. */
+  const edge = (x: number, z: number, color: string, size: number) => {
+    const [mx, my] = toMap(x, z)
+    const margin = 4 * ratio
+    if (mx >= margin && my >= margin && mx <= px - margin && my <= px - margin) return dot(x, z, color, size)
+    const dx = mx - px / 2
+    const dy = my - px / 2
+    const k = (px / 2 - margin) / Math.max(Math.abs(dx), Math.abs(dy))
+    context.fillStyle = color
+    context.fillRect(px / 2 + dx * k - (size * ratio) / 2, px / 2 + dy * k - (size * ratio) / 2, size * ratio, size * ratio)
+  }
+  if (!city.mission) city.world.givers.forEach((spot, giver) => edge(spot.x, spot.z, GIVER_COLORS[giver]!, 6))
+  for (const car of city.cars) if (car.kind === 'police' && car.chase && !car.wreck) dot(car.x, car.z, blink ? '#ff3b3b' : '#3b7bff', 4)
+  const target = hud.objective.target
+  if (target && blink) edge(target.x, target.z, '#ffd60a', 7)
   const angle = city.car >= 0 ? playerCar(city)!.a : city.player.a
   context.save()
-  context.translate(at.x * scale, at.z * scale)
+  context.translate(px / 2, px / 2)
   context.rotate(angle)
   context.fillStyle = '#ffffff'
+  context.strokeStyle = '#000000'
+  context.lineWidth = ratio
   context.beginPath()
-  context.moveTo(5 * ratio, 0)
-  context.lineTo(-3 * ratio, 3 * ratio)
-  context.lineTo(-3 * ratio, -3 * ratio)
+  context.moveTo(6 * ratio, 0)
+  context.lineTo(-4 * ratio, 4 * ratio)
+  context.lineTo(-4 * ratio, -4 * ratio)
   context.closePath()
   context.fill()
+  context.stroke()
   context.restore()
 }
 

@@ -1,7 +1,7 @@
 import { Random } from '../random'
 import type { Level } from '../registry'
 import {
-  BLOCKS, DIRECTIONS, PITCH, SIDEWALK, LANE, blockAt, blockRect, clearLine, collide, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt,
+  BLOCKS, PITCH, SIDEWALK, LANE, blockAt, blockIndex, blockRect, clearLine, collide, exits, hasRoad, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt, walkable,
   type Turf, type Vec, type World,
 } from './world'
 
@@ -197,7 +197,7 @@ export function newCity(seed: string, level: Level): City {
   }
   city.offers = [nextOffer(city, 0), nextOffer(city, 1), nextOffer(city, 2)]
   // A car right by the start, so the first job is not a long walk.
-  const lane = lanePoint(random, start, 6, 30)
+  const lane = lanePoint(world, random, start, 6, 30)
   addCar(city, 'sedan', lane.x, lane.z, lane.a, 'none', random.pick(CIVIL_COLORS))
   for (let k = 0; k < 40; k++) populate(city)
   return city
@@ -267,7 +267,7 @@ function startMission(city: City, giver: Giver) {
   const mission: Mission = { kind, giver, reward, stage: 0, timer: -1, points: [], car: -1, rival: giver === 2 ? (city.random.int(2) as 0 | 1) : ((1 - giver) as 0 | 1) }
   const { random, world, rules } = city
   if (kind === 'boost') {
-    const lane = lanePoint(random, at, 110, 220)
+    const lane = lanePoint(world, random, at, 110, 220)
     const car = addCar(city, 'gold', lane.x, lane.z, lane.a, 'none', '#d4af37')
     car.mission = true
     mission.car = car.id
@@ -300,16 +300,17 @@ function startMission(city: City, giver: Giver) {
 /** A race's gates: crossings one after another from the nearest, never straight back. */
 function planRace(city: City, mission: Mission) {
   const at = playerAt(city)
-  let [i, j] = nearestNode(at.x, at.z)
+  let [i, j] = nearestNode(city.world, at.x, at.z)
   let back: [number, number] = [0, 0]
   const gates = city.level === 'easy' ? 6 : city.level === 'medium' ? 7 : 8
   let length = 0
   let previous = node(i, j)
   for (let k = 0; k < gates; k++) {
-    const choices = DIRECTIONS.filter(([di, dj]) => !(di === back[0] && dj === back[1]) && i + di >= 0 && i + di <= BLOCKS && j + dj >= 0 && j + dj <= BLOCKS)
+    const ways = exits(city.world, i, j)
+    const choices = ways.filter(([di, dj]) => !(di === back[0] && dj === back[1]))
     // Two blocks at a time in one direction where it can, so a race is more than a run round one block.
-    const [di, dj] = city.random.pick(choices)
-    const reach = i + 2 * di >= 0 && i + 2 * di <= BLOCKS && j + 2 * dj >= 0 && j + 2 * dj <= BLOCKS ? 2 : 1
+    const [di, dj] = city.random.pick(choices.length ? choices : ways)
+    const reach = hasRoad(city.world, i + di, j + dj, di, dj) ? 2 : 1
     i += di * reach
     j += dj * reach
     back = [-di, -dj]
@@ -523,27 +524,55 @@ function cruise(city: City, car: Car, dt: number) {
 }
 
 function routeFrom(city: City, car: Car): NonNullable<Car['route']> {
-  const [i, j] = nearestNode(car.x, car.z)
+  const [i, j] = nearestNode(city.world, car.x, car.z)
   const c = Math.cos(car.a)
   const s = Math.sin(car.a)
   // The neighbour most in the way it faces.
-  const options = DIRECTIONS.filter(([di, dj]) => i + di >= 0 && i + di <= BLOCKS && j + dj >= 0 && j + dj <= BLOCKS)
+  const options = exits(city.world, i, j)
   const [di, dj] = options.reduce((best, d) => (d[0] * c + d[1] * s > best[0] * c + best[1] * s ? d : best))
   const here = node(i, j)
   // Already past this crossing: from it onwards; else towards it.
   const past = (car.x - here.x) * di + (car.z - here.z) * dj > -4
   const from: [number, number] = past ? [i, j] : [i - di, j - dj]
   const to: [number, number] = past ? [i + di, j + dj] : [i, j]
-  const valid = (n: [number, number]) => n[0] >= 0 && n[0] <= BLOCKS && n[1] >= 0 && n[1] <= BLOCKS
-  const start: [number, number] = valid(from) ? from : [i, j]
-  const end: [number, number] = valid(to) && (to[0] !== start[0] || to[1] !== start[1]) ? to : [i + di, j + dj]
+  // Coming in along a road that is there; else from this crossing on.
+  const start: [number, number] = past || hasRoad(city.world, from[0], from[1], di, dj) ? from : [i, j]
+  const end: [number, number] = start[0] === i && start[1] === j ? [i + di, j + dj] : to
   return { from: start, to: end, next: pickNext(city, start, end) }
+}
+
+/** The first crossing on the shortest way by road from [from] to [goal] (breadth first: the roads are few). */
+function towards(city: City, from: [number, number], goal: [number, number]): [number, number] {
+  const size = BLOCKS + 1
+  const key = (i: number, j: number) => j * size + i
+  const start = key(...from)
+  const came = new Map<number, number>([[start, -1]])
+  const queue: [number, number][] = [from]
+  for (let n = 0; n < queue.length; n++) {
+    const [i, j] = queue[n]!
+    if (i === goal[0] && j === goal[1]) {
+      if (key(i, j) === start) break
+      // Back along the way to its first step.
+      let at = key(i, j)
+      while (came.get(at) !== start) at = came.get(at)!
+      return [at % size, Math.floor(at / size)]
+    }
+    for (const [di, dj] of exits(city.world, i, j)) {
+      const next = key(i + di, j + dj)
+      if (came.has(next)) continue
+      came.set(next, key(i, j))
+      queue.push([i + di, j + dj])
+    }
+  }
+  const ways = exits(city.world, ...from)
+  const [di, dj] = ways.length ? city.random.pick(ways) : [0, 0]
+  return [from[0] + di, from[1] + dj]
 }
 
 function pickNext(city: City, from: [number, number], to: [number, number]): [number, number] {
   const back: [number, number] = [from[0] - to[0], from[1] - to[1]]
   const straight: [number, number] = [-back[0], -back[1]]
-  const options = DIRECTIONS.filter(([di, dj]) => !(di === back[0] && dj === back[1]) && to[0] + di >= 0 && to[0] + di <= BLOCKS && to[1] + dj >= 0 && to[1] + dj <= BLOCKS)
+  const options = exits(city.world, to[0], to[1]).filter(([di, dj]) => !(di === back[0] && dj === back[1]))
   if (!options.length) return [to[0] + back[0], to[1] + back[1]]
   const keep = options.find(([di, dj]) => di === straight[0] && dj === straight[1])
   const [di, dj] = keep && city.random.next() < 0.5 ? keep : city.random.pick(options)
@@ -616,9 +645,7 @@ function chase(city: City, car: Car, dt: number) {
   const route = car.route ?? (car.route = routeFrom(city, car))
   const to = node(...route.to)
   if (distance(car, to) < 9) {
-    const [pi, pj] = nearestNode(at.x, at.z)
-    const options = DIRECTIONS.map(([di, dj]): [number, number] => [route.to[0] + di, route.to[1] + dj]).filter(([i, j]) => i >= 0 && i <= BLOCKS && j >= 0 && j <= BLOCKS)
-    const best = options.reduce((a, b) => (Math.abs(b[0] - pi) + Math.abs(b[1] - pj) < Math.abs(a[0] - pi) + Math.abs(a[1] - pj) ? b : a))
+    const best = towards(city, route.to, nearestNode(city.world, at.x, at.z))
     route.from = route.to
     route.to = best
     route.next = best
@@ -679,10 +706,10 @@ function updatePerson(city: City, p: Person, dt: number) {
       const from = p.fleeFrom ?? at
       walkTo(p, { x: p.x + (p.x - from.x), z: p.z + (p.z - from.z) }, 5.5)
     } else {
-      p.walk ??= nearestWalk(p)
+      p.walk ??= nearestWalk(city, p)
       const corner = CORNER(p.walk.i, p.walk.j, p.walk.corner)
       if (distance(p, corner) < 0.8) {
-        const across = ACROSS[p.walk.corner]!.filter(([di, dj]) => blockAt(city.world, p.walk!.i + di, p.walk!.j + dj))
+        const across = ACROSS[p.walk.corner]!.filter(([di, dj]) => walkable(blockAt(city.world, p.walk!.i + di, p.walk!.j + dj)))
         if (across.length && city.random.next() < 0.25) {
           const [di, dj, corner2] = city.random.pick(across)
           p.walk = { i: p.walk.i + di, j: p.walk.j + dj, corner: corner2, dir: p.walk.dir }
@@ -739,9 +766,14 @@ function updatePerson(city: City, p: Person, dt: number) {
   fixPerson(city, p)
 }
 
-function nearestWalk(p: Person): NonNullable<Person['walk']> {
-  const i = clamp(Math.floor((p.x - 12) / PITCH), 0, BLOCKS - 1)
-  const j = clamp(Math.floor((p.z - 12) / PITCH), 0, BLOCKS - 1)
+function nearestWalk(city: City, p: Person): NonNullable<Person['walk']> {
+  let [i, j] = blockIndex(p.x, p.z)
+  if (!walkable(blockAt(city.world, i, j))) {
+    // The nearest block with sidewalks.
+    const block = city.world.blocks.filter(walkable).reduce((a, b) => (Math.hypot(b.rect.x0 + 16 - p.x, b.rect.z0 + 16 - p.z) < Math.hypot(a.rect.x0 + 16 - p.x, a.rect.z0 + 16 - p.z) ? b : a))
+    i = block.i
+    j = block.j
+  }
   let corner = 0
   let best = Infinity
   for (let k = 0; k < 4; k++) {
@@ -937,7 +969,7 @@ function enterCar(city: City) {
   if (car.driver !== 'none') {
     // Pulled out of their seat: a driver runs off, a cop stays to arrest.
     const role: Role = car.driver === 'cop' ? 'cop' : car.driver === 'gang' ? 'gang' : 'civ'
-    const out = addPerson(city, role, { x: car.x - Math.sin(car.a) * 2.2, z: car.z + Math.cos(car.a) * 2.2 }, role === 'gang' ? (turfAt(car.x) === 1 ? 1 : 0) : -1)
+    const out = addPerson(city, role, { x: car.x - Math.sin(car.a) * 2.2, z: car.z + Math.cos(car.a) * 2.2 }, role === 'gang' ? (turfAt(city.world, car.x) === 1 ? 1 : 0) : -1)
     fixPerson(city, out)
     if (role === 'civ') { out.flee = 6; out.fleeFrom = { x: car.x, z: car.z } }
     if (role === 'gang') out.angry = true
@@ -1181,7 +1213,7 @@ function watch(city: City, dt: number) {
   const chasing = city.cars.filter(c => c.kind === 'police' && (c.driver === 'cop' || c.driver === 'none') && !c.wreck && distance(c, at) < 160).length
   if (city.copClock <= 0 && chasing < city.rules.copCars[stars]!) {
     city.copClock = 4
-    const lane = lanePoint(city.random, at, 75, 120)
+    const lane = lanePoint(city.world, city.random, at, 75, 120)
     const cop = addCar(city, 'police', lane.x, lane.z, lane.a, 'cop', '#f2f2f2')
     cop.chase = true
   }
@@ -1232,9 +1264,9 @@ function populate(city: City) {
   const { random, rules } = city
   const traffic = city.cars.filter(car => car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'none' && !car.mission)).length
   if (traffic < rules.traffic) {
-    const lane = lanePoint(random, at, 48, 100)
+    const lane = lanePoint(city.world, random, at, 48, 100)
     const parked = random.next() < 0.3
-    const turf = turfAt(lane.x)
+    const turf = turfAt(city.world, lane.x)
     const gang = turf !== 2 && random.next() < 0.25
     const kind: CarKind = random.pick(['compact', 'sedan', 'sedan', 'van', 'sports'] as const)
     const color = gang ? (turf === 0 ? '#e8743b' : '#9b5cf0') : random.pick(CIVIL_COLORS)
@@ -1254,10 +1286,10 @@ function populate(city: City) {
   if (walkers < rules.walkers) {
     const spot = sidewalkPoint(city.world, random, at, 35, 90)
     const p = addPerson(city, 'civ', spot)
-    p.walk = nearestWalk(p)
+    p.walk = nearestWalk(city, p)
   }
   // Each gang hangs about its own turf.
-  const turf = turfAt(at.x)
+  const turf = turfAt(city.world, at.x)
   if (turf !== 2 && city.people.filter(p => p.role === 'gang' && !p.mission).length < 6) {
     const spot = sidewalkPoint(city.world, random, at, 40, 90, turf as Turf)
     for (let k = random.between(2, 4); k > 0; k--) {
@@ -1268,7 +1300,7 @@ function populate(city: City) {
   }
   // A patrol now and then, even with no heat.
   if (!city.cars.some(car => car.kind === 'police' && car.driver === 'cop') && random.next() < 0.01) {
-    const lane = lanePoint(random, at, 80, 130)
+    const lane = lanePoint(city.world, random, at, 80, 130)
     const cop = addCar(city, 'police', lane.x, lane.z, lane.a, 'cop', '#f2f2f2')
     cop.route = { from: lane.from, to: lane.to, next: pickNext(city, lane.from, lane.to) }
   }
