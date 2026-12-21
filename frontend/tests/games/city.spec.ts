@@ -530,6 +530,7 @@ describe('Getaway City', () => {
           controls = {
             moveX: random.next() * 2 - 1, moveZ: random.next() * 2 - 1, throttle: random.next() < 0.8 ? 1 : -1, steer: random.next() * 2 - 1,
             fire: random.next() < 0.5, handbrake: random.next() < 0.1, enter: random.next() < 0.15,
+            sprint: random.next() < 0.3, jump: random.next() < 0.1,
           }
           // Now and then a job, and trouble.
           if (k % 900 === 0 && !city.mission) { const giver = city.world.givers[random.int(3)]!; teleport(city, giver.x, giver.z) }
