@@ -10,7 +10,8 @@ import { slotPlaces } from './pitch'
 const { t } = useI18n()
 const { career, act, showPlayer } = useManager()
 
-const tactics = computed(() => career.value.tactics)
+// A copy: the career is changed in place, and the same object would not count as a change.
+const tactics = computed(() => ({ ...career.value.tactics }))
 const slots = computed(() => slotsOf(tactics.value.formation))
 const places = computed(() => slotPlaces(tactics.value.formation))
 const squad = computed(() => squadOf(career.value, career.value.clubId))

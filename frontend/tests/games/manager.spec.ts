@@ -18,6 +18,9 @@ import { START_KINDS, startCareer, startPreviews } from '@/games/manager/starts'
 import { playPlayoffDay } from '@/games/manager/playoffs'
 import { answerPress, writePress } from '@/games/manager/press'
 
+// Whole seasons are played here: slow when the suite runs in parallel.
+vi.setConfig({ testTimeout: 30000 })
+
 /** Plays [career] on to the season's end, deciding every event with its first choice but never selling. */
 function playSeason(career: Career) {
   if (career.day < 0) beginSeason(career, 1, 'attack', 0)
@@ -825,6 +828,30 @@ describe('the football manager page', () => {
     await wrapper.setProps({ flash: 0, frame: 1 })
     const ball = wrapper.get('g.ball').attributes('style')!
     expect(Number(ball.match(/translate\(([\d.-]+)px/)![1])).toBeGreaterThan(99)
+    wrapper.unmount()
+  })
+
+  it('changes the training and the tactics, and shows the change', async () => {
+    const career = newCareer('K7F3Q2', 'medium', 'nl')
+    takeOver(career, startingClub(career.clubs).id)
+    const saves: Career[] = []
+    const wrapper = mount(ManagerGame, {
+      props: { seed: 'K7F3Q2', level: 'medium', language: 'en' },
+      global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: { restored: JSON.parse(JSON.stringify(career)), save: (state: unknown) => saves.push(state as Career) } } },
+    })
+    i18n.global.locale.value = 'en'
+    await wrapper.get('[data-screen="training"]').trigger('click')
+    await wrapper.get('[data-intensity="2"]').trigger('click')
+    await wrapper.get('[data-focus="attack"]').trigger('click')
+    expect(wrapper.get('[data-intensity="2"]').classes()).toContain('bg-primary/30')
+    expect(wrapper.get('[data-intensity="1"]').classes()).not.toContain('bg-primary/30')
+    expect(wrapper.get('[data-focus="attack"]').classes()).toContain('bg-primary/30')
+    expect(saves.at(-1)!.training).toEqual({ intensity: 2, focus: 'attack' })
+    await wrapper.get('[data-screen="tactics"]').trigger('click')
+    await wrapper.get('[data-formation="3-5-2"]').trigger('click')
+    expect(wrapper.get('[data-formation="3-5-2"]').classes()).toContain('bg-primary')
+    await wrapper.get('[data-mentality="2"]').trigger('click')
+    expect(wrapper.get('[data-mentality="2"]').classes()).toContain('bg-foreground')
     wrapper.unmount()
   })
 

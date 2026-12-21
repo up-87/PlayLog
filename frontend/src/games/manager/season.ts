@@ -364,8 +364,17 @@ export function pickTeam(career: Career, force = false, comp: Comp = nextComp(ca
 /** The competition of the career's next match: whose bans count when the team is picked. */
 export function nextComp(career: Career): Comp {
   if (career.day < 0) return 'league'
-  const fixture = fixtureOn(career, nextMatchDay(career))
-  return fixture ? compOf(fixture.kind) : 'league'
+  const days = calendarOf(career).days
+  const tier = ownTier(career)
+  // Read from the calendar and who is still in the cups: cheaper than drawing the ties.
+  for (let day = career.day; day < days.length; day++) {
+    const date = days[day]!
+    if (date.kind === 'league' && roundOf(date, tier) !== undefined) return 'league'
+    if (date.kind === 'cup' && career.cup.alive.includes(career.clubId)) return 'cup'
+    if (date.kind === 'cont' && career.continental.alive.includes(career.clubId)) return 'cont'
+    if (date.kind === 'playoff') return 'league'
+  }
+  return 'league'
 }
 
 // ---- The season's goals ----

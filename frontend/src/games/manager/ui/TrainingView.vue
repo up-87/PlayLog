@@ -9,7 +9,8 @@ import { fitColor, useManager } from './context'
 const { t } = useI18n()
 const { career, act } = useManager()
 
-const training = computed(() => career.value.training)
+// A copy: the career is changed in place, and the same object would not count as a change.
+const training = computed(() => ({ ...career.value.training }))
 const squad = computed(() => ownSquad(career.value))
 const fitness = computed(() => Math.round(squad.value.reduce((sum, player) => sum + player.fit, 0) / Math.max(1, squad.value.length)))
 const injured = computed(() => squad.value.filter((player) => player.inj > 0).length)
