@@ -115,13 +115,13 @@
   "runner": {
     "name": "Byte Runner",
     "description": "Run the data highway: jump the databases, duck the bugs.",
-    "controls": "Space or tap to jump, ↓ or hold low to duck",
+    "controls": "Space or tap to jump, ↓ or slide down and hold to duck",
     "start": "Press space or tap to start",
     "controlsEasy": "Space or tap to jump",
     "coins": "Coins collected",
     "guide": {
       "goal": "Run as far as you can on the data highway; coins add to the score.",
-      "how": "Jump with space or a tap. Where there are bugs, duck with ↓ or by holding the lower part.",
+      "how": "Jump with space or a tap. Where there are bugs, duck with ↓, or slide your finger down and keep it there; slid down in the air, you drop quicker. A slide up jumps too.",
       "easy": "Slower, only databases to jump, and marks on the road show where to jump.",
       "medium": "Faster; bugs fly in from a while on, to jump or to duck under.",
       "hard": "Fastest, and getting faster sooner."
@@ -390,7 +390,7 @@
     "wonIn": "Cleared with {count} point! | Cleared with {count} points!",
     "guide": {
       "goal": "Break every brick with the ball before your three balls are gone.",
-      "how": "Move the paddle with your finger, the mouse, or ← → (A D). Tap or press space to launch. Where the ball meets the paddle sets its angle: the edges send it flat. Each row is a byte, its 1s are bricks; higher rows score more, and the ball gets faster with every brick. ✎ lays a wall of your own: its code plays it anywhere.",
+      "how": "Move the paddle with the mouse, ← → (A D), or by sliding a finger anywhere on or below the game, as on a trackpad, so it never hides the paddle. Tap or press space to launch. Where the ball meets the paddle sets its angle: the edges send it flat. Each row is a byte, its 1s are bricks; higher rows score more, and the ball gets faster with every brick. ✎ lays a wall of your own: its code plays it anywhere.",
       "easy": "4 sparse rows, a wide paddle, a slow ball.",
       "medium": "6 rows, a narrower paddle, a faster ball, some armoured bricks that take two hits.",
       "hard": "8 dense rows, a narrow paddle, the fastest ball, more armoured bricks."
@@ -604,7 +604,7 @@
     "description": "The data highway breaks up: jump the gaps, run along the ledges, up and down the hills.",
     "guide": {
       "goal": "Run as far as you can: every 10 units is a point, every coin 20 more. Falling into a gap or running into a database or bug ends the run.",
-      "how": "Space, ↑ or a tap jumps. A gap is jumped; a gap too wide has a ledge over it: jump onto the ledge and run along it. From below, you jump through a ledge. Hills you simply run up and down. ↓ or holding low ducks, on medium and hard.",
+      "how": "Space, ↑ or a tap jumps. A gap is jumped; a gap too wide has a ledge over it: jump onto the ledge and run along it. From below, you jump through a ledge. Hills you simply run up and down. ↓, or sliding your finger down and holding it, ducks, on medium and hard.",
       "easy": "Slow, no bugs, and marks show where to jump.",
       "medium": "Faster, with bugs to jump or duck.",
       "hard": "Fastest from the start, and it speeds up most."
@@ -4380,6 +4380,24 @@
         "evening": "Evening",
         "night": "Night"
       }
+    }
+  },
+  "siege": {
+    "name": "Snowball Siege",
+    "description": "Pull back the slingshot and fling snowballs at forts of ice, wood and stone until every snowman in them is knocked out.",
+    "fort": "Fort {n}/{of}",
+    "lives": "Tries left",
+    "heads": "Snowmen left",
+    "best": "Best {score}",
+    "controls": "Pull back anywhere and let go · tap while it flies · keys: ↑↓ aim, ←→ power, Space",
+    "won": "{score} points · all {of} forts taken",
+    "lost": "{score} points · {forts} of {of} forts taken",
+    "guide": {
+      "goal": "Knock out every snowman in each fort, with as few snowballs as you can.",
+      "how": "Put a finger or the mouse down anywhere on the scene, pull back and let go: the further, the harder the slingshot flings, and the dots show where it starts to fly. With keys, ↑ and ↓ aim, ← and → set the pull, and Space flings. Ice breaks easily, wood less so, stone hardly at all; knock things over onto the snowmen, or hit them straight. Some snowballs do more if you tap (or press Space) while they fly: the blue one splits into three, the iceball dashes ahead and smashes ice, and the one with a firecracker bursts (or bursts by itself soon after it lands). A fort is taken once every snowman is out; each snowball left over scores 1000. A fort not taken costs a try and starts again, its points lost. Every block broken and snowman knocked out scores.",
+      "easy": "5 forts, 4 tries, 3 spare snowballs, a long aiming line.",
+      "medium": "6 forts, 3 tries, 2 spare snowballs.",
+      "hard": "7 forts, taller and stonier, 2 tries, 1 spare snowball, a short aiming line."
     }
   },
   "lantern": {

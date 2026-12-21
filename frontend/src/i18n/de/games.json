@@ -115,13 +115,13 @@
   "runner": {
     "name": "Byte-Runner",
     "description": "Lauf über die Datenautobahn: Spring über Datenbanken, duck dich unter Bugs.",
-    "controls": "Leertaste oder Tippen zum Springen, ↓ oder unten halten zum Ducken",
+    "controls": "Leertaste oder Tippen zum Springen, ↓ oder nach unten wischen und halten zum Ducken",
     "start": "Leertaste drücken oder tippen zum Starten",
     "controlsEasy": "Leertaste oder Tippen zum Springen",
     "coins": "Gesammelte Münzen",
     "guide": {
       "goal": "Lauf so weit du kannst über die Datenautobahn; Münzen zählen extra.",
-      "how": "Spring mit der Leertaste oder einem Tippen. Wo es Bugs gibt, duckst du dich mit ↓ oder indem du unten hältst.",
+      "how": "Spring mit der Leertaste oder einem Tippen. Wo es Bugs gibt, duckst du dich mit ↓ oder indem du mit dem Finger nach unten wischst und ihn liegen lässt; in der Luft fällst du so schneller. Nach oben wischen springt auch.",
       "easy": "Langsamer, nur Datenbanken zum Überspringen, und Marken auf der Straße zeigen, wo du springen musst.",
       "medium": "Schneller; nach einer Weile fliegen Bugs heran, zum Überspringen oder Drunterducken.",
       "hard": "Am schnellsten, und früher noch schneller."
@@ -390,7 +390,7 @@
     "wonIn": "Geräumt mit {count} Punkt! | Geräumt mit {count} Punkten!",
     "guide": {
       "goal": "Zerbrich jeden Stein mit dem Ball, bevor deine drei Bälle weg sind.",
-      "how": "Beweg den Schläger mit dem Finger, der Maus oder ← → (A D). Tippen oder Leertaste schlägt ab. Wo der Ball den Schläger trifft, bestimmt seinen Winkel: Die Ränder schicken ihn flach. Jede Reihe ist ein Byte, ihre Einsen sind Steine; höhere Reihen bringen mehr Punkte, und mit jedem Stein wird der Ball schneller. ✎ baut eine eigene Mauer: Mit ihrem Code spielt man sie überall.",
+      "how": "Beweg den Schläger mit der Maus, ← → (A D) oder indem du mit dem Finger irgendwo auf oder unter dem Spiel wischst, wie auf einem Trackpad, damit er den Schläger nie verdeckt. Tippen oder Leertaste schlägt ab. Wo der Ball den Schläger trifft, bestimmt seinen Winkel: Die Ränder schicken ihn flach. Jede Reihe ist ein Byte, ihre Einsen sind Steine; höhere Reihen bringen mehr Punkte, und mit jedem Stein wird der Ball schneller. ✎ baut eine eigene Mauer: Mit ihrem Code spielt man sie überall.",
       "easy": "4 lockere Reihen, ein breiter Schläger, ein langsamer Ball.",
       "medium": "6 Reihen, ein schmalerer Schläger, ein schnellerer Ball, einige gepanzerte Steine, die zwei Treffer brauchen.",
       "hard": "8 dichte Reihen, ein schmaler Schläger, der schnellste Ball, mehr gepanzerte Steine."
@@ -604,7 +604,7 @@
     "description": "Der Daten-Highway bricht auf: Spring über Lücken, lauf über Simse, Hügel hinauf und hinab.",
     "guide": {
       "goal": "Lauf so weit du kannst: Alle 10 Einheiten gibt es einen Punkt, jede Münze 20 mehr. Ein Sturz in eine Lücke oder ein Zusammenstoß mit einer Datenbank oder einem Bug beendet den Lauf.",
-      "how": "Leertaste, ↑ oder Tippen springt. Über eine Lücke springst du; über einer zu breiten liegt ein Sims: Spring hinauf und lauf darauf weiter. Von unten springst du durch einen Sims hindurch. Hügel läufst du einfach hinauf und hinab. ↓ oder unten Halten duckt, auf Mittel und Schwer.",
+      "how": "Leertaste, ↑ oder Tippen springt. Über eine Lücke springst du; über einer zu breiten liegt ein Sims: Spring hinauf und lauf darauf weiter. Von unten springst du durch einen Sims hindurch. Hügel läufst du einfach hinauf und hinab. ↓ oder nach unten Wischen und Halten duckt, auf Mittel und Schwer.",
       "easy": "Langsam, ohne Bugs, und Markierungen zeigen, wo du springen musst.",
       "medium": "Schneller, mit Bugs zum Überspringen oder Ducken.",
       "hard": "Von Anfang an am schnellsten, und es wird am stärksten schneller."
@@ -4380,6 +4380,24 @@
         "evening": "Abend",
         "night": "Nacht"
       }
+    }
+  },
+  "siege": {
+    "name": "Schneeballschlacht",
+    "description": "Spann die Schleuder und wirf Schneebälle auf Burgen aus Eis, Holz und Stein, bis jeder Schneemann darin umgefallen ist.",
+    "fort": "Burg {n}/{of}",
+    "lives": "Versuche übrig",
+    "heads": "Schneemänner übrig",
+    "best": "Bestwert {score}",
+    "controls": "Irgendwo zurückziehen und loslassen · im Flug tippen · Tasten: ↑↓ zielen, ←→ Kraft, Leertaste",
+    "won": "{score} Punkte · alle {of} Burgen erobert",
+    "lost": "{score} Punkte · {forts} von {of} Burgen erobert",
+    "guide": {
+      "goal": "Wirf in jeder Burg alle Schneemänner um, mit so wenigen Schneebällen wie möglich.",
+      "how": "Setz Finger oder Maus irgendwo aufs Bild, zieh zurück und lass los: Je weiter, desto kräftiger schleudert die Schleuder, und die Punkte zeigen, wohin der Flug beginnt. Mit Tasten zielen ↑ und ↓, ← und → stellen die Spannung ein, die Leertaste schleudert. Eis bricht leicht, Holz weniger, Stein kaum; wirf Teile auf die Schneemänner oder triff sie direkt. Manche Schneebälle können mehr, wenn du im Flug tippst (oder die Leertaste drückst): Der blaue teilt sich in drei, die Eiskugel schießt voran und zertrümmert Eis, und der mit dem Böller zerplatzt (oder von selbst kurz nach dem Aufprall). Eine Burg ist erobert, wenn kein Schneemann mehr steht; jeder übrige Schneeball bringt 1000. Eine nicht eroberte Burg kostet einen Versuch und beginnt von vorn, ihre Punkte sind verloren. Jeder zerbrochene Block und jeder umgeworfene Schneemann bringt Punkte.",
+      "easy": "5 Burgen, 4 Versuche, 3 Schneebälle mehr als nötig, eine lange Ziellinie.",
+      "medium": "6 Burgen, 3 Versuche, 2 Schneebälle mehr als nötig.",
+      "hard": "7 Burgen, höher und steiniger, 2 Versuche, 1 Schneeball mehr als nötig, eine kurze Ziellinie."
     }
   },
   "lantern": {
