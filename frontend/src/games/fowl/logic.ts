@@ -1,5 +1,6 @@
 import { Random } from '../random'
 import type { Level } from '../registry'
+import { chosenBy, DAYTIMES, PLACES, type Daytime, type Place } from './choices'
 
 /**
  * Fowl Play: a shooting gallery over the countryside. Ducks fly across at three distances, the far
@@ -28,11 +29,8 @@ export const POINTS: readonly number[] = [5, 10, 25]
 export const DUCK_W = 16
 export const DUCK_H = 10
 
-/** Where it is shot: a meadow with a windmill, a beach with a lighthouse, the roofs of a town. */
-export type Place = 'country' | 'seaside' | 'city'
-export const PLACES: readonly Place[] = ['country', 'seaside', 'city']
-export type Daytime = 'morning' | 'noon' | 'evening' | 'night'
-export const DAYTIMES: readonly Daytime[] = ['morning', 'noon', 'evening', 'night']
+/** Where it is shot (a meadow with a windmill, a beach with a lighthouse, the roofs of a town), and when: chosen, and carried by the code. */
+export { DAYTIMES, PLACES, type Daytime, type Place } from './choices'
 
 /**
  * A duck, a golden one, a balloon, the animal on the ground that must not be hit (a sheep, a crab, a
@@ -107,8 +105,11 @@ export function newGame(seed: string, level: Level, carnage = false): Game {
     score: 0, shots: 0, hits: 0, targets: [], spawnIn: 0.6, balloonIn: 0, nextId: 1, over: false, carnage,
     place: 'country', daytime: 'noon', found: [], spotHit: {}, party: false, ufoAt: -1, finIn: 0,
   }
+  // A code that carries a place and time has them; one from before has them dealt.
+  const chosen = chosenBy(seed)
   game.place = game.rng.pick(PLACES)
   game.daytime = game.rng.pick(DAYTIMES)
+  if (chosen) [game.place, game.daytime] = [chosen.place, chosen.time]
   game.ufoAt = game.rng.next() < (game.daytime === 'night' ? 0.7 : 0.35) ? game.rng.between(15, 75) : -1
   game.finIn = game.rng.between(8, 16)
   game.balloonIn = game.rng.between(18, 28)

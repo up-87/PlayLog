@@ -6,7 +6,7 @@ import type { Level } from './registry'
 import type { HighScoreTable } from './stages'
 
 /** The best scores of [game] at [level] of everyone who shows theirs, and the reader's own place. */
-const props = defineProps<{ game: string; level: Level }>()
+const props = defineProps<{ game: string; level: Level; board?: string; boardLabel?: string }>()
 const { t, n } = useI18n()
 const { apiFetch } = useAuth()
 const table = ref<HighScoreTable>()
@@ -14,7 +14,7 @@ const error = ref('')
 
 onMounted(async () => {
   try {
-    table.value = await apiFetch<HighScoreTable>(`/api/games/${props.game}/high-scores?level=${props.level}&limit=10`)
+    table.value = await apiFetch<HighScoreTable>(`/api/games/${props.game}/high-scores?level=${props.level}&limit=10${props.board ? `&board=${props.board}` : ''}`)
   } catch (cause) {
     error.value = (cause as Error).message || t('games.stages.failed')
   }
@@ -24,6 +24,7 @@ onMounted(async () => {
 <template>
   <div class="grid gap-2" data-high-scores-table>
     <p class="m-0 text-sm text-muted-foreground">{{ t('games.highScores.intro', { level: t(`games.levels.${level}`) }) }}</p>
+    <p v-if="boardLabel" class="m-0 text-sm font-bold" data-high-scores-board>{{ boardLabel }}</p>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
     <p v-else-if="table && !table.top.length" class="m-0 text-sm" data-high-scores-empty>{{ t('games.highScores.empty') }}</p>
     <ol v-if="table?.top.length" class="m-0 grid list-none gap-1 p-0 font-mono text-sm">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { bestScore, notForGame } from '../controls'
+import { bestScore, notForGame, useTouchScreen } from '../controls'
 import { usePixelScreen } from '../pixels'
 import { gameSwitch, useGamePaused, type GameProps, type GameResult } from '../registry'
 import { FIRE_RATE, GROUND, newGame, pan, PAN, PARALLAX, quack, reload, RELOAD, shoot, step, VIEW_H, VIEW_W } from './logic'
@@ -18,7 +18,8 @@ const H = VIEW_H
 const carnage = gameSwitch('fowl', 'carnage')
 const game = newGame(props.seed, props.level, carnage)
 const hud = ref({ time: game.time, score: 0, shells: game.shells, reloading: false })
-const best = bestScore(`playlog.fowl.best.${props.level}`)
+// The best of each place and time apart, as their high scores are.
+const best = bestScore(`playlog.fowl.best.${props.level}.${game.place}.${game.daytime}`)
 const bestShown = ref(best.get())
 /** How many easter eggs are found in this game. */
 const eggs = ref(0)
@@ -325,6 +326,8 @@ function paint(context: CanvasRenderingContext2D) {
 }
 
 const screen = usePixelScreen(canvas, W, H, 60, paint)
+/** The pan buttons over the scene, while it is played by touch. */
+const touchScreen = useTouchScreen()
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(tick)
@@ -344,7 +347,7 @@ onBeforeUnmount(() => {
   <div class="mx-auto grid w-full justify-items-center gap-2" data-fowl>
     <div class="flex w-full items-baseline gap-3 font-mono text-sm font-black" :style="shownWidth ? { maxWidth: `${shownWidth}px` } : undefined">
       <span :class="hud.time <= 10 ? 'text-destructive' : ''" data-time>⏱ {{ hud.time }}</span>
-      <span :title="`${t(`games.fowl.places.${game.place}`)} · ${t(`games.fowl.times.${game.daytime}`)}`" data-scene>{{ PLACE_ICONS[game.place] }}{{ TIME_ICONS[game.daytime] }}</span>
+      <span :title="`${t(`games.fowl.choice.place.${game.place}`)} · ${t(`games.fowl.choice.time.${game.daytime}`)}`" data-scene>{{ PLACE_ICONS[game.place] }}{{ TIME_ICONS[game.daytime] }}</span>
       <span v-if="eggs" :title="t('games.fowl.eggs')" data-eggs>🥚{{ eggs }}</span>
       <span v-if="carnage" class="border-2 border-foreground/80 bg-destructive px-1.5 text-xs text-white" :title="t('games.fowl.switches.carnage.hint')" data-carnage>{{ t('games.fowl.switches.carnage.name') }}</span>
       <span v-else class="text-xs text-muted-foreground" data-best>{{ t('games.fowl.best', { score: bestShown }) }}</span>
@@ -354,7 +357,7 @@ onBeforeUnmount(() => {
     <!-- The scene as large as the room allows; on a touch screen the pan buttons lie over its edges. -->
     <div class="relative flex w-full justify-center">
       <canvas ref="canvas" class="block cursor-none touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.fowl.name')" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointerleave="onLeave" @pointercancel="touch = undefined; firing = false" @contextmenu.prevent />
-      <div class="pointer-events-none absolute inset-y-0 left-1/2 hidden -translate-x-1/2 items-center justify-between p-2 pointer-coarse:flex" :style="{ width: `${shownWidth}px` }">
+      <div class="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 items-center justify-between p-2" :class="touchScreen ? 'flex' : 'hidden'" :style="{ width: `${shownWidth}px` }">
         <button type="button" class="pointer-events-auto border-2 border-foreground/80 bg-card/70 px-3 py-3 text-lg font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none touch-none" :aria-label="t('games.fowl.left')" data-pan-left @pointerdown="held = -1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">◀</button>
         <button type="button" class="pointer-events-auto border-2 border-foreground/80 bg-card/70 px-3 py-3 text-lg font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none touch-none" :aria-label="t('games.fowl.right')" data-pan-right @pointerdown="held = 1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">▶</button>
       </div>

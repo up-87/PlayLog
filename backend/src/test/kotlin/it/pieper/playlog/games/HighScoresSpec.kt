@@ -66,5 +66,21 @@ class HighScoresSpec : FunSpec() {
                 .andExpect(jsonPath("$.mine.score").value(5000))
             mockMvc.perform(get("/api/games/sudoku/high-scores?level=medium").by(shy)).andExpect(status().isBadRequest)
         }
+
+        test("a board keeps a table of the codes that begin with it") {
+            val tag = UUID.randomUUID().toString().take(6)
+            val night = account("hb1$tag")
+            val noon = account("hb2$tag")
+            play(night, 300, seed = "QNAB3X", level = "hard")
+            play(noon, 800, seed = "QDAB3X", level = "hard")
+            mockMvc.perform(get("/api/games/breaker/high-scores?level=hard&board=QN").by(night)).andExpect(status().isOk)
+                .andExpect(jsonPath("$.board").value("QN"))
+                .andExpect(jsonPath("$.top.length()").value(1))
+                .andExpect(jsonPath("$.top[0].score").value(300))
+            mockMvc.perform(get("/api/games/breaker/high-scores?level=hard&board=QD").by(night))
+                .andExpect(jsonPath("$.top[0].score").value(800))
+                .andExpect(jsonPath("$.mine").doesNotExist())
+            mockMvc.perform(get("/api/games/breaker/high-scores?level=hard&board=q%25").by(night)).andExpect(status().isBadRequest)
+        }
     }
 }

@@ -13,7 +13,7 @@ import { openTable, tableDoor } from '../games/table-door'
 import { json } from '../games/stages'
 import { useAuth } from '../composables/useAuth'
 import { clearSave, loadSave, savedHere, writeSave } from '../games/saves'
-import { gameById, isLevel, sequelOf, notePlayed, GAME_PAUSED, GO_ON, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_GAME, SAVE_STAGE, SHOW_TITLE, type GameResult, type Level, type ResultAction } from '../games/registry'
+import { freshSeed, gameById, isLevel, sequelOf, notePlayed, GAME_PAUSED, GO_ON, LEVELS, PLAY_CODE, RESULT_ACTION, SAVE_GAME, SAVE_STAGE, SHOW_TITLE, type GameResult, type Level, type ResultAction } from '../games/registry'
 import { newId, newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
@@ -53,6 +53,12 @@ let restoredState: unknown = restoring ? kept.state : undefined
 let lastState: unknown = restoredState
 /** The board's code, which a shared link brings along: Play deals that one. */
 const challenge = info?.seeded ? seed : undefined
+/** The high-score table this code counts for, in a game whose code carries a choice (Fowl Play's place and time), and what that choice is. */
+const board = info?.choices && seed ? info.choices.board(seed) : undefined
+const boardLabel = (() => {
+  const chosen = info?.choices && seed ? info.choices.read(seed) : undefined
+  return chosen && info?.choices ? info.choices.options.map(option => `${option.icons[chosen[option.name]!]} ${t(`games.${info.id}.choice.${option.name}.${chosen[option.name]}`)}`).join(' · ') : undefined
+})()
 
 function chosenLanguage(languages: readonly string[]): string {
   const asked = String(route.query.lang ?? (reopen ? kept?.language ?? '' : ''))
@@ -80,7 +86,7 @@ function lastLevel(): Level {
 const linkRules = info?.table && typeof route.query.rules === 'string' ? route.query.rules : ''
 if (linkRules) tableDoor.rules = linkRules
 const { rules: _linkRules, ...addressQuery } = route.query
-if (info && !elsewhere && (!ready || linkRules)) void router.replace({ query: { ...addressQuery, level, seed: seed ?? newSeed(), lang: language }, hash: route.hash })
+if (info && !elsewhere && (!ready || linkRules)) void router.replace({ query: { ...addressQuery, level, seed: seed ?? freshSeed(info), lang: language }, hash: route.hash })
 
 /** Opens [game]'s address with [changes]: another level, seed or language; at once, or [title] first. */
 function open(changes: { level?: Level; seed?: string; lang?: string }, title = false) {
@@ -340,7 +346,7 @@ function showTitle() {
  * again: it is set back here instead, or its page would stay under the closed table.
  */
 function freshTitle() {
-  const next = info?.seeded ? newSeed() : seed ?? newSeed()
+  const next = info?.seeded ? freshSeed(info, seed) : seed ?? newSeed()
   if (next === seed) {
     tryAgain()
     titleShown.value = true
@@ -481,7 +487,7 @@ const resultText = computed(() => {
         </div>
         <p v-if="!isAuthenticated" class="m-0" data-sign-in-needed>{{ t('games.stages.signIn') }} <a href="/" class="font-bold underline">{{ t('games.signInToLog') }}</a></p>
         <StagesPanel v-else-if="overlay === 'stages'" :game="info.id" @play="playStage" />
-        <HighScoresPanel v-else :key="level" :game="info.id" :level="level" />
+        <HighScoresPanel v-else :key="`${level}-${board}`" :game="info.id" :level="level" :board="board" :board-label="boardLabel" />
         <!-- The game it goes on as once won keeps high scores of its own, shown here, as it has no menu entry. -->
         <template v-if="overlay === 'scores' && isAuthenticated && sequel">
           <strong class="mt-2 text-base" data-sequel-scores>{{ sequel.icon }} {{ t(`games.${sequel.id}.name`) }}</strong>
@@ -503,7 +509,8 @@ const resultText = computed(() => {
           @language="lang => open({ lang }, true)"
           @play="play()"
           @resume="resume"
-          @new-game="open({ seed: newSeed() })"
+          @new-game="open({ seed: freshSeed(info, seed) })"
+          @choose="code => open({ seed: code }, true)"
           @share="share"
           @code="code => open({ seed: code })"
           @open="what => toggle(what)"
@@ -524,7 +531,7 @@ const resultText = computed(() => {
           <template v-else> · <a href="/" class="underline">{{ t('games.signInToLog') }}</a></template>
         </p>
         <div class="flex flex-wrap gap-2">
-          <Button type="button" data-play-again @click="open({ seed: newSeed() })">{{ t('games.newGame') }}</Button>
+          <Button type="button" data-play-again @click="open({ seed: freshSeed(info, seed) })">{{ t('games.newGame') }}</Button>
           <Button v-if="info.seeded && !info.of" type="button" variant="outline" data-try-again @click="tryAgain">↻ {{ t('games.tryAgain') }}</Button>
           <Button v-if="info.seeded" type="button" variant="outline" @click="share">{{ t('games.challenge') }}</Button>
           <Button v-if="resultAction" type="button" variant="outline" data-result-action @click="runResultAction">{{ resultAction.label }}</Button>

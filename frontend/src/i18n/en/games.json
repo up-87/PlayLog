@@ -4297,7 +4297,7 @@
     "right": "Look right",
     "guide": {
       "goal": "Score as many points as you can in 90 seconds.",
-      "how": "Ducks fly across at three distances: near ones are big and worth 5, those in the middle 10, the small far ones 25. A golden duck is worth 100; a balloon brings 10 more seconds. Don’t hit the animals on the ground: that costs 25. The gun holds a few shells; reload with the right mouse button, Space or R, the Reload button, or by tapping the shells in the corner. The scene is wider than the screen: move the sight to the edge, use the arrow keys or A/D, the arrow buttons, or drag across it with a finger. With a mouse, click to shoot; on a phone, tap. Carnage!, switched on before the game, swaps the shotgun for a machine gun: hold the button, the Space key or your finger to fire, never reload, and twice the ducks fly; such a game counts for no record. Each game is dealt a place (countryside, seaside or city) and a time of day: misty mornings, bright noons, evenings turning to dusk, and nights when only your sight lights the way. The penalty animal changes with the place: sheep, crabs or cats. And the scenery hides a few surprises: shoot what looks as if it might answer.",
+      "how": "Ducks fly across at three distances: near ones are big and worth 5, those in the middle 10, the small far ones 25. A golden duck is worth 100; a balloon brings 10 more seconds. Don’t hit the animals on the ground: that costs 25. The gun holds a few shells; reload with the right mouse button, Space or R, the Reload button, or by tapping the shells in the corner. The scene is wider than the screen: move the sight to the edge, use the arrow keys or A/D, the arrow buttons, or drag across it with a finger. With a mouse, click to shoot; on a phone, tap. Carnage!, switched on before the game, swaps the shotgun for a machine gun: hold the button, the Space key or your finger to fire, never reload, and twice the ducks fly; such a game counts for no record. Choose a place (countryside, seaside or city) and a time of day before the game, each with high scores of its own: misty mornings, bright noons, evenings turning to dusk, and nights when only your sight lights the way. The penalty animal changes with the place: sheep, crabs or cats. And the scenery hides a few surprises: shoot what looks as if it might answer.",
       "easy": "10 shells, slower ducks.",
       "medium": "8 shells.",
       "hard": "6 shells, quicker ducks, more of them."
@@ -4310,18 +4310,22 @@
         "hint": "A machine gun: hold to fire, no reloading, twice the ducks. No record."
       }
     },
-    "places": {
-      "country": "Countryside",
-      "seaside": "Seaside",
-      "city": "City"
-    },
-    "times": {
-      "morning": "Morning",
-      "noon": "Noon",
-      "evening": "Evening",
-      "night": "Night"
-    },
-    "eggs": "Easter eggs found"
+    "eggs": "Easter eggs found",
+    "choice": {
+      "place": {
+        "label": "Place",
+        "country": "Countryside",
+        "seaside": "Seaside",
+        "city": "City"
+      },
+      "time": {
+        "label": "Time of day",
+        "morning": "Morning",
+        "noon": "Noon",
+        "evening": "Evening",
+        "night": "Night"
+      }
+    }
   },
   "lantern": {
     "name": "Lantern Isle",

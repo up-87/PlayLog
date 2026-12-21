@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { normalizeSeed } from './random'
-import { gameSwitch, LEVELS, setGameSwitch, type GameInfo, type Level } from './registry'
+import { currentChoice, gameSwitch, keepChoice, LEVELS, setGameSwitch, type GameInfo, type Level } from './registry'
 
 /**
  * What a game opens on, before anything is dealt: its name and what it is about, the level (the
@@ -36,6 +36,8 @@ const emit = defineEmits<{
   rules: []
   goOn: []
   together: []
+  /** Another choice of the code's options: the code that carries it. */
+  choose: [seed: string]
 }>()
 const { t } = useI18n()
 
@@ -79,6 +81,14 @@ function flip(name: string) {
   setGameSwitch(props.info.id, name, switches.value[name]!)
 }
 
+/** What the code chose (none for a code that carries no choice), and choosing another, which deals a new code. */
+const chosen = props.info.choices && props.challenge ? props.info.choices.read(props.challenge) : undefined
+function choose(name: string, value: string) {
+  const choice = { ...currentChoice(props.info, props.challenge), [name]: value }
+  keepChoice(props.info, choice)
+  emit('choose', props.info.choices!.deal(choice))
+}
+
 const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰▱', hard: '▰▰▰' }
 </script>
 
@@ -116,6 +126,25 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
           </button>
         </div>
         <p class="m-0 min-h-10 text-xs text-muted-foreground" data-level-hint>{{ t(`games.${info.id}.guide.${level}`) }}</p>
+      </fieldset>
+
+      <fieldset v-for="option in info.choices?.options ?? []" :key="option.name" class="m-0 grid gap-1.5 border-0 p-0" :data-title-choice="option.name">
+        <legend class="mb-1.5 text-xs font-black tracking-wide text-muted-foreground uppercase">{{ t(`games.${info.id}.choice.${option.name}.label`) }}</legend>
+        <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${option.values.length}, minmax(0, 1fr))` }">
+          <button
+            v-for="value in option.values"
+            :key="value"
+            type="button"
+            class="grid justify-items-center gap-0.5 border-2 px-1 py-1.5 font-black"
+            :class="chosen?.[option.name] === value ? 'border-foreground bg-primary text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]' : 'border-foreground/30 bg-card hover:border-foreground'"
+            :aria-pressed="chosen?.[option.name] === value"
+            :data-choice="value"
+            @click="chosen?.[option.name] !== value && choose(option.name, value)"
+          >
+            <span class="text-lg leading-none" aria-hidden="true">{{ option.icons[value] }}</span>
+            <span class="text-xs">{{ t(`games.${info.id}.choice.${option.name}.${value}`) }}</span>
+          </button>
+        </div>
       </fieldset>
 
       <div v-for="name in info.switches ?? []" :key="name" class="flex items-center justify-between gap-3 border-2 px-3 py-2" :class="switches[name] ? 'border-foreground bg-card shadow-[3px_3px_0_var(--hard-shadow)]' : 'border-foreground/30 bg-card'" :data-title-switch="name">

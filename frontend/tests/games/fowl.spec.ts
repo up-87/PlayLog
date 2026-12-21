@@ -115,3 +115,22 @@ describe('Fowl Play places, times of day and easter eggs', () => {
     expect(fp.shoot(ufoGame, 100, ufo.y)).toMatchObject({ result: 'hit', points: 300, egg: true })
   })
 })
+
+describe('Fowl Play chosen place and time', () => {
+  it('a code carries the place and time chosen, and each pair keeps a table of its own', async () => {
+    const { codeFor, chosenBy } = await import('@/games/fowl/choices')
+    const { gameById, freshSeed } = await import('@/games/registry')
+    const { normalizeSeed } = await import('@/games/random')
+    const code = codeFor('seaside', 'night')
+    expect(normalizeSeed(code)).toBe(code)
+    expect(chosenBy(code)).toEqual({ place: 'seaside', time: 'night' })
+    const game = fp.newGame(code, 'medium')
+    expect([game.place, game.daytime]).toEqual(['seaside', 'night'])
+    const info = gameById('fowl')!
+    expect(info.choices!.board(code)).toBe('SN')
+    expect(info.choices!.board('K7F3Q2')).toBeUndefined()
+    // A new game keeps the choice of the one before.
+    expect(chosenBy(freshSeed(info, code))).toEqual({ place: 'seaside', time: 'night' })
+    expect(chosenBy(freshSeed(info, codeFor('city', 'morning')))).toEqual({ place: 'city', time: 'morning' })
+  })
+})

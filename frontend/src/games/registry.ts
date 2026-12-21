@@ -1,4 +1,6 @@
 import { defineComponent, h, inject, ref, type Component, type InjectionKey, type Ref } from 'vue'
+import { chosenBy, codeFor, DAYTIMES, PLACES, type Daytime, type Place } from './fowl/choices'
+import { newSeed } from './random'
 
 /**
  * The play page's gifts to its game are keyed by registered symbols (Symbol.for): the dev server,
@@ -79,6 +81,8 @@ export type GameInfo = {
    * [gameSwitch]); each named and explained in games.json under `<id>.switches.<name>`.
    */
   switches?: readonly string[]
+  /** Options its code carries, chosen on its title screen (Fowl Play's place and time): a shared code brings them along, and each choice keeps high scores of its own. */
+  choices?: SeedChoices
   /** Whether it has an editor, whose boards can be saved as stages for everyone. */
   editor?: boolean
   /** Whether it is played for points, more being better, with global high scores. */
@@ -115,6 +119,58 @@ export function notePlayed(id: string) {
   } catch {
     // Then it is not among the recent ones.
   }
+}
+
+/**
+ * Options a game's code carries: each named in games.json under `<id>.choice.<name>` (its label,
+ * and each value's), with a sign for each value.
+ */
+export type SeedChoices = {
+  options: readonly { name: string; values: readonly string[]; icons: Readonly<Record<string, string>> }[]
+  /** What [seed] has chosen; undefined for a code that carries no choice (from before, or typed). */
+  read: (seed: string) => Record<string, string> | undefined
+  /** A new code for [choice]. */
+  deal: (choice: Record<string, string>) => string
+  /** The high-score table [seed] counts for: the beginning its choice gives it; undefined if none. */
+  board: (seed: string) => string | undefined
+}
+
+/** What [game] deals next: what [seed] has chosen, else what was last chosen on this device, else the first of each. */
+export function currentChoice(game: GameInfo, seed?: string): Record<string, string> {
+  const choices = game.choices!
+  const read = seed ? choices.read(seed) : undefined
+  if (read) return read
+  let kept: Record<string, string> = {}
+  try {
+    kept = JSON.parse(localStorage.getItem(`playlog.${game.id}.choice`) ?? '{}') as Record<string, string>
+  } catch {
+    // None kept.
+  }
+  return Object.fromEntries(choices.options.map(option => [option.name, option.values.includes(kept[option.name]!) ? kept[option.name]! : option.values[0]!]))
+}
+export function keepChoice(game: GameInfo, choice: Record<string, string>) {
+  try {
+    localStorage.setItem(`playlog.${game.id}.choice`, JSON.stringify(choice))
+  } catch {
+    // Then the next page starts with the first.
+  }
+}
+/** A new code for [game]: with its choice (as [seed] has it) where it has choices. */
+export function freshSeed(game: GameInfo | undefined, seed?: string): string {
+  return game?.choices ? game.choices.deal(currentChoice(game, seed)) : newSeed()
+}
+
+const FOWL_CHOICES: SeedChoices = {
+  options: [
+    { name: 'place', values: PLACES, icons: { country: '🌾', seaside: '🌊', city: '🏙️' } },
+    { name: 'time', values: DAYTIMES, icons: { morning: '🌅', noon: '☀️', evening: '🌇', night: '🌙' } },
+  ],
+  read: seed => {
+    const chosen = chosenBy(seed)
+    return chosen && { place: chosen.place, time: chosen.time }
+  },
+  deal: choice => codeFor(choice.place as Place, choice.time as Daytime),
+  board: seed => (chosenBy(seed) ? seed.slice(0, 2) : undefined),
 }
 
 const switchesKey = (game: string) => `playlog.${game}.settings`
@@ -171,7 +227,7 @@ export const GAMES: readonly GameInfo[] = [
   // Sweets to swap into lines of three or more, for as many points as the moves allow.
   { id: 'swap', kind: 'puzzle', icon: '🍬', seeded: true, highScores: true, load: () => import('./swap/SwapGame.vue') },
   // A shooting gallery: ducks at three distances over a meadow wider than the screen.
-  { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, switches: ['carnage'], load: () => import('./fowl/FowlGame.vue') },
+  { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, switches: ['carnage'], choices: FOWL_CHOICES, load: () => import('./fowl/FowlGame.vue') },
   // A city seen from above: cars to take, jobs for two gangs and a fixer, the police after you.
   { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, load: () => import('./city/CityGame.vue') },
   // An island seen from above, a room at a time: three flames in three dungeons, built by hand, kept at every door.
