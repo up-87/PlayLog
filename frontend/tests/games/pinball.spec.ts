@@ -7,21 +7,41 @@ const run = (game: pb.Pinball, seconds: number, each?: () => void) => {
     pb.step(game, 1 / 60)
   }
 }
-
-function launch(game: pb.Pinball, hold = 1) {
+function launch(game: pb.Pinball, hold: number) {
   pb.setPlunger(game, true)
   run(game, hold)
   pb.setPlunger(game, false)
 }
+const kinds = (game: pb.Pinball, seconds: number) => {
+  const seen = new Set<string>()
+  run(game, seconds, () => game.events.forEach(event => seen.add(event.kind)))
+  return seen
+}
+
+/** A simple player: flips when a ball comes down near a flipper. */
+function flipper(game: pb.Pinball) {
+  for (const side of ['left', 'right'] as const) {
+    const pivot = game.flippers.find(each => each.side === side)!.pivot
+    const near = game.balls.some(ball => !ball.ramp && ball.y > 205 && ball.y < 236 && ball.vy > 30 && Math.abs(ball.x - (pivot.x + (side === 'left' ? 12 : -12))) < 14)
+    pb.setFlipper(game, side, near)
+  }
+}
 
 describe('Pixel Pinball', () => {
-  it('shoots the ball out of the lane and onto the table', () => {
+  it('a full plunge goes round the orbit', () => {
     const game = pb.newPinball('medium')
-    launch(game)
-    let highest = 200
-    run(game, 1.5, () => (highest = Math.min(highest, game.balls[0]?.y ?? 200)))
-    expect(highest).toBeLessThan(40)
-    expect(game.balls[0]?.inLane).toBe(false)
+    launch(game, 1)
+    expect(kinds(game, 3).has('orbit')).toBe(true)
+  })
+
+  it('a softer plunge drops into the top lanes', () => {
+    const lanes = [0.2, 0.3, 0.4, 0.5, 0.6].filter(hold => {
+      const game = pb.newPinball('medium')
+      launch(game, hold)
+      const seen = kinds(game, 3)
+      return seen.has('lane') || seen.has('skill')
+    })
+    expect(lanes.length).toBeGreaterThan(0)
   })
 
   it('a weak pull drops the ball back to the plunger', () => {
@@ -32,36 +52,74 @@ describe('Pixel Pinball', () => {
     expect(game.balls[0]!.y).toBe(pb.PLUNGER.y)
   })
 
-  it('ends once every ball has drained, with nothing pressed', () => {
+  it('a ball fast up the ramp rides it to the left inlane; a slow one rolls back', () => {
+    const fast = pb.newPinball('medium')
+    Object.assign(fast.balls[0]!, { x: 60, y: 140, vx: 0, vy: -480, inLane: false })
+    const seen = kinds(fast, 2)
+    expect(seen.has('rampIn')).toBe(true)
+    expect(seen.has('ramp')).toBe(true)
+    const slow = pb.newPinball('medium')
+    Object.assign(slow.balls[0]!, { x: 60, y: 140, vx: 0, vy: -200, inLane: false })
+    const back = kinds(slow, 2)
+    expect(back.has('rampBack')).toBe(true)
+    expect(back.has('ramp')).toBe(false)
+  })
+
+  it('two locks start a three-ball multiball, and the ramp pays a jackpot then', () => {
+    const game = pb.newPinball('medium')
+    for (let lock = 0; lock < 2; lock++) {
+      game.lockLit = true
+      Object.assign(game.balls.at(-1)!, { x: pb.SCOOP.x, y: pb.SCOOP.y - 6, vx: 0, vy: 30, inLane: false })
+      run(game, 0.3)
+    }
+    expect(game.multiball).toBe(true)
+    run(game, 3.5)
+    expect(game.balls.length).toBe(3)
+    const ball = game.balls[0]!
+    Object.assign(ball, { x: 60, y: 140, vx: 0, vy: -480, inLane: false, heldUntil: undefined })
+    expect(kinds(game, 2).has('jackpot')).toBe(true)
+  })
+
+  it('knocking down the bank lights the lock', () => {
+    const game = pb.newPinball('medium')
+    for (const target of pb.TARGETS) {
+      Object.assign(game.balls[0]!, { x: target.x + 8, y: target.y + 3, vx: -250, vy: 0, inLane: false })
+      run(game, 0.1)
+    }
+    expect(game.lockLit).toBe(true)
+    expect(game.banks).toBe(1)
+  })
+
+  it('ends once every ball has drained, with nothing pressed, and counts a bonus', () => {
     const game = pb.newPinball('hard')
-    for (let ball = 0; ball < 10 && !game.over; ball++) {
-      launch(game)
-      run(game, 40)
+    let bonus = false
+    for (let ball = 0; ball < 12 && !game.over; ball++) {
+      launch(game, 1)
+      run(game, 40, () => (bonus ||= game.events.some(event => event.kind === 'bonus')))
     }
     expect(game.over).toBe(true)
+    expect(bonus).toBe(true)
     expect(game.score).toBeGreaterThan(0)
   })
 
-  it('keeps the ball longer with flippers worked by a simple player', () => {
-    const lasted = (flip: boolean) => {
+  it('a simple player keeps the ball far longer, and no ball ever stays stuck', () => {
+    const play = (flip: boolean) => {
       const game = pb.newPinball('medium')
       let time = 0
-      for (let ball = 0; ball < 10 && !game.over; ball++) {
-        launch(game)
-        run(game, 120, () => {
-          if (game.balls.some(b => !b.inLane)) time += 1 / 60
-          if (!flip) return
-          for (const side of ['left', 'right'] as const) {
-            const flipper = game.table.flippers.find(each => each.side === side)!
-            const near = game.balls.some(b => b.y > 150 && b.vy > 0 && Math.abs(b.x - (flipper.pivot.x + (side === 'left' ? 10 : -10))) < 14)
-            pb.setFlipper(game, side, near)
-          }
+      let searches = 0
+      for (let ball = 0; ball < 12 && !game.over; ball++) {
+        launch(game, 0.3 + (ball % 4) * 0.2)
+        run(game, 60, () => {
+          if (game.balls.some(each => !each.inLane)) time += 1 / 60
+          searches += game.events.filter(event => event.kind === 'search').length
+          if (flip) flipper(game)
         })
       }
-      return { time, score: game.score }
+      return { time, searches, score: game.score }
     }
-    const idle = lasted(false)
-    const active = lasted(true)
+    const idle = play(false)
+    const active = play(true)
     expect(active.time).toBeGreaterThan(idle.time * 1.5)
-  })
+    expect(idle.searches + active.searches).toBeLessThan(3)
+  }, 30000)
 })

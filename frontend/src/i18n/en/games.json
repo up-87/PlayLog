@@ -4220,25 +4220,36 @@
   },
   "pinball": {
     "name": "Pixel Pinball",
-    "description": "One table, two flippers: bumpers, drop targets, top lanes, missions and multiball.",
+    "description": "A synthwave table with a ramp, an orbit, a scoop that locks balls for multiball, jackpots and a skill shot.",
     "controls": "Hold the right half to pull the plunger, let go to shoot. Then each half of the table works its flipper. Keys: ← / Z and → / M flippers, Space plunger.",
-    "missionDone": "Mission complete!",
-    "multiball": "MULTIBALL!",
-    "multiballHint": "Multiball: shoot the saucer for the jackpot!",
-    "jackpot": "JACKPOT!",
-    "saved": "Ball saved",
-    "missions": {
-      "lanes": "Light the three top lanes twice",
-      "targets": "Drop the green targets twice",
-      "bumpers": "Hit the bumpers 15 times",
-      "slings": "Hit the pink slingshots 10 times"
+    "dmd": {
+      "plunge": "HOLD TO PLUNGE",
+      "ball": "BALL {value}",
+      "mb": "MULTIBALL",
+      "bonus": "BONUS ×{value}",
+      "gameOver": "GAME OVER",
+      "multiball": "MULTIBALL|SHOOT THE RAMP",
+      "jackpotSay": "JACKPOT|{value}",
+      "superSay": "SUPER|JACKPOT {value}",
+      "skillSay": "SKILL SHOT|20,000",
+      "bonusX": "BONUS {value}×|LANES COMPLETE",
+      "kickbackLit": "KICKBACK|IS LIT",
+      "kickback": "KICKBACK!",
+      "lockLit": "LOCK IS LIT|SHOOT THE SCOOP",
+      "locked": "BALL {value}|LOCKED",
+      "extraLit": "EXTRA BALL|ON THE RAMP",
+      "extraBall": "EXTRA BALL",
+      "shootAgain": "SHOOT AGAIN",
+      "saved": "BALL SAVED",
+      "comboSay": "{value}× COMBO",
+      "multiballOver": "MULTIBALL|OVER"
     },
     "guide": {
       "goal": "Score as much as you can before your last ball drains.",
-      "how": "Hold the right half of the table (or Space) to pull the plunger back, and let go to shoot. Then the left and right halves work the flippers (← / Z and → / M). Bumpers pay 100, slingshots 50, each green target 500 and the whole bank 2500 more, each top lane 300; light all three and every score after counts once more, up to five times, for the rest of the ball. The saucer on the left catches the ball for 1000 and kicks it back out. Missions shown above the table come one after another; every third done starts multiball, when the saucer pays a jackpot of 25,000. A ball lost right after the launch is given back once.",
-      "easy": "Five balls, a gentle slope, a long ball save.",
+      "how": "Hold the right half of the table (or Space) to pull the plunger, and let go to shoot: softly the ball drops into the three top lanes, where the blinking one is a skill shot of 20,000; hard it goes round the orbit. Then each half works its flipper (← / Z and → / M); a flipper also moves the lit top lanes. All three lanes lit raise the bonus multiplier (up to 5×) and light the kickback in the right outlane. Knock down the three green targets to light a lock at the scoop on the left; two balls locked start a three-ball multiball, when the ramp pays a jackpot that grows each time, and after two jackpots the scoop a super jackpot. Every third bank of targets lights an extra ball on the ramp. Ramp, orbit and scoop shots one right after another are combos. When a ball drains its bonus is counted, times the multiplier. A ball lost right after the launch is given back once.",
+      "easy": "Five balls, a gentle slope, a long ball save, the kickback lit for every ball.",
       "medium": "Three balls.",
-      "hard": "Three balls, a steep slope, hardly any ball save."
+      "hard": "Three balls, a steep slope, a short ball save."
     }
   },
   "crossword": {
