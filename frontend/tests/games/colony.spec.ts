@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
+import ColonyBoard from '@/games/colony/ColonyBoard.vue'
 import ColonyGame from '@/games/colony/ColonyGame.vue'
 import * as colony from '@/games/colony/logic'
 import { LEVELS } from '@/games/registry'
@@ -180,5 +181,33 @@ describe('Server Colony on the page', () => {
     await page.find('[data-roll]').trigger('click')
     expect(page.find('[data-dice]').exists()).toBe(true)
     page.unmount()
+  })
+
+  it('tells on hover what a tile, a port, a building and a cable are', async () => {
+    i18n.global.locale.value = 'en'
+    const game = colony.newGame('K7F3Q2', 'medium', true)
+    while (game.phase.kind === 'setup') colony.botStep(game)
+    const board = mount(ColonyBoard, { props: { game, targets: { vertices: [], edges: [], tiles: [] }, flash: [], version: 0 }, global: { plugins: [i18n] }, attachTo: document.body })
+    const tip = async (selector: string) => {
+      const element = board.find(selector)
+      await element.trigger('mouseenter')
+      await vi.advanceTimersByTimeAsync(300)
+      const text = document.querySelector('[data-tooltip]')?.textContent ?? ''
+      await element.trigger('mouseleave')
+      return text
+    }
+    // A tile someone built on: its number, its chance, who it yields to.
+    const index = game.tiles.findIndex(tile => tile.num !== null && tile.corners.some(v => game.owner[v] !== null))
+    const tile = game.tiles[index]!
+    const text = await tip(`[data-tile="${index}"]`)
+    expect(text).toContain(`on ${tile.num}: comes up in ${colony.pips(tile.num)} of 36 rolls`)
+    expect(text).toContain('Yields to:')
+    expect(await tip(`[data-tile="${game.hacker}"]`)).toContain('The hacker blocks it')
+    expect(await tip('[data-port="any"]')).toContain('3:1 port')
+    const building = await tip('[data-building]')
+    expect(building).toMatch(/^Node \((You|Blue|Purple|Teal)\)/)
+    expect(building).toContain('Gets 1 from each of:')
+    expect(await tip('[data-cable]')).toContain('Longest cable line: 1')
+    board.unmount()
   })
 })

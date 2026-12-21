@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { pips, type Game } from './logic'
+import { cableLength, pips, type Game } from './logic'
 import { PORT_ICON, RES_COLOR, RES_ICON, SEAT_COLORS, WASTE_COLOR, WASTE_ICON } from './look'
 
 /** The map: tiles with their numbers, the ports, everyone's cables and buildings, and where a click may place something. */
@@ -38,6 +39,60 @@ const ports = computed(() =>
 const cables = computed(() => (void props.version, props.game.cable.flatMap((owner, e) => (owner === null ? [] : [{ e, owner, ...ends(e) }]))))
 const buildings = computed(() => (void props.version, props.game.owner.flatMap((owner, v) => (owner === null ? [] : [{ v, owner, centre: props.game.centre[v]!, x: props.game.vertices[v]!.x, y: props.game.vertices[v]!.y }]))))
 const vertexTargets = computed(() => new Set(props.targets.vertices))
+
+// ---- what hovering (or a long press) tells ----
+
+const seat = (p: number) => t(`games.colony.seats.${p}`)
+const tileSign = (index: number) => {
+  const tile = props.game.tiles[index]!
+  return `${tile.res ? RES_ICON[tile.res] : WASTE_ICON}${tile.num ?? ''}${index === props.game.hacker ? '🦹' : ''}`
+}
+/** A tile: its resource and number, how often that comes up, who it yields to, and whether the hacker blocks it. */
+function tileTip(index: number): string {
+  const tile = props.game.tiles[index]!
+  if (!tile.res || tile.num === null) return [t('games.colony.tips.waste'), index === props.game.hacker ? t('games.colony.tips.blocked') : ''].filter(Boolean).join('\n')
+  const gets = new Map<number, number>()
+  for (const v of tile.corners) {
+    const owner = props.game.owner[v]
+    if (owner !== null && owner !== undefined) gets.set(owner, (gets.get(owner) ?? 0) + (props.game.centre[v] ? 2 : 1))
+  }
+  const list = [...gets].sort(([a], [b]) => a - b).map(([p, n]) => `${seat(p)} +${n}`).join(', ')
+  return [
+    t('games.colony.tips.tile', { res: `${RES_ICON[tile.res]} ${t(`games.colony.res.${tile.res}`)}`, num: tile.num, chance: pips(tile.num) }),
+    list ? t('games.colony.tips.yields', { list }) : t('games.colony.tips.nobody'),
+    index === props.game.hacker ? t('games.colony.tips.blocked') : '',
+  ].filter(Boolean).join('\n')
+}
+function portLine(port: NonNullable<Game['edges'][number]['port']>): string {
+  return port === 'any' ? t('games.colony.tips.portAny') : t('games.colony.tips.portRes', { res: `${RES_ICON[port]} ${t(`games.colony.res.${port}`)}` })
+}
+/** A port: its rate and who holds it. */
+function portTip(e: number): string {
+  const edge = props.game.edges[e]!
+  const holders = [...new Set([edge.a, edge.b].map(v => props.game.owner[v]).filter((owner): owner is number => owner !== null && owner !== undefined))]
+  return [portLine(edge.port!), holders.length ? t('games.colony.tips.portHeld', { list: holders.map(seat).join(', ') }) : t('games.colony.tips.portFree')].join('\n')
+}
+/** The yielding tiles at a corner and how often one of them comes up together. */
+function cornerLines(v: number, each: number): string[] {
+  const vertex = props.game.vertices[v]!
+  const land = vertex.tiles.filter(index => props.game.tiles[index]!.num !== null)
+  const chance = land.reduce((sum, index) => sum + pips(props.game.tiles[index]!.num), 0)
+  const lines = land.length
+    ? [each ? t('games.colony.tips.gets', { n: each, tiles: land.map(tileSign).join(' ') }) : t('games.colony.tips.corner', { tiles: land.map(tileSign).join(' ') }), t('games.colony.tips.chance', { chance })]
+    : [t('games.colony.tips.getsNothing')]
+  if (vertex.port) lines.push(t('games.colony.tips.port', { ratio: vertex.port === 'any' ? '3:1' : '2:1', icon: PORT_ICON[vertex.port] }))
+  return lines
+}
+/** A node or data centre, or a free corner one may go on. */
+function vertexTip(v: number): string {
+  const owner = props.game.owner[v]
+  if (owner === null || owner === undefined) return cornerLines(v, 0).join('\n')
+  const centre = props.game.centre[v]!
+  return [t('games.colony.tips.piece', { build: t(`games.colony.build.${centre ? 'centre' : 'node'}`), player: seat(owner) }), ...cornerLines(v, centre ? 2 : 1)].join('\n')
+}
+function cableTip(owner: number): string {
+  return [t('games.colony.tips.piece', { build: t('games.colony.build.cable'), player: seat(owner) }), t('games.colony.tips.cableLength', { n: cableLength(props.game, owner) })].join('\n')
+}
 </script>
 
 <template>
@@ -51,7 +106,7 @@ const vertexTargets = computed(() => new Set(props.targets.vertices))
     <rect x="-5.3" y="-4.9" width="10.6" height="9.8" rx="0.4" fill="url(#colony-sea)" />
 
     <!-- Ports: a dock on the coast, joined to its two corners. -->
-    <g v-for="port in ports" :key="`p${port.e}`" :data-port="port.port">
+    <g v-for="port in ports" :key="`p${port.e}`" v-tooltip="portTip(port.e)" :data-port="port.port">
       <line :x1="port.a.x" :y1="port.a.y" :x2="port.x" :y2="port.y" stroke="#e2e8f0" stroke-width="0.06" stroke-dasharray="0.08 0.06" />
       <line :x1="port.b.x" :y1="port.b.y" :x2="port.x" :y2="port.y" stroke="#e2e8f0" stroke-width="0.06" stroke-dasharray="0.08 0.06" />
       <circle :cx="port.x" :cy="port.y" r="0.36" fill="#f8fafc" stroke="#0f172a" stroke-width="0.04" />
@@ -65,6 +120,7 @@ const vertexTargets = computed(() => new Set(props.targets.vertices))
       :key="`t${index}`"
       :data-tile="index"
       :data-res="tile.res ?? 'waste'"
+      v-tooltip="tileTip(index)"
       :class="{ 'cursor-pointer': targets.tiles.includes(index) }"
       @click="targets.tiles.includes(index) && emit('tile', index)"
     >
@@ -93,7 +149,7 @@ const vertexTargets = computed(() => new Set(props.targets.vertices))
     </g>
 
     <!-- Cables. -->
-    <g v-for="cable in cables" :key="`c${cable.e}`" class="pointer-events-none" :data-cable="cable.owner">
+    <g v-for="cable in cables" :key="`c${cable.e}`" v-tooltip="cableTip(cable.owner)" :data-cable="cable.owner">
       <line v-bind="{ x1: cable.x1, y1: cable.y1, x2: cable.x2, y2: cable.y2 }" stroke="#0f172a" stroke-width="0.22" stroke-linecap="round" />
       <line v-bind="{ x1: cable.x1, y1: cable.y1, x2: cable.x2, y2: cable.y2 }" :stroke="SEAT_COLORS[cable.owner]" stroke-width="0.13" stroke-linecap="round" />
     </g>
@@ -112,7 +168,7 @@ const vertexTargets = computed(() => new Set(props.targets.vertices))
     />
 
     <!-- Nodes and data centres. -->
-    <g v-for="building in buildings" :key="`b${building.v}`" :transform="`translate(${building.x} ${building.y})`" :data-building="building.centre ? 'centre' : 'node'" :data-owner="building.owner" :class="{ 'cursor-pointer': vertexTargets.has(building.v) }" @click="vertexTargets.has(building.v) && emit('vertex', building.v)">
+    <g v-for="building in buildings" :key="`b${building.v}`" :transform="`translate(${building.x} ${building.y})`" :data-building="building.centre ? 'centre' : 'node'" :data-owner="building.owner" v-tooltip="vertexTip(building.v)" :class="{ 'cursor-pointer': vertexTargets.has(building.v) }" @click="vertexTargets.has(building.v) && emit('vertex', building.v)">
       <template v-if="building.centre">
         <rect x="-0.27" y="-0.3" width="0.54" height="0.56" rx="0.05" :fill="SEAT_COLORS[building.owner]" stroke="#0f172a" stroke-width="0.05" />
         <line x1="-0.16" y1="-0.15" x2="0.16" y2="-0.15" stroke="#f8fafc" stroke-width="0.05" />
@@ -137,6 +193,7 @@ const vertexTargets = computed(() => new Set(props.targets.vertices))
       stroke="#facc15"
       stroke-width="0.06"
       class="colony-pulse cursor-pointer"
+      v-tooltip="vertexTip(v)"
       data-target-vertex
       @click="emit('vertex', v)"
     />
