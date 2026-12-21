@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { available, FORMATION_NAMES, overall, playerById, ratingAt, slotsOf, squadOf, type Formation, type Mentality } from '../model'
-import { pickTeam } from '../season'
-import { fitColor, ovrColor, POS_COLORS, useManager } from './context'
+import { available, banIn, FORMATION_NAMES, type Player, overall, playerById, ratingAt, slotsOf, squadOf, type Formation, type Mentality } from '../model'
+import { nextComp, pickTeam } from '../season'
+import { COMP_ICONS, fitColor, ovrColor, POS_COLORS, useManager } from './context'
 import { slotPlaces } from './pitch'
 
 /** The line-up: formation, mentality, who plays where; a tap on a place, then on a player, puts him there. */
@@ -15,7 +15,10 @@ const slots = computed(() => slotsOf(tactics.value.formation))
 const places = computed(() => slotPlaces(tactics.value.formation))
 const squad = computed(() => squadOf(career.value, career.value.clubId))
 const picked = ref<number>()
-const others = computed(() => squad.value.filter((player) => !tactics.value.eleven.includes(player.id)).sort((a, b) => Number(available(b)) - Number(available(a)) || overall(b) - overall(a)))
+/** Bans count for the competition of the next match. */
+const comp = computed(() => nextComp(career.value))
+const free = (player: Player) => available(player, comp.value)
+const others = computed(() => squad.value.filter((player) => !tactics.value.eleven.includes(player.id)).sort((a, b) => Number(free(b)) - Number(free(a)) || overall(b) - overall(a)))
 
 function setFormation(formation: Formation) {
   if (formation === tactics.value.formation) return
@@ -51,7 +54,7 @@ function tapSlot(index: number) {
 }
 function tapPlayer(id: number) {
   const player = playerById(career.value, id)
-  if (picked.value === undefined || !player || !available(player)) {
+  if (picked.value === undefined || !player || !free(player)) {
     showPlayer(id)
     return
   }
@@ -105,10 +108,10 @@ const at = (index: number) => playerById(career.value, tactics.value.eleven[inde
     <p class="m-0 text-xs text-muted-foreground">{{ picked === undefined ? t('games.manager.tacticsHint') : t('games.manager.tacticsPicked') }}</p>
 
     <div class="grid gap-1">
-      <button v-for="player in others" :key="player.id" type="button" class="flex items-center gap-1.5 border-2 px-1.5 py-1 text-left text-sm" :class="[available(player) ? 'border-foreground/30 bg-card' : 'border-foreground/10 bg-muted opacity-60', picked !== undefined && available(player) ? 'hover:border-primary' : '']" :data-reserve="player.id" @click="tapPlayer(player.id)">
+      <button v-for="player in others" :key="player.id" type="button" class="flex items-center gap-1.5 border-2 px-1.5 py-1 text-left text-sm" :class="[free(player) ? 'border-foreground/30 bg-card' : 'border-foreground/10 bg-muted opacity-60', picked !== undefined && free(player) ? 'hover:border-primary' : '']" :data-reserve="player.id" @click="tapPlayer(player.id)">
         <span class="w-7 border border-foreground/70 text-center text-[0.65rem] font-black text-white" :style="{ background: POS_COLORS[player.pos] }">{{ t(`games.manager.pos.${player.pos}`) }}</span>
         <span class="min-w-0 flex-1 truncate font-bold">{{ tactics.bench.includes(player.id) ? '🪑 ' : '' }}{{ player.name }}</span>
-        <span v-if="player.inj">🚑{{ player.inj }}</span><span v-if="player.ban">🟥{{ player.ban }}</span>
+        <span v-if="player.inj">🚑{{ player.inj }}</span><span v-if="banIn(player, comp)">🟥{{ COMP_ICONS[comp] }}{{ banIn(player, comp) }}</span>
         <span class="h-2 w-8 border border-foreground/50 bg-muted"><span class="block h-full" :style="{ width: `${player.fit}%`, background: fitColor(player.fit) }" /></span>
         <span class="w-7 text-right font-mono font-black" :style="{ color: ovrColor(picked !== undefined ? Math.round(ratingAt(player, slots[picked]!)) : overall(player)) }">{{ picked !== undefined ? Math.round(ratingAt(player, slots[picked]!)) : overall(player) }}</span>
       </button>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { clubById, overall, playerById, STATS, valueOf } from '../model'
+import { clubById, overall, playerById, STATS, valueOf, YELLOW_LIMIT, yellowsIn } from '../model'
 import { NATION_FLAGS } from '../names'
 import { coolingWeeks, demandsOf, talkRefusal } from '../negotiation'
 import { askingPrice, release, releaseCost } from '../season'
-import { fitColor, formIcon, money, ovrColor, POS_COLORS, promise, useManager } from './context'
+import { bansOf, COMP_ICONS, fitColor, formIcon, money, ovrColor, POS_COLORS, promise, useManager } from './context'
 import NegotiationView from './NegotiationView.vue'
 
 /** A player's card: his stats and state, and what can be done with him: keep, sell, let go, or buy. */
@@ -72,7 +72,12 @@ function doRelease() {
         <div class="border border-foreground/40 p-1"><b>{{ t('games.manager.fitness') }}</b><div class="mt-0.5 h-2 border border-foreground/50 bg-muted"><div class="h-full" :style="{ width: `${player.fit}%`, background: fitColor(player.fit) }" /></div></div>
         <div class="border border-foreground/40 p-1"><b>{{ t('games.manager.morale') }}</b> {{ formIcon(player.form) }}</div>
         <div v-if="player.inj" class="border border-foreground/40 p-1">🚑 {{ t('games.manager.injuredFor', { weeks: player.inj }, player.inj) }}</div>
-        <div v-if="player.ban" class="border border-foreground/40 p-1">🟥 {{ t('games.manager.bannedFor', { count: player.ban }, player.ban) }}</div>
+        <div v-for="entry in bansOf(player)" :key="entry.comp" class="border border-red-500 p-1" :data-card-ban="entry.comp">🟥{{ COMP_ICONS[entry.comp] }} {{ t(`games.manager.bannedIn.${entry.comp}`, { count: entry.count }, entry.count) }}</div>
+        <div v-if="player.yel || player.cyel || player.xyel" class="col-span-2 flex flex-wrap gap-x-2 border border-foreground/40 p-1" data-card-yellows>
+          <template v-for="comp in (['league', 'cup', 'cont'] as const)" :key="comp">
+            <span v-if="yellowsIn(player, comp)" :class="(yellowsIn(player, comp) + 1) % YELLOW_LIMIT[comp] === 0 ? 'font-black text-amber-700' : ''">🟨 {{ t(`games.manager.competition.${comp}`) }} {{ yellowsIn(player, comp) % YELLOW_LIMIT[comp] }}/{{ YELLOW_LIMIT[comp] }}</span>
+          </template>
+        </div>
         <div class="border border-foreground/40 p-1" data-card-wage><b>{{ own ? t('games.manager.wage') : t('games.manager.asksWage') }}</b> {{ money(career, own ? player.wage : asks!.wage) }}/{{ t('games.manager.weekShort') }}</div>
         <div class="border border-foreground/40 p-1"><b>{{ t('games.manager.value') }}</b> {{ money(career, valueOf(player)) }}</div>
         <div v-if="own" class="border border-foreground/40 p-1"><b>{{ t('games.manager.contract') }}</b> {{ t('games.manager.seasonsLeft', { count: player.con }, player.con) }}</div>

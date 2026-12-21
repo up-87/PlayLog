@@ -1,5 +1,5 @@
 import { Random } from '../random'
-import { available, bestBench, bestEleven, ratingAt, slotsOf, strengthOf, type Formation, type Mentality, type Player, type Pos, type Strength } from './model'
+import { available, bestBench, bestEleven, ratingAt, slotsOf, strengthOf, type Comp, type Formation, type Mentality, type Player, type Pos, type Strength } from './model'
 
 /*
  * A match, played minute by minute so that it can be watched: each minute the sides' lines decide
@@ -68,18 +68,18 @@ const INCIDENT = 0.3
 export type Lookup = (id: number) => Player | undefined
 
 /** A side as it starts: the given eleven and bench, or the best ones. */
-export function makeSide(club: number, squad: readonly Player[], home: boolean, plan?: { formation: Formation; mentality: Mentality; eleven: number[]; bench: number[]; familiarity: number }): MatchSide {
+export function makeSide(club: number, squad: readonly Player[], home: boolean, plan?: { formation: Formation; mentality: Mentality; eleven: number[]; bench: number[]; familiarity: number }, comp: Comp = 'league'): MatchSide {
   const formation = plan?.formation ?? '4-4-2'
-  const fit = (ids: number[]) => ids.filter((id) => squad.some((player) => player.id === id && available(player)))
-  const eleven = plan ? plan.eleven.map((id) => (fit([id]).length ? id : 0)) : bestEleven(squad, formation)
-  // A place left empty (a player hurt since) is filled from the squad.
-  const filled = eleven.some((id) => !id) ? fillGaps(eleven, squad, formation) : eleven
-  const bench = plan ? fit(plan.bench).filter((id) => !filled.includes(id)) : bestBench(squad, filled)
+  const fit = (ids: number[]) => ids.filter((id) => squad.some((player) => player.id === id && available(player, comp)))
+  const eleven = plan ? plan.eleven.map((id) => (fit([id]).length ? id : 0)) : bestEleven(squad, formation, comp)
+  // A place left empty (a player hurt or banned since) is filled from the squad.
+  const filled = eleven.some((id) => !id) ? fillGaps(eleven, squad, formation, comp) : eleven
+  const bench = plan ? fit(plan.bench).filter((id) => !filled.includes(id)) : bestBench(squad, filled, comp)
   return { club, formation, slots: slotsOf(formation), mentality: plan?.mentality ?? 1, familiarity: plan?.familiarity ?? 80, on: filled, bench: bench.slice(0, 7), subsLeft: SUBS, home, auto: !plan }
 }
 
-function fillGaps(eleven: number[], squad: readonly Player[], formation: Formation): number[] {
-  const best = bestEleven(squad.filter((player) => !eleven.includes(player.id)), formation)
+function fillGaps(eleven: number[], squad: readonly Player[], formation: Formation, comp: Comp): number[] {
+  const best = bestEleven(squad.filter((player) => !eleven.includes(player.id)), formation, comp)
   return eleven.map((id, index) => id || best[index] || 0)
 }
 

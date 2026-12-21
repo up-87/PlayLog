@@ -6,7 +6,7 @@ import PitchView from '@/games/manager/ui/PitchView.vue'
 import { SAVE_GAME } from '@/games/registry'
 import { decide } from '@/games/manager/events'
 import { changeFormation, stepMinute } from '@/games/manager/match'
-import { clubById, countryOfClub, CUP_FIELD, LEAGUES, makeWorld, type Seat, overall, squadOf, startingClub, TIERS, type Career } from '@/games/manager/model'
+import { available, clubById, countryOfClub, CUP_FIELD, LEAGUES, makeWorld, playerById, type Seat, overall, squadOf, startingClub, TIERS, type Career } from '@/games/manager/model'
 import { COUNTRIES, towns } from '@/games/manager/names'
 import {
   beginSeason, calendarFor, calendarOf, completeDay, fixtureOn, endSeason, fixtures, matchRandom, newCareer, ownTier, playTournament, prepareMatch, standings, takeOver,
@@ -311,6 +311,66 @@ describe('the football manager’s paper', () => {
     } finally {
       wrapper.unmount()
     }
+  })
+})
+
+describe('football manager cards', () => {
+  /** A career on its next match of [kind], the match played to its end, and one of the eleven. */
+  function matchOf(kind: 'league' | 'cup') {
+    const career = newCareer('K7F3Q2', 'medium', 'de')
+    takeOver(career, career.clubs.find((club) => club.tier === 0)!.id)
+    beginSeason(career, 0, 'attack', 0)
+    while (fixtureOn(career)?.kind !== kind) {
+      career.board = 100
+      completeDay(career)
+    }
+    const random = matchRandom(career)
+    const prepared = prepareMatch(career, random)!
+    while (prepared.state.phase !== 'over') stepMinute(prepared.state, prepared.find, random)
+    const side = prepared.state.sides.findIndex((entry) => entry.club === career.clubId)
+    const id = prepared.state.sides[side]!.on.find((entry) => entry && !prepared.state.marks.has(-entry))!
+    const player = playerById(career, id)!
+    player.inj = 0
+    return { career, prepared, player }
+  }
+
+  it('bans for the next cup match after a second yellow in the cup, not in the league', () => {
+    const { career, prepared, player } = matchOf('cup')
+    player.cyel = 1
+    prepared.state.marks.set(-player.id, 1)
+    completeDay(career, prepared)
+    expect(player.cyel).toBe(2)
+    expect(player.cban).toBe(1)
+    expect(available(player, 'cup')).toBe(false)
+    expect(available(player, 'league')).toBe(true)
+  })
+
+  it('bans after every fifth yellow in the league', () => {
+    const { career, prepared, player } = matchOf('league')
+    player.yel = 9
+    prepared.state.marks.set(-player.id, 1)
+    completeDay(career, prepared)
+    expect(player.yel).toBe(10)
+    expect(player.ban).toBe(1)
+    expect(player.cyel ?? 0).toBe(0)
+  })
+
+  it('bans one match for a second yellow, one to three for a red, in that competition', () => {
+    const { career, prepared, player } = matchOf('league')
+    prepared.state.marks.set(-player.id, 2)
+    prepared.state.events.push({ minute: 60, extra: 0, side: 0, kind: 'secondYellow', player: player.id, variant: 0, score: [0, 0] })
+    completeDay(career, prepared)
+    expect(player.ban).toBe(1)
+    expect(player.cban ?? 0).toBe(0)
+  })
+
+  it('serves a ban only in matches of its competition', () => {
+    const { career, prepared, player } = matchOf('league')
+    player.ban = 2
+    player.cban = 1
+    completeDay(career, prepared)
+    expect(player.ban).toBe(1)
+    expect(player.cban).toBe(1)
   })
 })
 

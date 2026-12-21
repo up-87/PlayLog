@@ -3567,7 +3567,12 @@
     "secondHalf": "Zweite Halbzeit anpfeifen",
     "formation": "Formation",
     "substitutions": "Wechsel",
-    "lineupDone": "Fertig: zurück zum Spiel"
+    "lineupDone": "Fertig: zurück zum Spiel",
+    "bannedIn": {
+      "league": "Für ein Ligaspiel gesperrt | Für {count} Ligaspiele gesperrt",
+      "cup": "Für ein Pokalspiel gesperrt | Für {count} Pokalspiele gesperrt",
+      "cont": "Für ein Europapokalspiel gesperrt | Für {count} Europapokalspiele gesperrt"
+    }
   },
   "captcha": {
     "name": "Ich bin kein Roboter",

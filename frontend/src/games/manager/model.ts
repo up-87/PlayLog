@@ -47,10 +47,16 @@ export type Player = {
   form: number
   /** Weeks out injured. */
   inj: number
-  /** Matches he is banned for. */
+  /** League matches he is banned for (play-offs too). */
   ban: number
-  /** Yellow cards this season; five make a ban. */
+  /** Yellow cards in the league this season; every fifth makes a ban. */
   yel: number
+  /** In the domestic cup: yellow cards this season (every second makes a ban) and cup matches banned. */
+  cyel?: number
+  cban?: number
+  /** In the continental cup: yellow cards (every third makes a ban) and matches banned. */
+  xyel?: number
+  xban?: number
   club: number
   /** Wage per week, in thousands. */
   wage: number
@@ -210,12 +216,34 @@ export function slotsOf(formation: Formation): Pos[] {
   return ['GK', ...Array<Pos>(df).fill('DF'), ...Array<Pos>(mf).fill('MF'), ...Array<Pos>(fw).fill('FW')]
 }
 
-export const available = (player: Player) => player.inj === 0 && player.ban === 0
+/** The competitions cards count in apart: the league (with its play-offs), the cup, the continental cup. */
+export type Comp = 'league' | 'cup' | 'cont'
+export const compOf = (kind: 'league' | 'cup' | 'cont' | 'playoff'): Comp => (kind === 'cup' ? 'cup' : kind === 'cont' ? 'cont' : 'league')
+/** Yellow cards that make a ban, in each competition: every fifth in the league, every second in the cup, every third abroad. */
+export const YELLOW_LIMIT: Record<Comp, number> = { league: 5, cup: 2, cont: 3 }
+/** The matches [player] is banned for in [comp]. */
+export const banIn = (player: Player, comp: Comp) => (comp === 'league' ? player.ban : comp === 'cup' ? player.cban ?? 0 : player.xban ?? 0)
+/** The yellow cards [player] has in [comp] this season. */
+export const yellowsIn = (player: Player, comp: Comp) => (comp === 'league' ? player.yel : comp === 'cup' ? player.cyel ?? 0 : player.xyel ?? 0)
+export function setBan(player: Player, comp: Comp, matches: number) {
+  if (comp === 'league') player.ban = matches
+  else if (comp === 'cup') player.cban = matches
+  else player.xban = matches
+}
+export function addYellow(player: Player, comp: Comp): number {
+  const count = yellowsIn(player, comp) + 1
+  if (comp === 'league') player.yel = count
+  else if (comp === 'cup') player.cyel = count
+  else player.xyel = count
+  return count
+}
+/** Whether [player] can play a match of [comp]: not hurt, not banned in it. */
+export const available = (player: Player, comp: Comp = 'league') => player.inj === 0 && banIn(player, comp) === 0
 
 /** The best eleven of [squad] for [formation], fit ones preferred: the places' player ids, 0 where none is left. */
-export function bestEleven(squad: readonly Player[], formation: Formation): number[] {
+export function bestEleven(squad: readonly Player[], formation: Formation, comp: Comp = 'league'): number[] {
   const slots = slotsOf(formation)
-  const free = squad.filter(available)
+  const free = squad.filter((player) => available(player, comp))
   const used = new Set<number>()
   const score = (player: Player, pos: Pos) => ratingAt(player, pos) * (0.55 + 0.45 * (player.fit / 100))
   return slots.map((pos) => {
@@ -228,8 +256,8 @@ export function bestEleven(squad: readonly Player[], formation: Formation): numb
 }
 
 /** The best seven left for the bench: a keeper first if there is one. */
-export function bestBench(squad: readonly Player[], eleven: readonly number[]): number[] {
-  const left = squad.filter((player) => available(player) && !eleven.includes(player.id)).sort((a, b) => overall(b) - overall(a))
+export function bestBench(squad: readonly Player[], eleven: readonly number[], comp: Comp = 'league'): number[] {
+  const left = squad.filter((player) => available(player, comp) && !eleven.includes(player.id)).sort((a, b) => overall(b) - overall(a))
   const keeper = left.find((player) => player.pos === 'GK')
   return [...(keeper ? [keeper] : []), ...left.filter((player) => player !== keeper)].slice(0, 7).map((player) => player.id)
 }

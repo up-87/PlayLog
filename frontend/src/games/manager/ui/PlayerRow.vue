@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { overall, type Player } from '../model'
 import { NATION_FLAGS } from '../names'
-import { fitColor, formIcon, ovrColor, POS_COLORS, promise, useManager } from './context'
+import { bansOf, COMP_ICONS, fitColor, formIcon, ovrColor, POS_COLORS, promise, useManager } from './context'
 
 /** One player in a list: position, nation, name, age, overall, promise, fitness, mood and what keeps him out. */
 const props = defineProps<{ player: Player; extra?: string }>()
@@ -27,7 +27,7 @@ const listed = computed(() => career.value.listed.includes(props.player.id))
     </span>
     <span v-if="extra" class="shrink-0 text-xs font-bold">{{ extra }}</span>
     <span v-if="player.inj" class="shrink-0 text-xs" v-tooltip="t('games.manager.injuredFor', { weeks: player.inj }, player.inj)">🚑{{ player.inj }}</span>
-    <span v-if="player.ban" class="shrink-0 text-xs" v-tooltip="t('games.manager.bannedFor', { count: player.ban }, player.ban)">🟥{{ player.ban }}</span>
+    <span v-for="entry in bansOf(player)" :key="entry.comp" class="shrink-0 text-xs" v-tooltip="t(`games.manager.bannedIn.${entry.comp}`, { count: entry.count }, entry.count)" :data-ban="entry.comp">🟥{{ COMP_ICONS[entry.comp] }}{{ entry.count }}</span>
     <span v-if="player.snub" class="shrink-0 text-xs" v-tooltip="t('games.manager.snubbed', { count: player.snub })">😤</span>
     <span v-if="listed" class="shrink-0 text-xs" v-tooltip="t('games.manager.listed')">🏷️</span>
     <span v-if="player.club === career.clubId && player.con <= 1" class="shrink-0 border border-amber-600 bg-amber-400/30 px-1 text-[0.6rem] font-black uppercase" v-tooltip="t('games.manager.contractEnds')" data-contract-ends>📝 {{ t('games.manager.contractEndsShort') }}</span>

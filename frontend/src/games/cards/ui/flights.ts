@@ -39,8 +39,16 @@ export function notePlaces(root: HTMLElement | undefined): Places {
   return places
 }
 
-/** The deck's place, or, in a game without one shown, the middle of the table. */
+/** The card on top of the deck, where a deck is shown: its back is what flies. */
+const deckCard = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-deck] .top > *') ?? undefined
+
+/**
+ * The deck's place: its top card, without the layers of edges below it; or, in a game without a
+ * deck shown, the middle of the table.
+ */
 function deckRect(root: HTMLElement): DOMRect {
+  const card = deckCard(root)
+  if (card && visible(card.getBoundingClientRect())) return card.getBoundingClientRect()
   const deck = root.querySelector('[data-deck]') ?? root.querySelector(TABLE) ?? root
   const rect = deck.getBoundingClientRect()
   return deck.matches('[data-deck]') ? rect : new DOMRect(rect.x + rect.width / 2 - 20, rect.y + 8, 40, 58)
@@ -93,20 +101,29 @@ export function slideHand(root: HTMLElement | null | undefined, before: Places) 
   }
 }
 
-/** A back that flies from the deck to a seat and is gone: the seat shows the card already. */
-function ghost(root: HTMLElement, model: Element, target: DOMRect, deck: DOMRect, delay: number) {
+/**
+ * A back that flies from the deck to a seat and is gone: the seat shows the card already. With a
+ * deck shown, the flying card is a copy of its top card, the very card dealt, shrinking down to
+ * the seat's back; else the seat's back, from the middle of the table.
+ */
+function ghost(root: HTMLElement, seatBack: Element, target: DOMRect, deck: DOMRect, delay: number) {
+  const top = deckCard(root)
+  const model = top && visible(top.getBoundingClientRect()) ? top : seatBack
+  const start = model === top ? deck : target
   const copy = model.cloneNode(true) as HTMLElement
   Object.assign(copy.style, {
-    position: 'fixed', left: `${target.x}px`, top: `${target.y}px`, width: `${target.width}px`, height: `${target.height}px`,
+    position: 'fixed', left: `${start.x}px`, top: `${start.y}px`, width: `${start.width}px`, height: `${start.height}px`,
     margin: '0', zIndex: '60', pointerEvents: 'none', filter: 'none',
   })
+  // The card's size, as its corners and logo are measured by it: out of its place, it would take another.
+  copy.style.setProperty('--w', `${start.width}px`)
   copy.setAttribute('aria-hidden', 'true')
   root.appendChild(copy)
-  const animation = copy.animate(
-    // The deck's very size and shape at the start, however small the seat's backs: waiting its turn on the deck, it is no smaller card on top.
-    [{ transform: onto(deck, target), opacity: 1 }, { transform: 'none', opacity: 1 }, { transform: 'none', opacity: 0 }],
-    { duration: FLIGHT_MS + 120, delay, easing: EASE, fill: 'both' },
-  )
+  // From the deck's top card to the seat; the seat's back, from over the deck (its very size and shape there) to the seat.
+  const frames = model === top
+    ? [{ transform: 'none', opacity: 1 }, { transform: onto(target, deck), opacity: 1 }, { transform: onto(target, deck), opacity: 0 }]
+    : [{ transform: onto(deck, target), opacity: 1 }, { transform: 'none', opacity: 1 }, { transform: 'none', opacity: 0 }]
+  const animation = copy.animate(frames, { duration: FLIGHT_MS + 120, delay, easing: EASE, fill: 'both' })
   animation.onfinish = () => copy.remove()
   animation.oncancel = () => copy.remove()
 }

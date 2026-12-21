@@ -5,6 +5,7 @@ import { quickMatch, ratingsOf, shootout, sideStrength, makeSide, startMatch, ty
 import {
   AMATEURS, BUILDS, CAPACITY, clubById, clubPower, countryOfClub, CUP_FIELD, LEVEL_RULES, makePlayer, makeWorld, overall, PLEDGES,
   playerById, ROLES, squadOf, staffWage, standsFor, STATUSES, TIERS, valueOf, wageFor, available, bestEleven, bestBench, POSITIONS,
+  addYellow, banIn, compOf, setBan, YELLOW_LIMIT, type Comp,
   type Career, type Club, type Day, type Facility, type Report, type Note, type Player, type Pos, type Role, type Staff, type Pledge, type Strength, type Terms,
 } from './model'
 import { COUNTRIES, surname, type Country, type Nation } from './names'
@@ -346,18 +347,25 @@ export function cupField(career: Pick<Career, 'clubs' | 'clubId'>): number[] {
 }
 
 /** Fills the line-up with the best players where it is chosen by itself or has gaps. */
-export function pickTeam(career: Career, force = false) {
+export function pickTeam(career: Career, force = false, comp: Comp = nextComp(career)) {
   const squad = squadOf(career, career.clubId)
   const tactics = career.tactics
-  const fit = (id: number) => squad.some((player) => player.id === id && player.inj === 0 && player.ban === 0)
+  const fit = (id: number) => squad.some((player) => player.id === id && available(player, comp))
   if (force || tactics.auto || tactics.eleven.length !== 11 || tactics.eleven.some((id) => !fit(id))) {
-    if (force || tactics.auto) tactics.eleven = bestEleven(squad, tactics.formation)
+    if (force || tactics.auto) tactics.eleven = bestEleven(squad, tactics.formation, comp)
     else {
-      const best = bestEleven(squad.filter((player) => !tactics.eleven.includes(player.id) || !fit(player.id)), tactics.formation)
+      const best = bestEleven(squad.filter((player) => !tactics.eleven.includes(player.id) || !fit(player.id)), tactics.formation, comp)
       tactics.eleven = Array.from({ length: 11 }, (_, index) => (fit(tactics.eleven[index] ?? 0) ? tactics.eleven[index]! : best[index] ?? 0))
     }
   }
-  if (force || tactics.auto || tactics.bench.length < 5 || tactics.bench.some((id) => !fit(id) || tactics.eleven.includes(id))) tactics.bench = bestBench(squad, tactics.eleven)
+  if (force || tactics.auto || tactics.bench.length < 5 || tactics.bench.some((id) => !fit(id) || tactics.eleven.includes(id))) tactics.bench = bestBench(squad, tactics.eleven, comp)
+}
+
+/** The competition of the career's next match: whose bans count when the team is picked. */
+export function nextComp(career: Career): Comp {
+  if (career.day < 0) return 'league'
+  const fixture = fixtureOn(career, nextMatchDay(career))
+  return fixture ? compOf(fixture.kind) : 'league'
 }
 
 // ---- The season's goals ----
@@ -480,10 +488,11 @@ export type Prepared = { state: MatchState; guests: Player[]; find: (id: number)
 export function prepareMatch(career: Career, random: Random): Prepared | undefined {
   const fixture = fixtureOn(career)
   if (!fixture) return undefined
-  pickTeam(career)
+  const comp = compOf(fixture.kind)
+  pickTeam(career, false, comp)
   const guests = [fixture.home, fixture.away].filter((club) => countryOfClub(club) !== career.country).flatMap((club) => guestSquad(career, club))
   const squad = (club: number) => (countryOfClub(club) === career.country ? squadOf(career, club) : guests.filter((player) => player.club === club))
-  const side = (club: number) => makeSide(club, squad(club), club === fixture.home, club === career.clubId ? career.tactics : undefined)
+  const side = (club: number) => makeSide(club, squad(club), club === fixture.home, club === career.clubId ? career.tactics : undefined, comp)
   const find = (id: number) => (id < 0 ? guests.find((player) => player.id === id) : playerById(career, id))
   return { state: startMatch(side(fixture.home), side(fixture.away), random), guests, find }
 }
@@ -499,6 +508,8 @@ export function completeDay(career: Career, prepared?: Prepared) {
   career.lastWeek = {}
   career.report = undefined
   let own: [number, number] | undefined
+  // A banned player sits this match out: it counts off his ban in this competition.
+  if (fixture) serveBans(career, compOf(fixture.kind))
   if (fixture && prepared) own = applyOwnMatch(career, fixture, prepared, random)
   const ownWinner = () => {
     const [hg, ag] = own!
@@ -577,17 +588,19 @@ function applyOwnMatch(career: Career, fixture: Fixture, prepared: Prepared, ran
   const agg: [number, number] | undefined = fixture.carry ? [score[0] + carry[0], score[1] + carry[1]] : undefined
   const decided = fixture.kind !== 'league' && (fixture.kind !== 'playoff' || fixture.last !== false)
   const pens = decided && (agg ? agg[0] === agg[1] : ours === theirs) ? shootout(random) : undefined
+  const comp = compOf(fixture.kind)
+  const sentOff = new Map(state.events.filter((event) => event.kind === 'red' || event.kind === 'secondYellow').map((event) => [event.player, event.kind]))
   for (const [id, rating] of ratings) {
     const player = find(id)
     if (!player || id < 0) continue
     player.apps++
     player.rating += rating
     player.form = Math.max(-3, Math.min(3, player.form * 0.7 + (rating - 6.3) / 2))
-    if (state.marks.get(-id) === 1 && fixture.kind === 'league') {
-      player.yel++
-      if (player.yel % 5 === 0) player.ban = 1
-    }
-    if (state.marks.get(-id) === 2) player.ban = random.between(1, 3)
+    // Cards count in the competition they were shown in: a straight red bans for one to three matches,
+    // a second yellow for one; yellows make a ban at every fifth in the league, second in the cup, third abroad.
+    const off = sentOff.get(id)
+    if (off) setBan(player, comp, Math.max(banIn(player, comp), off === 'red' ? random.between(1, 3) : 1))
+    else if (state.marks.get(-id) === 1 && addYellow(player, comp) % YELLOW_LIMIT[comp] === 0) setBan(player, comp, banIn(player, comp) + 1)
   }
   const scorers = state.events.filter((event) => (event.kind === 'goal' || event.kind === 'penGoal') && event.player).map((event) => {
     const player = find(event.player!)
@@ -617,6 +630,11 @@ function applyOwnMatch(career: Career, fixture: Fixture, prepared: Prepared, ran
   return [score[0], score[1]]
 }
 
+/** The career's banned players sit out a match of [comp]: one match fewer to serve. */
+function serveBans(career: Career, comp: Comp) {
+  for (const player of squadOf(career, career.clubId)) if (banIn(player, comp) > 0) setBan(player, comp, banIn(player, comp) - 1)
+}
+
 /** A club the computer plays: its eleven tire, and now and then one of them gets hurt. */
 export function tireAndHurt(career: Career, club: number, random: Random) {
   if (club === career.clubId) return
@@ -644,7 +662,11 @@ function week(career: Career, random: Random, date: Day) {
   const facilities = career.facilities
   for (const player of career.players) {
     if (player.inj > 0) player.inj--
-    if (player.ban > 0 && date.kind === 'league') player.ban--
+    // Players of other clubs serve their bans as their competitions play on.
+    if (player.club !== career.clubId) {
+      const comp = compOf(date.kind)
+      if (banIn(player, comp) > 0 && (date.kind !== 'league' || date.play === undefined || date.play.some((round) => round >= 0))) setBan(player, comp, banIn(player, comp) - 1)
+    }
     if (player.club === career.clubId) {
       const growth = [0.6, 1, 1.35][intensity]! * (1 + facilities.training * 0.12) * (1 + (career.staff.assistant?.level ?? 0) * 0.06) * (focus === 'tactics' ? 0.6 : 1)
       develop(player, growth, focus, random)
@@ -1201,6 +1223,10 @@ function ageAndRenew(career: Career, random: Random) {
     player.rating = 0
     player.yel = 0
     player.ban = 0
+    player.cyel = undefined
+    player.cban = undefined
+    player.xyel = undefined
+    player.xban = undefined
     if (player.age >= 33 && random.next() < (player.age - 32) * 0.28) {
       if (player.club === career.clubId) retired.push(player.name)
       return false

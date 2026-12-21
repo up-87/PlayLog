@@ -3567,7 +3567,12 @@
     "secondHalf": "Start the second half",
     "formation": "Formation",
     "substitutions": "Substitutions",
-    "lineupDone": "Done: back to the match"
+    "lineupDone": "Done: back to the match",
+    "bannedIn": {
+      "league": "Banned for one league match | Banned for {count} league matches",
+      "cup": "Banned for one cup match | Banned for {count} cup matches",
+      "cont": "Banned for one continental match | Banned for {count} continental matches"
+    }
   },
   "captcha": {
     "name": "I Am Not a Robot",

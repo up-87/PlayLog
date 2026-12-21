@@ -1,6 +1,6 @@
 import { inject, type InjectionKey, type ShallowRef } from 'vue'
 import type { Career, Player } from '../model'
-import { overall } from '../model'
+import { banIn, overall, type Comp } from '../model'
 import { CURRENCY } from '../names'
 
 /** What every screen of the manager gets: the career, and a way to change it that redraws and saves. */
@@ -50,6 +50,11 @@ export function promise(career: Career, player: Player): number | undefined {
   const seen = player.pot + (((player.id * 7919) % 11) - 5) * (fuzz / 5)
   return Math.max(1, Math.min(5, Math.round((seen - 40) / 10)))
 }
+
+/** A player's bans, by competition: the league plain, the cup with a cup, abroad with a globe. */
+export const COMP_ICONS: Record<Comp, string> = { league: '', cup: '🏆', cont: '🌍' }
+export const bansOf = (player: Player) => COMPS.map((comp) => ({ comp, count: banIn(player, comp) })).filter((entry) => entry.count > 0)
+const COMPS: readonly Comp[] = ['league', 'cup', 'cont']
 
 export const fitColor = (fit: number) => (fit >= 80 ? '#16a34a' : fit >= 60 ? '#eab308' : '#dc2626')
 export const formIcon = (form: number) => (form >= 1.5 ? '⏫' : form >= 0.5 ? '🔼' : form <= -1.5 ? '⏬' : form <= -0.5 ? '🔽' : '▪️')
