@@ -3809,7 +3809,10 @@
       "shipBoat": "Get a boat at the docks",
       "shipSail": "Sail out to the ship at anchor",
       "shipLoading": "Loading crates… {pct}%",
-      "shipBack": "Back to the docks with the loot: {time}s"
+      "shipBack": "Back to the docks with the loot: {time}s",
+      "fireWait": "Fire engine on duty: wait for a call",
+      "fireGo": "Fire! Get there: {time}s",
+      "fireSpray": "Hose it out (F): {pct}% · {time}s"
     },
     "gangs": {
       "0": "Rust Dogs",
@@ -3847,7 +3850,7 @@
     "keysCar": "W S gas and brake · A D steer · Space handbrake · F fires in a tank or fire engine · E gets out",
     "guide": {
       "goal": "Do the jobs the level asks for before your lives run out. Your cash is your score.",
-      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east and down at the docks, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nOn foot you steer like a tank: up and down walk forward and back, left and right turn you any way you like. Shift sprints while you have breath (the yellow bar), Space jumps, F or a click hits. On a phone the stick walks the way you point it, with buttons to jump, sprint, hit and get in.\nYou start with your fists. Whoever sends you on your first job hands you a pistol, a street war comes with an SMG, and guns lie about the city, glowing (they come back a while after you take one). Knocked-out cops and gang members sometimes drop theirs. The blue gun shop downtown sells them: stand in its beam and pick one. Q or a tap on the weapon switches.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.\nBig jobs come in parts. The bank job: leave a getaway car by the bank, get a gun, rob the vault (stay inside while the bags fill), back to the car and to the hideout once the police are shaken off. A kidnapping: pull up next to the one in white, drive them to the hideout, wait for the ransom call, then fetch the money. A ship raid: take a boat at the docks, sail out to the ship at anchor, wait while the crates come down, and race back. You can't swim: off a boat only onto land.\nOut of the ordinary: a fire engine at the fire station (F sprays water, puts burning cars out), tanks at the army base out in the country (F fires the gun; the army minds), a plane on the airfield (fast down the runway and up; E in the air jumps out with a parachute), and boats at the docks.\nA highway curves round the city with roads out to it from the edge of town, a railway runs beyond it (stay off the line: the train stops for no one), and footpaths wind up the mountain and down to the beach.",
+      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east and down at the docks, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nOn foot you steer like a tank: up and down walk forward and back, left and right turn you any way you like. Shift sprints while you have breath (the yellow bar), Space jumps, F or a click hits. On a phone the stick walks the way you point it, with buttons to jump, sprint, hit and get in.\nYou start with your fists. Whoever sends you on your first job hands you a pistol, a street war comes with an SMG, and guns lie about the city, glowing (they come back a while after you take one). Knocked-out cops and gang members sometimes drop theirs. The blue gun shop downtown sells them: stand in its beam and pick one. Q or a tap on the weapon switches.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.\nBig jobs come in parts. The bank job: leave a getaway car by the bank, get a gun, rob the vault (stay inside while the bags fill), back to the car and to the hideout once the police are shaken off. A kidnapping: pull up next to the one in white, drive them to the hideout, wait for the ransom call, then fetch the money. A ship raid: take a boat at the docks, sail out to the ship at anchor, wait while the crates come down, and race back. You can't swim: off a boat only onto land.\nOut of the ordinary: a fire engine at the fire station (F sprays water, puts burning cars out), tanks at the army base out in the country (F fires the gun; the army minds), a plane on the airfield (fast down the runway and up; E in the air jumps out with a parachute), and boats at the docks.\nA highway curves round the city with roads out to it from the edge of town, a railway runs beyond it (stay off the line: the train stops for no one), and footpaths wind up the mountain and down to the beach.\nIn the fire engine the radio calls you out: drive to the burning building in time and hose it out (F). Every fire in a row pays more, and a hero loses a star.\nThe police don't see everything: out of their sight they head for where they saw you last. From three stars they put roadblocks on the road ahead, from four a helicopter circles over you with a searchlight (shoot it down if you dare), at five the army sends a tank. Caught or knocked out, you come back with no guns.\nA day goes by in twelve minutes. People go to work in the morning, shopping by day, home or to a bar at night; drivers commute and park. Cars stop at red lights, people cross at them. The highway has ramps off and on at its interchanges, and the train stops at its stations.",
       "easy": "5 jobs, 4 lives; few police, poor shots, generous clocks.",
       "medium": "7 jobs, 3 lives; more police, better shots.",
       "hard": "9 jobs, 2 lives; police everywhere, sharp shots, tight clocks."
@@ -3872,7 +3875,9 @@
       "you": "You",
       "cop": "Cop",
       "civ": "Driver",
-      "mark": "In the boot"
+      "mark": "In the boot",
+      "walker": "Passer-by",
+      "radio": "Radio"
     },
     "quips": {
       "brief_boost": [
@@ -4054,6 +4059,32 @@
         "Made it. Four minutes late. A record.",
         "Parked. Sort of. Close enough.",
         "Right, the meter. Nah."
+      ],
+      "heli": [
+        "Air unit is up. Smile for the camera!",
+        "Chopper overhead. You can't outrun the sky."
+      ],
+      "army": [
+        "They've sent the army. With a TANK.",
+        "Five stars. Someone called in the tanks."
+      ],
+      "roadblock": [
+        "Roadblock ahead! Nobody gets through!",
+        "All units: block the road. Yes, the whole road."
+      ],
+      "fireCall": [
+        "Engine 3, house fire on the map. Hurry!",
+        "Someone left the toast on again. Whole building's up.",
+        "Fire reported! Lights on, go go go!"
+      ],
+      "fireOut": [
+        "Fire's out! The neighbours will bake you a cake.",
+        "Nice hosing. The cat is safe.",
+        "Out! Who knew a car thief could be a hero."
+      ],
+      "fireLost": [
+        "Too late. Well, it's a car park now.",
+        "Burnt down. The insurance will love this."
       ]
     }
   },
@@ -4116,5 +4147,75 @@
       "medium": "25 waves, 20 integrity.",
       "hard": "30 waves, tougher packets, 15 integrity, fewer bytes to start."
     }
+  },
+  "golf": {
+    "name": "Pixel Putt",
+    "description": "Mini golf from above: drag back, let go, and mind the water, sand, slopes and sliding blocks.",
+    "players": "Players, taking turns on this device",
+    "player": "Player {n}",
+    "start": "Play {count} holes",
+    "ownHoles": "Own holes",
+    "ownHole": "Own hole",
+    "noHoles": "No holes of your own yet. Build one, or paste the code someone shared.",
+    "newHole": "New hole",
+    "delete": "Delete",
+    "paste": "Open",
+    "pastePlaceholder": "PP1:…",
+    "badCode": "That is no hole’s code.",
+    "hole": "Hole {n}/{total}",
+    "par": "Par {par}",
+    "parShort": "Par",
+    "strokes": "{count} strokes",
+    "card": "Card",
+    "continue": "Go on",
+    "next": "{who}’s turn",
+    "picked": "Picked up",
+    "ace": "Hole in one!",
+    "score": {
+      "0": "Par",
+      "1": "Bogey",
+      "2": "Double bogey",
+      "3": "Ouch",
+      "-3": "Albatross!",
+      "-2": "Eagle!",
+      "-1": "Birdie!"
+    },
+    "result": "{total} strokes ({toPar})",
+    "winner": "{who} wins with {total}",
+    "triedIn": "Holed in {count}",
+    "again": "Again",
+    "backToEditor": "Editor",
+    "untitled": "My hole",
+    "save": "Save",
+    "playable": "Ready to play.",
+    "problem": {
+      "tee": "Place exactly one tee.",
+      "cup": "Place exactly one cup.",
+      "unreachable": "The cup can’t be reached from the tee."
+    },
+    "controls": "Drag back from anywhere and let go to putt; the further, the harder. Keys: ← → aim (Shift finer), ↑ ↓ power, Space putts.",
+    "tiles": {
+      "0": "Green",
+      "1": "Wall",
+      "2": "Nothing",
+      "3": "Tee",
+      "4": "Cup",
+      "5": "Water",
+      "6": "Sand",
+      "7": "Slope ←",
+      "8": "Slope →",
+      "9": "Slope ↑",
+      "10": "Slope ↓",
+      "11": "Block ↔",
+      "12": "Block ↕"
+    },
+    "guide": {
+      "goal": "Hole out in as few strokes as you can. Alone you win by finishing the round at par or better; with friends, the fewest strokes win.",
+      "how": "Drag back from anywhere on the course and let go: the ball goes the other way, harder the further you pulled. Too fast and it rattles over the cup. Water costs a stroke and puts the ball back where the shot began; sand slows it hard; slopes push it along the arrows; orange blocks slide along their rails. Ten strokes on a hole and the ball is picked up. Up to four take turns on one device, each playing the hole out before the next. ✎ Own holes builds holes of your own: paint tiles, set the par, try them, and share their code.",
+      "easy": "The front nine, slow blocks, and a long aiming line.",
+      "medium": "All 18 holes, a shorter aiming line.",
+      "hard": "All 18 holes, fast blocks, and hardly any aiming line."
+    },
+    "holeName": "Name of the hole"
   }
 }

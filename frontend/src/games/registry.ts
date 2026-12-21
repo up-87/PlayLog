@@ -133,6 +133,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'cat', kind: 'action', icon: '🐈', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./cat/CatKeyboard.vue') },
   { id: 'spam', kind: 'action', icon: '📧', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./spam/SpamSiege.vue') },
   { id: 'defense', kind: 'strategy', icon: '🛡️', seeded: true, highScores: true, load: () => import('./defense/DefenseGame.vue') },
+  // A course of 18 holes, and holes of one's own kept on the device; up to four take turns.
+  { id: 'golf', kind: 'action', icon: '⛳', seeded: false, load: () => import('./golf/GolfGame.vue') },
   // A city seen from above: cars to take, jobs for two gangs and a fixer, the police after you.
   { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, load: () => import('./city/CityGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.

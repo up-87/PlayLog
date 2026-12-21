@@ -3809,7 +3809,10 @@
       "shipBoat": "Hol dir ein Boot am Hafen",
       "shipSail": "Fahr raus zum Schiff vor Anker",
       "shipLoading": "Kisten werden verladen… {pct} %",
-      "shipBack": "Mit der Beute zurück zum Hafen: {time} s"
+      "shipBack": "Mit der Beute zurück zum Hafen: {time} s",
+      "fireWait": "Löschzug im Dienst: warte auf einen Einsatz",
+      "fireGo": "Feuer! Hinfahren: {time}s",
+      "fireSpray": "Lösch es (F): {pct}% · {time}s"
     },
     "gangs": {
       "0": "Rust Dogs",
@@ -3847,7 +3850,7 @@
     "keysCar": "W S Gas und Bremse · A D lenken · Leertaste Handbremse · F feuert im Panzer oder Feuerwehrauto · E steigt aus",
     "guide": {
       "goal": "Erledige so viele Jobs, wie die Stufe verlangt, bevor deine Leben aufgebraucht sind. Dein Geld ist deine Punktzahl.",
-      "how": "Lauf in einen farbigen Lichtstrahl, um einen Job anzunehmen: orange von den Rust Dogs im Westen, lila von der Velvet Crew im Osten und unten am Hafen, gelb vom Vermittler in der Innenstadt. Jobs: ein goldenes Auto stehlen und in die Garage bringen, ein Paket gegen die Uhr liefern, eine feindliche Crew ausschalten, drei Sterne Polizei abhängen oder durch Tore rasen. Der gelbe Pfeil und die Karte zeigen, wohin.\nZu Fuß steuerst du wie ein Panzer: hoch und runter gehen vor und zurück, links und rechts drehen dich in jede beliebige Richtung. Umschalt sprintet, solange du Atem hast (der gelbe Balken), Leertaste springt, F oder ein Klick schlägt zu. Auf dem Handy geht der Stick dorthin, wohin du ihn drückst, mit Knöpfen zum Springen, Sprinten, Zuschlagen und Einsteigen.\nDu fängst mit den Fäusten an. Wer dich auf deinen ersten Job schickt, gibt dir eine Pistole, zum Straßenkrieg gibt es eine MP, und in der Stadt liegen leuchtende Waffen herum (eine Weile nachdem du eine genommen hast, liegt wieder eine da). K.o. geschlagene Polizisten und Gangmitglieder lassen ihre manchmal fallen. Der blaue Waffenladen in der Innenstadt verkauft sie: stell dich in seinen Lichtstrahl und such dir eine aus. Q oder ein Tipp auf die Waffe wechselt.\nJedes Auto gehört dir: hingehen und E drücken (🚗 auf dem Handy); wer am Steuer sitzt, wird herausgezogen. Taten, die die Polizei sieht, bringen Sterne. Bleib außer Sicht, dann verblassen sie einer nach dem anderen, oder fahr durch die pinke Lackiererei für eine neue Farbe. Festgenommen oder k.o., verlierst du ein Leben und etwas Geld, und der Job ist verpatzt.\nWer für eine Gang arbeitet, wird von der anderen in ihrem Viertel sofort beschossen.\nGroße Jobs haben mehrere Teile. Der Bankraub: einen Fluchtwagen bei der Bank abstellen, eine Waffe besorgen, den Tresor ausräumen (drinbleiben, bis die Säcke voll sind), zurück zum Auto und ins Versteck, sobald die Polizei abgehängt ist. Eine Entführung: neben der Person in Weiß halten, sie ins Versteck bringen, auf den Lösegeld-Anruf warten, dann das Geld holen. Ein Schiffsüberfall: ein Boot am Hafen nehmen, zum Schiff vor Anker fahren, warten, bis die Kisten unten sind, und zurückrasen. Du kannst nicht schwimmen: von einem Boot nur an Land.\nBesondere Fahrzeuge: ein Feuerwehrauto an der Feuerwache (F spritzt Wasser, löscht brennende Autos), Panzer auf dem Armeegelände draußen auf dem Land (F feuert; die Armee merkt das), ein Flugzeug auf dem Flugplatz (schnell die Startbahn runter und hoch; E in der Luft springt mit Fallschirm ab) und Boote am Hafen.\nEine Schnellstraße schwingt sich um die Stadt, mit Zufahrten vom Stadtrand, dahinter läuft eine Bahnstrecke (runter von den Gleisen: der Zug hält für niemanden), und Wanderwege führen auf den Berg und runter zum Strand.",
+      "how": "Lauf in einen farbigen Lichtstrahl, um einen Job anzunehmen: orange von den Rust Dogs im Westen, lila von der Velvet Crew im Osten und unten am Hafen, gelb vom Vermittler in der Innenstadt. Jobs: ein goldenes Auto stehlen und in die Garage bringen, ein Paket gegen die Uhr liefern, eine feindliche Crew ausschalten, drei Sterne Polizei abhängen oder durch Tore rasen. Der gelbe Pfeil und die Karte zeigen, wohin.\nZu Fuß steuerst du wie ein Panzer: hoch und runter gehen vor und zurück, links und rechts drehen dich in jede beliebige Richtung. Umschalt sprintet, solange du Atem hast (der gelbe Balken), Leertaste springt, F oder ein Klick schlägt zu. Auf dem Handy geht der Stick dorthin, wohin du ihn drückst, mit Knöpfen zum Springen, Sprinten, Zuschlagen und Einsteigen.\nDu fängst mit den Fäusten an. Wer dich auf deinen ersten Job schickt, gibt dir eine Pistole, zum Straßenkrieg gibt es eine MP, und in der Stadt liegen leuchtende Waffen herum (eine Weile nachdem du eine genommen hast, liegt wieder eine da). K.o. geschlagene Polizisten und Gangmitglieder lassen ihre manchmal fallen. Der blaue Waffenladen in der Innenstadt verkauft sie: stell dich in seinen Lichtstrahl und such dir eine aus. Q oder ein Tipp auf die Waffe wechselt.\nJedes Auto gehört dir: hingehen und E drücken (🚗 auf dem Handy); wer am Steuer sitzt, wird herausgezogen. Taten, die die Polizei sieht, bringen Sterne. Bleib außer Sicht, dann verblassen sie einer nach dem anderen, oder fahr durch die pinke Lackiererei für eine neue Farbe. Festgenommen oder k.o., verlierst du ein Leben und etwas Geld, und der Job ist verpatzt.\nWer für eine Gang arbeitet, wird von der anderen in ihrem Viertel sofort beschossen.\nGroße Jobs haben mehrere Teile. Der Bankraub: einen Fluchtwagen bei der Bank abstellen, eine Waffe besorgen, den Tresor ausräumen (drinbleiben, bis die Säcke voll sind), zurück zum Auto und ins Versteck, sobald die Polizei abgehängt ist. Eine Entführung: neben der Person in Weiß halten, sie ins Versteck bringen, auf den Lösegeld-Anruf warten, dann das Geld holen. Ein Schiffsüberfall: ein Boot am Hafen nehmen, zum Schiff vor Anker fahren, warten, bis die Kisten unten sind, und zurückrasen. Du kannst nicht schwimmen: von einem Boot nur an Land.\nBesondere Fahrzeuge: ein Feuerwehrauto an der Feuerwache (F spritzt Wasser, löscht brennende Autos), Panzer auf dem Armeegelände draußen auf dem Land (F feuert; die Armee merkt das), ein Flugzeug auf dem Flugplatz (schnell die Startbahn runter und hoch; E in der Luft springt mit Fallschirm ab) und Boote am Hafen.\nEine Schnellstraße schwingt sich um die Stadt, mit Zufahrten vom Stadtrand, dahinter läuft eine Bahnstrecke (runter von den Gleisen: der Zug hält für niemanden), und Wanderwege führen auf den Berg und runter zum Strand.\nIm Löschzug ruft dich der Funk zu Einsätzen: fahr rechtzeitig zum brennenden Haus und lösch es (F). Jeder Brand in Folge bringt mehr, und ein Held verliert einen Stern.\nDie Polizei sieht nicht alles: außer Sicht fährt sie dahin, wo sie dich zuletzt gesehen hat. Ab drei Sternen sperrt sie die Straße vor dir, ab vier kreist ein Hubschrauber mit Suchscheinwerfer über dir (schieß ihn ab, wenn du dich traust), bei fünf schickt die Armee einen Panzer. Erwischt oder k.o., kommst du ohne Waffen zurück.\nEin Tag dauert zwölf Minuten. Morgens gehen die Leute zur Arbeit, tagsüber einkaufen, abends heim oder in die Kneipe; Autofahrer pendeln und parken. Autos halten an roten Ampeln, Fußgänger gehen bei Rot für die Autos rüber. Die Autobahn hat Auf- und Abfahrten, und der Zug hält an seinen Bahnhöfen.",
       "easy": "5 Jobs, 4 Leben; wenig Polizei, schlechte Schützen, großzügige Uhren.",
       "medium": "7 Jobs, 3 Leben; mehr Polizei, bessere Schützen.",
       "hard": "9 Jobs, 2 Leben; Polizei überall, scharfe Schützen, knappe Uhren."
@@ -3872,7 +3875,9 @@
       "you": "Du",
       "cop": "Polizist",
       "civ": "Fahrer",
-      "mark": "Im Kofferraum"
+      "mark": "Im Kofferraum",
+      "walker": "Passant",
+      "radio": "Funk"
     },
     "quips": {
       "brief_boost": [
@@ -4054,6 +4059,32 @@
         "Geschafft. Vier Minuten zu spät. Rekord.",
         "Geparkt. Irgendwie. Passt schon.",
         "Ach ja, die Parkuhr. Nö."
+      ],
+      "heli": [
+        "Hubschrauber ist oben. Bitte lächeln!",
+        "Heli über dir. Dem Himmel fährst du nicht davon."
+      ],
+      "army": [
+        "Sie schicken die Armee. Mit PANZER.",
+        "Fünf Sterne. Jemand hat die Panzer gerufen."
+      ],
+      "roadblock": [
+        "Straßensperre voraus! Hier kommt keiner durch!",
+        "Alle Einheiten: Straße sperren. Ja, die ganze Straße."
+      ],
+      "fireCall": [
+        "Löschzug 3, Hausbrand, siehe Karte. Beeilung!",
+        "Jemand hat wieder den Toaster vergessen. Das ganze Haus brennt.",
+        "Brand gemeldet! Blaulicht an, los los los!"
+      ],
+      "fireOut": [
+        "Feuer aus! Die Nachbarn backen dir einen Kuchen.",
+        "Sauber gelöscht. Die Katze ist gerettet.",
+        "Aus! Wer hätte gedacht, dass ein Autodieb ein Held sein kann."
+      ],
+      "fireLost": [
+        "Zu spät. Tja, jetzt ist es ein Parkplatz.",
+        "Abgebrannt. Die Versicherung wird sich freuen."
       ]
     }
   },
@@ -4116,5 +4147,75 @@
       "medium": "25 Wellen, 20 Integrität.",
       "hard": "30 Wellen, zähere Pakete, 15 Integrität, weniger Bytes zum Start."
     }
+  },
+  "golf": {
+    "name": "Pixel Putt",
+    "description": "Minigolf von oben: zurückziehen, loslassen – und Vorsicht vor Wasser, Sand, Hängen und schiebenden Blöcken.",
+    "players": "Spieler, abwechselnd an diesem Gerät",
+    "player": "Spieler {n}",
+    "start": "{count} Bahnen spielen",
+    "ownHoles": "Eigene Bahnen",
+    "ownHole": "Eigene Bahn",
+    "noHoles": "Noch keine eigenen Bahnen. Bau eine, oder füge den Code ein, den dir jemand geschickt hat.",
+    "newHole": "Neue Bahn",
+    "delete": "Löschen",
+    "paste": "Öffnen",
+    "pastePlaceholder": "PP1:…",
+    "badCode": "Das ist kein Bahn-Code.",
+    "hole": "Bahn {n}/{total}",
+    "par": "Par {par}",
+    "parShort": "Par",
+    "strokes": "{count} Schläge",
+    "card": "Karte",
+    "continue": "Weiter",
+    "next": "{who} ist dran",
+    "picked": "Aufgehoben",
+    "ace": "Ass!",
+    "score": {
+      "0": "Par",
+      "1": "Bogey",
+      "2": "Doppel-Bogey",
+      "3": "Autsch",
+      "-3": "Albatros!",
+      "-2": "Eagle!",
+      "-1": "Birdie!"
+    },
+    "result": "{total} Schläge ({toPar})",
+    "winner": "{who} gewinnt mit {total}",
+    "triedIn": "Eingelocht mit {count}",
+    "again": "Nochmal",
+    "backToEditor": "Editor",
+    "untitled": "Meine Bahn",
+    "save": "Speichern",
+    "playable": "Spielbereit.",
+    "problem": {
+      "tee": "Setze genau einen Abschlag.",
+      "cup": "Setze genau ein Loch.",
+      "unreachable": "Vom Abschlag kommt man nicht zum Loch."
+    },
+    "controls": "Irgendwo zurückziehen und loslassen; je weiter, desto fester. Tasten: ← → zielen (Shift feiner), ↑ ↓ Stärke, Leertaste schlägt.",
+    "tiles": {
+      "0": "Rasen",
+      "1": "Wand",
+      "2": "Nichts",
+      "3": "Abschlag",
+      "4": "Loch",
+      "5": "Wasser",
+      "6": "Sand",
+      "7": "Hang ←",
+      "8": "Hang →",
+      "9": "Hang ↑",
+      "10": "Hang ↓",
+      "11": "Block ↔",
+      "12": "Block ↕"
+    },
+    "guide": {
+      "goal": "Loche mit so wenigen Schlägen wie möglich ein. Allein gewinnst du mit Par oder besser; mit anderen gewinnt, wer am wenigsten Schläge braucht.",
+      "how": "Irgendwo auf der Bahn zurückziehen und loslassen: Der Ball rollt in die andere Richtung, umso fester, je weiter du gezogen hast. Zu schnell, und er springt übers Loch. Wasser kostet einen Schlag und legt den Ball zurück, wo der Schlag begann; Sand bremst stark; Hänge schieben ihn den Pfeilen nach; orange Blöcke gleiten auf ihren Schienen. Nach zehn Schlägen auf einer Bahn wird der Ball aufgehoben. Bis zu vier spielen abwechselnd an einem Gerät, jeder spielt die Bahn zu Ende, bevor der nächste dran ist. ✎ Eigene Bahnen baut eigene Bahnen: Felder malen, Par setzen, ausprobieren und ihren Code teilen.",
+      "easy": "Die ersten neun Bahnen, langsame Blöcke und eine lange Ziellinie.",
+      "medium": "Alle 18 Bahnen, kürzere Ziellinie.",
+      "hard": "Alle 18 Bahnen, schnelle Blöcke und kaum eine Ziellinie."
+    },
+    "holeName": "Name der Bahn"
   }
 }
