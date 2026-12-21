@@ -4220,7 +4220,7 @@
   },
   "pinball": {
     "name": "Pixel Pinball",
-    "description": "A synthwave table with a ramp, an orbit, a scoop that locks balls for multiball, jackpots and a skill shot.",
+    "description": "A table after the real ones: an orbit with a spinner, a ramp with a wire return, pop bumpers, drop targets, a scoop that locks balls for multiball, jackpots and a skill shot.",
     "controls": "Hold the right half to pull the plunger, let go to shoot. Then each half of the table works its flipper. Keys: ← / Z and → / M flippers, Space plunger.",
     "dmd": {
       "plunge": "HOLD TO PLUNGE",
@@ -4246,7 +4246,7 @@
     },
     "guide": {
       "goal": "Score as much as you can before your last ball drains.",
-      "how": "Hold the right half of the table (or Space) to pull the plunger, and let go to shoot: softly the ball drops into the three top lanes, where the blinking one is a skill shot of 20,000; hard it goes round the orbit. Then each half works its flipper (← / Z and → / M); a flipper also moves the lit top lanes. All three lanes lit raise the bonus multiplier (up to 5×) and light the kickback in the right outlane. Knock down the three green targets to light a lock at the scoop on the left; two balls locked start a three-ball multiball, when the ramp pays a jackpot that grows each time, and after two jackpots the scoop a super jackpot. Every third bank of targets lights an extra ball on the ramp. Ramp, orbit and scoop shots one right after another are combos. When a ball drains its bonus is counted, times the multiplier. A ball lost right after the launch is given back once.",
+      "how": "Hold the right half of the table (or Space) to pull the plunger, and let go to shoot: softly the ball drops into the three top lanes, where the blinking one is a skill shot of 20,000; hard it goes round the top arch. On a short screen the view follows the ball. Then each half works its flipper (← / Z and → / M); a flipper also moves the lit top lanes. All three lanes lit raise the bonus multiplier (up to 5×) and light the kickback in the left outlane. Knock down the three green targets to light a lock at the scoop on the left; two balls locked start a three-ball multiball, when the ramp pays a jackpot that grows each time, and after two jackpots the scoop a super jackpot. Every third bank of targets lights an extra ball on the ramp. Ramp, orbit and scoop shots one right after another are combos. When a ball drains its bonus is counted, times the multiplier. A ball lost right after the launch is given back once.",
       "easy": "Five balls, a gentle slope, a long ball save, the kickback lit for every ball.",
       "medium": "Three balls.",
       "hard": "Three balls, a steep slope, a short ball save."

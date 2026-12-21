@@ -2,11 +2,10 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
-import { usePixelScreen } from '../pixels'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
-import { createRenderer, SCREEN_H } from './draw'
+import { createRenderer, DMD_H } from './draw'
 import { grouped } from './font'
-import { ballWaiting, newPinball, setFlipper, setPlunger, step, WIDTH } from './logic'
+import { ballWaiting, HEIGHT, newPinball, setFlipper, setPlunger, step, WIDTH } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -21,16 +20,49 @@ const renderer = createRenderer((kind, value) => {
   const key = `games.pinball.dmd.${kind}`
   return te(key) ? t(key, { value: value === undefined ? '' : grouped(value) }) : undefined
 })
+
+// ---- The screen: as large as the panel lets it; on a short one, a window onto the table that follows the ball ----
+
+const buffer = document.createElement('canvas')
+let view = HEIGHT
+/** The least of the table's height a window shows: less and the ball comes down unseen. */
+const LEAST_VIEW = 230
+function fit() {
+  const element = canvas.value
+  if (!element?.parentElement) return
+  const area = element.closest<HTMLElement>('[data-game-area]')
+  const room = Math.max(200, (area?.clientHeight || window.innerHeight * 0.8) - 8)
+  const across = element.parentElement.clientWidth / WIDTH
+  // Whole if that is large enough, else zoomed in as far as the width and the least window allow.
+  const whole = room / (HEIGHT + DMD_H)
+  const scale = Math.min(across, Math.max(whole, Math.min(room / (LEAST_VIEW + DMD_H), 2.6)))
+  view = Math.min(HEIGHT, Math.floor(room / scale) - DMD_H)
+  buffer.width = WIDTH
+  buffer.height = DMD_H + view
+  const ratio = window.devicePixelRatio || 1
+  element.style.width = `${Math.floor(WIDTH * scale)}px`
+  element.style.height = `${Math.floor((DMD_H + view) * scale)}px`
+  element.width = Math.round(WIDTH * scale * ratio)
+  element.height = Math.round((DMD_H + view) * scale * ratio)
+}
+function draw(dt: number) {
+  const element = canvas.value
+  const screen = element?.getContext('2d')
+  const context = buffer.getContext('2d')
+  if (!element || !screen || !context) return
+  renderer.paint(context, game, dt, view)
+  screen.imageSmoothingEnabled = false
+  screen.drawImage(buffer, 0, 0, element.width, element.height)
+}
+
 let frame = 0
 let last = 0
 let ended = false
-let frameDt = 0
-
 function tick(now: number) {
-  frameDt = Math.min(1 / 30, (now - last) / 1000)
+  const dt = Math.min(1 / 30, (now - last) / 1000)
   last = now
   if (!paused.value && !game.over) {
-    step(game, frameDt)
+    step(game, dt)
     renderer.events(game.events)
     if (game.over && !ended) {
       ended = true
@@ -38,7 +70,7 @@ function tick(now: number) {
       window.setTimeout(() => emit('finished', { outcome: 'DONE', score: game.score }), 2500)
     }
   }
-  screen.draw()
+  draw(paused.value ? 0 : dt)
   frame = requestAnimationFrame(tick)
 }
 
@@ -81,14 +113,21 @@ function onKey(event: KeyboardEvent, down: boolean) {
 const keyDown = (event: KeyboardEvent) => onKey(event, true)
 const keyUp = (event: KeyboardEvent) => onKey(event, false)
 
-const screen = usePixelScreen(canvas, WIDTH, SCREEN_H, 60, context => renderer.paint(context, game, frameDt))
+let observer: ResizeObserver | undefined
 onMounted(() => {
+  observer = new ResizeObserver(fit)
+  const element = canvas.value!
+  observer.observe(element.parentElement!)
+  const area = element.closest('[data-game-area]')
+  if (area) observer.observe(area)
+  fit()
   last = performance.now()
   frame = requestAnimationFrame(tick)
   window.addEventListener('keydown', keyDown)
   window.addEventListener('keyup', keyUp)
 })
 onBeforeUnmount(() => {
+  observer?.disconnect()
   cancelAnimationFrame(frame)
   window.removeEventListener('keydown', keyDown)
   window.removeEventListener('keyup', keyUp)
@@ -96,10 +135,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto grid w-full justify-items-center gap-1.5" data-pinball>
-    <div class="relative grid w-full justify-items-center">
-      <canvas ref="canvas" class="block touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)] select-none" :aria-label="t('games.pinball.name')" @pointerdown="onDown" @pointerup="onUp" @pointercancel="onUp" @contextmenu.prevent />
-    </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.pinball.controls') }}</p>
+  <div class="mx-auto grid w-full justify-items-center" data-pinball>
+    <canvas ref="canvas" class="block touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)] select-none" :aria-label="t('games.pinball.name')" @pointerdown="onDown" @pointerup="onUp" @pointercancel="onUp" @contextmenu.prevent />
   </div>
 </template>

@@ -119,7 +119,6 @@ describe('Pixel Pinball', () => {
     }
     const idle = play(false)
     const active = play(true)
-    console.log('BOT', idle, active)
     expect(active.time).toBeGreaterThan(idle.time * 1.5)
     expect(idle.searches + active.searches).toBeLessThan(3)
   }, 30000)

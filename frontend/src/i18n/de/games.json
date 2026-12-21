@@ -4220,7 +4220,7 @@
   },
   "pinball": {
     "name": "Pixel Pinball",
-    "description": "Ein Synthwave-Tisch mit Rampe, Orbit, einer Schüssel, die Bälle für den Multiball sperrt, Jackpots und Skill-Shot.",
+    "description": "Ein Tisch nach echtem Vorbild: Orbit mit Spinner, Rampe mit Drahtrückführung, Pop-Bumper, Fallziele, eine Schüssel, die Bälle für den Multiball sperrt, Jackpots und Skill-Shot.",
     "controls": "Rechte Hälfte halten spannt den Plunger, loslassen schießt. Danach steuert jede Hälfte des Tischs ihren Flipper. Tasten: ← / Z und → / M Flipper, Leertaste Plunger.",
     "dmd": {
       "plunge": "HALTEN UND LOS",
@@ -4246,7 +4246,7 @@
     },
     "guide": {
       "goal": "Hol so viele Punkte wie möglich, bevor dein letzter Ball ins Aus geht.",
-      "how": "Halte die rechte Tischhälfte (oder die Leertaste), um den Plunger zu spannen, und lass los: Sanft fällt der Ball in die drei Lanes oben, die blinkende ist ein Skill-Shot über 20.000; fest fliegt er durch den Orbit. Danach steuert jede Hälfte ihren Flipper (← / Z und → / M); ein Flipper verschiebt auch die leuchtenden Lanes. Sind alle drei an, steigt der Bonus-Multiplikator (bis 5×) und der Kickback im rechten Outlane leuchtet. Wirf die drei grünen Ziele um, dann leuchtet ein Lock an der Schüssel links; zwei gesperrte Bälle starten einen Multiball mit drei Bällen, dann zahlt die Rampe einen Jackpot, der jedes Mal wächst, und nach zwei Jackpots die Schüssel einen Super-Jackpot. Jede dritte Zielreihe macht einen Extraball auf der Rampe an. Rampe, Orbit und Schüssel kurz hintereinander sind Combos. Geht ein Ball ins Aus, wird sein Bonus gezählt, mal dem Multiplikator. Geht ein Ball gleich nach dem Abschuss verloren, gibt es ihn einmal zurück.",
+      "how": "Halte die rechte Tischhälfte (oder die Leertaste), um den Plunger zu spannen, und lass los: Sanft fällt der Ball in die drei Lanes oben, die blinkende ist ein Skill-Shot über 20.000; fest fliegt er oben um den Bogen. Auf kleinen Bildschirmen folgt die Ansicht dem Ball. Danach steuert jede Hälfte ihren Flipper (← / Z und → / M); ein Flipper verschiebt auch die leuchtenden Lanes. Sind alle drei an, steigt der Bonus-Multiplikator (bis 5×) und der Kickback im linken Outlane leuchtet. Wirf die drei grünen Ziele um, dann leuchtet ein Lock an der Schüssel links; zwei gesperrte Bälle starten einen Multiball mit drei Bällen, dann zahlt die Rampe einen Jackpot, der jedes Mal wächst, und nach zwei Jackpots die Schüssel einen Super-Jackpot. Jede dritte Zielreihe macht einen Extraball auf der Rampe an. Rampe, Orbit und Schüssel kurz hintereinander sind Combos. Geht ein Ball ins Aus, wird sein Bonus gezählt, mal dem Multiplikator. Geht ein Ball gleich nach dem Abschuss verloren, gibt es ihn einmal zurück.",
       "easy": "Fünf Bälle, flacher Tisch, lange Ballrettung, Kickback für jeden Ball an.",
       "medium": "Drei Bälle.",
       "hard": "Drei Bälle, steiler Tisch, kurze Ballrettung."
