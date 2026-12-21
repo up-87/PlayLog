@@ -138,6 +138,10 @@ export const GAMES: readonly GameInfo[] = [
   // A course of 18 holes, and holes of one's own kept on the device; up to four take turns.
   { id: 'golf', kind: 'action', icon: '⛳', seeded: false, load: () => import('./golf/GolfGame.vue') },
   { id: 'pinball', kind: 'action', icon: '🪩', seeded: false, highScores: true, load: () => import('./pinball/PinballGame.vue') },
+  // Sweets to swap into lines of three or more, for as many points as the moves allow.
+  { id: 'swap', kind: 'puzzle', icon: '🍬', seeded: true, highScores: true, load: () => import('./swap/SwapGame.vue') },
+  // A shooting gallery: ducks at three distances over a meadow wider than the screen.
+  { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, load: () => import('./fowl/FowlGame.vue') },
   // A city seen from above: cars to take, jobs for two gangs and a fixer, the police after you.
   { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, load: () => import('./city/CityGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.

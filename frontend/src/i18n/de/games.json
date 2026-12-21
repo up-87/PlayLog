@@ -4263,5 +4263,33 @@
       "medium": "Ein größeres Gitter; ✓ markiert falsche Buchstaben, 💡 setzt einen ein.",
       "hard": "Das größte Gitter, und gar keine Hilfe."
     }
+  },
+  "swap": {
+    "name": "Bonbon-Tausch",
+    "description": "Tausche benachbarte Bonbons, bis drei einer Farbe in einer Reihe stehen; vier, ein L oder fünf ergeben Spezialbonbons.",
+    "target": "Ziel {score}",
+    "best": "Rekord {score}",
+    "guide": {
+      "goal": "Erreiche das Punkteziel, bevor dir die Züge ausgehen. Gewertet wird, was du mit allen Zügen holst.",
+      "how": "Zieh ein Bonbon auf seinen Nachbarn oder tippe erst das eine, dann das andere an, um sie zu tauschen; dabei müssen drei oder mehr einer Farbe in eine Reihe kommen, sonst rutschen sie zurück. Reihen verschwinden, die Bonbons darüber fallen nach, neue rutschen von oben herein, und Reihen, die dabei entstehen, zählen doppelt, dreifach und so weiter. Vier in einer Reihe ergeben ein gestreiftes Bonbon, das seine Zeile oder Spalte räumt, ein L oder T ein eingewickeltes, das die 3 × 3 um sich räumt, fünf in einer Reihe eine Bombe: Tausche sie mit einem Bonbon, und alle dieser Farbe verschwinden. Zwei Spezialbonbons miteinander getauscht gehen gemeinsam los. Jede Farbe hat ihre eigene Form. Tasten: Pfeile bewegen, Leertaste wählt ein Bonbon, ein Pfeil tauscht es dann.",
+      "easy": "Fünf Farben, 30 Züge, Ziel 6000.",
+      "medium": "Sechs Farben, 25 Züge, Ziel 3000.",
+      "hard": "Sechs Farben, 20 Züge, Ziel 3000."
+    }
+  },
+  "fowl": {
+    "name": "Flatterjagd",
+    "description": "Enten über der Wiese: zielen, schießen, nachladen und über die Landschaft schwenken, bevor die Zeit abläuft.",
+    "best": "Rekord {score}",
+    "reload": "Nachladen",
+    "left": "Nach links schauen",
+    "right": "Nach rechts schauen",
+    "guide": {
+      "goal": "Hol in 90 Sekunden so viele Punkte wie möglich.",
+      "how": "Enten fliegen in drei Entfernungen vorbei: nahe sind groß und bringen 5, mittlere 10, die kleinen fernen 25. Eine goldene Ente bringt 100, ein Ballon 10 Sekunden mehr. Triff nicht die Schafe: Das kostet 25. Die Flinte fasst nur ein paar Patronen; nachladen mit der rechten Maustaste, Leertaste oder R, dem Knopf Nachladen oder durch Antippen der Patronen in der Ecke. Die Wiese ist breiter als der Bildschirm: Fahr mit dem Fadenkreuz an den Rand, nimm die Pfeiltasten oder A/D, die Pfeilknöpfe oder wisch mit dem Finger darüber. Mit der Maus klicken zum Schießen, auf dem Handy tippen.",
+      "easy": "10 Patronen, langsamere Enten.",
+      "medium": "8 Patronen.",
+      "hard": "6 Patronen, schnellere Enten, mehr davon."
+    }
   }
 }
