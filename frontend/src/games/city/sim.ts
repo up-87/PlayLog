@@ -1,7 +1,7 @@
 import { Random } from '../random'
 import type { Level } from '../registry'
 import {
-  BLOCKS, PITCH, SIDEWALK, LANE, blockAt, blockIndex, blockRect, clearLine, collide, exits, hasRoad, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt, walkable,
+  BLOCK, BLOCKS, PITCH, SIDEWALK, LANE, blockAt, blockIndex, blockRect, clearLine, collide, exits, hasRoad, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt, walkable,
   type Turf, type Vec, type World,
 } from './world'
 
@@ -9,12 +9,12 @@ import {
 
 export type CarKind = 'compact' | 'sedan' | 'sports' | 'van' | 'police' | 'gold'
 export const CARS: Record<CarKind, { length: number; width: number; max: number; accel: number; grip: number; turn: number; hp: number }> = {
-  compact: { length: 3.8, width: 1.8, max: 25, accel: 13, grip: 7, turn: 2.6, hp: 90 },
-  sedan: { length: 4.4, width: 2, max: 28, accel: 13, grip: 7, turn: 2.4, hp: 110 },
-  sports: { length: 4.4, width: 1.9, max: 36, accel: 20, grip: 8, turn: 2.6, hp: 100 },
-  van: { length: 5.2, width: 2.2, max: 22, accel: 9, grip: 6, turn: 2, hp: 170 },
-  police: { length: 4.6, width: 2, max: 34, accel: 19, grip: 8, turn: 2.6, hp: 150 },
-  gold: { length: 4.4, width: 1.9, max: 38, accel: 21, grip: 8.5, turn: 2.7, hp: 120 },
+  compact: { length: 3.8, width: 1.8, max: 25, accel: 13, grip: 7, turn: 2.6, hp: 230 },
+  sedan: { length: 4.4, width: 2, max: 28, accel: 13, grip: 7, turn: 2.4, hp: 270 },
+  sports: { length: 4.4, width: 1.9, max: 36, accel: 20, grip: 8, turn: 2.6, hp: 240 },
+  van: { length: 5.2, width: 2.2, max: 22, accel: 9, grip: 6, turn: 2, hp: 400 },
+  police: { length: 4.6, width: 2, max: 34, accel: 19, grip: 8, turn: 2.6, hp: 360 },
+  gold: { length: 4.4, width: 1.9, max: 38, accel: 21, grip: 8.5, turn: 2.7, hp: 320 },
 }
 const CIVIL_COLORS = ['#d94141', '#3b6fd9', '#e8e8e8', '#2a2a2a', '#e0b23a', '#3aa36b', '#8a8f99', '#c2622d', '#6a4ac2', '#2bb3c2']
 
@@ -80,6 +80,9 @@ export type Person = {
   mission: boolean
   /** Off the street (a cop back in a car): cleared at the next count. */
   gone: boolean
+  /** Height off the ground in a jump, and how fast it rises. */
+  y: number
+  vy: number
 }
 
 export type Bullet = { x: number; z: number; dx: number; dz: number; life: number; from: Role; dmg: number }
@@ -120,6 +123,13 @@ export const STARS = [1, 3, 6, 10, 15] as const
 const HEAT_MAX = 18
 export const PLAYER_HP = 100
 const PLAYER_SPEED = 7
+const SPRINT = 1.65
+const BACKWARDS = 3.2
+/** Turning on foot, radians a second. */
+const TURN = 3.8
+export const BREATH = 100
+const JUMP = 6.8
+const GRAVITY = 22
 const SEE = 45
 const ENTER = 3.4
 const MARKER = 3.5
@@ -134,11 +144,15 @@ export type Controls = {
   /** Driving with a finger: the way to go and how hard; then gas and steering follow from it. */
   heading?: { x: number; z: number }
   fire: boolean
+  /** On foot: run faster while there is breath for it. */
+  sprint: boolean
+  /** On foot: jump, when on the ground. */
+  jump: boolean
   handbrake: boolean
   /** Into the nearest car, or out of this one: true for one step. */
   enter: boolean
 }
-export const NO_CONTROLS: Controls = { moveX: 0, moveZ: 0, throttle: 0, steer: 0, fire: false, handbrake: false, enter: false }
+export const NO_CONTROLS: Controls = { moveX: 0, moveZ: 0, throttle: 0, steer: 0, fire: false, sprint: false, jump: false, handbrake: false, enter: false }
 
 export type City = {
   world: World
@@ -155,6 +169,8 @@ export type City = {
   /** The car the player drives, else −1. */
   car: number
   cash: number
+  /** Breath for sprinting. */
+  breath: number
   lives: number
   heat: number
   /** Seconds since a cop last saw the player. */
@@ -192,7 +208,7 @@ export function newCity(seed: string, level: Level): City {
   const city: City = {
     world, level, rules, random, time: 0, cars: [], people: [], bullets: [], pickups: [], fx: [],
     player: person(0, 'player', start, '#ffd60a', '#d9a066'),
-    car: -1, cash: 100, lives: rules.lives, heat: 0, unseen: 0, calm: 0, respect: [0, 0], mission: null,
+    car: -1, cash: 100, breath: BREATH, lives: rules.lives, heat: 0, unseen: 0, calm: 0, respect: [0, 0], mission: null,
     offers: ['courier', 'boost', 'race'], done: 0, out: null, over: null, arrest: 0, nextId: 1, sprayCool: 0, copClock: 0, events: [], ending: -1,
   }
   city.offers = [nextOffer(city, 0), nextOffer(city, 1), nextOffer(city, 2)]
@@ -204,7 +220,7 @@ export function newCity(seed: string, level: Level): City {
 }
 
 function person(id: number, role: Role, at: Vec, shirt: string, skin: string): Person {
-  return { id, role, gang: -1, x: at.x, z: at.z, a: 0, vx: 0, vz: 0, hp: role === 'player' ? PLAYER_HP : role === 'civ' ? 20 : 45, down: -1, shirt, skin, flee: 0, cool: 0.5, car: -1, stride: 0, angry: false, mission: false, gone: false }
+  return { id, role, gang: -1, x: at.x, z: at.z, a: 0, vx: 0, vz: 0, hp: role === 'player' ? PLAYER_HP : role === 'civ' ? 20 : 45, down: -1, shirt, skin, flee: 0, cool: 0.5, car: -1, stride: 0, angry: false, mission: false, gone: false, y: 0, vy: 0 }
 }
 
 function addCar(city: City, kind: CarKind, x: number, z: number, a: number, driver: Driver, color: string): Car {
@@ -472,7 +488,7 @@ function drive(city: City, car: Car, throttle: number, steer: number, handbrake:
     if (into < 0) {
       car.vx -= push.nx * into * 1.3
       car.vz -= push.nz * into * 1.3
-      hurtCar(city, car, (-into - 6) * 4)
+      hurtCar(city, car, (-into - 9) * 2.5)
     }
   }
 }
@@ -480,7 +496,7 @@ function drive(city: City, car: Car, throttle: number, steer: number, handbrake:
 function hurtCar(city: City, car: Car, damage: number) {
   if (damage <= 0 || car.wreck) return
   car.hp -= damage
-  if (car.hp <= 0 && car.burning < 0) car.burning = 3.5
+  if (car.hp <= 0 && car.burning < 0) car.burning = 5
   if (damage > 8) city.fx.push({ x: car.x, z: car.z, y: 1, t: 0, life: 0.25, kind: 'spark' })
 }
 
@@ -770,7 +786,7 @@ function nearestWalk(city: City, p: Person): NonNullable<Person['walk']> {
   let [i, j] = blockIndex(p.x, p.z)
   if (!walkable(blockAt(city.world, i, j))) {
     // The nearest block with sidewalks.
-    const block = city.world.blocks.filter(walkable).reduce((a, b) => (Math.hypot(b.rect.x0 + 16 - p.x, b.rect.z0 + 16 - p.z) < Math.hypot(a.rect.x0 + 16 - p.x, a.rect.z0 + 16 - p.z) ? b : a))
+    const block = city.world.blocks.filter(walkable).reduce((a, b) => (Math.hypot(b.rect.x0 + BLOCK / 2 - p.x, b.rect.z0 + BLOCK / 2 - p.z) < Math.hypot(a.rect.x0 + BLOCK / 2 - p.x, a.rect.z0 + BLOCK / 2 - p.z) ? b : a))
     i = block.i
     j = block.j
   }
@@ -927,15 +943,33 @@ function control(city: City, controls: Controls, dt: number) {
     p.z = now.z
     p.a = now.a
   } else {
+    // A finger's stick walks the way it points; keys steer like a tank: turn, then forward or back.
     const length = Math.hypot(controls.moveX, controls.moveZ)
+    let pace = 0
     if (length > 0.1) {
-      const scale = Math.min(1, length) / length
-      p.vx = controls.moveX * scale * PLAYER_SPEED
-      p.vz = controls.moveZ * scale * PLAYER_SPEED
-      p.a = Math.atan2(p.vz, p.vx)
+      p.a = Math.atan2(controls.moveZ, controls.moveX)
+      pace = Math.min(1, length) * PLAYER_SPEED
     } else {
-      p.vx = 0
-      p.vz = 0
+      p.a += controls.steer * TURN * dt
+      pace = controls.throttle > 0 ? controls.throttle * PLAYER_SPEED : controls.throttle * BACKWARDS
+    }
+    const sprinting = controls.sprint && pace > 0 && city.breath > 0
+    if (sprinting) {
+      pace *= SPRINT
+      city.breath = Math.max(0, city.breath - 28 * dt)
+    } else {
+      city.breath = Math.min(BREATH, city.breath + (pace ? 12 : 20) * dt)
+    }
+    // In the air it keeps the way it jumped.
+    if (p.y <= 0) {
+      p.vx = Math.cos(p.a) * pace
+      p.vz = Math.sin(p.a) * pace
+      if (controls.jump) p.vy = JUMP
+    }
+    if (p.y > 0 || p.vy > 0) {
+      p.vy -= GRAVITY * dt
+      p.y += p.vy * dt
+      if (p.y <= 0) { p.y = 0; p.vy = 0 }
     }
     p.x += p.vx * dt
     p.z += p.vz * dt
@@ -1037,8 +1071,8 @@ function bumpCars(city: City) {
           a.vz -= nz * impulse
           b.vx += nx * impulse
           b.vz += nz * impulse
-          hurtCar(city, a, (closing - 5) * 3)
-          hurtCar(city, b, (closing - 5) * 3)
+          hurtCar(city, a, (closing - 8) * 2)
+          hurtCar(city, b, (closing - 8) * 2)
           if (closing > 6 && (a.driver === 'player' || b.driver === 'player')) {
             const other = a.driver === 'player' ? b : a
             if (other.kind === 'police') crime(city, 1)
@@ -1060,7 +1094,7 @@ function runOver(city: City) {
     const c = Math.cos(car.a)
     const s = Math.sin(car.a)
     for (const p of everyone) {
-      if (p.down >= 0) continue
+      if (p.down >= 0 || p.y > 0.6) continue
       const ahead = (p.x - car.x) * c + (p.z - car.z) * s
       const aside = -(p.x - car.x) * s + (p.z - car.z) * c
       if (Math.abs(ahead) > spec.length / 2 + 0.4 || Math.abs(aside) > spec.width / 2 + 0.4) continue
@@ -1105,7 +1139,7 @@ function flyBullets(city: City, dt: number) {
         const ahead = (bullet.x - car.x) * c + (bullet.z - car.z) * s
         const aside = -(bullet.x - car.x) * s + (bullet.z - car.z) * c
         if (Math.abs(ahead) < spec.length / 2 && Math.abs(aside) < spec.width / 2) {
-          hurtCar(city, car, bullet.dmg * 0.6)
+          hurtCar(city, car, bullet.dmg * 0.35)
           if (car.driver === 'player') hurtPerson(city, city.player, bullet.dmg * 0.3, bullet.from)
           if (bullet.from === 'player' && car.kind === 'police') crime(city, 0.5)
           city.fx.push({ x: bullet.x, z: bullet.z, y: 1, t: 0, life: 0.12, kind: 'spark' })

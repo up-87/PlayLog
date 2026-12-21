@@ -40,7 +40,7 @@ describe('Getaway City', () => {
       expect(world.piers.length).toBeGreaterThanOrEqual(2)
       expect(world.parks.length).toBe(2)
       const city = world.blocks.filter(b => b.kind !== 'land').length
-      expect(city).toBeGreaterThan(50)
+      expect(city).toBeGreaterThan(20)
       expect(city).toBeLessThan(BLOCKS * BLOCKS)
       // Every crossing with roads reaches every other.
       const nodes: [number, number][] = []
@@ -171,6 +171,76 @@ describe('Getaway City', () => {
     city.player.hp = 0
     run(city, 3)
     expect(city.over).toBe('LOST')
+  })
+
+  it('walks like a tank: turns on the spot to any angle, forward and back along where it faces', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const p = city.player
+    p.a = 0
+    // A little turn: no 45° steps, just as far as the key was held.
+    for (let k = 0; k < 7; k++) step(city, { ...NO_CONTROLS, steer: 1 }, 1 / 60)
+    expect(p.a).toBeGreaterThan(0.3)
+    expect(p.a).toBeLessThan(0.6)
+    const angle = p.a
+    city.people = []
+    city.cars = []
+    const from = { x: p.x, z: p.z }
+    step(city, { ...NO_CONTROLS, throttle: 1 }, 1 / 60)
+    const moved = Math.hypot(p.x - from.x, p.z - from.z)
+    if (moved > 0) expect(Math.atan2(p.z - from.z, p.x - from.x)).toBeCloseTo(angle, 3)
+    const back = { x: p.x, z: p.z }
+    step(city, { ...NO_CONTROLS, throttle: -1 }, 1 / 60)
+    if (Math.hypot(p.x - back.x, p.z - back.z) > 0) expect(Math.atan2(back.z - p.z, back.x - p.x)).toBeCloseTo(angle, 3)
+    expect(p.a).toBe(angle)
+  })
+
+  it('sprints faster while there is breath, and jumps over a car going by', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const p = city.player
+    city.cars = []
+    city.people = []
+    step(city, { ...NO_CONTROLS, throttle: 1 }, 1 / 60)
+    const walk = Math.hypot(p.vx, p.vz)
+    step(city, { ...NO_CONTROLS, throttle: 1, sprint: true }, 1 / 60)
+    expect(Math.hypot(p.vx, p.vz)).toBeGreaterThan(walk * 1.5)
+    run(city, 5, { throttle: 1, sprint: true })
+    expect(city.breath).toBe(0)
+    step(city, { ...NO_CONTROLS, throttle: 1, sprint: true }, 1 / 60)
+    expect(Math.hypot(p.vx, p.vz)).toBeCloseTo(walk, 5)
+    run(city, 2)
+    expect(city.breath).toBeGreaterThan(30)
+    // Up and down again, landing within a second.
+    step(city, { ...NO_CONTROLS, jump: true }, 1 / 60)
+    run(city, 0.25)
+    expect(p.y).toBeGreaterThan(0.6)
+    const hp = p.hp
+    // A car through where the player is, in mid-air: it goes under.
+    const lane = { x: p.x - 3, z: p.z }
+    city.cars.push({ id: 999, kind: 'sedan', color: '#ffffff', x: lane.x, z: lane.z, a: 0, vx: 20, vz: 0, hp: 270, driver: 'none', chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 10 })
+    step(city, NO_CONTROLS, 1 / 60)
+    city.cars[0]!.x = p.x
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(p.hp).toBe(hp)
+    run(city, 1)
+    expect(p.y).toBe(0)
+  })
+
+  it('takes a few knocks before a car burns', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    const car = city.cars[0]!
+    const full = car.hp
+    // Three hard hits at 15 m/s (about 54 km/h) into each other leave it hurt but going.
+    for (let k = 0; k < 3; k++) {
+      const other = { ...car, id: 1000 + k, x: car.x + 4.6, vx: -15, vz: 0, driver: 'none' as const }
+      car.vx = 0
+      car.vz = 0
+      car.a = 0
+      city.cars = [car, other]
+      step(city, NO_CONTROLS, 1 / 60)
+    }
+    expect(car.hp).toBeLessThan(full)
+    expect(car.hp).toBeGreaterThan(full * 0.5)
+    expect(car.burning).toBeLessThan(0)
   })
 
   it('keeps going for minutes of wild play without breaking', () => {

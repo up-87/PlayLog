@@ -5,7 +5,7 @@ import { notForGame } from '../controls'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { cameraHeight, cityBoxes, GIVER_COLORS, movingBoxes } from './draw'
 import { Boxes, camera, Renderer, rgb } from './engine'
-import { NO_CONTROLS, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
+import { BREATH, NO_CONTROLS, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
 import { BLOCKS, exits, HILL, node, PIER, PITCH, ROAD, SAND, SIZE, TILE, TILES, URBAN, WATER } from './world'
 
 const props = defineProps<GameProps>()
@@ -20,7 +20,7 @@ const map = ref<HTMLCanvasElement | null>(null)
 const failed = ref(false)
 
 /** What the overlays show, copied from the city each frame. */
-const hud = reactive({ hp: PLAYER_HP, lives: city.lives, cash: city.cash, stars: 0, inCar: false, out: '' as '' | 'ko' | 'arrested', done: 0, goal: city.rules.goal, objective: objective(city), mph: 0 })
+const hud = reactive({ breath: BREATH, hp: PLAYER_HP, lives: city.lives, cash: city.cash, stars: 0, inCar: false, out: '' as '' | 'ko' | 'arrested', done: 0, goal: city.rules.goal, objective: objective(city), mph: 0 })
 /** A job just taken: who gave it and what it is, for a few seconds. */
 const briefing = ref<{ giver: Giver; mission: MissionKind; reward: number } | null>(null)
 /** A word or two over the street, as something happens (a job done, cash picked up). */
@@ -41,14 +41,17 @@ const UP = ['ArrowUp', 'w', 'W']
 const DOWN = ['ArrowDown', 's', 'S']
 const LEFT = ['ArrowLeft', 'a', 'A']
 const RIGHT = ['ArrowRight', 'd', 'D']
-const ENTER = ['e', 'E', 'f', 'F', 'Enter']
-const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...ENTER, ' '])
+const ENTER = ['e', 'E', 'Enter']
+const FIRE = ['f', 'F']
+const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...ENTER, ...FIRE, ' ', 'Shift'])
+let jumpPressed = false
 
 function onKey(event: KeyboardEvent) {
   if (notForGame(event) || !GAME_KEYS.has(event.key)) return
   event.preventDefault()
   if (event.type === 'keydown') {
     if (ENTER.includes(event.key) && !event.repeat) enterPressed = true
+    if (event.key === ' ' && !event.repeat) jumpPressed = true
     held.add(event.key)
   } else {
     held.delete(event.key)
@@ -64,6 +67,18 @@ const any = (keys: string[]) => keys.some(key => held.has(key))
 const stick = reactive({ active: false, pointer: -1, ox: 0, oy: 0, x: 0, y: 0 })
 const STICK = 48
 const fireHeld = ref(false)
+const sprintHeld = ref(false)
+/** A mouse button held on the street: shooting. */
+let mouseFire = false
+function onMouse(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') return
+  if (event.type === 'pointerdown' && event.button === 0) mouseFire = true
+  else if (event.type === 'pointerup' || event.type === 'pointercancel') mouseFire = false
+}
+/** The jump button: up at the next step. */
+function pressJump() {
+  jumpPressed = true
+}
 const coarse = typeof matchMedia === 'function' && !matchMedia('(pointer: fine)').matches
 
 function onStickDown(event: PointerEvent) {
@@ -91,19 +106,24 @@ function controls(): Controls {
   const inCar = city.car >= 0
   const keysX = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0)
   const keysY = (any(DOWN) ? 1 : 0) - (any(UP) ? 1 : 0)
-  const space = held.has(' ') || fireHeld.value
   const result: Controls = { ...NO_CONTROLS, enter: enterPressed }
   enterPressed = false
+  // Keys steer like a tank on foot as in a car: up forward, down back, left and right turn.
+  result.throttle = -keysY
+  result.steer = keysX
   if (inCar) {
-    result.throttle = -keysY
-    result.steer = keysX
-    result.handbrake = space
+    result.handbrake = held.has(' ') || fireHeld.value
     if (stick.active) result.heading = { x: stick.x, z: stick.y }
   } else {
-    result.moveX = stick.active ? stick.x : keysX
-    result.moveZ = stick.active ? stick.y : keysY
-    result.fire = space
+    if (stick.active) {
+      result.moveX = stick.x
+      result.moveZ = stick.y
+    }
+    result.fire = any(FIRE) || fireHeld.value || mouseFire
+    result.sprint = held.has('Shift') || sprintHeld.value
+    result.jump = jumpPressed
   }
+  jumpPressed = false
   return result
 }
 
@@ -282,6 +302,7 @@ function tick(now: number) {
 function copyHud() {
   const car = playerCar(city)
   hud.hp = Math.max(0, city.player.hp)
+  hud.breath = city.breath
   hud.lives = city.lives
   hud.cash = city.cash
   hud.stars = starsOf(city.heat)
@@ -372,6 +393,8 @@ onBeforeUnmount(() => {
 function releaseAll() {
   held.clear()
   fireHeld.value = false
+  sprintHeld.value = false
+  mouseFire = false
 }
 
 const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k) => k < hud.lives))
@@ -383,6 +406,10 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
       ref="stage"
       class="relative w-full touch-none overflow-hidden border-2 border-foreground/80 bg-black select-none shadow-[4px_4px_0_var(--hard-shadow)]"
       data-city-stage
+      @pointerdown="onMouse"
+      @pointerup="onMouse"
+      @pointercancel="onMouse"
+      @contextmenu.prevent
     >
       <canvas ref="canvas" class="absolute inset-0 block h-full w-full [image-rendering:pixelated]" :aria-label="t('games.city.name')" />
       <p v-if="failed" class="absolute inset-0 m-0 grid place-items-center p-6 text-center text-sm text-white" data-city-no-webgl>{{ t('games.city.noWebgl') }}</p>
@@ -392,6 +419,9 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
         <div class="grid gap-1">
           <div class="h-2.5 w-24 border-2 border-black bg-black/60" :aria-label="t('games.city.health')" data-city-health>
             <div class="h-full" :class="hud.hp > 35 ? 'bg-[#3ddc84]' : 'bg-[#ff4a4a]'" :style="{ width: `${hud.hp}%` }" />
+          </div>
+          <div v-if="hud.breath < BREATH" class="h-1.5 w-24 border border-black bg-black/60" :aria-label="t('games.city.breath')" data-city-breath>
+            <div class="h-full bg-[#ffd60a]" :style="{ width: `${hud.breath}%` }" />
           </div>
           <div class="flex gap-0.5 text-xs leading-none" :aria-label="t('games.city.lives', { count: hud.lives })" data-city-lives>
             <span v-for="(left, k) in heartsLeft" :key="k" :class="left ? 'text-[#ff4a4a]' : 'text-white/25'">■</span>
@@ -434,17 +464,37 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
           <div class="absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40" :style="{ transform: `translate(calc(-50% + ${stick.x * STICK}px), calc(-50% + ${stick.y * STICK}px))` }" />
         </div>
         <p v-else class="pointer-events-none absolute bottom-3 left-3 m-0 font-mono text-[0.65rem] text-white/60">{{ t('games.city.stickHint') }}</p>
-        <div class="absolute right-3 bottom-3 grid gap-3">
+        <div class="absolute right-3 bottom-3 grid grid-cols-2 gap-2">
+          <template v-if="!hud.inCar">
+            <button
+              type="button"
+              class="size-14 border-2 border-black bg-white/85 text-xl font-black shadow-[3px_3px_0_#000] active:translate-y-0.5"
+              :aria-label="t('games.city.jump')"
+              data-city-jump
+              @pointerdown.prevent="pressJump"
+            >⤒</button>
+            <button
+              type="button"
+              class="size-14 border-2 border-black bg-white/85 text-xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
+              :class="sprintHeld ? 'bg-[#ffd60a]!' : ''"
+              :aria-label="t('games.city.sprint')"
+              data-city-sprint
+              @pointerdown.prevent="sprintHeld = true"
+              @pointerup="sprintHeld = false"
+              @pointercancel="sprintHeld = false"
+              @pointerleave="sprintHeld = false"
+            >🏃</button>
+          </template>
           <button
             type="button"
-            class="size-16 border-2 border-black bg-[#ffd60a]/85 text-2xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
+            class="size-14 border-2 border-black bg-[#ffd60a]/85 text-xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
             :aria-label="hud.inCar ? t('games.city.getOut') : t('games.city.getIn')"
             data-city-enter
             @pointerdown.prevent="pressEnter"
           >{{ hud.inCar ? '🚶' : '🚗' }}</button>
           <button
             type="button"
-            class="size-16 border-2 border-black bg-white/85 text-2xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
+            class="size-14 border-2 border-black bg-white/85 text-xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
             :aria-label="hud.inCar ? t('games.city.handbrake') : t('games.city.shoot')"
             data-city-fire
             @pointerdown.prevent="fireHeld = true"

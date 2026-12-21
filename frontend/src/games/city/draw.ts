@@ -260,19 +260,20 @@ export function movingBoxes(city: City, solid: Boxes, see: Boxes, focus: { x: nu
       solid.add(p.x + c * 1, 0, p.z + s * 1, 0.45, 0.4, 0.45, p.a, skin)
       continue
     }
-    see.add(p.x + 0.2, 0.02, p.z + 0.2, 0.9, 0.02, 0.9, 0, BLACK, 0.3)
-    const swing = Math.sin(p.stride * 2.2) * 0.35
+    see.add(p.x + 0.2, 0.02, p.z + 0.2, 0.9, 0.02, 0.9, 0, BLACK, Math.max(0.1, 0.3 - p.y * 0.1))
+    const lift = p.y
+    const swing = p.y > 0 ? 0.25 : Math.sin(p.stride * 2.2) * 0.35
     for (const side of [1, -1]) {
       const lx = p.x - s * 0.17 * side + c * swing * side
       const lz = p.z + c * 0.17 * side + s * swing * side
-      solid.add(lx, 0, lz, 0.28, 0.8, 0.26, p.a, legs)
+      solid.add(lx, lift, lz, 0.28, 0.8, 0.26, p.a, legs)
     }
-    solid.add(p.x, 0.8, p.z, 0.45, 0.75, 0.75, p.a, shirt)
-    solid.add(p.x, 1.55, p.z, 0.42, 0.42, 0.42, p.a, skin)
+    solid.add(p.x, lift + 0.8, p.z, 0.45, 0.75, 0.75, p.a, shirt)
+    solid.add(p.x, lift + 1.55, p.z, 0.42, 0.42, 0.42, p.a, skin)
     if (p.role === 'cop') solid.add(p.x, 1.95, p.z, 0.5, 0.14, 0.5, p.a, rgb('#16244f'))
     if (p.role === 'gang') solid.add(p.x - c * 0.05, 1.93, p.z - s * 0.05, 0.48, 0.12, 0.48, p.a, shade(shirt, 0.6))
-    if (p.role === 'player') solid.add(p.x, 1.97, p.z, 0.44, 0.1, 0.44, p.a, rgb('#2a2a2a'))
-    if (p.role !== 'civ') solid.add(p.x + c * 0.45, 1.05, p.z + s * 0.45, 0.5, 0.15, 0.15, p.a, BLACK)
+    if (p.role === 'player') solid.add(p.x, lift + 1.97, p.z, 0.44, 0.1, 0.44, p.a, rgb('#2a2a2a'))
+    if (p.role !== 'civ') solid.add(p.x + c * 0.45, lift + 1.05, p.z + s * 0.45, 0.5, 0.15, 0.15, p.a, BLACK)
     if (p.mission) see.add(p.x, 2.6, p.z, 0.5, 0.5, 0.5, t * 3, rgb('#ff3b3b'), 0.9, GLOW)
   }
   for (const bullet of city.bullets) solid.add(bullet.x, 1.15, bullet.z, 0.8, 0.12, 0.12, Math.atan2(bullet.dz, bullet.dx), rgb('#fff27a'), 1, GLOW)

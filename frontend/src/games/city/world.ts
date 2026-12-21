@@ -6,9 +6,9 @@ import { Random } from '../random'
  * its edge as ragged as the land lets it be. Units are metres; x runs east, z south. Traffic keeps
  * right.
  */
-export const BLOCKS = 14
+export const BLOCKS = 10
 export const ROAD = 12
-export const BLOCK = 32
+export const BLOCK = 64
 export const PITCH = BLOCK + ROAD
 export const SIDEWALK = 3
 /** How far a lane's middle is from its road's middle. */
@@ -192,11 +192,12 @@ export function makeWorld(seed: string): World {
   ci /= count || 1
   cj /= count || 1
   // Leaning towards the east coast, so the city has a waterfront.
-  ci += 1.3
+  ci += 0.95
   const inCity = (i: number, j: number) => {
     if (i < 0 || j < 0 || i >= BLOCKS || j >= BLOCKS || !candidate[j * BLOCKS + i]) return false
     const angle = Math.atan2(j - cj, i - ci)
-    return Math.hypot(i - ci, j - cj) < 6.1 + 1.1 * Math.sin(angle * 3 + phase[7]!) + 0.7 * Math.sin(angle * 5 + phase[0]!)
+    // About 270 m round, give or take.
+    return Math.hypot(i - ci, j - cj) * PITCH < 268 + 48 * Math.sin(angle * 3 + phase[7]!) + 30 * Math.sin(angle * 5 + phase[0]!)
   }
   // Only the largest piece joined together, so every road leads everywhere.
   const kinds: BlockKind[] = Array.from({ length: BLOCKS * BLOCKS }, () => 'land')
@@ -224,10 +225,32 @@ export function makeWorld(seed: string): World {
 
   /** How far east of a block's road the sea begins, if near enough for piers. */
   const seaBeyond = (r: Rect) => {
-    for (let d = 0; d <= 48; d += 2) if ([r.z0 + 8, r.z1 - 8].every(z => tileOf(r.x1 + ROAD + d, z) === WATER)) return d
+    for (let d = 0; d <= 70; d += 2) if ([r.z0 + 8, r.z1 - 8].every(z => tileOf(r.x1 + ROAD + d, z) === WATER)) return d
     return undefined
   }
   // The docks: city blocks on the east coast, with the sea close beyond their road.
+  const onShore = (k: number) => {
+    const i = k % BLOCKS
+    const j = Math.floor(k / BLOCKS)
+    return kinds[k] === 'city' && !urban(i + 1, j) && seaBeyond(blockRect(i, j)) !== undefined
+  }
+  if (!kinds.some((_, k) => onShore(k))) {
+    // No waterfront: a harbour district out along one row to the coast, the shortest there is.
+    let best: number[] | undefined
+    for (let j = 0; j < BLOCKS; j++) {
+      const east = kinds.reduce((last, kind, k) => (kind === 'city' && Math.floor(k / BLOCKS) === j ? Math.max(last, k % BLOCKS) : last), -1)
+      if (east < 0) continue
+      const strip: number[] = []
+      for (let i = east + 1; i < BLOCKS && candidate[j * BLOCKS + i]; i++) {
+        strip.push(j * BLOCKS + i)
+        if (seaBeyond(blockRect(i, j)) !== undefined) {
+          if (!best || strip.length < best.length) best = [...strip]
+          break
+        }
+      }
+    }
+    for (const k of best ?? []) kinds[k] = 'city'
+  }
   const shore = random.shuffle(Array.from({ length: BLOCKS * BLOCKS }, (_, k) => k).filter(k => {
     const i = k % BLOCKS
     const j = Math.floor(k / BLOCKS)
@@ -241,21 +264,24 @@ export function makeWorld(seed: string): World {
   }
   for (const k of docks) kinds[k] = 'docks'
 
-  // Big parks: two by two blocks, the roads inside them gone.
+  // Big parks: two blocks side by side, the road between them gone.
   const parks: Rect[] = []
   const closed = new Set<string>()
   for (const k of random.shuffle(Array.from({ length: BLOCKS * BLOCKS }, (_, n) => n))) {
     if (parks.length >= 2) break
     const i = k % BLOCKS
     const j = Math.floor(k / BLOCKS)
-    const square = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]] as const
+    const across = random.next() < 0.5
+    const square = across ? ([[i, j], [i + 1, j]] as const) : ([[i, j], [i, j + 1]] as const)
     if (!square.every(([a, b]) => kindOf(a, b) === 'city')) continue
     // Not right beside another park, and not where the inner roads hold the city together alone.
-    if (parks.some(p => Math.abs(p.x0 - blockRect(i, j).x0) < PITCH * 3 && Math.abs(p.z0 - blockRect(i, j).z0) < PITCH * 3)) continue
+    if (parks.some(p => Math.abs(p.x0 - blockRect(i, j).x0) < PITCH * 2 && Math.abs(p.z0 - blockRect(i, j).z0) < PITCH * 2)) continue
     for (const [a, b] of square) kinds[b * BLOCKS + a] = 'park'
-    const centre = [i + 1, j + 1] as const
-    for (const [di, dj] of DIRECTIONS) closed.add(`${centre[0]},${centre[1]},${di},${dj}`).add(`${centre[0] + di},${centre[1] + dj},${-di},${-dj}`)
-    parks.push({ x0: blockRect(i, j).x0, z0: blockRect(i, j).z0, x1: blockRect(i + 1, j + 1).x1, z1: blockRect(i + 1, j + 1).z1 })
+    // The road between the two: from (i + 1, j) south, or from (i, j + 1) east.
+    const [a, b, di, dj] = across ? [i + 1, j, 0, 1] : [i, j + 1, 1, 0]
+    closed.add(`${a},${b},${di},${dj}`).add(`${a + di},${b + dj},${-di},${-dj}`)
+    const last = blockRect(...square[1])
+    parks.push({ x0: blockRect(i, j).x0, z0: blockRect(i, j).z0, x1: last.x1, z1: last.z1 })
   }
 
   // The roads: along every side of a block of the city.
@@ -297,9 +323,11 @@ export function makeWorld(seed: string): World {
 
   // The special places, each in a city block of its own.
   const cityBlocks = (turf: Turf) => random.shuffle(kinds.map((kind, k) => [k % BLOCKS, Math.floor(k / BLOCKS), kind] as const).filter(([i, , kind]) => kind === 'city' && turfOf(i) === turf).map(([i, j]) => [i, j] as [number, number]))
+  const anyCity = () => kinds.map((kind, k) => [k % BLOCKS, Math.floor(k / BLOCKS), kind] as const).filter(([, , kind]) => kind === 'city').map(([i, j]) => [i, j] as [number, number])
   const taken = new Set<string>()
   const take = (choices: [number, number][]) => {
-    const found = choices.find(([i, j]) => !taken.has(`${i},${j}`)) ?? choices[0]!
+    // A turf too small for all its places borrows a block from the rest of the city.
+    const found = choices.find(([i, j]) => !taken.has(`${i},${j}`)) ?? anyCity().find(([i, j]) => !taken.has(`${i},${j}`)) ?? anyCity()[0]!
     taken.add(`${found[0]},${found[1]}`)
     return found
   }
@@ -329,17 +357,18 @@ export function makeWorld(seed: string): World {
       const special = kindAt.get(`${i},${j}`)
       const smallPark = kind === 'city' && !special && random.next() < 0.08
       if (kind === 'park' || smallPark) {
-        trees(buildings, random, inner, smallPark ? random.between(5, 8) : random.between(4, 7))
+        trees(buildings, random, inner, smallPark ? random.between(12, 18) : random.between(10, 16))
       } else if (kind === 'docks') {
         dockYard(buildings, piers, random, rect, inner, seaBeyond(rect) ?? 0)
       } else if (kind === 'city' && special) {
         const own = special === 'hospital' ? 'hospital' : special === 'police' ? 'police' : special === 'spray' ? 'spray' : 'garage'
         const colors = { hospital: '#e8e4dc', police: '#3d5a99', spray: '#2bb3a8', garage: '#6b6b6b' }
-        buildings.push({ x0: inner.x0 + 2, z0: inner.z0 + 1, x1: inner.x1 - 2, z1: inner.z1 - 6, h: own === 'hospital' ? 14 : 7, color: colors[own], kind: own })
+        // Set back behind a forecourt.
+        buildings.push({ x0: inner.x0 + 10, z0: inner.z0 + 4, x1: inner.x1 - 10, z1: inner.z1 - 22, h: own === 'hospital' ? 14 : 8, color: colors[own], kind: own })
       } else if (kind === 'city') {
         // The block cut into lots, each with a house.
         const lots: Rect[] = [inner]
-        for (let cut = random.between(1, 3); cut > 0; cut--) {
+        for (let cut = random.between(4, 7); cut > 0; cut--) {
           const lot = lots.shift()!
           const wide = lot.x1 - lot.x0 >= lot.z1 - lot.z0
           const at = 0.35 + random.next() * 0.3
@@ -351,8 +380,10 @@ export function makeWorld(seed: string): World {
             lots.push({ ...lot, z1: z }, { ...lot, z0: z })
           }
         }
-        const middle = Math.max(0, 1 - Math.hypot(i - ci, j - cj) / 6)
+        const middle = Math.max(0, 1 - (Math.hypot(i - ci, j - cj) * PITCH) / 270)
         for (const lot of lots) {
+          // Now and then an open yard, room to walk through and park.
+          if (random.next() < 0.14) continue
           // Low enough that the camera above always sees over them.
           const h = turf === DOWNTOWN ? 9 + random.next() * 14 * middle + random.next() * 6 : 4 + random.next() * 9
           buildings.push({ x0: lot.x0 + 0.8, z0: lot.z0 + 0.8, x1: lot.x1 - 0.8, z1: lot.z1 - 0.8, h, color: random.pick(PALETTES[turf]), kind: 'house' })
@@ -366,16 +397,17 @@ export function makeWorld(seed: string): World {
     const block = blocks.find(b => b.rect.x0 === park.x0 && b.rect.z0 === park.z0)!
     const cx = (park.x0 + park.x1) / 2 + (random.next() - 0.5) * 20
     const cz = (park.z0 + park.z1) / 2 + (random.next() - 0.5) * 20
-    const w = 14 + random.next() * 10
-    const d = 10 + random.next() * 8
+    const w = 22 + random.next() * 14
+    const d = 16 + random.next() * 12
     block.buildings.push({ x0: cx - w / 2, z0: cz - d / 2, x1: cx + w / 2, z1: cz + d / 2, h: 0.05, color: '#3d7fb0', kind: 'pond' })
     for (const b of blocks) {
       if (b.rect.x0 < park.x0 || b.rect.x1 > park.x1 || b.rect.z0 < park.z0 || b.rect.z1 > park.z1) continue
       b.buildings = b.buildings.filter(tree => tree.kind !== 'tree' || tree.x1 < cx - w / 2 - 1 || tree.x0 > cx + w / 2 + 1 || tree.z1 < cz - d / 2 - 1 || tree.z0 > cz + d / 2 + 1)
     }
-    // Trees on the ground where the roads were, too.
-    trees(block.buildings, random, { x0: park.x0 + BLOCK, z0: park.z0 + 3, x1: park.x0 + BLOCK + ROAD, z1: park.z1 - 3 }, 3)
-    trees(block.buildings, random, { x0: park.x0 + 3, z0: park.z0 + BLOCK, x1: park.x1 - 3, z1: park.z0 + BLOCK + ROAD }, 3)
+    // Trees on the ground where the road was, too, clear of the pond.
+    const extra: Building[] = []
+    trees(extra, random, { x0: park.x0 + 9, z0: park.z0 + 9, x1: park.x1 - 9, z1: park.z1 - 9 }, 10)
+    block.buildings.push(...extra.filter(tree => tree.x1 < cx - w / 2 - 1 || tree.x0 > cx + w / 2 + 1 || tree.z1 < cz - d / 2 - 1 || tree.z0 > cz + d / 2 + 1))
   }
   for (const pier of piers) {
     for (let tz = Math.floor(pier.z0 / TILE); tz < Math.ceil(pier.z1 / TILE); tz++) {
@@ -428,26 +460,28 @@ function trees(into: Building[], random: Random, area: Rect, count: number) {
 
 /** A dock block: a warehouse, stacks of containers and a crane; and piers out into the sea, a ship by one. */
 function dockYard(into: Building[], piers: Rect[], random: Random, rect: Rect, inner: Rect, beach: number) {
-  into.push({ x0: inner.x0 + 1, z0: inner.z0 + 1, x1: inner.x0 + 12, z1: inner.z1 - 1, h: 7, color: random.pick(['#7d8a8f', '#8f7d6a', '#6a7d8f']), kind: 'warehouse' })
+  into.push({ x0: inner.x0 + 1, z0: inner.z0 + 1, x1: inner.x0 + 16, z1: inner.z1 - 1, h: 8, color: random.pick(['#7d8a8f', '#8f7d6a', '#6a7d8f']), kind: 'warehouse' })
   const colors = ['#c23b22', '#2f6fb0', '#d9822b', '#2f8f5a', '#8a8f99', '#b0a12f']
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 2; col++) {
-      const x0 = inner.x0 + 15 + col * 7
-      const z0 = inner.z0 + 2 + row * 8.5
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 5; col++) {
+      if (random.next() < 0.25) continue
+      const x0 = inner.x0 + 20 + col * 7
+      const z0 = inner.z0 + 2 + row * 9
       const stack = random.between(1, 3)
       into.push({ x0, z0, x1: x0 + 6, z1: z0 + 2.6, h: 2.6 * stack, color: random.pick(colors), kind: 'container' })
     }
   }
   // Piers from the far side of the road east, into the sea.
   const start = rect.x1 + ROAD
-  for (const z of [rect.z0 + 4, rect.z0 + 20]) {
-    const pier = { x0: start, z0: z, x1: start + beach + 36, z1: z + 8 }
+  for (const z of [rect.z0 + 6, rect.z0 + 26, rect.z0 + 46]) {
+    // Never out to the edge of the map, which the sea keeps.
+    const pier = { x0: start, z0: z, x1: Math.min(start + beach + 36, SIZE - 3 * TILE), z1: z + 8 }
     piers.push(pier)
     // A crane at its root, its legs on the pier's sides.
     into.push({ x0: start + 6, z0: z, x1: start + 7, z1: z + 1, h: 10, color: '#e0b23a', kind: 'crane' })
     into.push({ x0: start + 6, z0: z + 7, x1: start + 7, z1: z + 8, h: 10, color: '#e0b23a', kind: 'crane' })
   }
-  if (random.next() < 0.8) into.push({ x0: start + beach + 2, z0: rect.z0 + 12.5, x1: start + beach + 34, z1: rect.z0 + 19.5, h: 5, color: random.pick(['#8c2f2f', '#2f4f8c', '#2f6b4f']), kind: 'ship' })
+  if (random.next() < 0.8) into.push({ x0: start + beach + 2, z0: rect.z0 + 15.5, x1: Math.min(start + beach + 34, SIZE - 3 * TILE), z1: rect.z0 + 24.5, h: 5, color: random.pick(['#8c2f2f', '#2f4f8c', '#2f6b4f']), kind: 'ship' })
 }
 
 export function blockAt(world: World, i: number, j: number): Block | undefined {
