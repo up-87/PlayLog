@@ -32,7 +32,10 @@ export const HILL = 3
 export const URBAN = 4
 export const PIER = 5
 
-export type BuildingKind = 'house' | 'tree' | 'hospital' | 'police' | 'garage' | 'spray' | 'pond' | 'container' | 'crane' | 'warehouse' | 'ship'
+/** The guns there are, besides fists. */
+export type Gun = 'pistol' | 'smg' | 'shotgun'
+
+export type BuildingKind = 'house' | 'tree' | 'hospital' | 'police' | 'garage' | 'spray' | 'gunshop' | 'pond' | 'container' | 'crane' | 'warehouse' | 'ship'
 export type Building = Rect & { h: number; color: string; kind: BuildingKind; base?: number }
 export type BlockKind = 'city' | 'park' | 'docks' | 'land'
 export type Block = { i: number; j: number; rect: Rect; turf: Turf; kind: BlockKind; buildings: Building[]; bounds: Rect }
@@ -53,6 +56,10 @@ export type World = {
   hospital: Vec
   station: Vec
   spray: Vec
+  /** Where guns are sold. */
+  gunshop: Vec
+  /** Guns lying about, each in its place: back a while after it was taken. */
+  stashes: (Vec & { weapon: Gun })[]
   /** Where each of the three hands out jobs (the two gangs, then the fixer). */
   givers: [Vec, Vec, Vec]
   /** Where each of the three wants cars and packages brought. */
@@ -338,7 +345,7 @@ export function makeWorld(seed: string): World {
     giver0: take(rust), garage0: take(rust),
     giver1: take(velvet), garage1: take(velvet),
     giver2: take(downtown), garage2: take(downtown),
-    hospital: take(downtown), police: take(downtown), spray: take(random.shuffle([...rust, ...velvet])),
+    hospital: take(downtown), police: take(downtown), gunshop: take(downtown), spray: take(random.shuffle([...rust, ...velvet])),
   }
   const kindAt = new Map<string, keyof typeof special>()
   for (const [name, [i, j]] of Object.entries(special) as [keyof typeof special, [number, number]][]) kindAt.set(`${i},${j}`, name)
@@ -361,8 +368,8 @@ export function makeWorld(seed: string): World {
       } else if (kind === 'docks') {
         dockYard(buildings, piers, random, rect, inner, seaBeyond(rect) ?? 0)
       } else if (kind === 'city' && special) {
-        const own = special === 'hospital' ? 'hospital' : special === 'police' ? 'police' : special === 'spray' ? 'spray' : 'garage'
-        const colors = { hospital: '#e8e4dc', police: '#3d5a99', spray: '#2bb3a8', garage: '#6b6b6b' }
+        const own = special === 'hospital' ? 'hospital' : special === 'police' ? 'police' : special === 'spray' ? 'spray' : special === 'gunshop' ? 'gunshop' : 'garage'
+        const colors = { hospital: '#e8e4dc', police: '#3d5a99', spray: '#2bb3a8', gunshop: '#3a3a3a', garage: '#6b6b6b' }
         // Set back behind a forecourt.
         buildings.push({ x0: inner.x0 + 10, z0: inner.z0 + 4, x1: inner.x1 - 10, z1: inner.z1 - 22, h: own === 'hospital' ? 14 : 8, color: colors[own], kind: own })
       } else if (kind === 'city') {
@@ -433,6 +440,18 @@ export function makeWorld(seed: string): World {
       block.buildings.push({ x0: x - 0.5, z0: z - 0.5, x1: x + 0.5, z1: z + 0.5, h: 4 + random.next() * 4, color: random.pick(TREES), kind: 'tree', base })
     }
   }
+  // Guns lying about: in yards, parks and the docks, where nothing stands.
+  const stashes: World['stashes'] = []
+  const places = blocks.filter(block => block.kind !== 'land')
+  for (let attempt = 0; attempt < 400 && stashes.length < 10; attempt++) {
+    const { rect, buildings } = random.pick(places)
+    const x = rect.x0 + SIDEWALK + 2 + random.next() * (BLOCK - 2 * SIDEWALK - 4)
+    const z = rect.z0 + SIDEWALK + 2 + random.next() * (BLOCK - 2 * SIDEWALK - 4)
+    if (buildings.some(b => x > b.x0 - 1.5 && x < b.x1 + 1.5 && z > b.z0 - 1.5 && z < b.z1 + 1.5)) continue
+    if (stashes.some(s => Math.hypot(s.x - x, s.z - z) < 90)) continue
+    const roll = random.next()
+    stashes.push({ x, z, weapon: roll < 0.5 ? 'pistol' : roll < 0.75 ? 'smg' : 'shotgun' })
+  }
   for (const block of blocks) {
     const b = { ...block.rect }
     for (const bd of block.buildings) {
@@ -441,7 +460,8 @@ export function makeWorld(seed: string): World {
     block.bounds = b
   }
   return {
-    blocks, ground, height, roads, parks, piers, cuts,
+    blocks, ground, height, roads, parks, piers, cuts, stashes,
+    gunshop: front(special.gunshop),
     hospital: front(special.hospital),
     station: front(special.police),
     spray: front(special.spray),

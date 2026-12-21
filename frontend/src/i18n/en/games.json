@@ -3823,17 +3823,27 @@
     "getOut": "Get out",
     "shoot": "Shoot",
     "handbrake": "Handbrake",
-    "keysFoot": "W S forward and back · A D turn · Shift sprints · Space jumps · F or click shoots · E gets into a car",
+    "keysFoot": "W S forward and back · A D turn · Shift sprints · Space jumps · F or click hits or shoots · Q next weapon · E gets into a car",
     "keysCar": "W S gas and brake · A D steer · Space handbrake · E gets out",
     "guide": {
       "goal": "Do the jobs the level asks for before your lives run out. Your cash is your score.",
-      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east and down at the docks, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nOn foot you steer like a tank: up and down walk forward and back, left and right turn you any way you like. Shift sprints while you have breath (the yellow bar), Space jumps, F or a click shoots. On a phone the stick walks the way you point it, with buttons to jump, sprint, shoot and get in.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.",
+      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east and down at the docks, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nOn foot you steer like a tank: up and down walk forward and back, left and right turn you any way you like. Shift sprints while you have breath (the yellow bar), Space jumps, F or a click hits. On a phone the stick walks the way you point it, with buttons to jump, sprint, hit and get in.\nYou start with your fists. Whoever sends you on your first job hands you a pistol, a street war comes with an SMG, and guns lie about the city, glowing (they come back a while after you take one). Knocked-out cops and gang members sometimes drop theirs. The blue gun shop downtown sells them: stand in its beam and pick one. Q or a tap on the weapon switches.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.",
       "easy": "5 jobs, 4 lives; few police, poor shots, generous clocks.",
       "medium": "7 jobs, 3 lives; more police, better shots.",
       "hard": "9 jobs, 2 lives; police everywhere, sharp shots, tight clocks."
     },
     "breath": "Breath",
     "jump": "Jump",
-    "sprint": "Sprint"
+    "sprint": "Sprint",
+    "weapons": {
+      "fists": "Fists",
+      "pistol": "Pistol",
+      "smg": "SMG",
+      "shotgun": "Shotgun"
+    },
+    "gaveGun": "A gift from {giver}",
+    "shopTitle": "GUN SHOP",
+    "switchWeapon": "Next weapon",
+    "punch": "Punch"
   }
 }

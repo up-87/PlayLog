@@ -1,10 +1,13 @@
 import { Boxes, GLOW, rgb, shade, WINDOWS, type Rgb } from './engine'
 import { CARS, objective, speedOf, starsOf, type City, type Person } from './sim'
-import { BLOCK, BLOCKS, exits, GRASS as GRASS_TILE, HILL, PIER, PITCH, ROAD, SAND as SAND_TILE, SIDEWALK, SIZE, TILES, TILE, URBAN, WATER, node, type Building, type World } from './world'
+import { BLOCK, BLOCKS, exits, GRASS as GRASS_TILE, HILL, PIER, PITCH, ROAD, SAND as SAND_TILE, SIDEWALK, SIZE, TILES, TILE, URBAN, WATER, node, type Building, type Gun, type World } from './world'
 
 /** What the city and everything in it look like, as boxes. */
 
 export const GIVER_COLORS = ['#e8743b', '#9b5cf0', '#ffd60a'] as const
+/** Each gun's colour where it lies, on the map and in the shop. */
+export const GUN_COLORS = { pistol: '#d8d8d8', smg: '#3bd1ff', shotgun: '#ff7a3b' } as const
+export const SHOP_COLOR = '#3bd1ff'
 const ASPHALT = rgb('#34363d')
 const PAVEMENT = rgb('#8d8f94')
 const KERB = rgb('#a7a9ad')
@@ -143,8 +146,9 @@ function building(boxes: Boxes, b: Building) {
     boxes.add(bx, top + 0.5, bz, 2.4, 0.15, 8, 0, rgb('#e23c3c'), 1, GLOW)
   } else if (b.kind === 'police') {
     boxes.add(bx, top + 0.5, bz, w - 3, 0.6, 1, 0, rgb('#2f6bff'), 1, GLOW)
-  } else if (b.kind === 'garage' || b.kind === 'spray') {
+  } else if (b.kind === 'garage' || b.kind === 'spray' || b.kind === 'gunshop') {
     boxes.add(bx, 0.25, b.z1 + 0.05, w * 0.5, 4, 0.2, 0, shade(color, 0.5))
+    if (b.kind === 'gunshop') boxes.add(bx, 4.5, b.z1 + 0.1, w * 0.6, 0.8, 0.2, 0, rgb(SHOP_COLOR), 1, GLOW)
     if (b.kind === 'spray') boxes.add(bx, 4.5, b.z1 + 0.1, w * 0.6, 0.8, 0.2, 0, rgb('#ff4fd8'), 1, GLOW)
   }
 }
@@ -273,13 +277,14 @@ export function movingBoxes(city: City, solid: Boxes, see: Boxes, focus: { x: nu
     if (p.role === 'cop') solid.add(p.x, 1.95, p.z, 0.5, 0.14, 0.5, p.a, rgb('#16244f'))
     if (p.role === 'gang') solid.add(p.x - c * 0.05, 1.93, p.z - s * 0.05, 0.48, 0.12, 0.48, p.a, shade(shirt, 0.6))
     if (p.role === 'player') solid.add(p.x, lift + 1.97, p.z, 0.44, 0.1, 0.44, p.a, rgb('#2a2a2a'))
-    if (p.role !== 'civ') solid.add(p.x + c * 0.45, lift + 1.05, p.z + s * 0.45, 0.5, 0.15, 0.15, p.a, BLACK)
+    if (p.role !== 'civ' && (p.role !== 'player' || city.weapon !== 'fists')) solid.add(p.x + c * 0.45, lift + 1.05, p.z + s * 0.45, 0.5, 0.15, 0.15, p.a, BLACK)
     if (p.mission) see.add(p.x, 2.6, p.z, 0.5, 0.5, 0.5, t * 3, rgb('#ff3b3b'), 0.9, GLOW)
   }
   for (const bullet of city.bullets) solid.add(bullet.x, 1.15, bullet.z, 0.8, 0.12, 0.12, Math.atan2(bullet.dz, bullet.dx), rgb('#fff27a'), 1, GLOW)
   for (const pickup of city.pickups) {
     if (!near(pickup.x, pickup.z)) continue
-    solid.add(pickup.x, 0.4 + Math.sin(t * 4 + pickup.x) * 0.2, pickup.z, 0.8, 0.5, 0.5, t * 2, rgb('#3ddc84'), 1, GLOW)
+    if (pickup.weapon) gunLying(solid, pickup.x, pickup.z, pickup.weapon, t)
+    else solid.add(pickup.x, 0.4 + Math.sin(t * 4 + pickup.x) * 0.2, pickup.z, 0.8, 0.5, 0.5, t * 2, rgb('#3ddc84'), 1, GLOW)
   }
   for (const fx of city.fx) {
     const k = fx.t / fx.life
@@ -298,6 +303,16 @@ export function movingBoxes(city: City, solid: Boxes, see: Boxes, focus: { x: nu
   markers(city, solid, see)
 }
 
+/** A gun lying about: a turning shape in its colour, with a faint glow under it. */
+function gunLying(solid: Boxes, x: number, z: number, gun: Gun, t: number) {
+  const color = rgb(GUN_COLORS[gun])
+  const y = 0.6 + Math.sin(t * 3 + x) * 0.15
+  const length = gun === 'pistol' ? 0.7 : 1.3
+  solid.add(x, y, z, length, 0.22, 0.22, t * 1.5, color, 1, GLOW)
+  solid.add(x - Math.cos(t * 1.5) * length * 0.3, y - 0.3, z - Math.sin(t * 1.5) * length * 0.3, 0.2, 0.32, 0.2, t * 1.5, color, 1, GLOW)
+  solid.add(x, 0.27, z, 1.4, 0.04, 1.4, t, color, 1, GLOW)
+}
+
 function beam(see: Boxes, solid: Boxes, x: number, z: number, color: Rgb, t: number, height = 18) {
   const pulse = 0.25 + 0.1 * Math.sin(t * 4)
   see.add(x, 0, z, 2.6, height, 2.6, t * 0.6, color, pulse, GLOW)
@@ -312,6 +327,10 @@ function markers(city: City, solid: Boxes, see: Boxes) {
     world.givers.forEach((spot, giver) => beam(see, solid, spot.x, spot.z, rgb(GIVER_COLORS[giver]!), t))
   }
   if (city.heat > 0) beam(see, solid, world.spray.x, world.spray.z, rgb('#ff4fd8'), t, 8)
+  beam(see, solid, world.gunshop.x, world.gunshop.z, rgb(SHOP_COLOR), t, 6)
+  world.stashes.forEach((stash, k) => {
+    if (!city.stashes[k] && Math.abs(stash.x - city.player.x) < 120 && Math.abs(stash.z - city.player.z) < 120) gunLying(solid, stash.x, stash.z, stash.weapon, t)
+  })
   const goal = objective(city)
   const target = goal.target
   if (target && mission && mission.kind !== 'hit') {

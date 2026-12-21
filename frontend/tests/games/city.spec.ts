@@ -1,4 +1,4 @@
-import { NO_CONTROLS, newCity, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
+import { buy, NO_CONTROLS, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
 import { BLOCKS, collide, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER } from '@/games/city/world'
 import { Random } from '@/games/random'
 
@@ -241,6 +241,74 @@ describe('Getaway City', () => {
     expect(car.hp).toBeLessThan(full)
     expect(car.hp).toBeGreaterThan(full * 0.5)
     expect(car.burning).toBeLessThan(0)
+  })
+
+  it('starts with fists: a punch hurts who stands right in front, and no shot is fired', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    expect(city.weapon).toBe('fists')
+    expect(city.ammo).toEqual({ pistol: 0, smg: 0, shotgun: 0 })
+    const p = city.player
+    city.cars = []
+    city.people = []
+    p.a = 0
+    p.cool = 0
+    city.people.push({ ...p, id: 9998, role: 'civ', x: p.x + 1.2, z: p.z, hp: 20, gone: false })
+    step(city, { ...NO_CONTROLS, fire: true }, 1 / 60)
+    expect(city.bullets).toHaveLength(0)
+    expect(city.people[0]!.hp).toBe(20 - WEAPONS.fists.dmg)
+    // Nothing to switch to yet.
+    step(city, { ...NO_CONTROLS, swap: true }, 1 / 60)
+    expect(city.weapon).toBe('fists')
+  })
+
+  it('gets a pistol with the first job, and an SMG for a street war', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    city.offers[0] = 'hit'
+    teleport(city, city.world.givers[0].x, city.world.givers[0].z)
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(city.ammo.pistol).toBe(WEAPONS.pistol.ammo)
+    expect(city.ammo.smg).toBeGreaterThan(0)
+    expect(city.weapon).toBe('pistol')
+    expect(city.events.filter(e => e.kind === 'weapon').map(e => e.kind === 'weapon' && e.from)).toEqual([0, 0])
+    step(city, { ...NO_CONTROLS, swap: true }, 1 / 60)
+    expect(city.weapon).toBe('smg')
+    step(city, { ...NO_CONTROLS, swap: true }, 1 / 60)
+    expect(city.weapon).toBe('fists')
+  })
+
+  it('picks up a gun lying about, which is back a while later; empty, it goes back to fists', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    expect(city.world.stashes.length).toBeGreaterThanOrEqual(5)
+    const stash = city.world.stashes[0]!
+    teleport(city, stash.x, stash.z)
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(city.ammo[stash.weapon]).toBe(WEAPONS[stash.weapon].ammo)
+    expect(city.weapon).toBe(stash.weapon)
+    expect(city.stashes[0]).toBeGreaterThan(80)
+    // Shoot it empty.
+    city.ammo[stash.weapon] = 1
+    city.player.cool = 0
+    step(city, { ...NO_CONTROLS, fire: true }, 1 / 60)
+    expect(city.ammo[stash.weapon]).toBe(0)
+    expect(city.weapon).toBe('fists')
+    teleport(city, stash.x + 200, stash.z)
+    run(city, 91)
+    expect(city.stashes[0]).toBe(0)
+  })
+
+  it('sells guns in the gun shop to who has the cash', () => {
+    const city = newCity('K7F3Q2', 'medium')
+    city.cash = 100
+    expect(buy(city, 'pistol')).toBe(false)
+    teleport(city, city.world.gunshop.x, city.world.gunshop.z)
+    step(city, NO_CONTROLS, 1 / 60)
+    expect(city.shop).toBe(true)
+    expect(buy(city, 'pistol')).toBe(false)
+    city.cash = 1000
+    expect(buy(city, 'smg')).toBe(true)
+    expect(city.cash).toBe(1000 - WEAPONS.smg.price)
+    expect(city.ammo.smg).toBe(WEAPONS.smg.ammo)
+    expect(city.weapon).toBe('smg')
   })
 
   it('keeps going for minutes of wild play without breaking', () => {

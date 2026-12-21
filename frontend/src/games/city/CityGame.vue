@@ -3,10 +3,10 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { notForGame } from '../controls'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
-import { cameraHeight, cityBoxes, GIVER_COLORS, movingBoxes } from './draw'
+import { cameraHeight, cityBoxes, GIVER_COLORS, GUN_COLORS, movingBoxes, SHOP_COLOR } from './draw'
 import { Boxes, camera, Renderer, rgb } from './engine'
-import { BREATH, NO_CONTROLS, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
-import { BLOCKS, exits, HILL, node, PIER, PITCH, ROAD, SAND, SIZE, TILE, TILES, URBAN, WATER } from './world'
+import { BREATH, buy, GUNS, NO_CONTROLS, WEAPONS, type Weapon, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
+import { type Gun, BLOCKS, exits, HILL, node, PIER, PITCH, ROAD, SAND, SIZE, TILE, TILES, URBAN, WATER } from './world'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -20,7 +20,7 @@ const map = ref<HTMLCanvasElement | null>(null)
 const failed = ref(false)
 
 /** What the overlays show, copied from the city each frame. */
-const hud = reactive({ breath: BREATH, hp: PLAYER_HP, lives: city.lives, cash: city.cash, stars: 0, inCar: false, out: '' as '' | 'ko' | 'arrested', done: 0, goal: city.rules.goal, objective: objective(city), mph: 0 })
+const hud = reactive({ weapon: 'fists' as Weapon, rounds: 0, shop: false, breath: BREATH, hp: PLAYER_HP, lives: city.lives, cash: city.cash, stars: 0, inCar: false, out: '' as '' | 'ko' | 'arrested', done: 0, goal: city.rules.goal, objective: objective(city), mph: 0 })
 /** A job just taken: who gave it and what it is, for a few seconds. */
 const briefing = ref<{ giver: Giver; mission: MissionKind; reward: number } | null>(null)
 /** A word or two over the street, as something happens (a job done, cash picked up). */
@@ -43,8 +43,19 @@ const LEFT = ['ArrowLeft', 'a', 'A']
 const RIGHT = ['ArrowRight', 'd', 'D']
 const ENTER = ['e', 'E', 'Enter']
 const FIRE = ['f', 'F']
-const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...ENTER, ...FIRE, ' ', 'Shift'])
+const SWAP = ['q', 'Q']
+const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...ENTER, ...FIRE, ...SWAP, ' ', 'Shift', '1', '2', '3'])
 let jumpPressed = false
+let swapPressed = false
+/** The weapon in hand shown: a tap or Q goes to the next one. */
+function pressSwap() {
+  swapPressed = true
+}
+/** Buying in the gun shop, by a tap on its card or 1, 2, 3. */
+function shopBuy(gun: Gun) {
+  if (buy(city, gun)) copyHud()
+}
+const WEAPON_ICONS: Record<Weapon, string> = { fists: '👊', pistol: '🔫', smg: '🔫', shotgun: '🔫' }
 
 function onKey(event: KeyboardEvent) {
   if (notForGame(event) || !GAME_KEYS.has(event.key)) return
@@ -52,6 +63,9 @@ function onKey(event: KeyboardEvent) {
   if (event.type === 'keydown') {
     if (ENTER.includes(event.key) && !event.repeat) enterPressed = true
     if (event.key === ' ' && !event.repeat) jumpPressed = true
+    if (SWAP.includes(event.key) && !event.repeat) swapPressed = true
+    const digit = ['1', '2', '3'].indexOf(event.key)
+    if (digit >= 0 && !event.repeat && city.shop) shopBuy(GUNS[digit]!)
     held.add(event.key)
   } else {
     held.delete(event.key)
@@ -106,8 +120,9 @@ function controls(): Controls {
   const inCar = city.car >= 0
   const keysX = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0)
   const keysY = (any(DOWN) ? 1 : 0) - (any(UP) ? 1 : 0)
-  const result: Controls = { ...NO_CONTROLS, enter: enterPressed }
+  const result: Controls = { ...NO_CONTROLS, enter: enterPressed, swap: swapPressed }
   enterPressed = false
+  swapPressed = false
   // Keys steer like a tank on foot as in a car: up forward, down back, left and right turn.
   result.throttle = -keysY
   result.steer = keysX
@@ -198,6 +213,7 @@ function baseMap(ratio: number): HTMLCanvasElement {
   dot(world.hospital.x, world.hospital.z, '#ff4a4a')
   dot(world.station.x, world.station.z, '#4a7bff')
   dot(world.spray.x, world.spray.z, '#ff4fd8')
+  dot(world.gunshop.x, world.gunshop.z, SHOP_COLOR)
   return base
 }
 
@@ -236,6 +252,7 @@ function drawMap() {
     context.fillStyle = color
     context.fillRect(px / 2 + dx * k - (size * ratio) / 2, px / 2 + dy * k - (size * ratio) / 2, size * ratio, size * ratio)
   }
+  city.world.stashes.forEach((stash, k) => { if (!city.stashes[k]) dot(stash.x, stash.z, GUN_COLORS[stash.weapon], 3) })
   if (!city.mission) city.world.givers.forEach((spot, giver) => edge(spot.x, spot.z, GIVER_COLORS[giver]!, 6))
   for (const car of city.cars) if (car.kind === 'police' && car.chase && !car.wreck) dot(car.x, car.z, blink ? '#ff3b3b' : '#3b7bff', 4)
   const target = hud.objective.target
@@ -303,6 +320,9 @@ function copyHud() {
   const car = playerCar(city)
   hud.hp = Math.max(0, city.player.hp)
   hud.breath = city.breath
+  hud.weapon = city.weapon
+  hud.rounds = city.weapon === 'fists' ? 0 : city.ammo[city.weapon]
+  hud.shop = city.shop
   hud.lives = city.lives
   hud.cash = city.cash
   hud.stars = starsOf(city.heat)
@@ -341,6 +361,10 @@ function happened(event: CityEvent) {
       break
     case 'spray':
       flash(t('games.city.sprayed'), '#ff4fd8', true)
+      break
+    case 'weapon':
+      flash(`${t(`games.city.weapons.${event.weapon}`)} +${event.ammo}`, GUN_COLORS[event.weapon], event.from !== 'found' && event.from !== 'bought', 1.8)
+      if (typeof event.from === 'number') flash(t('games.city.gaveGun', { giver: t(`games.city.givers.${event.from}`) }), GIVER_COLORS[event.from], false, 2.2)
       break
     case 'checkpoint':
       flash('✓', '#ffd60a', true, 0.6)
@@ -426,6 +450,14 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
           <div class="flex gap-0.5 text-xs leading-none" :aria-label="t('games.city.lives', { count: hud.lives })" data-city-lives>
             <span v-for="(left, k) in heartsLeft" :key="k" :class="left ? 'text-[#ff4a4a]' : 'text-white/25'">■</span>
           </div>
+          <button
+            type="button"
+            class="pointer-events-auto flex w-fit items-center gap-1 border-2 border-black bg-black/60 px-1 text-xs leading-tight"
+            :style="{ color: hud.weapon === 'fists' ? '#ffffff' : GUN_COLORS[hud.weapon] }"
+            :aria-label="t('games.city.switchWeapon')"
+            data-city-weapon
+            @pointerdown.stop.prevent="pressSwap"
+          ><span class="text-sm">{{ WEAPON_ICONS[hud.weapon] }}</span>{{ t(`games.city.weapons.${hud.weapon}`) }}<span v-if="hud.weapon !== 'fists'" class="tabular-nums">{{ hud.rounds }}</span></button>
         </div>
         <p class="m-0 mx-auto max-w-[55%] bg-black/55 px-2 py-0.5 text-center text-xs leading-snug sm:text-sm" data-city-goal>{{ goalText }}</p>
         <div class="grid justify-items-end gap-0.5">
@@ -441,6 +473,26 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
       <div v-if="briefing" class="pointer-events-none absolute inset-x-0 top-16 mx-auto w-fit max-w-[85%] border-2 border-black bg-card px-3 py-2 text-center shadow-[4px_4px_0_#000]" :style="{ borderColor: GIVER_COLORS[briefing.giver] }" data-city-briefing>
         <p class="m-0 text-xs font-bold" :style="{ color: GIVER_COLORS[briefing.giver] }">{{ t(`games.city.givers.${briefing.giver}`) }}</p>
         <p class="m-0 text-sm font-black">{{ t(`games.city.jobsKinds.${briefing.mission}`) }} · ${{ briefing.reward }}</p>
+      </div>
+
+      <!-- The gun shop: a card for each gun, its rounds and its price. -->
+      <div v-if="hud.shop" class="absolute inset-x-0 bottom-20 mx-auto grid w-fit max-w-[95%] gap-1 border-2 bg-card p-2 shadow-[4px_4px_0_#000]" :style="{ borderColor: SHOP_COLOR }" data-city-shop>
+        <p class="m-0 text-center text-xs font-black" :style="{ color: SHOP_COLOR }">{{ t('games.city.shopTitle') }}</p>
+        <div class="flex gap-2">
+          <button
+            v-for="(gun, k) in GUNS"
+            :key="gun"
+            type="button"
+            class="grid min-w-20 justify-items-center border-2 border-black bg-black/70 px-2 py-1 font-mono text-xs text-white disabled:opacity-40"
+            :disabled="hud.cash < WEAPONS[gun].price"
+            :data-city-buy="gun"
+            @pointerdown.stop.prevent="shopBuy(gun)"
+          >
+            <span class="font-black" :style="{ color: GUN_COLORS[gun] }">🔫 {{ t(`games.city.weapons.${gun}`) }}</span>
+            <span>+{{ WEAPONS[gun].ammo }} · ${{ WEAPONS[gun].price }}</span>
+            <span v-if="!coarse" class="text-white/50">[{{ k + 1 }}]</span>
+          </button>
+        </div>
       </div>
 
       <div class="pointer-events-none absolute inset-x-0 top-[38%] grid justify-items-center gap-1">
@@ -495,13 +547,13 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
           <button
             type="button"
             class="size-14 border-2 border-black bg-white/85 text-xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
-            :aria-label="hud.inCar ? t('games.city.handbrake') : t('games.city.shoot')"
+            :aria-label="hud.inCar ? t('games.city.handbrake') : hud.weapon === 'fists' ? t('games.city.punch') : t('games.city.shoot')"
             data-city-fire
             @pointerdown.prevent="fireHeld = true"
             @pointerup="fireHeld = false"
             @pointercancel="fireHeld = false"
             @pointerleave="fireHeld = false"
-          >{{ hud.inCar ? '🛑' : '💥' }}</button>
+          >{{ hud.inCar ? '🛑' : hud.weapon === 'fists' ? '👊' : '💥' }}</button>
         </div>
       </template>
       <p v-else class="pointer-events-none absolute bottom-2 left-2 m-0 bg-black/50 px-1.5 font-mono text-[0.65rem] text-white/80" data-city-keys>{{ hud.inCar ? t('games.city.keysCar') : t('games.city.keysFoot') }}</p>

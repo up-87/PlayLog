@@ -3823,17 +3823,27 @@
     "getOut": "Aussteigen",
     "shoot": "Schießen",
     "handbrake": "Handbremse",
-    "keysFoot": "W S vor und zurück · A D drehen · Umschalt sprintet · Leertaste springt · F oder Klick schießt · E steigt in ein Auto",
+    "keysFoot": "W S vor und zurück · A D drehen · Umschalt sprintet · Leertaste springt · F oder Klick schlägt oder schießt · Q nächste Waffe · E steigt in ein Auto",
     "keysCar": "W S Gas und Bremse · A D lenken · Leertaste Handbremse · E steigt aus",
     "guide": {
       "goal": "Erledige so viele Jobs, wie die Stufe verlangt, bevor deine Leben aufgebraucht sind. Dein Geld ist deine Punktzahl.",
-      "how": "Lauf in einen farbigen Lichtstrahl, um einen Job anzunehmen: orange von den Rust Dogs im Westen, lila von der Velvet Crew im Osten und unten am Hafen, gelb vom Vermittler in der Innenstadt. Jobs: ein goldenes Auto stehlen und in die Garage bringen, ein Paket gegen die Uhr liefern, eine feindliche Crew ausschalten, drei Sterne Polizei abhängen oder durch Tore rasen. Der gelbe Pfeil und die Karte zeigen, wohin.\nZu Fuß steuerst du wie ein Panzer: hoch und runter gehen vor und zurück, links und rechts drehen dich in jede beliebige Richtung. Umschalt sprintet, solange du Atem hast (der gelbe Balken), Leertaste springt, F oder ein Klick schießt. Auf dem Handy geht der Stick dorthin, wohin du ihn drückst, mit Knöpfen zum Springen, Sprinten, Schießen und Einsteigen.\nJedes Auto gehört dir: hingehen und E drücken (🚗 auf dem Handy); wer am Steuer sitzt, wird herausgezogen. Taten, die die Polizei sieht, bringen Sterne. Bleib außer Sicht, dann verblassen sie einer nach dem anderen, oder fahr durch die pinke Lackiererei für eine neue Farbe. Festgenommen oder k.o., verlierst du ein Leben und etwas Geld, und der Job ist verpatzt.\nWer für eine Gang arbeitet, wird von der anderen in ihrem Viertel sofort beschossen.",
+      "how": "Lauf in einen farbigen Lichtstrahl, um einen Job anzunehmen: orange von den Rust Dogs im Westen, lila von der Velvet Crew im Osten und unten am Hafen, gelb vom Vermittler in der Innenstadt. Jobs: ein goldenes Auto stehlen und in die Garage bringen, ein Paket gegen die Uhr liefern, eine feindliche Crew ausschalten, drei Sterne Polizei abhängen oder durch Tore rasen. Der gelbe Pfeil und die Karte zeigen, wohin.\nZu Fuß steuerst du wie ein Panzer: hoch und runter gehen vor und zurück, links und rechts drehen dich in jede beliebige Richtung. Umschalt sprintet, solange du Atem hast (der gelbe Balken), Leertaste springt, F oder ein Klick schlägt zu. Auf dem Handy geht der Stick dorthin, wohin du ihn drückst, mit Knöpfen zum Springen, Sprinten, Zuschlagen und Einsteigen.\nDu fängst mit den Fäusten an. Wer dich auf deinen ersten Job schickt, gibt dir eine Pistole, zum Straßenkrieg gibt es eine MP, und in der Stadt liegen leuchtende Waffen herum (eine Weile nachdem du eine genommen hast, liegt wieder eine da). K.o. geschlagene Polizisten und Gangmitglieder lassen ihre manchmal fallen. Der blaue Waffenladen in der Innenstadt verkauft sie: stell dich in seinen Lichtstrahl und such dir eine aus. Q oder ein Tipp auf die Waffe wechselt.\nJedes Auto gehört dir: hingehen und E drücken (🚗 auf dem Handy); wer am Steuer sitzt, wird herausgezogen. Taten, die die Polizei sieht, bringen Sterne. Bleib außer Sicht, dann verblassen sie einer nach dem anderen, oder fahr durch die pinke Lackiererei für eine neue Farbe. Festgenommen oder k.o., verlierst du ein Leben und etwas Geld, und der Job ist verpatzt.\nWer für eine Gang arbeitet, wird von der anderen in ihrem Viertel sofort beschossen.",
       "easy": "5 Jobs, 4 Leben; wenig Polizei, schlechte Schützen, großzügige Uhren.",
       "medium": "7 Jobs, 3 Leben; mehr Polizei, bessere Schützen.",
       "hard": "9 Jobs, 2 Leben; Polizei überall, scharfe Schützen, knappe Uhren."
     },
     "breath": "Atem",
     "jump": "Springen",
-    "sprint": "Sprinten"
+    "sprint": "Sprinten",
+    "weapons": {
+      "fists": "Fäuste",
+      "pistol": "Pistole",
+      "smg": "MP",
+      "shotgun": "Schrotflinte"
+    },
+    "gaveGun": "Ein Geschenk von {giver}",
+    "shopTitle": "WAFFENLADEN",
+    "switchWeapon": "Nächste Waffe",
+    "punch": "Zuschlagen"
   }
 }

@@ -1,6 +1,7 @@
 import { Random } from '../random'
 import type { Level } from '../registry'
 import {
+  type Gun,
   BLOCK, BLOCKS, PITCH, SIDEWALK, LANE, blockAt, blockIndex, blockRect, clearLine, collide, exits, hasRoad, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt, walkable,
   type Turf, type Vec, type World,
 } from './world'
@@ -86,7 +87,19 @@ export type Person = {
 }
 
 export type Bullet = { x: number; z: number; dx: number; dz: number; life: number; from: Role; dmg: number }
-export type Pickup = { x: number; z: number; cash: number; t: number }
+export type Pickup = { x: number; z: number; cash: number; t: number; weapon?: Gun; ammo?: number }
+
+/** What the player fights with: fists always, guns once found, given or bought. */
+export type Weapon = 'fists' | Gun
+export const WEAPONS: Record<Weapon, { cool: number; dmg: number; pellets: number; spread: number; ammo: number; price: number }> = {
+  fists: { cool: 0.42, dmg: 12, pellets: 0, spread: 0, ammo: 0, price: 0 },
+  pistol: { cool: 0.32, dmg: 25, pellets: 1, spread: 0, ammo: 24, price: 150 },
+  smg: { cool: 0.09, dmg: 12, pellets: 1, spread: 0.06, ammo: 90, price: 450 },
+  shotgun: { cool: 0.85, dmg: 11, pellets: 6, spread: 0.22, ammo: 16, price: 300 },
+}
+export const GUNS: readonly Gun[] = ['pistol', 'smg', 'shotgun']
+/** Seconds until a gun taken from where it lay is back. */
+const STASH_BACK = 90
 export type Fx = { x: number; z: number; y: number; t: number; life: number; kind: 'boom' | 'smoke' | 'fire' | 'flash' | 'spark' }
 
 export type MissionKind = 'boost' | 'courier' | 'hit' | 'heat' | 'race'
@@ -109,6 +122,7 @@ export type CityEvent =
   | { kind: 'start' | 'done' | 'fail'; giver: Giver; mission: MissionKind; reward: number }
   | { kind: 'ko' | 'arrested' | 'spray' | 'won' | 'lost' | 'checkpoint' }
   | { kind: 'cash'; amount: number }
+  | { kind: 'weapon'; weapon: Gun; ammo: number; from: 'found' | 'bought' | Giver }
 
 export const RULES: Record<Level, {
   goal: number; lives: number; aim: number; hurt: number; cool: number; time: number; copSpeed: number
@@ -151,6 +165,8 @@ export type Controls = {
   handbrake: boolean
   /** Into the nearest car, or out of this one: true for one step. */
   enter: boolean
+  /** To the next weapon the player has: true for one step. */
+  swap?: boolean
 }
 export const NO_CONTROLS: Controls = { moveX: 0, moveZ: 0, throttle: 0, steer: 0, fire: false, sprint: false, jump: false, handbrake: false, enter: false }
 
@@ -194,6 +210,13 @@ export type City = {
   /** Seconds until the next police car comes. */
   copClock: number
   events: CityEvent[]
+  /** The weapon in hand, and the rounds left for each gun (fists need none). */
+  weapon: Weapon
+  ammo: Record<Gun, number>
+  /** For each stash, seconds until its gun is back; 0 while it lies there. */
+  stashes: number[]
+  /** Standing in the gun shop. */
+  shop: boolean
   /** Seconds until a job won last ends the game. */
   ending: number
 }
@@ -210,6 +233,7 @@ export function newCity(seed: string, level: Level): City {
     player: person(0, 'player', start, '#ffd60a', '#d9a066'),
     car: -1, cash: 100, breath: BREATH, lives: rules.lives, heat: 0, unseen: 0, calm: 0, respect: [0, 0], mission: null,
     offers: ['courier', 'boost', 'race'], done: 0, out: null, over: null, arrest: 0, nextId: 1, sprayCool: 0, copClock: 0, events: [], ending: -1,
+    weapon: 'fists', ammo: { pistol: 0, smg: 0, shotgun: 0 }, stashes: world.stashes.map(() => 0), shop: false,
   }
   city.offers = [nextOffer(city, 0), nextOffer(city, 1), nextOffer(city, 2)]
   // A car right by the start, so the first job is not a long walk.
@@ -311,6 +335,9 @@ function startMission(city: City, giver: Giver) {
   }
   city.mission = mission
   city.events.push({ kind: 'start', giver, mission: kind, reward })
+  // Sent out empty-handed? They give you something to work with.
+  if (GUNS.every(gun => city.ammo[gun] <= 0)) giveGun(city, 'pistol', WEAPONS.pistol.ammo, giver)
+  if (kind === 'hit' && city.ammo.smg <= 0) giveGun(city, 'smg', 60, giver)
 }
 
 /** A race's gates: crossings one after another from the nearest, never straight back. */
@@ -799,8 +826,8 @@ function nearestWalk(city: City, p: Person): NonNullable<Person['walk']> {
   return { i, j, corner, dir: p.id % 2 ? 1 : -1 }
 }
 
-function shoot(city: City, from: Vec & { a?: number }, at: Vec, role: Role, dmg: number) {
-  const spread = role === 'player' ? 0.04 : city.rules.aim + 0.08
+function shoot(city: City, from: Vec & { a?: number }, at: Vec, role: Role, dmg: number, wider = 0) {
+  const spread = (role === 'player' ? 0.04 : city.rules.aim + 0.08) + wider
   const angle = Math.atan2(at.z - from.z, at.x - from.x) + (city.random.next() - 0.5) * 2 * spread
   const p = from as Person
   if (role !== 'player') p.cool = 0.9 + city.random.next() * 0.8
@@ -833,8 +860,51 @@ function playerShot(city: City) {
     if (score < bestScore) { bestScore = score; best = q }
   }
   const target = best ?? { x: p.x + Math.cos(facing) * 10, z: p.z + Math.sin(facing) * 10 }
-  shoot(city, p, target, 'player', 25)
+  const gun = city.weapon
+  if (gun === 'fists') return
+  const spec = WEAPONS[gun]
+  for (let k = 0; k < spec.pellets; k++) shoot(city, p, target, 'player', spec.dmg, spec.spread)
+  city.ammo[gun]--
+  if (city.ammo[gun] <= 0) city.weapon = nextWeapon(city)
   if (copNear(city, p, 25)) crime(city, 0.4)
+}
+
+/** A punch: whoever stands closest just ahead. */
+function punch(city: City) {
+  const p = city.player
+  const hit = city.people
+    .filter(q => q.down < 0 && distance(p, q) < 1.8 && Math.abs(turn(p.a, Math.atan2(q.z - p.z, q.x - p.x))) < 1)
+    .sort((a, b) => distance(p, a) - distance(p, b))[0]
+  city.fx.push({ x: p.x + Math.cos(p.a) * 0.8, z: p.z + Math.sin(p.a) * 0.8, y: 1.2, t: 0, life: 0.1, kind: hit ? 'spark' : 'flash' })
+  if (hit) hurtPerson(city, hit, WEAPONS.fists.dmg, 'player', { x: Math.cos(p.a) * 3, z: Math.sin(p.a) * 3 })
+}
+
+/** The next weapon the player has after the one in hand, fists last. */
+export function nextWeapon(city: City): Weapon {
+  const order: Weapon[] = ['fists', ...GUNS]
+  const at = order.indexOf(city.weapon)
+  for (let k = 1; k <= order.length; k++) {
+    const next = order[(at + k) % order.length]!
+    if (next === 'fists' || city.ammo[next] > 0) return next
+  }
+  return 'fists'
+}
+
+/** A gun into the player's hands, with its rounds: in hand at once when only fists were. */
+export function giveGun(city: City, weapon: Gun, ammo: number, from: 'found' | 'bought' | Giver) {
+  city.ammo[weapon] += ammo
+  if (city.weapon === 'fists') city.weapon = weapon
+  city.events.push({ kind: 'weapon', weapon, ammo, from })
+}
+
+/** Buys [weapon] in the gun shop, if the player stands in it and has the cash. */
+export function buy(city: City, weapon: Gun): boolean {
+  const price = WEAPONS[weapon].price
+  if (!city.shop || city.cash < price) return false
+  city.cash -= price
+  giveGun(city, weapon, WEAPONS[weapon].ammo, 'bought')
+  city.weapon = weapon
+  return true
 }
 
 function hurtPerson(city: City, p: Person, damage: number, by: Role, push?: Vec) {
@@ -864,6 +934,10 @@ function hurtPerson(city: City, p: Person, damage: number, by: Role, push?: Vec)
     if (by === 'player' && p.role === 'cop') crime(city, 1.5)
     const drop = p.role === 'gang' ? 15 + city.random.int(30) : p.role === 'civ' && city.random.next() < 0.4 ? 5 + city.random.int(15) : 0
     if (drop) city.pickups.push({ x: p.x, z: p.z, cash: drop, t: 0 })
+    // Their gun, now and then, left lying.
+    const roll = city.random.next()
+    const gun: Gun | undefined = p.role === 'cop' ? (roll < 0.5 ? 'pistol' : undefined) : p.role === 'gang' ? (roll < 0.3 ? 'pistol' : roll < 0.4 ? 'smg' : undefined) : undefined
+    if (gun) city.pickups.push({ x: p.x + 0.8, z: p.z, cash: 0, t: 0, weapon: gun, ammo: Math.ceil(WEAPONS[gun].ammo / 2) })
   }
 }
 
@@ -914,6 +988,7 @@ function control(city: City, controls: Controls, dt: number) {
   const car = playerCar(city)
   city.calm += dt
   if (city.calm > 5 && p.hp < PLAYER_HP) p.hp = Math.min(PLAYER_HP, p.hp + 4 * dt)
+  if (controls.swap) city.weapon = nextWeapon(city)
   if (controls.enter) {
     if (car) leaveCar(city, car)
     else enterCar(city)
@@ -977,8 +1052,9 @@ function control(city: City, controls: Controls, dt: number) {
     fixPerson(city, p)
     p.cool -= dt
     if (controls.fire && p.cool <= 0) {
-      p.cool = 0.3
-      playerShot(city)
+      p.cool = WEAPONS[city.weapon].cool
+      if (city.weapon === 'fists') punch(city)
+      else playerShot(city)
     }
     // Out of the way of cars standing about.
     for (const other of city.cars) {
@@ -1194,10 +1270,26 @@ function collect(city: City, dt: number) {
   const at = playerAt(city)
   city.pickups = city.pickups.filter(pickup => {
     if (distance(pickup, at) > (city.car >= 0 ? 2.5 : 1.4)) return true
+    if (pickup.weapon) {
+      giveGun(city, pickup.weapon, pickup.ammo ?? WEAPONS[pickup.weapon].ammo, 'found')
+      return false
+    }
     city.cash += pickup.cash
     city.events.push({ kind: 'cash', amount: pickup.cash })
     return false
   })
+  // Guns lying about, on foot only; back a while after they were taken.
+  city.world.stashes.forEach((stash, k) => {
+    if (city.stashes[k]! > 0) {
+      city.stashes[k] = Math.max(0, city.stashes[k]! - dt)
+      return
+    }
+    if (city.car < 0 && distance(stash, at) < 1.6) {
+      city.stashes[k] = STASH_BACK
+      giveGun(city, stash.weapon, WEAPONS[stash.weapon].ammo, 'found')
+    }
+  })
+  city.shop = city.car < 0 && distance(city.world.gunshop, at) < 3.5
   // The spray shop: a car driven in comes out another colour, and the police lose it.
   const car = playerCar(city)
   city.sprayCool -= dt
