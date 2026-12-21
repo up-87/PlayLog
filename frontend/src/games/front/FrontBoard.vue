@@ -74,8 +74,8 @@ const unitPaint = (unit: Unit) => paint(UNIT_SPRITES[unit.kind], sideColor(unit.
       </template>
       <rect v-for="(piece, index) in cell.water" :key="`w${index}`" :x="piece.x" :y="piece.y" :width="piece.w" :height="piece.h" :fill="WATER" />
       <template v-if="cell.road.length">
-        <rect v-for="(piece, index) in cell.road" :key="`r${index}`" :x="piece.x - 0.04" :y="piece.y - 0.04" :width="piece.w + 0.08" :height="piece.h + 0.08" :fill="ROAD_EDGE" />
-        <rect v-for="(piece, index) in cell.road" :key="`s${index}`" :x="piece.x" :y="piece.y" :width="piece.w" :height="piece.h" :fill="cell.kind === 'bridge' ? '#b98b52' : ROAD" />
+        <rect v-for="(piece, index) in cell.road" :key="`r${index}`" :x="piece.x - 0.04" :y="piece.y - 0.04" :width="piece.w + 0.08" :height="piece.h + 0.08" :fill="cell.kind === 'bridge' ? '#4b3a22' : ROAD_EDGE" />
+        <rect v-for="(piece, index) in cell.road" :key="`s${index}`" :x="piece.x" :y="piece.y" :width="piece.w" :height="piece.h" :fill="ROAD" />
       </template>
       <rect v-if="cell.tuft" :x="cell.x + 0.2" :y="cell.y + 0.6" width="0.1" height="0.1" fill="#5fa83f" />
       <g v-if="cell.sprite" :transform="`translate(${cell.x} ${cell.y}) scale(0.1)`">

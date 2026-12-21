@@ -296,7 +296,7 @@ describe('Grid Front maps', () => {
     for (let x = 0; x < W; x++) await editor.find(`[data-cell="${tileAt(x, 7)}"]`).trigger('click')
     expect(editor.find('[data-verdict]').text()).toContain('on foot')
     expect(editor.find('[data-play-map]').attributes('disabled')).toBeDefined()
-    await editor.find('[data-undo]').trigger('click')
+    for (let x = 0; x < W; x++) await editor.find('[data-undo]').trigger('click')
     expect(editor.find('[data-play-map]').attributes('disabled')).toBeUndefined()
 
     await editor.find('[data-map-name]').setValue('Coast')
@@ -323,7 +323,7 @@ describe('Grid Front maps', () => {
     await page.find('[data-open-maps]').trigger('click')
     expect(page.find('[data-maps]').text()).toContain('No maps of your own yet.')
     await page.find('[data-paste-map]').setValue('nonsense')
-    await page.find('[data-import-map]').trigger('click')
+    await page.find('[data-maps] form').trigger('submit')
     expect(page.find('[role="alert"]').exists()).toBe(true)
     await page.find('[data-new-map]').trigger('click')
     expect(page.find('[data-front-editor]').exists()).toBe(true)

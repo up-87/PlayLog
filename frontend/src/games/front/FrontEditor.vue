@@ -98,8 +98,11 @@ function moveOver(event: PointerEvent) {
   if (!painting) return
   const tile = cellAt(event)
   if (tile === undefined || tile === lastTile) return
+  // A quick drag skips tiles: lay the ones on the way too.
+  const [ax, ay, bx, by] = [lastTile % W, Math.floor(lastTile / W), tile % W, Math.floor(tile / W)]
+  const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay))
+  for (let step = 1; step <= steps; step++) lay(Math.round(ay + ((by - ay) * step) / steps) * W + Math.round(ax + ((bx - ax) * step) / steps))
   lastTile = tile
-  lay(tile)
 }
 function up() {
   if (painting) strokeEnd = lastTile
@@ -158,7 +161,7 @@ function swatch(kind: Terrain, holder: number | null) {
   const sprite = TERRAIN_SPRITES[kind]
   return {
     ground: GROUND[kind],
-    strip: kind === 'road' ? ROAD : kind === 'river' ? WATER : kind === 'bridge' ? '#b98b52' : undefined,
+    strip: kind === 'road' ? ROAD : kind === 'river' ? WATER : kind === 'bridge' ? '#4b3a22' : undefined,
     paint: sprite ? paint(sprite, sideColor(holder), sideDark(holder)) : [],
   }
 }
@@ -173,6 +176,7 @@ const sideTip = (p: number | null) => (p === null ? t('games.front.maps.neutral'
       <input v-model="name" class="h-9 min-w-0 flex-1 border-2 border-input bg-background px-2 text-sm font-bold" maxlength="40" :placeholder="t('games.front.maps.untitled')" :aria-label="t('games.front.maps.name')" data-map-name />
       <button type="button" class="h-9 border-2 px-2 text-sm font-black" :class="mirror ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/50'" :aria-pressed="mirror" v-tooltip="t('games.front.maps.mirrorTip')" data-mirror @click="mirror = !mirror">🪞 {{ t('games.front.maps.mirror') }}</button>
       <button type="button" class="grid size-9 place-items-center border-2 border-foreground/70 disabled:opacity-35" :disabled="!canUndo" v-tooltip="t('games.front.maps.undo')" :aria-label="t('games.front.maps.undo')" data-undo @click="undo">↶</button>
+      <button type="button" class="grid size-9 place-items-center border-2 border-foreground/70 text-lg" v-tooltip="t('games.front.maps.back')" :aria-label="t('games.front.maps.back')" data-editor-back @click="emit('back')">✕</button>
     </div>
 
     <!-- What to lay. -->
@@ -245,7 +249,6 @@ const sideTip = (p: number | null) => (p === null ? t('games.front.maps.neutral'
       <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-keep-map @click="keep">💾 {{ t('games.front.maps.keep') }}</button>
       <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-copy-map @click="copy">📋 {{ t('games.front.maps.copy') }}</button>
       <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-clear-map @click="clear">{{ t('games.front.maps.clear') }}</button>
-      <button type="button" class="ml-auto h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-editor-back @click="emit('back')">{{ t('games.front.maps.back') }}</button>
     </div>
   </div>
 </template>
