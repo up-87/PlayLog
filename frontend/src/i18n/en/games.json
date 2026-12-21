@@ -4277,15 +4277,45 @@
   },
   "swap": {
     "name": "Bonbon Swap",
-    "description": "Swap sweets side by side to line up three of a colour; four, an L or five make specials.",
-    "target": "Target {score}",
+    "description": "A saga of sweet levels with jelly, crates, ice and cherries, endless play for ever higher targets, and an editor for boards of your own.",
     "best": "Best {score}",
     "guide": {
-      "goal": "Reach the target score before your moves run out. The score is what you get with all your moves.",
-      "how": "Drag a sweet onto its neighbour, or tap one and then the other, to swap them; a swap must line up three or more of a colour, else they slide back. Lines go, the sweets above fall into the gaps and new ones drop in, and lines they make count double, triple and so on. Four in a line make a striped sweet that clears its row or column, an L or a T a wrapped one that clears the 3 × 3 around it, five in a line a bomb: swap it with a sweet to clear all of that colour. Swap two specials together for a bigger blast. Each colour has its own shape. Keys: arrows move, Space picks a sweet, then an arrow swaps it.",
-      "easy": "Five colours, 30 moves, target 6000.",
-      "medium": "Six colours, 25 moves, target 3000.",
-      "hard": "Six colours, 20 moves, target 3000."
+      "goal": "Clear the levels of the saga one by one (each says what it wants: a score, all the jelly gone, the cherries brought down, sweets of a colour), or play on and on in endless play, where every target reached brings more moves and a further target.",
+      "how": "Drag a sweet onto its neighbour, or tap one and then the other, to swap them; a swap must line up three or more of a colour, else they slide back. Lines go, the sweets above fall into the gaps (around crates, aslant if they must) and new ones drop in; lines they make count double, triple and so on. Four in a line make a striped sweet that clears its row or column, an L or a T a wrapped one that clears the 3 × 3 around it, five in a line a bomb (swap it with a sweet to clear all of that colour), a square of four a fish that swims to an obstacle and takes it. Swap two specials together for a bigger blast. Jelly goes with the sweet on it (some has two coats); crates break from a line beside them or a blast; ice holds a sweet in place until it breaks; cherries fall to the bottom and leave. Moves left when a level is won turn into striped sweets. Three stars for a high score. The map keeps your stars on this device; the editor lays boards of your own to play and share. Keys: arrows move, Space picks a sweet, then an arrow swaps it.",
+      "easy": "Five more moves in every level; endless play with five colours and many moves.",
+      "medium": "The levels as they are.",
+      "hard": "Three moves fewer in every level; endless play with six colours."
+    },
+    "endless": "Endless",
+    "stage": "Stage {stage}",
+    "stageUp": "Stage {stage}! More moves",
+    "finale": "Bonbon finale!",
+    "endlessOver": "Stage {stage}, {score} points",
+    "nextLevel": "Next level ▶",
+    "levelWon": "Level {level} {stars} · {score}",
+    "levelLost": "Level {level} not cleared",
+    "movesLeft": "MOVES",
+    "levelShort": "Level {level}",
+    "episodes": {
+      "meadow": "Sugar Meadow",
+      "caves": "Toffee Caves",
+      "peaks": "Frosting Peaks"
+    },
+    "editor": {
+      "short": "Lay a board and share it",
+      "hint": "Tap a cell to lay what is chosen; the right half mirrors the left. Jelly makes clearing it the goal, cherries bringing them down; with neither, the goal is a score.",
+      "tools": "What to lay",
+      "ok": "Ready to play",
+      "tooFew": "Too few open cells, or no top row to fill from",
+      "moves": "Moves",
+      "colors": "Colours",
+      "cherries": "Cherries",
+      "kind": {
+        "plain": "Cell",
+        "gap": "Gap",
+        "jelly": "Jelly",
+        "crate": "Crate"
+      }
     }
   },
   "fowl": {

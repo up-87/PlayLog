@@ -225,7 +225,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'golf', kind: 'action', icon: '⛳', seeded: false, load: () => import('./golf/GolfGame.vue') },
   { id: 'pinball', kind: 'action', icon: '🪩', seeded: false, highScores: true, load: () => import('./pinball/PinballGame.vue') },
   // Sweets to swap into lines of three or more, for as many points as the moves allow.
-  { id: 'swap', kind: 'puzzle', icon: '🍬', seeded: true, highScores: true, load: () => import('./swap/SwapGame.vue') },
+  { id: 'swap', kind: 'puzzle', icon: '🍬', seeded: true, editor: true, highScores: true, load: () => import('./swap/SwapGame.vue') },
   // A shooting gallery: ducks at three distances over a meadow wider than the screen.
   { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, switches: ['carnage'], choices: FOWL_CHOICES, load: () => import('./fowl/FowlGame.vue') },
   // A city seen from above: cars to take, jobs for two gangs and a fixer, the police after you.

@@ -285,7 +285,7 @@ class Stages(private val dsl: DSLContext, private val userStore: UserStore, priv
 
     companion object {
         /** The games with an editor, whose codes can be saved as stages. */
-        val EDITOR_GAMES = setOf("jam", "push", "breaker", "swarm")
+        val EDITOR_GAMES = setOf("jam", "push", "breaker", "swarm", "swap")
         const val MAX_TITLE = 60
         const val MAX_NOTE = 500
         private val CODE = Regex("^[A-Z0-9]{4,16}$")

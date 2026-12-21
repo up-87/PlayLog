@@ -4277,15 +4277,45 @@
   },
   "swap": {
     "name": "Bonbon-Tausch",
-    "description": "Tausche benachbarte Bonbons, bis drei einer Farbe in einer Reihe stehen; vier, ein L oder fünf ergeben Spezialbonbons.",
-    "target": "Ziel {score}",
+    "description": "Eine Reise durch süße Level mit Gelee, Kisten, Eis und Kirschen, endloses Spiel um immer höhere Ziele und ein Editor für eigene Bretter.",
     "best": "Rekord {score}",
     "guide": {
-      "goal": "Erreiche das Punkteziel, bevor dir die Züge ausgehen. Gewertet wird, was du mit allen Zügen holst.",
-      "how": "Zieh ein Bonbon auf seinen Nachbarn oder tippe erst das eine, dann das andere an, um sie zu tauschen; dabei müssen drei oder mehr einer Farbe in eine Reihe kommen, sonst rutschen sie zurück. Reihen verschwinden, die Bonbons darüber fallen nach, neue rutschen von oben herein, und Reihen, die dabei entstehen, zählen doppelt, dreifach und so weiter. Vier in einer Reihe ergeben ein gestreiftes Bonbon, das seine Zeile oder Spalte räumt, ein L oder T ein eingewickeltes, das die 3 × 3 um sich räumt, fünf in einer Reihe eine Bombe: Tausche sie mit einem Bonbon, und alle dieser Farbe verschwinden. Zwei Spezialbonbons miteinander getauscht gehen gemeinsam los. Jede Farbe hat ihre eigene Form. Tasten: Pfeile bewegen, Leertaste wählt ein Bonbon, ein Pfeil tauscht es dann.",
-      "easy": "Fünf Farben, 30 Züge, Ziel 6000.",
-      "medium": "Sechs Farben, 25 Züge, Ziel 3000.",
-      "hard": "Sechs Farben, 20 Züge, Ziel 3000."
+      "goal": "Schaff die Level der Reise eins nach dem anderen (jedes sagt, was es will: Punkte, alles Gelee weg, die Kirschen unten, Bonbons einer Farbe), oder spiel immer weiter im Endlosspiel, wo jedes erreichte Ziel mehr Züge und ein ferneres Ziel bringt.",
+      "how": "Zieh ein Bonbon auf seinen Nachbarn oder tippe erst das eine, dann das andere an, um sie zu tauschen; ein Tausch muss drei oder mehr einer Farbe in eine Reihe bringen, sonst gleiten sie zurück. Reihen verschwinden, die Bonbons darüber fallen nach (um Kisten herum, notfalls schräg) und neue fallen herein; Reihen, die dabei entstehen, zählen doppelt, dreifach und so weiter. Vier in einer Reihe ergeben ein gestreiftes Bonbon, das seine Zeile oder Spalte räumt, ein L oder T ein eingewickeltes, das die 3 × 3 um sich räumt, fünf in einer Reihe eine Bombe (mit einem Bonbon getauscht räumt sie alle seiner Farbe), ein Quadrat aus vier einen Fisch, der zu einem Hindernis schwimmt und es mitnimmt. Tausch zwei Spezialbonbons miteinander für eine größere Explosion. Gelee geht mit dem Bonbon darauf (manches hat zwei Schichten); Kisten brechen durch eine Reihe daneben oder eine Explosion; Eis hält ein Bonbon fest, bis es bricht; Kirschen fallen nach unten und verschwinden. Übrige Züge eines geschafften Levels werden zu gestreiften Bonbons. Drei Sterne für viele Punkte. Die Karte merkt sich deine Sterne auf diesem Gerät; im Editor baust du eigene Bretter zum Spielen und Teilen. Tasten: Pfeile bewegen, Leertaste wählt ein Bonbon, dann tauscht ein Pfeil.",
+      "easy": "Fünf Züge mehr in jedem Level; Endlosspiel mit fünf Farben und vielen Zügen.",
+      "medium": "Die Level, wie sie sind.",
+      "hard": "Drei Züge weniger in jedem Level; Endlosspiel mit sechs Farben."
+    },
+    "endless": "Endlos",
+    "stage": "Etappe {stage}",
+    "stageUp": "Etappe {stage}! Mehr Züge",
+    "finale": "Bonbon-Finale!",
+    "endlessOver": "Etappe {stage}, {score} Punkte",
+    "nextLevel": "Nächstes Level ▶",
+    "levelWon": "Level {level} {stars} · {score}",
+    "levelLost": "Level {level} nicht geschafft",
+    "movesLeft": "ZÜGE",
+    "levelShort": "Level {level}",
+    "episodes": {
+      "meadow": "Zuckerwiese",
+      "caves": "Karamellhöhlen",
+      "peaks": "Zuckergussgipfel"
+    },
+    "editor": {
+      "short": "Bau ein Brett und teile es",
+      "hint": "Tippe auf ein Feld, um das Gewählte zu legen; die rechte Hälfte spiegelt die linke. Mit Gelee ist das Ziel, es abzuräumen, mit Kirschen, sie herunterzubringen; ohne beides zählen Punkte.",
+      "tools": "Was gelegt wird",
+      "ok": "Bereit zum Spielen",
+      "tooFew": "Zu wenige offene Felder oder keine obere Reihe zum Nachfüllen",
+      "moves": "Züge",
+      "colors": "Farben",
+      "cherries": "Kirschen",
+      "kind": {
+        "plain": "Feld",
+        "gap": "Lücke",
+        "jelly": "Gelee",
+        "crate": "Kiste"
+      }
     }
   },
   "fowl": {

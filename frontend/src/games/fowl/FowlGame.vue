@@ -347,9 +347,9 @@ onBeforeUnmount(() => {
   <div class="mx-auto grid w-full justify-items-center gap-2" data-fowl>
     <div class="flex w-full items-baseline gap-3 font-mono text-sm font-black" :style="shownWidth ? { maxWidth: `${shownWidth}px` } : undefined">
       <span :class="hud.time <= 10 ? 'text-destructive' : ''" data-time>⏱ {{ hud.time }}</span>
-      <span :title="`${t(`games.fowl.choice.place.${game.place}`)} · ${t(`games.fowl.choice.time.${game.daytime}`)}`" data-scene>{{ PLACE_ICONS[game.place] }}{{ TIME_ICONS[game.daytime] }}</span>
-      <span v-if="eggs" :title="t('games.fowl.eggs')" data-eggs>🥚{{ eggs }}</span>
-      <span v-if="carnage" class="border-2 border-foreground/80 bg-destructive px-1.5 text-xs text-white" :title="t('games.fowl.switches.carnage.hint')" data-carnage>{{ t('games.fowl.switches.carnage.name') }}</span>
+      <span v-tooltip="`${t(`games.fowl.choice.place.${game.place}`)} · ${t(`games.fowl.choice.time.${game.daytime}`)}`" data-scene>{{ PLACE_ICONS[game.place] }}{{ TIME_ICONS[game.daytime] }}</span>
+      <span v-if="eggs" v-tooltip="t('games.fowl.eggs')" data-eggs>🥚{{ eggs }}</span>
+      <span v-if="carnage" class="border-2 border-foreground/80 bg-destructive px-1.5 text-xs text-white" v-tooltip="t('games.fowl.switches.carnage.hint')" data-carnage>{{ t('games.fowl.switches.carnage.name') }}</span>
       <span v-else class="text-xs text-muted-foreground" data-best>{{ t('games.fowl.best', { score: bestShown }) }}</span>
       <button v-if="!carnage" type="button" class="ml-auto self-center border-2 border-foreground/80 px-2 py-0.5 text-xs font-black shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :class="hud.shells === 0 ? 'bg-primary text-primary-foreground' : 'bg-card'" :disabled="hud.reloading || hud.shells === game.maxShells" data-reload @click="doReload">⟳ {{ t('games.fowl.reload') }}</button>
       <span class="text-lg tabular-nums" :class="carnage ? 'ml-auto' : ''" data-score>{{ String(hud.score).padStart(4, '0') }}</span>
