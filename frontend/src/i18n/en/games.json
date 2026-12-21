@@ -3279,7 +3279,120 @@
       "3": "Play-out"
     },
     "leg": "Leg {leg} of 2",
-    "aggregate": "Aggregate {home}:{away}"
+    "aggregate": "Aggregate {home}:{away}",
+    "press": {
+      "losingRun": {
+        "headline": "{count} defeats in a row: what is going wrong at {club}?",
+        "text": "The mood is turning. Supporters left the ground in silence again, and people in town are asking whether the team still knows its plan. A change of shape could help.",
+        "promise": "Promise a reaction",
+        "promiseQuote": "We know it's not good enough. You will see a different team next week.",
+        "blame": "Blame the referees",
+        "blameQuote": "Look at the decisions against us. Nobody can play against that."
+      },
+      "winningRun": {
+        "headline": "{club} can't stop winning: {count} wins in a row",
+        "text": "The squad is full of confidence and the fans are dreaming. Can the manager keep everyone's feet on the ground?",
+        "humble": "Stay humble",
+        "humbleQuote": "It's only a few games. We keep working, nothing has been won yet.",
+        "boast": "Talk big",
+        "boastQuote": "Nobody can stop us. This team can go all the way!"
+      },
+      "leaky": {
+        "headline": "{club}'s defence is wide open",
+        "text": "{goals} goals conceded in {games} games: one of the worst defences in the league. Our reporter thinks a new defender, or a more careful approach, is overdue."
+      },
+      "blunt": {
+        "headline": "{club} can't find the net",
+        "text": "Only {goals} goals in {games} games. The chances come, but nobody puts them away. Is a new striker the answer?"
+      },
+      "target": {
+        "headline": "Board's target slipping away",
+        "text": "The board wanted place {goal}. {club} is in place {rank}. The people upstairs are starting to count the weeks."
+      },
+      "top": {
+        "headline": "{club} top of the table!",
+        "text": "{points} points and first place. The whole town wears the club colours. Our reporter wonders whether the squad is deep enough to stay there."
+      },
+      "pressure": {
+        "headline": "Is the manager's job at risk?",
+        "text": "Sources close to the board say patience at {club} is running out. The next games could decide the manager's future.",
+        "calm": "Stay calm",
+        "calmQuote": "I have the board's trust, and I'll repay it with results.",
+        "defiant": "Hit back",
+        "defiantQuote": "I don't read the papers. The fans know who is fighting for this club."
+      },
+      "wages": {
+        "headline": "Wage bill too high at {club}",
+        "text": "The club pays more in wages than the board allows. Our sources say the board expects players to be sold or let go."
+      },
+      "broke": {
+        "headline": "Money trouble at {club}",
+        "text": "The club is in the red. If nothing changes soon, the board will act, and not only on the players."
+      },
+      "injuries": {
+        "headline": "Injury crisis: {count} players out",
+        "text": "The treatment room at {club} is full. Better medical care could get them back sooner."
+      },
+      "tired": {
+        "headline": "Are {club}'s players running on empty?",
+        "text": "The team looked heavy-legged and slow. Our reporter thinks the training load is too much for this time of the season."
+      },
+      "drought": {
+        "headline": "{player} can't score",
+        "text": "{goals} goals in {games} games for the forward. The fans are getting restless. Does he need the manager's trust, or a rest on the bench?",
+        "back": "Back him",
+        "backQuote": "{player} will score again. He has my full trust.",
+        "drop": "Hint at the bench",
+        "dropQuote": "Everyone has to earn his place, {player} too."
+      },
+      "star": {
+        "headline": "{player} in the form of his life",
+        "text": "An average rating of {rating}: {player} is the man of the moment at {club}. Other clubs will have noticed. A longer contract now would be cheaper than later."
+      },
+      "starContract": {
+        "headline": "Will {player} stay?",
+        "text": "{player} plays brilliantly (rating {rating}), but his contract ends this season. If {club} doesn't act, he can leave for nothing."
+      },
+      "slump": {
+        "headline": "Where has {player}'s form gone?",
+        "text": "{player} looks a shadow of himself. Should the manager stick with him or give him a break?",
+        "back": "Back him",
+        "backQuote": "{player} is a key player. He'll find his form.",
+        "rest": "Give him a rest",
+        "restQuote": "{player} needs a few days off to clear his head."
+      },
+      "kid": {
+        "headline": "Fans call for {player} ({age})",
+        "text": "Everyone at the training ground talks about the youngster {player}, but he hasn't played yet. Is it time to give him a chance?",
+        "promise": "Promise him minutes",
+        "promiseQuote": "{player} is ready. You'll see him soon.",
+        "patience": "Ask for patience",
+        "patienceQuote": "{player} has a great future. We won't rush him."
+      },
+      "expiring": {
+        "headline": "{player} could leave for free",
+        "text": "One of {club}'s best players has only this season left on his contract, and nobody has talked to him yet."
+      },
+      "interest": {
+        "headline": "{other} watching {player}",
+        "text": "Scouts from {other} were in the stands again to see {player}. Will {club} keep him, raise his contract, or cash in?"
+      },
+      "scout": {
+        "headline": "Scout: {player} would fix our {pos}",
+        "text": "Our scout's tip: {player} of {other} would make the {pos} stronger at once, and {club} can afford him."
+      }
+    },
+    "paper": "The {town} Herald",
+    "paperIssue": "Season {season} · Week {week}",
+    "paperNew": "New",
+    "paperMore": "Older articles",
+    "paperLess": "Fewer articles",
+    "lines": {
+      "GK": "goalkeeping",
+      "DF": "defence",
+      "MF": "midfield",
+      "FW": "attack"
+    }
   },
   "captcha": {
     "name": "I Am Not a Robot",

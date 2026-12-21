@@ -8,6 +8,7 @@ import {
   type Career, type Club, type Day, type Facility, type Report, type Note, type Player, type Pos, type Role, type Staff, type Pledge, type Strength, type Terms,
 } from './model'
 import { COUNTRIES, surname, type Country, type Nation } from './names'
+import { writePress } from './press'
 import { buildPlayoffs, finishPlayoffs, linesOf, playoffDays, playoffFixture, playoffMoves, playPlayoffDay } from './playoffs'
 
 /*
@@ -264,6 +265,7 @@ export function takeOver(career: Career, clubId: number) {
   career.pending = []
   career.temper = undefined
   career.purse = undefined
+  career.press = []
   career.loan = undefined
   pickTeam(career)
   career.wageBudget = budgetForWages(career)
@@ -530,6 +532,7 @@ export function completeDay(career: Career, prepared?: Prepared) {
     if (wasIn) knockoutOutcome(career, date)
   }
   week(career, random, date)
+  writePress(career)
   career.day++
   if (calendar.days[career.day]?.kind === 'playoff' && career.playoffs?.season !== career.season) buildPlayoffs(career)
   if (career.day === calendar.winter) arrivals(career)

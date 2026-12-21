@@ -347,6 +347,20 @@ export type Report = {
   ratings: { id: number; rating: number }[]
 }
 
+/** An article in the local paper: what it is about, where it leads (a player's card or a screen), the answers the manager may give once. */
+export type Article = {
+  id: number
+  key: string
+  week: number
+  params: Record<string, string | number>
+  /** The player it is about: his card opens from it. */
+  player?: number
+  action?: 'player' | 'office' | 'squad' | 'tactics' | 'training' | 'club' | 'table' | 'market'
+  reactions?: string[]
+  reacted?: string
+  tone: 'good' | 'bad' | 'neutral'
+}
+
 /** A message on the desk: a decision to make ([event]) or news to read. */
 export type Note = {
   id: number
@@ -428,6 +442,9 @@ export type Career = {
   temper?: number
   /** How freely this club's board allows wages: 1 as usual, more for an owner with deep pockets. */
   purse?: number
+  /** The local paper's latest articles, newest first. */
+  press?: Article[]
+  nextArticle?: number
   /** This season's play-offs, once the league is over; [order] ranks the clubs in them, best first. */
   playoffs?: { season: number; ties: PlayoffTie[]; order: Record<string, number> }
   /** A loan this club pays back: so much a week, for so many weeks more. */

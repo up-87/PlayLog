@@ -3279,7 +3279,120 @@
       "3": "Play-out"
     },
     "leg": "Spiel {leg} von 2",
-    "aggregate": "Gesamt {home}:{away}"
+    "aggregate": "Gesamt {home}:{away}",
+    "press": {
+      "losingRun": {
+        "headline": "{count} Niederlagen in Folge: Was ist los bei {club}?",
+        "text": "Die Stimmung kippt. Die Fans haben das Stadion wieder schweigend verlassen, und in der Stadt fragt man sich, ob die Mannschaft noch einen Plan hat. Eine andere Taktik könnte helfen.",
+        "promise": "Eine Reaktion versprechen",
+        "promiseQuote": "Wir wissen, dass das zu wenig ist. Nächste Woche seht ihr eine andere Mannschaft.",
+        "blame": "Den Schiedsrichtern die Schuld geben",
+        "blameQuote": "Schaut euch die Entscheidungen gegen uns an. Dagegen kann keiner spielen."
+      },
+      "winningRun": {
+        "headline": "{club} gewinnt und gewinnt: {count} Siege in Folge",
+        "text": "Die Mannschaft strotzt vor Selbstvertrauen, und die Fans träumen. Schafft es der Trainer, alle auf dem Boden zu halten?",
+        "humble": "Bescheiden bleiben",
+        "humbleQuote": "Das sind nur ein paar Spiele. Wir arbeiten weiter, noch ist nichts gewonnen.",
+        "boast": "Große Töne spucken",
+        "boastQuote": "Uns hält keiner auf. Diese Mannschaft kann alles erreichen!"
+      },
+      "leaky": {
+        "headline": "{club}: Die Abwehr ist offen wie ein Scheunentor",
+        "text": "{goals} Gegentore in {games} Spielen: eine der schwächsten Abwehrreihen der Liga. Unser Reporter meint, ein neuer Verteidiger oder eine vorsichtigere Taktik wäre überfällig."
+      },
+      "blunt": {
+        "headline": "{club} trifft das Tor nicht",
+        "text": "Nur {goals} Tore in {games} Spielen. Die Chancen sind da, aber keiner macht sie rein. Ist ein neuer Stürmer die Lösung?"
+      },
+      "target": {
+        "headline": "Das Saisonziel rückt in die Ferne",
+        "text": "Der Vorstand wollte Platz {goal}. {club} steht auf Platz {rank}. Oben im Büro beginnt man, die Wochen zu zählen."
+      },
+      "top": {
+        "headline": "{club} ist Tabellenführer!",
+        "text": "{points} Punkte und Platz eins. Die ganze Stadt trägt die Vereinsfarben. Unser Reporter fragt sich, ob der Kader breit genug ist, um oben zu bleiben."
+      },
+      "pressure": {
+        "headline": "Wackelt der Trainerstuhl?",
+        "text": "Aus dem Umfeld des Vorstands heißt es, die Geduld bei {club} gehe zu Ende. Die nächsten Spiele könnten über die Zukunft des Trainers entscheiden.",
+        "calm": "Ruhig bleiben",
+        "calmQuote": "Ich habe das Vertrauen des Vorstands, und ich zahle es mit Ergebnissen zurück.",
+        "defiant": "Zurückschlagen",
+        "defiantQuote": "Ich lese keine Zeitung. Die Fans wissen, wer für diesen Verein kämpft."
+      },
+      "wages": {
+        "headline": "Zu hohe Gehälter bei {club}",
+        "text": "Der Verein zahlt mehr Gehalt, als der Vorstand erlaubt. Nach unseren Informationen erwartet der Vorstand, dass Spieler verkauft oder abgegeben werden."
+      },
+      "broke": {
+        "headline": "Geldsorgen bei {club}",
+        "text": "Der Verein ist in den roten Zahlen. Wenn sich nicht bald etwas ändert, greift der Vorstand ein, und nicht nur bei den Spielern."
+      },
+      "injuries": {
+        "headline": "Verletzungsmisere: {count} Spieler fallen aus",
+        "text": "Der Behandlungsraum bei {club} ist voll. Eine bessere medizinische Abteilung könnte sie schneller zurückbringen."
+      },
+      "tired": {
+        "headline": "Ist bei {club} die Luft raus?",
+        "text": "Die Mannschaft wirkte schwerfällig und langsam. Unser Reporter meint, das Training ist für diese Phase der Saison zu hart."
+      },
+      "drought": {
+        "headline": "{player} trifft nicht",
+        "text": "{goals} Tore in {games} Spielen für den Stürmer. Die Fans werden unruhig. Braucht er das Vertrauen des Trainers oder eine Pause auf der Bank?",
+        "back": "Ihm den Rücken stärken",
+        "backQuote": "{player} wird wieder treffen. Er hat mein volles Vertrauen.",
+        "drop": "Mit der Bank drohen",
+        "dropQuote": "Jeder muss sich seinen Platz verdienen, auch {player}."
+      },
+      "star": {
+        "headline": "{player} in Topform",
+        "text": "Eine Durchschnittsnote von {rating}: {player} ist der Mann der Stunde bei {club}. Andere Vereine haben das sicher bemerkt. Ein längerer Vertrag wäre jetzt billiger als später."
+      },
+      "starContract": {
+        "headline": "Bleibt {player}?",
+        "text": "{player} spielt glänzend (Note {rating}), aber sein Vertrag endet in dieser Saison. Wenn {club} nichts tut, kann er ablösefrei gehen."
+      },
+      "slump": {
+        "headline": "Wo ist die Form von {player}?",
+        "text": "{player} ist nur ein Schatten seiner selbst. Soll der Trainer an ihm festhalten oder ihm eine Pause geben?",
+        "back": "Ihm den Rücken stärken",
+        "backQuote": "{player} ist ein wichtiger Spieler. Er findet seine Form wieder.",
+        "rest": "Ihm eine Pause geben",
+        "restQuote": "{player} braucht ein paar freie Tage, um den Kopf frei zu bekommen."
+      },
+      "kid": {
+        "headline": "Fans fordern {player} ({age})",
+        "text": "Auf dem Trainingsgelände reden alle vom Talent {player}, aber gespielt hat er noch nicht. Ist es Zeit für seine Chance?",
+        "promise": "Ihm Einsätze versprechen",
+        "promiseQuote": "{player} ist so weit. Ihr werdet ihn bald sehen.",
+        "patience": "Um Geduld bitten",
+        "patienceQuote": "{player} hat eine große Zukunft. Wir setzen ihn nicht unter Druck."
+      },
+      "expiring": {
+        "headline": "{player} könnte ablösefrei gehen",
+        "text": "Einer der besten Spieler von {club} hat nur noch diese Saison Vertrag, und niemand hat bisher mit ihm gesprochen."
+      },
+      "interest": {
+        "headline": "{other} beobachtet {player}",
+        "text": "Scouts von {other} saßen wieder auf der Tribüne, um {player} zu sehen. Hält {club} ihn, verbessert seinen Vertrag oder verkauft ihn?"
+      },
+      "scout": {
+        "headline": "Scout-Tipp im Bereich {pos}: {player}",
+        "text": "Der Tipp unseres Scouts: {player} von {other} würde uns im Bereich {pos} sofort stärken, und {club} kann ihn sich leisten."
+      }
+    },
+    "paper": "Stadtkurier {town}",
+    "paperIssue": "Saison {season} · Woche {week}",
+    "paperNew": "Neu",
+    "paperMore": "Ältere Artikel",
+    "paperLess": "Weniger Artikel",
+    "lines": {
+      "GK": "Tor",
+      "DF": "Abwehr",
+      "MF": "Mittelfeld",
+      "FW": "Angriff"
+    }
   },
   "captcha": {
     "name": "Ich bin kein Roboter",

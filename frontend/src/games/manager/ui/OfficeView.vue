@@ -8,6 +8,7 @@ import { calendarOf, completeDay, fixtureOn, rankOf, standings } from '../season
 import { money, useManager } from './context'
 import { NOTE_ICONS, noteParams, noteText } from './texts'
 import Preseason from './Preseason.vue'
+import PressView from './PressView.vue'
 import Meter from './Meter.vue'
 
 /** The office: the next match, the decisions on the desk, the board and the fans, the news. */
@@ -156,6 +157,9 @@ const round = computed(() => {
       <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold">🤝 {{ t(`games.manager.pledges.${career.goal.pledge}.short`) }}</span>
       <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold">⭐ {{ t('games.manager.reputation', { value: Math.round(career.rep) }) }}</span>
     </div>
+
+    <!-- The local paper. -->
+    <PressView />
 
     <!-- The news. -->
     <div v-if="news.length" class="grid gap-1" data-news>

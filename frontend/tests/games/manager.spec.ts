@@ -15,6 +15,7 @@ import { appeal, closeDeal, offerFee, offerTerms, startTalk, talkRefusal } from 
 import { marketOpen, sell, wageBill, wageBudget } from '@/games/manager/season'
 import { START_KINDS, startCareer, startPreviews } from '@/games/manager/starts'
 import { playPlayoffDay } from '@/games/manager/playoffs'
+import { answerPress, writePress } from '@/games/manager/press'
 
 /** Plays [career] on to the season's end, deciding every event with its first choice but never selling. */
 function playSeason(career: Career) {
@@ -234,6 +235,81 @@ describe('football manager play-offs', () => {
     }
     expect(tie.winner).toBeDefined()
     expect(career.notes.some((entry) => entry.key.startsWith('playoff'))).toBe(true)
+  })
+})
+
+describe('the football manager’s paper', () => {
+  function inSeason() {
+    const career = newCareer('K7F3Q2', 'medium', 'en')
+    takeOver(career, startingClub(career.clubs).id)
+    beginSeason(career, 1, 'attack', 0)
+    for (let day = 0; day < 8; day++) completeDay(career)
+    return career
+  }
+  /** Writes papers until one carries [key]: the paper skips a week now and then. */
+  function until(career: Career, key: string) {
+    for (let tries = 0; tries < 30; tries++) {
+      career.week++
+      career.day++
+      writePress(career)
+      const found = career.press?.find((entry) => entry.key === key && entry.week === career.week)
+      if (found) return found
+    }
+    return undefined
+  }
+
+  it('writes about a striker who cannot score, and lets the manager back him', () => {
+    const career = inSeason()
+    const striker = squadOf(career, career.clubId).find((player) => player.pos === 'FW')!
+    Object.assign(striker, { apps: 9, goals: 0, rating: 9 * 6 })
+    career.press = []
+    // Nothing else to write about: only the striker.
+    for (const player of squadOf(career, career.clubId)) if (player !== striker) Object.assign(player, { apps: 0, goals: 0, con: 3, form: 0, age: 27 })
+    const article = until(career, 'drought')!
+    expect(article.player).toBe(striker.id)
+    expect(article.action).toBe('player')
+    const form = striker.form
+    answerPress(career, article.id, 'back')
+    expect(striker.form).toBeGreaterThan(form)
+    expect(article.reacted).toBe('back')
+    answerPress(career, article.id, 'back')
+    expect(striker.form).toBeCloseTo(Math.min(3, form + 1.2))
+  })
+
+  it('does not tell the same story about the same player again soon', () => {
+    const career = inSeason()
+    const striker = squadOf(career, career.clubId).find((player) => player.pos === 'FW')!
+    Object.assign(striker, { apps: 9, goals: 0 })
+    career.press = []
+    const first = until(career, 'drought')!
+    const again = career.press!.filter((entry) => entry.key === 'drought' && entry.player === striker.id)
+    expect(again).toEqual([first])
+    expect(career.press!.length).toBeLessThanOrEqual(10)
+  })
+
+  it('shows the paper in the office, leading to the player', async () => {
+    const career = inSeason()
+    const striker = squadOf(career, career.clubId).find((player) => player.pos === 'FW')!
+    career.press = [{ id: 1, key: 'drought', week: career.week, params: { club: 'X', player: striker.name, games: 9, goals: 0 }, player: striker.id, action: 'player', reactions: ['back', 'drop'], tone: 'bad' }]
+    career.nextArticle = 2
+    const wrapper = mount(ManagerGame, {
+      props: { seed: 'K7F3Q2', level: 'medium', language: 'en' },
+      global: { plugins: [i18n], provide: { [SAVE_GAME as symbol]: { restored: JSON.parse(JSON.stringify(career)), save: () => {} } } },
+      attachTo: document.body,
+    })
+    try {
+      i18n.global.locale.value = 'en'
+      const article = wrapper.get('[data-article="drought"]')
+      expect(article.text()).toContain(`${striker.name} can't score`)
+      await article.get('[data-reaction="drop"]').trigger('click')
+      expect(wrapper.find('[data-reacted]').text()).toContain(striker.name)
+      expect(wrapper.find('[data-reaction]').exists()).toBe(false)
+      expect(wrapper.find('[data-player-card]').exists()).toBe(false)
+      await wrapper.get('[data-article-action]').trigger('click')
+      expect(wrapper.get('[data-player-card]').text()).toContain(striker.name)
+    } finally {
+      wrapper.unmount()
+    }
   })
 })
 
