@@ -93,18 +93,37 @@ export const TIERS = [
   { strength: 42, cap: 2500, tv: 0, sponsor: 6, ticket: 0.01, rep: 15 },
 ] as const
 /**
- * Each country's leagues as big as the real ones (a split third tier counts as one group of it), and
- * how many clubs go up and down between the top and second, second and third tier. The third tier's
- * last two always make way for amateurs.
+ * A play-off tie's side: the club [up] places from the bottom of the upper tier, the club [low]
+ * places from the top of the lower tier, or the winner of another tie; a tie has one or two legs.
  */
-export const LEAGUES: Record<Country, { sizes: readonly [number, number, number]; swap: readonly [number, number] }> = {
-  en: { sizes: [20, 24, 24], swap: [3, 3] },
-  de: { sizes: [18, 18, 20], swap: [2, 2] },
-  es: { sizes: [20, 22, 20], swap: [3, 4] },
-  it: { sizes: [20, 20, 20], swap: [3, 3] },
-  fr: { sizes: [18, 18, 18], swap: [2, 2] },
-  nl: { sizes: [18, 20, 18], swap: [2, 2] },
-  pt: { sizes: [18, 18, 20], swap: [2, 2] },
+export type Seat = { up: number } | { low: number } | { tie: readonly [Seat, Seat]; legs: 1 | 2 }
+type Tie = Extract<Seat, { tie: unknown }>
+const tie = (a: Seat, b: Seat, legs: 1 | 2 = 2): Tie => ({ tie: [a, b], legs })
+const up = (place: number): Seat => ({ up: place })
+const low = (place: number): Seat => ({ low: place })
+/** Third to sixth: two semi-finals over two legs, one final. */
+const fourToOne = (): Tie => tie(tie(low(3), low(6)), tie(low(4), low(5)), 1)
+
+/**
+ * Between two tiers: how many go [down] and [up] directly, and the play-offs, each of whose finals
+ * sends its winner to the upper tier (or keeps it there); an upper club that loses goes down. As
+ * many clubs leave a tier as join it: down + upper clubs in the play-offs = up + finals.
+ */
+export type Line = { down: number; up: number; playoffs?: readonly Tie[] }
+
+/**
+ * Each country's leagues as big as the real ones (a split third tier counts as one group of it), and
+ * the moves between them, play-offs included, as they are played there. The third tier's last two
+ * always make way for amateurs.
+ */
+export const LEAGUES: Record<Country, { sizes: readonly [number, number, number]; lines: readonly [Line, Line] }> = {
+  en: { sizes: [20, 24, 24], lines: [{ down: 3, up: 2, playoffs: [fourToOne()] }, { down: 3, up: 2, playoffs: [fourToOne()] }] },
+  de: { sizes: [18, 18, 20], lines: [{ down: 2, up: 2, playoffs: [tie(up(3), low(3))] }, { down: 2, up: 2, playoffs: [tie(up(3), low(3))] }] },
+  es: { sizes: [20, 22, 20], lines: [{ down: 3, up: 2, playoffs: [fourToOne()] }, { down: 4, up: 2, playoffs: [tie(low(3), low(6)), tie(low(4), low(5))] }] },
+  it: { sizes: [20, 20, 20], lines: [{ down: 3, up: 2, playoffs: [fourToOne()] }, { down: 3, up: 3, playoffs: [tie(tie(low(4), low(7)), tie(low(5), low(6))), tie(up(5), up(4))] }] },
+  fr: { sizes: [18, 18, 18], lines: [{ down: 2, up: 2, playoffs: [tie(up(3), tie(low(3), tie(low(4), low(5), 1), 1))] }, { down: 2, up: 2, playoffs: [tie(up(3), low(3))] }] },
+  nl: { sizes: [18, 20, 18], lines: [{ down: 2, up: 2, playoffs: [tie(tie(up(3), low(5)), tie(low(3), low(4)))] }, { down: 2, up: 2 }] },
+  pt: { sizes: [18, 18, 20], lines: [{ down: 2, up: 2, playoffs: [tie(up(3), low(3))] }, { down: 2, up: 2, playoffs: [tie(up(3), low(3))] }] },
 }
 export const AMATEURS = 10
 /** The domestic cup's field: six rounds. */
@@ -288,7 +307,28 @@ export type Pledge = 'attack' | 'youth' | 'fortress'
 export const PLEDGES: readonly Pledge[] = ['attack', 'youth', 'fortress']
 
 /** A day of the calendar: a league week (the round each tier plays, −1 for a free week) or a cup round. */
-export type Day = { kind: 'league' | 'cup' | 'cont'; round: number; play?: number[] }
+export type Day = { kind: 'league' | 'cup' | 'cont' | 'playoff'; round: number; play?: number[] }
+
+/**
+ * A play-off tie as it is played: between line [line]'s tiers, its sides (once known, the better
+ * placed first, who plays the second leg at home), the goals of each leg from the sides' view, the
+ * day of the play-offs it starts on, and who went through.
+ */
+export type PlayoffTie = {
+  id: number
+  line: number
+  seats: [PlayoffSeat, PlayoffSeat]
+  clubs?: [number, number]
+  legs: 1 | 2
+  start: number
+  goals: [number, number][]
+  pens?: [number, number]
+  winner?: number
+  /** 0 a final, 1 a semi-final, 2 a first round; 3 a play-out of two upper clubs. */
+  stage: number
+  final: boolean
+}
+export type PlayoffSeat = { up: number } | { low: number } | { winner: number }
 
 /** A match the career's club played, as it is shown after it. */
 export type Report = {
@@ -299,6 +339,8 @@ export type Report = {
   score: [number, number]
   /** Penalties after a cup draw. */
   pens?: [number, number]
+  /** After a second leg: both legs together. */
+  agg?: [number, number]
   attendance: number
   income: number
   scorers: { id: number; name: string; minute: number; side: 0 | 1 }[]
@@ -386,6 +428,8 @@ export type Career = {
   temper?: number
   /** How freely this club's board allows wages: 1 as usual, more for an owner with deep pockets. */
   purse?: number
+  /** This season's play-offs, once the league is over; [order] ranks the clubs in them, best first. */
+  playoffs?: { season: number; ties: PlayoffTie[]; order: Record<string, number> }
   /** A loan this club pays back: so much a week, for so many weeks more. */
   loan?: { weekly: number; weeks: number }
 }

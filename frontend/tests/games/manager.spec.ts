@@ -5,15 +5,16 @@ import ManagerGame from '@/games/manager/ManagerGame.vue'
 import { SAVE_GAME } from '@/games/registry'
 import { decide } from '@/games/manager/events'
 import { stepMinute } from '@/games/manager/match'
-import { clubById, countryOfClub, CUP_FIELD, LEAGUES, makeWorld, overall, squadOf, startingClub, TIERS, type Career } from '@/games/manager/model'
+import { clubById, countryOfClub, CUP_FIELD, LEAGUES, makeWorld, type Seat, overall, squadOf, startingClub, TIERS, type Career } from '@/games/manager/model'
 import { COUNTRIES, towns } from '@/games/manager/names'
 import {
-  beginSeason, calendarFor, calendarOf, completeDay, endSeason, fixtures, matchRandom, newCareer, ownTier, playTournament, prepareMatch, standings, takeOver,
+  beginSeason, calendarFor, calendarOf, completeDay, fixtureOn, endSeason, fixtures, matchRandom, newCareer, ownTier, playTournament, prepareMatch, standings, takeOver,
 } from '@/games/manager/season'
 import { Random } from '@/games/random'
 import { appeal, closeDeal, offerFee, offerTerms, startTalk, talkRefusal } from '@/games/manager/negotiation'
 import { marketOpen, sell, wageBill, wageBudget } from '@/games/manager/season'
 import { START_KINDS, startCareer, startPreviews } from '@/games/manager/starts'
+import { playPlayoffDay } from '@/games/manager/playoffs'
 
 /** Plays [career] on to the season's end, deciding every event with its first choice but never selling. */
 function playSeason(career: Career) {
@@ -158,6 +159,81 @@ describe('a football manager career', () => {
     }
     expect(career.sacked).toBeDefined()
     void endSeason
+  })
+})
+
+describe('football manager play-offs', () => {
+  /** Plays [career]'s season up to its last day, the career's club played by the computer too. */
+  function toLastDay(career: Career) {
+    beginSeason(career, 0, 'attack', 0)
+    career.board = 100
+    const days = calendarOf(career).days
+    while (career.day < days.length - 1) {
+      career.board = 100
+      career.money = Math.max(career.money, 1000)
+      completeDay(career)
+    }
+  }
+
+  it('keeps every league its size: as many leave a tier as join it', () => {
+    for (const country of COUNTRIES) for (const line of LEAGUES[country].lines) {
+      const ties = line.playoffs ?? []
+      let upper = 0
+      const walk = (node: Seat) => ('tie' in node ? node.tie.forEach(walk) : 'up' in node ? upper++ : undefined)
+      ties.forEach(walk)
+      expect(line.down + upper).toBe(line.up + ties.length)
+    }
+  })
+
+  it('plays the play-offs after the league and moves their winners', () => {
+    for (const country of ['en', 'de', 'it', 'fr'] as const) {
+      const career = newCareer('K7F3Q2', 'medium', country)
+      takeOver(career, career.clubs.find((club) => club.tier === 0)!.id)
+      toLastDay(career)
+      expect(career.playoffs?.season).toBe(1)
+      const last = calendarOf(career).days.at(-1)!
+      expect(last.kind).toBe('playoff')
+      playPlayoffDay(career, last.round, new Random('x'))
+      const ties = career.playoffs!.ties
+      expect(ties.every((entry) => entry.winner !== undefined)).toBe(true)
+      const finals = ties.filter((entry) => entry.final)
+      endSeason(career)
+      for (const final of finals) expect(clubById(career, final.winner!).tier).toBe(final.line)
+      for (const entry of ties) for (const club of entry.clubs!) {
+        if (!finals.some((final) => final.winner === club && final.line === entry.line) && entry.seats.some((seat) => 'up' in seat) && clubById(career, club).tier !== entry.line) expect(clubById(career, club).tier).toBe(entry.line + 1)
+      }
+      expect(career.leagues.map((league) => league.length)).toEqual([...LEAGUES[country].sizes])
+      expect(career.playoffs).toBeUndefined()
+    }
+  })
+
+  it('lets the career’s club play both legs, decided by both together', () => {
+    const career = newCareer('K7F3Q2', 'medium', 'de')
+    takeOver(career, career.clubs.find((club) => club.tier === 0)!.id)
+    beginSeason(career, 0, 'attack', 0)
+    const days = calendarOf(career).days
+    while (days[career.day]!.kind !== 'playoff') {
+      career.board = 100
+      career.money = Math.max(career.money, 1000)
+      completeDay(career)
+    }
+    const tie = career.playoffs!.ties.find((entry) => entry.line === 0)!
+    takeOver(career, tie.clubs![0])
+    for (const leg of [1, 2]) {
+      const fixture = fixtureOn(career)!
+      expect(fixture.kind).toBe('playoff')
+      expect(fixture.leg).toBe(leg)
+      // The better placed club plays the second leg at home.
+      expect(fixture.home === career.clubId).toBe(leg === 2)
+      const random = matchRandom(career)
+      const prepared = prepareMatch(career, random)!
+      while (prepared.state.phase !== 'over') stepMinute(prepared.state, prepared.find, random)
+      completeDay(career, prepared)
+      if (leg === 1) expect(career.report!.agg).toBeUndefined()
+      else expect(career.report!.agg).toBeDefined()
+    }
+    expect(tie.winner).toBeDefined()
+    expect(career.notes.some((entry) => entry.key.startsWith('playoff'))).toBe(true)
   })
 })
 

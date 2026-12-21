@@ -2591,7 +2591,8 @@
     "competition": {
       "league": "Liga",
       "cup": "Pokal",
-      "cont": "Kontinentalpokal"
+      "cont": "Kontinentalpokal",
+      "playoff": "Relegation"
     },
     "cupRounds": {
       "0": "1. Runde",
@@ -3096,7 +3097,12 @@
       "wageWarning": "Der Vorstand: Gehälter von {bill}k pro Woche liegen über dem Etat von {budget}k.",
       "arrivals": "Das Fenster öffnet: {names} sind jetzt im Kader.",
       "arrivalOff": "{count} vereinbarte(r) Transfer(s) geplatzt: der Spieler hat aufgehört.",
-      "loanPaid": "Der Kredit ist abbezahlt. Das Geld bleibt ab jetzt bei uns."
+      "loanPaid": "Der Kredit ist abbezahlt. Das Geld bleibt ab jetzt bei uns.",
+      "playoffIn": "Wir sind in der Relegation! Zuerst geht es gegen {club}.",
+      "playoffOut": "Raus in der Relegation. Wir bleiben, wo wir sind.",
+      "playoffUp": "Relegation gewonnen: Aufstieg!",
+      "playoffStay": "Relegation gewonnen, wir bleiben drin!",
+      "playoffDown": "Relegation verloren, wir steigen ab."
     },
     "events": {
       "raise": {
@@ -3265,7 +3271,15 @@
         "title": "Der Riese",
         "text": "{club} ist der größte Verein des Landes: die meisten Zuschauer, die besten Spieler, gute Anlagen. Alles außer der Meisterschaft ist ein Misserfolg, und der Vorstand wartet nicht lange."
       }
-    }
+    },
+    "playoffRounds": {
+      "0": "Relegations-Finale",
+      "1": "Relegations-Halbfinale",
+      "2": "Relegation, erste Runde",
+      "3": "Play-out"
+    },
+    "leg": "Spiel {leg} von 2",
+    "aggregate": "Gesamt {home}:{away}"
   },
   "captcha": {
     "name": "Ich bin kein Roboter",

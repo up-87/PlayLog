@@ -3,11 +3,12 @@ import type { Level } from '../registry'
 import { rollEvent } from './events'
 import { quickMatch, ratingsOf, shootout, sideStrength, makeSide, startMatch, type MatchState } from './match'
 import {
-  AMATEURS, BUILDS, CAPACITY, clubById, clubPower, countryOfClub, CUP_FIELD, LEAGUES, LEVEL_RULES, makePlayer, makeWorld, overall, PLEDGES,
+  AMATEURS, BUILDS, CAPACITY, clubById, clubPower, countryOfClub, CUP_FIELD, LEVEL_RULES, makePlayer, makeWorld, overall, PLEDGES,
   playerById, ROLES, squadOf, staffWage, standsFor, STATUSES, TIERS, valueOf, wageFor, available, bestEleven, bestBench, POSITIONS,
-  type Career, type Club, type Day, type Facility, type Note, type Player, type Pos, type Role, type Staff, type Pledge, type Strength, type Terms,
+  type Career, type Club, type Day, type Facility, type Report, type Note, type Player, type Pos, type Role, type Staff, type Pledge, type Strength, type Terms,
 } from './model'
 import { COUNTRIES, surname, type Country, type Nation } from './names'
+import { buildPlayoffs, finishPlayoffs, linesOf, playoffDays, playoffFixture, playoffMoves, playPlayoffDay } from './playoffs'
 
 /*
  * The season's course: the calendar of league, cup and continental days, each day's matches, and
@@ -32,8 +33,8 @@ export const CONT_ROUNDS = CONT_AFTER.length
 export type Calendar = { days: readonly Day[]; winter: number; early: number; winterEnd: number }
 
 const calendars = new Map<string, Calendar>()
-export function calendarFor(sizes: readonly number[]): Calendar {
-  const key = sizes.join(',')
+export function calendarFor(sizes: readonly number[], playoffs = 0): Calendar {
+  const key = `${sizes.join(',')}+${playoffs}`
   const known = calendars.get(key)
   if (known) return known
   const weeks = Math.max(...sizes.map((size) => (size - 1) * 2))
@@ -55,6 +56,7 @@ export function calendarFor(sizes: readonly number[]): Calendar {
     const cont = contAfter.indexOf(slot)
     if (cont >= 0) days.push({ kind: 'cont', round: cont })
   }
+  for (let round = 0; round < playoffs; round++) days.push({ kind: 'playoff', round })
   const calendar: Calendar = {
     days,
     winter: slotDay[stretch(18)]!,
@@ -64,8 +66,8 @@ export function calendarFor(sizes: readonly number[]): Calendar {
   calendars.set(key, calendar)
   return calendar
 }
-/** The career's calendar, from its leagues' sizes. */
-export const calendarOf = (career: Pick<Career, 'leagues'>) => calendarFor(career.leagues.map((league) => league.length))
+/** The career's calendar, from its leagues' sizes and its country's play-offs. */
+export const calendarOf = (career: Pick<Career, 'leagues' | 'country'>) => calendarFor(career.leagues.map((league) => league.length), playoffDays(career.country))
 /** The round [tier] plays on a league [date], if it plays. */
 export const roundOf = (date: Day, tier: number): number | undefined => {
   const round = date.play?.[tier] ?? date.round
@@ -73,7 +75,7 @@ export const roundOf = (date: Day, tier: number): number | undefined => {
 }
 
 /** Whether players may be bought and sold on [day]: before the season, its first weeks, and in winter. */
-export function marketOpen(career: Pick<Career, 'leagues' | 'day'>, day = career.day) {
+export function marketOpen(career: Pick<Career, 'leagues' | 'day' | 'country'>, day = career.day) {
   const calendar = calendarOf(career)
   return day < calendar.early || (day >= calendar.winter && day < calendar.winterEnd)
 }
@@ -151,7 +153,11 @@ function draw(career: Career, clubs: number[], salt: string): [number, number][]
 export const cupTies = (career: Career, round: number) => draw(career, career.cup.alive, `cup|${career.country}|${career.season}|${round}`)
 export const contTies = (career: Career, round: number) => draw(career, career.continental.alive, `cont|${career.season}|${round}`)
 
-export type Fixture = { home: number; away: number; kind: Day['kind']; round: number }
+/**
+ * A match of the career's club. In the play-offs [round] is the stage (0 final, 1 semi-final, 2 first
+ * round, 3 play-out), [leg] the leg of two, [carry] the goals of the first leg as [home, away].
+ */
+export type Fixture = { home: number; away: number; kind: Day['kind']; round: number; leg?: number; carry?: [number, number]; last?: boolean }
 
 /** The career's match on [day], if it has one. */
 export function fixtureOn(career: Career, day = career.day): Fixture | undefined {
@@ -163,6 +169,10 @@ export function fixtureOn(career: Career, day = career.day): Fixture | undefined
     if (round === undefined) return undefined
     const pair = leagueRounds(career, tier)[round]!.find((pair) => pair.includes(career.clubId))
     return pair && { home: pair[0], away: pair[1], kind: 'league', round }
+  }
+  if (date.kind === 'playoff') {
+    const match = playoffFixture(career, date.round)
+    return match && { home: match.home, away: match.away, kind: 'playoff', round: match.stage, leg: match.leg, carry: match.carry, last: match.last }
   }
   const field = date.kind === 'cup' ? career.cup : career.continental
   if (!field.alive.includes(career.clubId)) return undefined
@@ -300,6 +310,9 @@ function moveCountry(career: Career, to: Country) {
     if (date.kind === 'league') for (const tier of [0, 1, 2]) {
       const round = roundOf(date, tier)
       if (round !== undefined) career.results[tier]![round] = leagueRounds(career, tier)[round]!.map(([home, away]) => quickMatch(strengthByClub(career, home, true), strengthByClub(career, away, false), random))
+    } else if (date.kind === 'playoff') {
+      if (career.playoffs?.season !== career.season) buildPlayoffs(career)
+      playPlayoffDay(career, date.round, random)
     } else if (date.kind === 'cup') {
       const ties = cupTies(career, date.round)
       career.cup.ties[date.round] = ties.map(([home, away]) => [home, away, knockout(career, home, away, random)])
@@ -432,7 +445,7 @@ export function attendanceFor(career: Career, opponent: Club, kind: Day['kind'],
 // ---- Strength of clubs the computer plays ----
 
 /** A club's strength in a match: from its squad at home, from its one number abroad. */
-function strengthByClub(career: Career, club: number, home: boolean): Strength {
+export function strengthByClub(career: Career, club: number, home: boolean): Strength {
   if (countryOfClub(club) === career.country) return sideStrength(makeSide(club, squadOf(career, club), home), (id) => playerById(career, id))
   const power = (clubById(career, club).power ?? 60) * (home ? 1.04 : 1)
   return { gk: power, def: power, mid: power, att: power }
@@ -504,6 +517,8 @@ export function completeDay(career: Career, prepared?: Prepared) {
         return score
       })
     }
+  } else if (date.kind === 'playoff') {
+    playPlayoffDay(career, date.round, random, own && fixture ? { home: fixture.home, away: fixture.away, score: own, pens: (career.report as Report | undefined)?.pens } : undefined)
   } else {
     const field = date.kind === 'cup' ? career.cup : career.continental
     const ties = (date.kind === 'cup' ? cupTies : contTies)(career, date.round)
@@ -516,6 +531,7 @@ export function completeDay(career: Career, prepared?: Prepared) {
   }
   week(career, random, date)
   career.day++
+  if (calendar.days[career.day]?.kind === 'playoff' && career.playoffs?.season !== career.season) buildPlayoffs(career)
   if (career.day === calendar.winter) arrivals(career)
   if (career.day >= calendar.days.length) endSeason(career)
 }
@@ -553,7 +569,11 @@ function applyOwnMatch(career: Career, fixture: Fixture, prepared: Prepared, ran
   const side = home ? 0 : 1
   const ours = score[side]
   const theirs = score[1 - side]!
-  const pens = fixture.kind !== 'league' && ours === theirs ? shootout(random) : undefined
+  // Two legs: the first is never decided; the second is, by both together.
+  const carry = fixture.carry ?? [0, 0]
+  const agg: [number, number] | undefined = fixture.carry ? [score[0] + carry[0], score[1] + carry[1]] : undefined
+  const decided = fixture.kind !== 'league' && (fixture.kind !== 'playoff' || fixture.last !== false)
+  const pens = decided && (agg ? agg[0] === agg[1] : ours === theirs) ? shootout(random) : undefined
   for (const [id, rating] of ratings) {
     const player = find(id)
     if (!player || id < 0) continue
@@ -588,14 +608,14 @@ function applyOwnMatch(career: Career, fixture: Fixture, prepared: Prepared, ran
   if (fixture.kind === 'league') career.board = clamp100(career.board + (won ? 2 : lost ? -1.5 * patienceFactor(career) : 0.2))
   career.rep = Math.max(0, Math.min(100, career.rep + (won ? 0.15 : lost ? -0.1 : 0)))
   career.report = {
-    day: career.day, kind: fixture.kind, home: fixture.home, away: fixture.away, score: [...score], pens, attendance, income, scorers,
+    day: career.day, kind: fixture.kind, home: fixture.home, away: fixture.away, score: [...score], pens, agg, attendance, income, scorers,
     ratings: [...ratings].filter(([id]) => find(id)?.club === career.clubId).map(([id, rating]) => ({ id, rating })),
   }
   return [score[0], score[1]]
 }
 
 /** A club the computer plays: its eleven tire, and now and then one of them gets hurt. */
-function tireAndHurt(career: Career, club: number, random: Random) {
+export function tireAndHurt(career: Career, club: number, random: Random) {
   if (club === career.clubId) return
   const squad = squadOf(career, club)
   const eleven = new Set(bestEleven(squad, '4-4-2'))
@@ -1070,8 +1090,8 @@ function pledgeKept(career: Career, pledge: Pledge): boolean {
   return homeLosses <= 3
 }
 
-/** How many clubs go down from [tier] and up into it from the tier below. */
-export const promoted = (career: Pick<Career, 'country'>, tier: number) => LEAGUES[career.country].swap[tier] ?? 2
+/** How many clubs go straight down from [tier] (0, 1) and straight up into it from the tier below. */
+export const directMoves = (career: Pick<Career, 'country'>, tier: number) => linesOf(career.country)[tier] ?? { down: 2, up: 2 }
 
 export function endSeason(career: Career): SeasonEnd {
   const tier = ownTier(career)
@@ -1095,15 +1115,18 @@ export function endSeason(career: Career): SeasonEnd {
     career.rep += [15, 8, 5][tier]!
   }
 
-  // Promotion and relegation, as many up as down (the country's own numbers); the third tier's last two make way for amateurs.
+  // Promotion and relegation as the country has it, the play-offs' outcome too; the third tier's last two make way for amateurs.
+  const random = new Random(career.seed, `season-end|${career.country}|${career.season}`)
+  const playoffsDone = career.playoffs?.season === career.season && career.playoffs.ties.every((entry) => entry.winner !== undefined)
+  if (linesOf(career.country).some((line) => line.playoffs) && !playoffsDone) finishPlayoffs(career, random)
   const tables = [0, 1, 2].map((t) => standings(career, t).map((row) => row.club))
   const moves = new Map<number, number>()
   for (const t of [0, 1]) {
-    const swap = promoted(career, t)
-    for (const club of tables[t]!.slice(-swap)) moves.set(club, t + 1)
-    for (const club of tables[t + 1]!.slice(0, swap)) moves.set(club, t)
+    const { down, up } = directMoves(career, t)
+    for (const club of tables[t]!.slice(-down)) moves.set(club, t + 1)
+    for (const club of tables[t + 1]!.slice(0, up)) moves.set(club, t)
   }
-  const random = new Random(career.seed, `season-end|${career.country}|${career.season}`)
+  for (const [club, to] of playoffMoves(career)) moves.set(club, to)
   const amateurs = random.shuffle(career.clubs.filter((club) => club.tier === 3)).sort((a, b) => b.rep - a.rep).slice(0, 2)
   for (const club of tables[2]!.slice(-2)) moves.set(club, 3)
   for (const club of amateurs) moves.set(club.id, 2)
@@ -1149,6 +1172,7 @@ export function endSeason(career: Career): SeasonEnd {
   career.day = -1
   arrivals(career)
   career.goal = undefined
+  career.playoffs = undefined
   career.sponsor = undefined
   career.results = [[], [], []]
   career.leagues = [0, 1, 2].map((t) => career.clubs.filter((club) => club.tier === t).map((club) => club.id))

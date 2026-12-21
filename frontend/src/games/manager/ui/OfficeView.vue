@@ -79,6 +79,7 @@ const competition = (kind: string) => t(`games.manager.competition.${kind}`)
 const round = computed(() => {
   const next = upcoming.value
   if (!next) return ''
+  if (next.kind === 'playoff') return t(`games.manager.playoffRounds.${next.round}`) + (next.leg ? ` · ${t('games.manager.leg', { leg: next.leg })}` : '')
   return next.kind === 'league' ? t('games.manager.round', { round: next.round + 1 }) : t(`games.manager.${next.kind}Rounds.${next.round}`)
 })
 </script>

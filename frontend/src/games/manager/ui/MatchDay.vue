@@ -278,6 +278,7 @@ void kind
         <div class="border-2 border-foreground bg-card p-3 text-center shadow-[3px_3px_0_var(--hard-shadow)]" data-report>
           <div class="text-xs font-black uppercase text-muted-foreground">{{ t('games.manager.fullTime') }}</div>
           <div class="font-mono text-4xl font-black">{{ report.score[0] }}:{{ report.score[1] }}</div>
+          <div v-if="report.agg" class="text-sm font-bold" data-aggregate>{{ t('games.manager.aggregate', { home: report.agg[0], away: report.agg[1] }) }}</div>
           <div v-if="report.pens" class="text-sm font-bold">{{ t('games.manager.afterPens', { home: report.pens[0], away: report.pens[1] }) }}</div>
           <div class="mt-1 flex flex-wrap justify-center gap-x-3 text-xs">
             <span v-for="(scorer, index) in report.scorers" :key="index">⚽ {{ scorer.name }} {{ scorer.minute }}'</span>

@@ -2591,7 +2591,8 @@
     "competition": {
       "league": "League",
       "cup": "Cup",
-      "cont": "Continental Cup"
+      "cont": "Continental Cup",
+      "playoff": "Play-offs"
     },
     "cupRounds": {
       "0": "Round 1",
@@ -3096,7 +3097,12 @@
       "wageWarning": "The board: wages of {bill}k a week are over the budget of {budget}k.",
       "arrivals": "The window opens: {names} joined the squad.",
       "arrivalOff": "{count} agreed transfer(s) fell through: the player retired.",
-      "loanPaid": "The loan is paid back. That money is ours to keep from now on."
+      "loanPaid": "The loan is paid back. That money is ours to keep from now on.",
+      "playoffIn": "We made the play-offs! First up: {club}.",
+      "playoffOut": "Out of the play-offs. We stay where we are.",
+      "playoffUp": "We won the play-offs: promoted!",
+      "playoffStay": "We won the play-off and stay up!",
+      "playoffDown": "We lost the play-off and go down."
     },
     "events": {
       "raise": {
@@ -3265,7 +3271,15 @@
         "title": "The giant",
         "text": "{club} is the biggest club in the country: the largest crowds, the best players and good facilities. Anything but the title is a failure, and the board will not wait long."
       }
-    }
+    },
+    "playoffRounds": {
+      "0": "Play-off final",
+      "1": "Play-off semi-final",
+      "2": "Play-off first round",
+      "3": "Play-out"
+    },
+    "leg": "Leg {leg} of 2",
+    "aggregate": "Aggregate {home}:{away}"
   },
   "captcha": {
     "name": "I Am Not a Robot",

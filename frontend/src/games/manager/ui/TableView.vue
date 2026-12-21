@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clubById, countryOfClub } from '../model'
 import { FLAGS } from '../names'
-import { leagueRounds, ownTier, promoted, standings } from '../season'
+import { directMoves, leagueRounds, ownTier, standings } from '../season'
+import { playoffPlaces } from '../playoffs'
 import { useManager } from './context'
 
 /** The tables of the three tiers, the latest results, and how far the cups have come. */
@@ -25,12 +26,21 @@ const lastResults = computed(() => {
   const pairs = leagueRounds(career.value, tier.value)[round]!
   return pairs.map(([home, away], index) => ({ home, away, score: career.value.results[tier.value]![round]![index]! }))
 })
+const places = computed(() => playoffPlaces(career.value.country, tier.value, rows.value.length))
 const zone = (index: number) => {
-  if (tier.value > 0 && index < promoted(career.value, tier.value - 1)) return 'border-l-green-500'
+  if (tier.value > 0 && index < directMoves(career.value, tier.value - 1).up) return 'border-l-green-500'
   if (tier.value === 0 && index < 4) return 'border-l-sky-500'
-  if (index >= rows.value.length - (tier.value < 2 ? promoted(career.value, tier.value) : 2)) return 'border-l-red-500'
+  if (index >= rows.value.length - (tier.value < 2 ? directMoves(career.value, tier.value).down : 2)) return 'border-l-red-500'
+  if (places.value.has(index)) return 'border-l-amber-500'
   return 'border-l-transparent'
 }
+/** This season's play-off ties that touch the tier shown: going up from it, or down out of it. */
+const playoffTies = computed(() => {
+  const playoffs = career.value.playoffs
+  if (!playoffs || playoffs.season !== career.value.season) return []
+  return playoffs.ties.filter((entry) => entry.clubs && (entry.line === tier.value || entry.line === tier.value - 1))
+})
+const legsText = (goals: [number, number][]) => goals.map(([a, b]) => `${a}:${b}`).join(' · ')
 const club = (id: number) => clubById(career.value, id)
 const knockout = computed(() => (tab.value === 'cup' ? career.value.cup : career.value.continental))
 const inIt = computed(() => knockout.value.alive.includes(career.value.clubId))
@@ -57,6 +67,17 @@ const playedRounds = computed(() => knockout.value.ties.map((ties, round) => ({ 
           <span class="text-right font-mono text-xs">{{ row.played }}</span>
           <span class="text-right font-mono text-xs">{{ row.gf - row.ga > 0 ? '+' : '' }}{{ row.gf - row.ga }}</span>
           <span class="text-right font-mono font-black">{{ row.points }}</span>
+        </div>
+      </div>
+      <div v-if="playoffTies.length" class="border-2 border-foreground bg-card p-2 shadow-[3px_3px_0_var(--hard-shadow)]" data-playoffs>
+        <h3 class="m-0 mb-1 text-xs font-black uppercase">{{ t('games.manager.competition.playoff') }}</h3>
+        <div v-for="entry in playoffTies" :key="entry.id" class="mt-1 grid gap-0.5 border-l-4 pl-1.5" :class="entry.final ? 'border-l-amber-500' : 'border-l-foreground/20'" :data-playoff-tie="entry.id">
+          <span class="text-[0.6rem] font-black uppercase text-muted-foreground">{{ t(`games.manager.playoffRounds.${entry.stage}`) }} · {{ t(`games.manager.tiers.${entry.line}`) }}</span>
+          <span class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 text-xs" :class="entry.clubs!.includes(career.clubId) ? 'font-black' : ''">
+            <span class="truncate text-right" :class="entry.winner === entry.clubs![0] ? 'font-black' : entry.winner ? 'opacity-50' : ''">{{ entry.winner === entry.clubs![0] ? '✅ ' : '' }}{{ club(entry.clubs![0]).name }}</span>
+            <span class="font-mono">{{ entry.goals.length ? legsText(entry.goals) : '–' }}<template v-if="entry.pens"> ({{ entry.pens[0] }}:{{ entry.pens[1] }} {{ t('games.manager.pens') }})</template></span>
+            <span class="truncate" :class="entry.winner === entry.clubs![1] ? 'font-black' : entry.winner ? 'opacity-50' : ''">{{ club(entry.clubs![1]).name }}{{ entry.winner === entry.clubs![1] ? ' ✅' : '' }}</span>
+          </span>
         </div>
       </div>
       <div v-if="lastResults.length" class="border-2 border-foreground/40 bg-card p-2">
