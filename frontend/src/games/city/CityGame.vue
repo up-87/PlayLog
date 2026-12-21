@@ -14,6 +14,7 @@ const paused = useGamePaused()
 const { t, tm, rt } = useI18n()
 
 const city = newCity(props.seed, props.level)
+;(window as unknown as { __city: unknown }).__city = city // DEBUG
 const stage = ref<HTMLDivElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const map = ref<HTMLCanvasElement | null>(null)
@@ -183,6 +184,7 @@ function render() {
   look.x += (tx - look.x) * 0.12
   look.z += (tz - look.z) * 0.12
   look.h += (cameraHeight(city) - look.h) * 0.04
+  look.h = (window as unknown as { __h?: number }).__h ?? look.h // DEBUG
   const aspect = canvas.value.width / canvas.value.height
   const matrix = camera([look.x, look.h, look.z + look.h * 0.28], [look.x, 0, look.z], aspect)
   const light = lightAt(hourOf(city))
@@ -230,10 +232,10 @@ function baseMap(ratio: number): HTMLCanvasElement {
   for (const block of world.blocks) {
     if (block.kind === 'land') continue
     const r = block.rect
-    rect(r.x0, r.z0, r.x1, r.z1, block.kind === 'park' ? '#3f7a34' : block.kind === 'docks' ? '#6d6a62' : ['#6a3a28', '#4a3a66', '#34465a'][block.turf]!)
+    rect(r.x0, r.z0, r.x1, r.z1, block.kind === 'park' ? '#3f7a34' : block.kind === 'docks' ? '#6d6a62' : block.district === 'suburb' ? '#6f8f5a' : block.district === 'shady' ? '#3a2c2a' : ['#6a3a28', '#4a3a66', '#34465a'][block.turf]!)
   }
   for (const park of world.parks) rect(park.x0, park.z0, park.x1, park.z1, '#3f7a34')
-  // The highway, the roads out to it and the railway, as lines.
+  // The highways, their ramps and the railway, as lines.
   const stroke = (line: { x: number; z: number }[], loop: boolean, color: string, width: number, dash: number[] = []) => {
     if (line.length < 2) return
     paint.strokeStyle = color
@@ -246,9 +248,8 @@ function baseMap(ratio: number): HTMLCanvasElement {
     paint.setLineDash([])
   }
   stroke(world.rail, world.railLoop, '#5a3f2a', 4, [8, 6])
-  for (const spoke of world.spokes) stroke(spoke, false, '#7c7e85', 12)
-  for (const ramp of world.ramps) stroke(ramp, false, '#7c7e85', 8)
-  stroke(world.highway, world.highwayLoop, '#9a9ca3', 19)
+  for (const ramp of world.ramps) stroke(ramp.line, false, '#b9bbc2', 6)
+  for (const way of world.highways) stroke(way.line, false, '#c9cbd2', 15)
   paint.fillStyle = '#2f6bff'
   for (const st of world.stations) paint.fillRect((st.x - 6) * scale, (st.z - 6) * scale, 12 * scale, 12 * scale)
   for (const path of world.paths) stroke(path, false, '#c9b98f', 3)

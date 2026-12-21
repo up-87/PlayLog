@@ -1,6 +1,6 @@
 import { BEAM, Boxes, FLARE, GLOW, LAMP, mix, POOL, rgb, SEA, shade, WINDOWS, type Frame, type Light, type Mesh, type Rgb } from './engine'
-import { CARS, type Car, objective, signal, TRAIN, trainCars, speedOf, starsOf, type City, type Person } from './sim'
-import { BLOCK, BLOCKS, exits, GRASS as GRASS_TILE, HILL, PAVED, PIER, RAIL, PITCH, ROAD, SAND as SAND_TILE, SIDEWALK, SIZE, TILES, TILE, URBAN, WATER, node, cornerHeights, surface, TRAIN_LENGTH, type Building, type Gun, type Station, type Vec, type World } from './world'
+import { CARS, type Car, objective, playerCar, signal, TRAIN, trainCars, speedOf, starsOf, type City, type Person } from './sim'
+import { BLOCK, BLOCKS, exits, GRASS as GRASS_TILE, HILL, PAVED, PIER, RAIL, PITCH, ROAD, SAND as SAND_TILE, SIDEWALK, SIZE, TILES, TILE, URBAN, WATER, node, cornerHeights, surface, decksAt, deckTop, TRAIN_LENGTH, CLEAR, STEP, HIGHWAY_HALF, type Building, type Gun, type Station, type Vec, type World, type District } from './world'
 
 /** What the city and everything in it look like, as boxes. */
 
@@ -123,13 +123,30 @@ export function cityScene(world: World): { land: Mesh; shadows: Mesh; solid: Box
       boxes.add(cx, 0, cz, rect.x1 - rect.x0 - 0.4, 0.24, rect.z1 - rect.z0 - 0.4, 0, KERB)
       boxes.add(cx, 0, cz, rect.x1 - rect.x0 - 1, 0.25, rect.z1 - rect.z0 - 1, 0, block.kind === 'docks' ? CONCRETE : PAVEMENT)
       if (block.kind === 'park') boxes.add(cx, 0, cz, rect.x1 - rect.x0 - SIDEWALK * 2, 0.3, rect.z1 - rect.z0 - SIDEWALK * 2, 0, GRASS)
+      if (block.district === 'suburb') {
+        // Lawns, and a drive from each house out to the street.
+        boxes.add(cx, 0, cz, rect.x1 - rect.x0 - SIDEWALK * 2, 0.3, rect.z1 - rect.z0 - SIDEWALK * 2, 0, shade(GRASS, 1.12))
+        for (const b of block.buildings) {
+          if (b.kind !== 'house') continue
+          const north = b.z0 - rect.z0 < rect.z1 - b.z1
+          const x = b.x0 + (b.x1 - b.x0) * 0.25
+          const z0 = north ? rect.z0 + SIDEWALK : b.z1
+          const z1 = north ? b.z0 : rect.z1 - SIDEWALK
+          boxes.add(x, 0, (z0 + z1) / 2, 3, 0.32, z1 - z0, 0, rgb('#b9b4a8'))
+        }
+      }
+      if (block.district === 'shady') boxes.add(cx, 0, cz, rect.x1 - rect.x0 - SIDEWALK * 2, 0.27, rect.z1 - rect.z0 - SIDEWALK * 2, 0, rgb('#5e5a50'))
     }
-    for (const b of block.buildings) building(world, boxes, b)
+    for (const b of block.buildings) {
+      building(world, boxes, b, block.district)
+      if (b.kind === 'barrel') glow.add((b.x0 + b.x1) / 2, 0.29, (b.z0 + b.z1) / 2, 9, 0.01, 9, 0, rgb('#ff8a3a'), 0.6, POOL)
+    }
   }
-  return { land: landMesh(world), shadows: shadowMesh(world), solid: boxes, glow, see }
+  deckBoxes(world, boxes, glow)
+  return { land: merge(landMesh(world), deckMesh(world)), shadows: shadowMesh(world), solid: boxes, glow, see }
 }
 
-/** The highway, the roads out to it, the railway and the footpaths: strips along their curves. */
+/** The railway and the footpaths: strips along their curves. */
 function lines(world: World, boxes: Boxes) {
   const onBridge = (x: number, z: number) => {
     const tx = Math.floor(x / TILE)
@@ -142,69 +159,6 @@ function lines(world: World, boxes: Boxes) {
       const a = line[k]!
       const b = line[(k + 1) % n]!
       each((a.x + b.x) / 2, (a.z + b.z) / 2, Math.hypot(b.x - a.x, b.z - a.z), Math.atan2(b.z - a.z, b.x - a.x), k)
-    }
-  }
-  const road = (line: Vec[], loop: boolean, width: number, middle: boolean) => along(line, loop, (x, z, length, a, k) => {
-    boxes.add(x, -0.9, z, length + 0.6, 1, width, a, ASPHALT)
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    for (const side of [1, -1]) {
-      const ex = x - s * (width / 2 - 0.6) * side
-      const ez = z + c * (width / 2 - 0.6) * side
-      // No edge line where another road joins.
-      if (!joins(ex, ez, line)) boxes.add(ex, 0.1, ez, length + 0.6, 0.03, 0.22, a, WHITE)
-    }
-    if (middle && k % 2 === 0) boxes.add(x, 0.1, z, 2.5, 0.03, 0.3, a, LINE)
-    if (onBridge(x, z)) {
-      for (const side of [1, -1]) boxes.add(x - s * (width / 2 + 0.2) * side, 0.1, z + c * (width / 2 + 0.2) * side, length + 0.6, 0.9, 0.3, a, rgb('#c9c9c9'))
-      if (k % 4 === 0) boxes.add(x, -4, z, 2, 4, width * 0.6, a, CONCRETE)
-    }
-  })
-  /** Whether a point on a road's edge lies where some other road meets it. */
-  const others = [...world.ramps, ...world.spokes]
-  const joins = (x: number, z: number, own: Vec[]) => others.some(line => line !== own && line.some(p => Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 5 && Math.hypot(p.x - x, p.z - z) < 5))
-  for (const spoke of world.spokes) road(spoke, false, 12, true)
-  for (const ramp of world.ramps) road(ramp, false, 8, false)
-  if (world.highway.length) {
-    // Two ways, two lanes each, a barrier between them.
-    const width = 19
-    along(world.highway, world.highwayLoop, (x, z, length, a, k) => {
-      const c = Math.cos(a)
-      const s = Math.sin(a)
-      const at = (off: number) => [x - s * off, z + c * off] as const
-      boxes.add(x, -0.9, z, length + 0.6, 1.02, width, a, ASPHALT)
-      for (const side of [1, -1]) {
-        const [ex, ez] = at((width / 2 - 0.6) * side)
-        if (!joins(ex, ez, world.highway)) boxes.add(ex, 0.12, ez, length + 0.6, 0.03, 0.25, a, WHITE)
-        const [ix, iz] = at(1.1 * side)
-        boxes.add(ix, 0.12, iz, length + 0.6, 0.03, 0.2, a, LINE)
-        if (k % 2 === 0) {
-          const [dx, dz] = at(4.35 * side)
-          boxes.add(dx, 0.12, dz, 3, 0.03, 0.22, a, WHITE)
-        }
-      }
-      boxes.add(x, 0.12, z, length + 0.6, 0.75, 0.6, a, rgb('#b9b6ad'))
-      if (onBridge(x, z)) {
-        for (const side of [1, -1]) {
-          const [rx, rz] = at((width / 2 + 0.2) * side)
-          boxes.add(rx, 0.12, rz, length + 0.6, 0.9, 0.3, a, rgb('#c9c9c9'))
-        }
-        if (k % 4 === 0) boxes.add(x, -4, z, 2.2, 4, width * 0.7, a, CONCRETE)
-      }
-    })
-    if (!world.highwayLoop) {
-      // Where an open highway narrows into the road on, a barrier across what ends.
-      for (const end of [0, world.highway.length - 1]) {
-        const tip = world.highway[end]!
-        const from = world.highway[end === 0 ? 3 : end - 3]!
-        const a = Math.atan2(tip.z - from.z, tip.x - from.x)
-        const connected = world.links.some(l => l.end && Math.abs(l.at - end) < 8)
-        for (const side of [1, -1]) {
-          const off = connected ? 7.6 : 0
-          boxes.add(tip.x - Math.sin(a) * off * side, 0.1, tip.z + Math.cos(a) * off * side, 0.8, 1, connected ? 3.8 : 19, a, rgb('#e04a3a'))
-          if (!connected) break
-        }
-      }
     }
   }
   if (world.rail.length) {
@@ -274,7 +228,7 @@ function stationBoxes(st: Station, boxes: Boxes) {
   boxes.add(sx, 3, sz, 2.6, 0.9, 0.2, st.a, rgb('#2f6bff'), 1, GLOW)
 }
 
-function building(world: World, boxes: Boxes, b: Building) {
+function building(world: World, boxes: Boxes, b: Building, district?: District) {
   const bx = (b.x0 + b.x1) / 2
   const bz = (b.z0 + b.z1) / 2
   const w = b.x1 - b.x0
@@ -316,8 +270,25 @@ function building(world: World, boxes: Boxes, b: Building) {
       for (let x = b.x0 + 12; x < b.x1 - 3; x += 6.5) boxes.add(x, b.h + 0.3, bz, 6, 2.5, d - 2, 0, rgb(['#c23b22', '#2f6fb0', '#d9822b', '#2f8f5a'][Math.floor(x) % 4]!))
       return
     case 'fence':
-      boxes.add(bx, 0.08, bz, w, b.h, d, 0, color)
+      boxes.add(bx, 0.08, bz, w, b.h, d, 0, color, district === 'shady' ? 0.75 : 1)
       return
+    case 'hedge':
+      boxes.add(bx, 0.25, bz, w + 0.3, b.h, d + 0.3, 0, color)
+      boxes.add(bx, 0.25 + b.h * 0.6, bz, w + 0.5, b.h * 0.45, d + 0.5, 0, shade(color, 1.15))
+      return
+    case 'barrel':
+      // An oil drum with a fire in it.
+      boxes.cylinder(bx, 0.25, bz, w, b.h, d, 0, color)
+      boxes.cylinder(bx, 0.25 + b.h, bz, w * 0.8, 0.5, d * 0.8, 0, rgb('#ff8a2a'), 1, GLOW)
+      boxes.ball(bx, 0.35 + b.h, bz, w * 0.5, 0.9, d * 0.5, 0, rgb('#ffd04a'), 1, GLOW)
+      return
+    case 'wreck': {
+      // A burnt-out car up on blocks.
+      const along = w >= d
+      boxes.add(bx, 0.45, bz, along ? w : d, b.h * 0.55, along ? d : w, along ? 0 : Math.PI / 2, color)
+      boxes.add(bx, 0.45 + b.h * 0.55, bz, (along ? w : d) * 0.5, b.h * 0.4, (along ? d : w) - 0.3, along ? 0 : Math.PI / 2, BLACK)
+      return
+    }
     case 'hangar': {
       boxes.add(bx, 0.08, bz, w, b.h, d, 0, color)
       // A rounded roof, in steps, and a big door.
@@ -341,10 +312,32 @@ function building(world: World, boxes: Boxes, b: Building) {
     default:
       break
   }
-  boxes.add(bx, 0.25, bz, w, b.h, d, 0, color, 1, WINDOWS)
+  // Run down: half the windows boarded up, and paint sprayed over the walls.
+  const boarded = district === 'shady' && hash(bx, bz + 11) < 0.5
+  boxes.add(bx, 0.25, bz, w, b.h, d, 0, color, 1, boarded ? 0 : WINDOWS)
+  if (district === 'shady') {
+    const paint = ['#ff4fd8', '#3bff6a', '#ffd60a', '#3bd1ff', '#ff5a3b']
+    for (let k = 0; k < 3; k++) {
+      const r = hash(bx + k * 3.1, bz - k)
+      const color = rgb(paint[Math.floor(r * paint.length)]!)
+      const side = Math.floor(hash(bz + k, bx) * 4)
+      const along = (r - 0.5) * 0.6
+      const length = 1.5 + r * 2.5
+      if (side < 2) boxes.add(bx + along * w, 0.6 + r, side ? b.z1 + 0.04 : b.z0 - 0.04, length, 0.5 + r * 0.8, 0.08, 0, color)
+      else boxes.add(side === 2 ? b.x1 + 0.04 : b.x0 - 0.04, 0.6 + r, bz + along * d, 0.08, 0.5 + r * 0.8, length, 0, color)
+    }
+  }
   const top = b.h + 0.25
-  if (!(b.kind === 'house' && b.h < 10 && hash(bx + 7, bz) > 0.35)) boxes.add(bx, top, bz, w - 0.6, 0.5, d - 0.6, 0, shade(color, 0.72))
-  if (b.kind === 'house' && b.h < 10 && hash(bx + 7, bz) > 0.35) {
+  // Pitched roofs on low houses now and then, on every family house, never in the run-down streets.
+  const pitched = b.kind === 'house' && district !== 'shady' && (district === 'suburb' || (b.h < 10 && hash(bx + 7, bz) > 0.35))
+  if (!pitched) boxes.add(bx, top, bz, w - 0.6, 0.5, d - 0.6, 0, shade(color, 0.72))
+  if (district === 'shady' && b.kind === 'house') {
+    // Rubbish and a broken skylight on the roof.
+    boxes.add(bx + (hash(bx, bz) - 0.5) * w * 0.5, top + 0.5, bz + (hash(bz, bx) - 0.5) * d * 0.5, 2.4, 0.5, 1.6, hash(bx, bz) * 3, rgb('#3a342e'))
+    boxes.add(bx - w * 0.2, top + 0.5, bz + d * 0.15, 2, 0.15, 2, 0, rgb('#1d2a33'))
+    return
+  }
+  if (pitched) {
     // A low house with a pitched roof, its ridge along its longer side.
     const along = w >= d
     const roofColor = rgb(['#8c3b2a', '#5a4a44', '#6b6f75', '#7a4030'][Math.floor(hash(bx, bz + 3) * 4)]!)
@@ -374,6 +367,146 @@ function building(world: World, boxes: Boxes, b: Building) {
     boxes.add(bx, 0.25, b.z1 + 0.05, w * 0.5, 4, 0.2, 0, shade(color, 0.5))
     if (b.kind === 'gunshop') boxes.add(bx, 4.5, b.z1 + 0.1, w * 0.6, 0.8, 0.2, 0, rgb(SHOP_COLOR), 1, GLOW)
     if (b.kind === 'spray') boxes.add(bx, 4.5, b.z1 + 0.1, w * 0.6, 0.8, 0.2, 0, rgb('#ff4fd8'), 1, GLOW)
+  }
+}
+
+
+type V3 = readonly [number, number, number]
+const PARAPET = rgb('#bcb8ae')
+const DECK_SIDE = rgb('#8f8c84')
+const DECK_TOP = rgb('#3b3d44')
+
+/** The decks, highways and ramps, as one mesh: smooth slopes, barriers along their edges and down a highway's middle, its lanes marked. */
+function deckMesh(world: World): Mesh {
+  const positions: number[] = []
+  const normals: number[] = []
+  const colors: number[] = []
+  const indices: number[] = []
+  const quad = (a: V3, b: V3, c: V3, d: V3, n: V3, color: Rgb) => {
+    const o = positions.length / 3
+    for (const v of [a, b, c, d]) { positions.push(v[0], v[1], v[2]); normals.push(n[0], n[1], n[2]); colors.push(color[0], color[1], color[2], 1) }
+    // Facing [n]: wound the other way if not.
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2]
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]
+    const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx
+    if (cx * n[0] + cy * n[1] + cz * n[2] >= 0) indices.push(o, o + 1, o + 2, o, o + 2, o + 3)
+    else indices.push(o, o + 2, o + 1, o, o + 3, o + 2)
+  }
+  const UP: V3 = [0, 1, 0]
+  for (const way of [...world.highways, ...world.ramps]) {
+    const { line, half } = way
+    const n = line.length
+    const sides = line.map((_, k) => {
+      const a = line[Math.max(0, k - 1)]!
+      const b = line[Math.min(n - 1, k + 1)]!
+      const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+      return { x: -(b.z - a.z) / l, z: (b.x - a.x) / l }
+    })
+    const top = (k: number) => Math.max(way.y[k]!, 0.11)
+    const at = (k: number, off: number, up = 0): V3 => [line[k]!.x + sides[k]!.x * off, top(k) + up, line[k]!.z + sides[k]!.z * off]
+    /** A strip along the deck from [o0] to [o1] across, [up] above it. */
+    const strip = (k: number, o0: number, o1: number, up: number, color: Rgb) => quad(at(k, o0, up), at(k, o1, up), at(k + 1, o1, up), at(k + 1, o0, up), UP, color)
+    /** A wall along the deck at [off] across, from [lo] to [hi] above it, facing out by [face]. */
+    const wall = (k: number, off: number, lo0: number, lo1: number, hi: number, face: number, color: Rgb) => {
+      const s = sides[k]!
+      quad(at(k, off, lo0), at(k + 1, off, lo1), at(k + 1, off, hi), at(k, off, hi), [s.x * face, 0, s.z * face], color)
+    }
+    /** Whether a point at the deck's edge lies inside another deck as high: no barrier there. */
+    const joined = (k: number, off: number) => {
+      const p = at(k, off)
+      return decksAt(world, p[0], p[2]).some(d => Math.abs(d.y - way.y[k]!) < 1 && d.d < d.half - 0.5)
+    }
+    for (let k = 0; k < n - 1; k++) {
+      const y0 = way.y[k]!
+      const y1 = way.y[k + 1]!
+      strip(k, -half, half, 0, DECK_TOP)
+      // Its sides: a slab where it is up, a wall to the ground where it is low.
+      if (Math.max(y0, y1) > 0.3) {
+        const bottom = (y: number) => (y < CLEAR ? -0.2 - y : -1.1)
+        for (const side of [1, -1]) wall(k, half * side, bottom(top(k)), bottom(top(k + 1)), 0, side, shade(DECK_SIDE, side > 0 ? 0.92 : 1))
+      }
+      // Barriers along its edges where it is up, and down a highway's middle.
+      for (const side of [1, -1]) {
+        if (Math.min(y0, y1) < STEP * 0.6 && !way.median) continue
+        if (joined(k, (half - 0.2) * side) || joined(k + 1, (half - 0.2) * side)) continue
+        const o = half * side
+        const i = (half - 0.35) * side
+        wall(k, o, 0, 0, 0.95, side, PARAPET)
+        wall(k, i, 0, 0, 0.95, -side, shade(PARAPET, 0.9))
+        strip(k, i, o, 0.95, shade(PARAPET, 1.08))
+      }
+      if (way.median) {
+        for (const side of [1, -1]) wall(k, 0.3 * side, 0, 0, 0.8, side, shade(PARAPET, 0.95))
+        strip(k, -0.3, 0.3, 0.8, PARAPET)
+        // Its lanes: a line along each edge and inside, dashes between the two lanes each way.
+        for (const side of [1, -1]) {
+          strip(k, (half - 0.85) * side, (half - 0.62) * side, 0.03, WHITE)
+          strip(k, 0.62 * side, 0.82 * side, 0.03, LINE)
+          if (k % 3 === 0) strip(k, 3.6 * side, 3.82 * side, 0.03, WHITE)
+        }
+      }
+    }
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), colors: new Float32Array(colors), indices: new Uint32Array(indices) }
+}
+
+/** Two meshes as one. */
+function merge(a: Mesh, b: Mesh): Mesh {
+  const offset = a.positions.length / 3
+  const indices = new Uint32Array(a.indices.length + b.indices.length)
+  indices.set(a.indices)
+  for (let k = 0; k < b.indices.length; k++) indices[a.indices.length + k] = b.indices[k]! + offset
+  const join = (x: Float32Array, y: Float32Array) => {
+    const out = new Float32Array(x.length + y.length)
+    out.set(x)
+    out.set(y, x.length)
+    return out
+  }
+  return { positions: join(a.positions, b.positions), normals: join(a.normals, b.normals), colors: join(a.colors, b.colors), indices }
+}
+
+/** What holds the decks up and where the highways go on unseen: pillars, tunnel mouths, islands out at sea. */
+function deckBoxes(world: World, boxes: Boxes, glow: Boxes) {
+  for (const p of world.pillars) {
+    const wet = world.ground[Math.floor(p.z / TILE) * TILES + Math.floor(p.x / TILE)] === WATER
+    const base = wet ? -3 : 0
+    boxes.cylinder(p.x, base, p.z, p.r * 2, p.top - base, p.r * 2, 0, CONCRETE)
+    // A head under the deck: across it for a pillar in the middle.
+    if (p.r > 1) boxes.add(p.x, p.top - 1, p.z, 2.2, 1, HIGHWAY_HALF * 1.5, p.a, shade(CONCRETE, 0.92))
+    else boxes.add(p.x, p.top - 0.7, p.z, 1.8, 0.7, 1.8, p.a, shade(CONCRETE, 0.92))
+  }
+  for (const way of world.highways) {
+    const n = way.line.length
+    if (!way.ends || n < 8) continue
+    for (const [end, kind] of [[0, way.ends[0]], [n - 1, way.ends[1]]] as const) {
+      const tip = way.line[end]!
+      const from = way.line[end === 0 ? 4 : n - 5]!
+      const a = Math.atan2(tip.z - from.z, tip.x - from.x)
+      const c = Math.cos(a)
+      const s = Math.sin(a)
+      const y = way.y[end]!
+      if (kind === 'island') {
+        // An island of rock and concrete, the road on it going down under the sea.
+        const back = 16
+        boxes.add(tip.x - c * back, -3, tip.z - s * back, 46, y + 2.9, way.half * 2 + 10, a, rgb('#8d8a80'))
+        boxes.add(tip.x - c * back, -3, tip.z - s * back, 50, 3.4, way.half * 2 + 16, a, SAND)
+        for (const side of [1, -1]) boxes.ball(tip.x - c * (back - 18) - s * (way.half + 6) * side, -1, tip.z - s * (back - 18) + c * (way.half + 6) * side, 7, 3.5, 5, a, rgb('#6f6b62'))
+      }
+      // The tunnel's mouth: a wall across the road, dark inside, lit along its roof.
+      const mx = tip.x + c * 1.4
+      const mz = tip.z + s * 1.4
+      boxes.add(mx, y - 0.5, mz, 3, 9.5, way.half * 2 + 6, a, shade(CONCRETE, 0.85))
+      boxes.add(mx, y + 9, mz, 3.4, 0.6, way.half * 2 + 6.4, a, PARAPET)
+      boxes.add(tip.x + c * 1.2, y + 0.05, tip.z + s * 1.2, 3.4, 5.8, way.half * 2 - 1, a, BLACK)
+      boxes.add(tip.x - c * 0.6, y + 5.9, tip.z - s * 0.6, 0.3, 0.6, way.half * 2 - 1, a, rgb('#ffb84a'), 1, GLOW)
+      glow.add(tip.x - c * 4, y + 0.2, tip.z - s * 4, 10, 0.01, way.half * 2, a, rgb('#ffb84a'), 0.5, POOL)
+      // The dark going in, darker the further.
+      for (let k = 0; k < 4; k++) boxes.add(tip.x - c * (1.5 + k * 2.2), Math.max(0.11, y) + 0.04 + k * 0.001, tip.z - s * (1.5 + k * 2.2), 2.2, 0.02, way.half * 2 - 0.8, a, mix(BLACK, DECK_TOP, k * 0.22))
+      if (kind === 'tunnel') {
+        // The hill over and behind it, closing round the cut.
+        boxes.ball(tip.x + c * 17, y - 5, tip.z + s * 17, 28, 17, way.half * 2 + 26, a, hillColor(12))
+      }
+    }
   }
 }
 
@@ -519,6 +652,23 @@ function shadowMesh(world: World): Mesh {
       polygon([[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1], [b.x0 + ox, b.z0 + oz], [b.x1 + ox, b.z0 + oz], [b.x0 + ox, b.z1 + oz], [b.x1 + ox, b.z1 + oz]], 0.32)
     }
   }
+  // The decks where they are up, over the streets and the land.
+  for (const way of [...world.highways, ...world.ramps]) {
+    const { line, half } = way
+    for (let k = 0; k < line.length - 1; k++) {
+      const a = line[k]!
+      const b = line[k + 1]!
+      const h = (way.y[k]! + way.y[k + 1]!) / 2
+      if (h < CLEAR || world.ground[Math.floor(a.z / TILE) * TILES + Math.floor(a.x / TILE)] === WATER) continue
+      const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+      const sx = (-(b.z - a.z) / l) * half
+      const sz = ((b.x - a.x) / l) * half
+      const ox = h * SHADOW_X
+      const oz = h * SHADOW_Z
+      const corners: [number, number][] = [[a.x + sx, a.z + sz], [a.x - sx, a.z - sz], [b.x + sx, b.z + sz], [b.x - sx, b.z - sz]]
+      polygon([...corners, ...corners.map(([x, z]) => [x + ox, z + oz] as [number, number])].filter((_, m) => m >= 4), 0.3)
+    }
+  }
   return { positions: new Float32Array(positions), normals: new Float32Array(positions.length), colors: new Float32Array(colors), indices: new Uint32Array(indices) }
 }
 
@@ -566,24 +716,22 @@ function lamps(world: World, solid: Boxes, glow: Boxes) {
       }
     }
   }
-  const along = (line: Vec[], every: number, each: (p: Vec, a: number) => void) => {
-    for (let k = every >> 1; k < line.length - 1; k += every) {
-      const a = line[k]!
-      const b = line[k + 1]!
-      each(a, Math.atan2(b.z - a.z, b.x - a.x))
+  // The highways: double lamps on their middle barriers.
+  for (const way of world.highways) {
+    for (let k = 5; k < way.line.length - 1; k += 10) {
+      const p = way.line[k]!
+      const q = way.line[k + 1]!
+      const a = Math.atan2(q.z - p.z, q.x - p.x)
+      const y = Math.max(0.11, way.y[k]!)
+      solid.cylinder(p.x, y + 0.8, p.z, 0.3, 7, 0.3, 0, post)
+      for (const side of [1, -1]) {
+        const toward = a + (side * Math.PI) / 2
+        solid.add(p.x + Math.cos(toward) * 1.6, y + 7.6, p.z + Math.sin(toward) * 1.6, 3.2, 0.18, 0.18, toward, post)
+        solid.add(p.x + Math.cos(toward) * 3.2, y + 7.4, p.z + Math.sin(toward) * 3.2, 1, 0.25, 0.5, toward, bulb, 1, LAMP)
+        glow.add(p.x + Math.cos(toward) * 4.2, y + 0.18, p.z + Math.sin(toward) * 4.2, 15, 0.01, 15, 0, warm, 0.45, POOL)
+      }
     }
   }
-  // The highway: double lamps on its middle barrier.
-  along(world.highway, 9, (p, a) => {
-    solid.cylinder(p.x, 0.8, p.z, 0.3, 7, 0.3, 0, post)
-    for (const side of [1, -1]) {
-      const toward = a + (side * Math.PI) / 2
-      solid.add(p.x + Math.cos(toward) * 1.6, 7.6, p.z + Math.sin(toward) * 1.6, 3.2, 0.18, 0.18, toward, post)
-      solid.add(p.x + Math.cos(toward) * 3.2, 7.4, p.z + Math.sin(toward) * 3.2, 1, 0.25, 0.5, toward, bulb, 1, LAMP)
-      glow.add(p.x + Math.cos(toward) * 4.5, 0.29, p.z + Math.sin(toward) * 4.5, 19, 0.01, 19, 0, warm, 0.45, POOL)
-    }
-  })
-  for (const line of [...world.spokes, ...world.ramps]) along(line, 8, (p, a) => lamp(p.x - Math.sin(a) * 6.8, p.z + Math.cos(a) * 6.8, a - Math.PI / 2, 2))
   for (const st of world.stations) {
     for (const d of [-14, 14]) {
       const x = st.x + Math.cos(st.a) * d - Math.sin(st.a) * 6.4 * st.side
@@ -627,6 +775,7 @@ export function movingBoxes(city: City, frame: Frame, focus: { x: number; z: num
   solid.clear()
   see.clear()
   glow.clear()
+  solid.lift = see.lift = glow.lift = 0
   const dark = light.night > 0.05
   // The traffic lights, as they are now.
   for (let j = 0; j <= BLOCKS; j++) {
@@ -650,8 +799,10 @@ export function movingBoxes(city: City, frame: Frame, focus: { x: number; z: num
   const near = (x: number, z: number) => Math.abs(x - focus.x) < range && Math.abs(z - focus.z) < range
   const t = city.time
   const stars = starsOf(city.heat)
+  const lift = (by: number) => { solid.lift = by; see.lift = by; glow.lift = by }
   for (const car of city.cars) {
     if (!near(car.x, car.z)) continue
+    lift(car.lv)
     const spec = CARS[car.kind]
     if (car.kind === 'fire' || car.kind === 'tank' || car.kind === 'plane' || car.kind === 'boat' || car.kind === 'heli' || car.kind === 'barrier') {
       special(city, car, solid, see, glow, light)
@@ -701,6 +852,7 @@ export function movingBoxes(city: City, frame: Frame, focus: { x: number; z: num
       glow.add(car.x, 0.29, car.z, 12, 0.01, 12, 0, rgb(Math.floor(t * 6) % 2 ? '#2a6bff' : '#ff2a2a'), 0.55, POOL)
     }
   }
+  lift(0)
   if (city.world.rail.length > 1) {
     trainCars(city.world, city.train).forEach((at, k) => {
       if (!near(at.x, at.z)) return
@@ -720,6 +872,7 @@ export function movingBoxes(city: City, frame: Frame, focus: { x: number; z: num
   const people: Person[] = city.car < 0 ? [...city.people, city.player] : city.people
   for (const p of people) {
     if (!near(p.x, p.z)) continue
+    lift(p.lv)
     const shirt = rgb(p.shirt)
     const skin = rgb(p.skin)
     const legs = p.role === 'cop' ? rgb('#16244f') : p.role === 'gang' ? rgb('#222222') : rgb('#3a3f55')
@@ -731,31 +884,44 @@ export function movingBoxes(city: City, frame: Frame, focus: { x: number; z: num
       continue
     }
     see.add(p.x + 0.2, 0.02, p.z + 0.2, 0.9, 0.02, 0.9, 0, BLACK, Math.max(0.1, 0.3 - p.y * 0.1))
-    const lift = p.y
+    const jump = p.y
     const swing = p.y > 0 ? 0.25 : Math.sin(p.stride * 2.2) * 0.35
     for (const side of [1, -1]) {
       const lx = p.x - s * 0.17 * side + c * swing * side
       const lz = p.z + c * 0.17 * side + s * swing * side
-      solid.add(lx, lift, lz, 0.28, 0.8, 0.26, p.a, legs)
+      solid.add(lx, jump, lz, 0.28, 0.8, 0.26, p.a, legs)
     }
-    solid.add(p.x, lift + 0.8, p.z, 0.45, 0.75, 0.75, p.a, shirt)
-    solid.ball(p.x, lift + 1.52, p.z, 0.5, 0.5, 0.5, p.a, skin)
+    solid.add(p.x, jump + 0.8, p.z, 0.45, 0.75, 0.75, p.a, shirt)
+    solid.ball(p.x, jump + 1.52, p.z, 0.5, 0.5, 0.5, p.a, skin)
     if (p.role === 'cop') solid.add(p.x, 1.95, p.z, 0.5, 0.14, 0.5, p.a, rgb('#16244f'))
     if (p.role === 'gang') solid.add(p.x - c * 0.05, 1.93, p.z - s * 0.05, 0.48, 0.12, 0.48, p.a, shade(shirt, 0.6))
-    if (p.role === 'player') solid.add(p.x, lift + 1.97, p.z, 0.44, 0.1, 0.44, p.a, rgb('#2a2a2a'))
-    if (p.role !== 'civ' && (p.role !== 'player' || city.weapon !== 'fists')) solid.add(p.x + c * 0.45, lift + 1.05, p.z + s * 0.45, 0.5, 0.15, 0.15, p.a, BLACK)
+    if (p.role === 'player') solid.add(p.x, jump + 1.97, p.z, 0.44, 0.1, 0.44, p.a, rgb('#2a2a2a'))
+    if (p.role !== 'civ' && (p.role !== 'player' || city.weapon !== 'fists')) solid.add(p.x + c * 0.45, jump + 1.05, p.z + s * 0.45, 0.5, 0.15, 0.15, p.a, BLACK)
     if (p.role === 'player' && city.chute && p.y > 0) {
-      solid.add(p.x, lift + 3.4, p.z, 3.6, 0.4, 3.6, p.a, rgb('#ff7a3b'))
-      solid.add(p.x, lift + 3.8, p.z, 2.4, 0.3, 2.4, p.a, rgb('#ffd60a'))
+      solid.add(p.x, jump + 3.4, p.z, 3.6, 0.4, 3.6, p.a, rgb('#ff7a3b'))
+      solid.add(p.x, jump + 3.8, p.z, 2.4, 0.3, 2.4, p.a, rgb('#ffd60a'))
     }
     if (p.mission) see.add(p.x, 2.6, p.z, 0.5, 0.5, 0.5, t * 3, rgb('#ff3b3b'), 0.9, GLOW)
   }
+  lift(0)
+  // Under a deck the player is out of sight: a marker on the deck over them.
+  {
+    const me = playerCar(city) ?? city.player
+    const top = deckTop(city.world, me.x, me.z)
+    if (me.lv < STEP && top >= CLEAR) {
+      const pulse = 0.75 + 0.25 * Math.sin(t * 6)
+      see.add(me.x, top + 0.3, me.z, 2.6 * pulse, 0.12, 2.6 * pulse, t, rgb('#ffd60a'), 0.85, GLOW)
+      see.cylinder(me.x, top + 0.25, me.z, 4.4, 0.06, 4.4, 0, rgb('#ffd60a'), 0.35, GLOW)
+    }
+  }
   for (const bullet of city.bullets) {
+    lift(bullet.lv ?? 0)
     const a = Math.atan2(bullet.dz, bullet.dx)
     if (bullet.kind === 'water') see.add(bullet.x, 1.4, bullet.z, 1.6, 0.4, 0.4, a, rgb('#8fd6ff'), 0.7)
     else if (bullet.kind === 'shell') solid.add(bullet.x, 1.9, bullet.z, 1, 0.35, 0.35, a, rgb('#ffb02e'), 1, GLOW)
     else solid.add(bullet.x, 1.15, bullet.z, 0.8, 0.12, 0.12, a, rgb('#fff27a'), 1, GLOW)
   }
+  lift(0)
   for (const pickup of city.pickups) {
     if (!near(pickup.x, pickup.z)) continue
     if (pickup.weapon) gunLying(solid, pickup.x, pickup.z, pickup.weapon, t)

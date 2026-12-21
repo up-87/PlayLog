@@ -43,10 +43,12 @@ export type Gun = 'pistol' | 'smg' | 'shotgun'
 
 export type SpecialKind = 'fire' | 'tank' | 'plane' | 'boat'
 
-export type BuildingKind = 'house' | 'tree' | 'hospital' | 'police' | 'garage' | 'spray' | 'gunshop' | 'firestation' | 'bank' | 'fence' | 'hangar' | 'tower' | 'pond' | 'container' | 'crane' | 'warehouse' | 'ship'
+export type BuildingKind = 'house' | 'hedge' | 'barrel' | 'wreck' | 'tree' | 'hospital' | 'police' | 'garage' | 'spray' | 'gunshop' | 'firestation' | 'bank' | 'fence' | 'hangar' | 'tower' | 'pond' | 'container' | 'crane' | 'warehouse' | 'ship'
 export type Building = Rect & { h: number; color: string; kind: BuildingKind; base?: number }
 export type BlockKind = 'city' | 'park' | 'docks' | 'land'
-export type Block = { i: number; j: number; rect: Rect; turf: Turf; kind: BlockKind; buildings: Building[]; bounds: Rect }
+/** A part of town with a look of its own: houses with gardens out at the edge, or the run-down streets. */
+export type District = 'suburb' | 'shady'
+export type Block = { i: number; j: number; rect: Rect; turf: Turf; kind: BlockKind; buildings: Building[]; bounds: Rect; district?: District }
 
 export type World = {
   blocks: Block[]
@@ -77,16 +79,18 @@ export type World = {
   /** The army base and the airfield's runway, where there was room for them. */
   base?: Rect
   runway?: Rect
-  /** The highway round the city, a closed curve of points about 4 m apart, and the roads out to it from the city. */
-  highway: Vec[]
-  /** Whether the highway and the railway go all the way round, or stop short of the docks. */
-  highwayLoop: boolean
+  /**
+   * The highways: each a straight line through the city, raised over a street on pillars, down to
+   * the land outside it and into a tunnel in the hills (or out over the sea to an island's tunnel).
+   */
+  highways: Way[]
+  /** Whether the railway goes all the way round, or stops short of the docks. */
   railLoop: boolean
-  /** Two-way roads from the city's edge to the highway's interchanges, or on from its open ends. */
-  spokes: Vec[][]
-  /** One-way ramps off and onto the highway. */
-  ramps: Vec[][]
-  /** The ways a car takes between the highway and the streets, lane by lane. */
+  /** The ramps between the highways and the streets, each one-way, its deck sloping down to a street. */
+  ramps: Way[]
+  /** The pillars under the raised decks. */
+  pillars: Pillar[]
+  /** The ways a car takes between a highway and the streets, lane by lane. */
   links: Link[]
   /** Where the train stops: the platform's middle on the line, which side of it, and how far along. */
   stations: Station[]
@@ -106,11 +110,31 @@ export type World = {
 }
 
 /**
- * A way between the highway and a street, as the lane a car keeps to: [exit] from the highway at
+ * A way between highway [road] and a street, as the lane a car keeps to: [exit] from the highway at
  * point [at] (going its way [dir]) down to crossing [node], or else from [node] up onto it there.
- * [end]: where an open highway runs out, everyone going that way takes it.
  */
-export type Link = { path: Vec[]; node: [number, number]; at: number; dir: 1 | -1; exit: boolean; end?: boolean }
+export type Link = { path: Vec[]; node: [number, number]; road: number; at: number; dir: 1 | -1; exit: boolean }
+/** How a highway ends: in a tunnel into the hills, or on an island out at sea, into a tunnel under it. */
+export type WayEnd = 'tunnel' | 'island'
+/**
+ * A deck to drive on: its middle line, the height of its top at each point, half its width; a
+ * barrier down the middle of a highway. A highway's [ends] say where its line goes on unseen.
+ */
+export type Way = { line: Vec[]; y: number[]; half: number; median: boolean; ends?: [WayEnd, WayEnd] }
+/** A pillar under a deck: where, how thick, up to what height, and the way the deck over it runs. */
+export type Pillar = { x: number; z: number; r: number; top: number; a: number }
+
+/** How high a highway runs over the streets, and over the other one where they cross. */
+export const DECK = 7
+export const STACK = 13
+/** Half a highway's width: two lanes each way and the barrier between. */
+export const HIGHWAY_HALF = 7.4
+export const RAMP_HALF = 3
+/** The middles of a highway's two lanes each way, from its middle: the fast one inside, the slow one out. */
+export const HIGHWAY_LANES_AT = [2, 5.4] as const
+/** How far up or down a step onto a deck may be; under one at least this high there is room to pass. */
+export const STEP = 1.3
+export const CLEAR = 4.2
 export type Station = { x: number; z: number; a: number; s: number; side: 1 | -1 }
 
 export const DIRECTIONS: readonly [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]]
@@ -222,6 +246,9 @@ const PALETTES: Record<Turf, string[]> = {
   1: ['#5b4a7a', '#6e5a91', '#4a4560', '#7f6aa3', '#5d5470', '#8a7fa8'],
   2: ['#5f7f9a', '#6c8aa3', '#4e6b85', '#8aa0b3', '#3f5f7a', '#7895ab', '#9aa7b0'],
 }
+/** Soot-dark brick and grime, and pastel family houses. */
+const SHADY = ['#4a3f3a', '#5a4636', '#3e3a40', '#5c5048', '#463a32', '#4f4a44']
+const SUBURB = ['#e8dcc0', '#cfe0e8', '#d8e8cf', '#f0d0c0', '#e8e0a8', '#d8d0e8']
 const TREES = ['#2f8f46', '#3a9e52', '#277a3c', '#4a8f3a']
 
 export function groundAt(world: World, x: number, z: number): number {
@@ -446,6 +473,37 @@ export function makeWorld(seed: string): World {
   /** In front of a block: on its sidewalk, the middle of its south side. */
   const front = ([i, j]: [number, number]): Vec => ({ x: blockRect(i, j).x0 + BLOCK / 2, z: blockRect(i, j).z1 - SIDEWALK / 2 })
 
+  // Districts: houses with gardens round the city's edge, and a few run-down blocks in one gang's turf.
+  const districts = new Map<string, District>()
+  {
+    const plain = (i: number, j: number) => kindOf(i, j) === 'city' && !kindAt.has(`${i},${j}`)
+    // In whichever gang's turf has the room: up to four blocks side by side.
+    const grow = (gang: Turf) => {
+      const seeds = random.shuffle(Array.from({ length: BLOCKS * BLOCKS }, (_, k) => [k % BLOCKS, Math.floor(k / BLOCKS)] as [number, number])
+        .filter(([i, j]) => plain(i, j) && turfOf(i) === gang))
+      let best: [number, number][] = []
+      for (const start of seeds) {
+        const shady: [number, number][] = [start]
+        for (let n = 0; n < shady.length && shady.length < 4; n++) {
+          const [i, j] = shady[n]!
+          for (const [di, dj] of DIRECTIONS) {
+            const next: [number, number] = [i + di, j + dj]
+            if (shady.length < 4 && plain(...next) && turfOf(next[0]) === gang && !shady.some(([a, b]) => a === next[0] && b === next[1])) shady.push(next)
+          }
+        }
+        if (shady.length > best.length) best = shady
+      }
+      return best
+    }
+    const first: Turf = random.next() < 0.5 ? 0 : 1
+    const a = grow(first)
+    const b = grow((1 - first) as Turf)
+    for (const [i, j] of b.length > a.length ? b : a) districts.set(`${i},${j}`, 'shady')
+    for (let j = 0; j < BLOCKS; j++) for (let i = 0; i < BLOCKS; i++) {
+      if (plain(i, j) && !districts.has(`${i},${j}`) && turfOf(i) !== DOWNTOWN && Math.hypot(i - ci, j - cj) * PITCH > 190) districts.set(`${i},${j}`, 'suburb')
+    }
+  }
+
   const blocks: Block[] = []
   const piers: Rect[] = []
   for (let j = 0; j < BLOCKS; j++) {
@@ -466,7 +524,10 @@ export function makeWorld(seed: string): World {
         const colors = { hospital: '#e8e4dc', police: '#3d5a99', spray: '#2bb3a8', gunshop: '#3a3a3a', firestation: '#b23a2a', bank: '#d8cfb4', garage: '#6b6b6b' }
         // Set back behind a forecourt.
         buildings.push({ x0: inner.x0 + 10, z0: inner.z0 + 4, x1: inner.x1 - 10, z1: inner.z1 - 22, h: own === 'hospital' ? 14 : own === 'bank' ? 16 : 8, color: colors[own], kind: own })
+      } else if (kind === 'city' && districts.get(`${i},${j}`) === 'suburb') {
+        suburb(buildings, random, inner)
       } else if (kind === 'city') {
+        const shady = districts.get(`${i},${j}`) === 'shady'
         // The block cut into lots, each with a house.
         const lots: Rect[] = [inner]
         for (let cut = random.between(4, 7); cut > 0; cut--) {
@@ -483,14 +544,17 @@ export function makeWorld(seed: string): World {
         }
         const middle = Math.max(0, 1 - (Math.hypot(i - ci, j - cj) * PITCH) / 270)
         for (const lot of lots) {
-          // Now and then an open yard, room to walk through and park.
-          if (random.next() < 0.14) continue
+          // Now and then an open yard, room to walk through and park: more of them where it is run down.
+          if (random.next() < (shady ? 0.3 : 0.14)) {
+            if (shady) junkYard(buildings, random, lot)
+            continue
+          }
           // Low enough that the camera above always sees over them.
-          const h = turf === DOWNTOWN ? 9 + random.next() * 14 * middle + random.next() * 6 : 4 + random.next() * 9
-          buildings.push({ x0: lot.x0 + 0.8, z0: lot.z0 + 0.8, x1: lot.x1 - 0.8, z1: lot.z1 - 0.8, h, color: random.pick(PALETTES[turf]), kind: 'house' })
+          const h = shady ? 3 + random.next() * 7 : turf === DOWNTOWN ? 9 + random.next() * 14 * middle + random.next() * 6 : 4 + random.next() * 9
+          buildings.push({ x0: lot.x0 + 0.8, z0: lot.z0 + 0.8, x1: lot.x1 - 0.8, z1: lot.z1 - 0.8, h, color: random.pick(shady ? SHADY : PALETTES[turf]), kind: 'house' })
         }
       }
-      blocks.push({ i, j, rect, turf, kind: smallPark ? 'park' : kind, buildings, bounds: rect })
+      blocks.push({ i, j, rect, turf, kind: smallPark ? 'park' : kind, buildings, bounds: rect, district: smallPark ? undefined : districts.get(`${i},${j}`) })
     }
   }
   // A pond in each big park.
@@ -515,7 +579,7 @@ export function makeWorld(seed: string): World {
       for (let tx = Math.floor(pier.x0 / TILE); tx < Math.ceil(pier.x1 / TILE); tx++) if (tx < TILES && tz < TILES) ground[tz * TILES + tx] = PIER
     }
   }
-  // ── A highway and a railway round the city, roads out to the highway, footpaths over the land ──
+  // ── A railway round the city, highways through it, footpaths over the land ──
   const bridge = new Uint8Array(TILES * TILES)
   const verge = new Uint8Array(TILES * TILES)
   const urbanBlocks = blocks.filter(b => b.kind !== 'land')
@@ -579,7 +643,7 @@ export function makeWorld(seed: string): World {
             const t = tz * TILES + tx
             const g = ground[t]!
             if (g === URBAN || g === PIER) continue
-            if (g === WATER) { bridge[t] = 1; continue }
+            if (g === WATER) { if (kind === RAIL) bridge[t] = 1; continue }
             if (kind === RAIL && g === PAVED) continue
             if (kind === PAVED && g !== PAVED) verge[t] = 1
             ground[t] = kind
@@ -590,122 +654,267 @@ export function makeWorld(seed: string): World {
     }
   }
   const { line: rail, loop: railLoop } = ring(36, 10)
-  const { line: highway, loop: highwayLoop } = ring(18, 24)
   lay(rail, 3, RAIL)
-  lay(highway, 9.5, PAVED)
-  // ── Roads out to the highway: each leaves the grid straight on along a street, then meets the
-  // highway at an interchange, a ramp off it and a ramp onto it, so nothing crosses it level.
-  const spokes: Vec[][] = []
-  const ramps: Vec[][] = []
+
+  // ── Two highways through the city, one east and west, one north and south, each over a street
+  // of its own on pillars, the second over the first where they cross. Out of town they come down
+  // to the land and go into the hills by a tunnel, or out over the sea to an island and under it.
+  const highways: Way[] = []
+  const ramps: Way[] = []
   const links: Link[] = []
-  const hn = highway.length
-  const hAt = (k: number) => highway[highwayLoop ? ((k % hn) + hn) % hn : Math.max(0, Math.min(hn - 1, k))]!
-  /** The highway's way along at [k], a unit vector. */
-  const tangent = (k: number): Vec => {
-    const a = hAt(k - 1)
-    const b = hAt(k + 1)
-    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
-    return { x: (b.x - a.x) / l, z: (b.z - a.z) / l }
+  const pillars: Pillar[] = []
+  /** The squares under a raised deck: nothing is built there. */
+  const under = new Uint8Array(TILES * TILES)
+  const docksAt = (i: number, j: number) => kindOf(i, j) === 'docks'
+  const bits = (i: number, j: number) => (inGrid(i, j) ? roads[nodeIndex(i, j)]! : 0)
+  const roadsOut = (b: number) => (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1) + ((b >> 3) & 1)
+  /** The street a highway follows: the row (or column) of crossings through the middle of the city, away from the docks. */
+  const pickStreet = (across: boolean) => {
+    let best = -1
+    let bestScore = -Infinity
+    for (let n = 2; n <= BLOCKS - 2; n++) {
+      let score = 0
+      for (let m = 0; m <= BLOCKS; m++) {
+        const [i, j] = across ? [m, n] : [n, m]
+        if (bits(i, j) & (across ? 1 : 2)) score += 1
+        if (across ? docksAt(m, n - 1) || docksAt(m, n) || docksAt(m - 1, n - 1) || docksAt(m - 1, n) : docksAt(n - 1, m) || docksAt(n, m) || docksAt(n - 1, m - 1) || docksAt(n, m - 1)) score -= 50
+      }
+      score -= Math.abs(n - ((across ? cj : ci) + 0.5)) * 2.2
+      if (score > bestScore) { bestScore = score; best = n }
+    }
+    return best
   }
-  /** A point beside the highway at [k], [off] metres to the side [side] (+1 right of its way along). */
-  const beside = (k: number, off: number, side: number): Vec => {
-    const t = tangent(k)
-    return { x: hAt(k).x - t.z * off * side, z: hAt(k).z + t.x * off * side }
+  const row = pickStreet(true)
+  const column = pickStreet(false)
+  const crossing = node(column, row)
+  /** A highway's line along its street, cut where it meets high ground (a tunnel) or out near the map's edge at sea (an island). */
+  const highwayLine = (across: boolean): { line: Vec[]; ends: [WayEnd, WayEnd] } => {
+    const at = across ? crossing.z : crossing.x
+    const points: Vec[] = []
+    for (let s = 6; s <= SIZE - 6; s += 3) points.push(across ? { x: s, z: at } : { x: at, z: s })
+    const middle = points.findIndex(p => (across ? p.x : p.z) >= (across ? crossing.x : crossing.z))
+    const high = (p: Vec) => {
+      const t = Math.floor(p.z / TILE) * TILES + Math.floor(p.x / TILE)
+      return ground[t] === HILL && height[t]! > 3.5
+    }
+    const ends: WayEnd[] = []
+    const cut: number[] = []
+    for (const way of [-1, 1]) {
+      let k = middle
+      while (k + way >= 0 && k + way < points.length && !high(points[k + way]!)) k += way
+      // Short of the map's edge at sea: there an island.
+      if (k + way < 0 || k + way >= points.length) {
+        while (k !== middle && (across ? points[k]!.x : points[k]!.z) > SIZE - 16) k -= way
+        while (k !== middle && (across ? points[k]!.x : points[k]!.z) < 16) k -= way
+        // Not over the railway just before it ends, with no room to come down: it ends short of it.
+        const railNear = (q: Vec) => rail.some(r => Math.abs(r.x - q.x) < HIGHWAY_HALF + 5 && Math.abs(r.z - q.z) < HIGHWAY_HALF + 5)
+        let near = -1
+        for (let back = 0; back < 20; back++) if (points[k - way * back] && railNear(points[k - way * back]!)) near = back
+        if (near >= 0) {
+          k -= way * (near + 1)
+          while (k !== middle && railNear(points[k]!)) k -= way
+          k -= way * 3
+        }
+        ends.push(tileOf(points[k]!.x, points[k]!.z) === WATER ? 'island' : 'tunnel')
+      } else {
+        ends.push('tunnel')
+        // Room to come down from over the railway before the tunnel: its mouth further into the hill.
+        for (let back = 1; back <= 26; back++) {
+          const q = points[k - way * back]
+          if (!q || tileOf(q.x, q.z) !== RAIL) continue
+          const need = 26 - back
+          const inside = (q: Vec | undefined) => !!q && Math.min(q.x, q.z, SIZE - q.x, SIZE - q.z) > 22
+          for (let m = 0; m < need && inside(points[k + way]); m++) k += way
+          break
+        }
+      }
+      cut.push(k)
+    }
+    return { line: points.slice(cut[0], cut[1]! + 1), ends: [ends[0]!, ends[1]!] }
   }
-  /** A line moved [off] metres to its right, its own way along: the lane a car keeps to. */
-  const lane = (line: Vec[], off: number): Vec[] => line.map((p, k) => {
-    const a = line[Math.max(0, k - 1)]!
-    const b = line[Math.min(line.length - 1, k + 1)]!
-    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
-    return { x: p.x - ((b.z - a.z) / l) * off, z: p.z + ((b.x - a.x) / l) * off }
-  })
-  const nearPier = (p: Vec, by: number) => piers.some(q => p.x > q.x0 - by && p.x < q.x1 + by && p.z > q.z0 - by && p.z < q.z1 + by)
-  /** Whether a new road keeps off the city's blocks (past its first [from] metres) and the docks. */
-  const clear = (line: Vec[], from: Vec, skip: number, pier = 10) => line.every(p => {
-    if (nearPier(p, pier)) return false
-    if (Math.hypot(p.x - from.x, p.z - from.z) < skip) return true
-    return tileOf(p.x, p.z) !== URBAN && tileOf(p.x, p.z) !== PIER
-  })
-  /** The ways out of the grid: a crossing at the city's edge and a way on from it where no block stands. */
-  const ways: { i: number; j: number; di: number; dj: number }[] = []
-  for (let j = 0; j <= BLOCKS; j++) for (let i = 0; i <= BLOCKS; i++) {
-    if (!roads[nodeIndex(i, j)]) continue
-    DIRECTIONS.forEach(([di, dj], bit) => {
-      if (roads[nodeIndex(i, j)]! & (1 << bit)) return
-      const sides = di ? [[Math.min(i, i + di), j - 1], [Math.min(i, i + di), j]] : [[i - 1, Math.min(j, j + dj)], [i, Math.min(j, j + dj)]]
-      if (sides.some(([a, b]) => urban(a!, b!))) return
-      ways.push({ i, j, di, dj })
+  /** Raised where it passes over the city, the railway or the sea, sloping down outside it; down to its ends. */
+  const profile = (line: Vec[], ends: [WayEnd, WayEnd], lift: (p: Vec) => number) => {
+    const n = line.length
+    const y = line.map((p, k) => {
+      let want = lift(p)
+      for (let off = -HIGHWAY_HALF - 4; off <= HIGHWAY_HALF + 4; off += 2) {
+        for (const along of [-3, 0, 3]) {
+          const a = line[Math.max(0, k - 1)]!
+          const b = line[Math.min(n - 1, k + 1)]!
+          const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+          const ux = (b.x - a.x) / l
+          const uz = (b.z - a.z) / l
+          const g = tileOf(p.x + ux * along - uz * off, p.z + uz * along + ux * off)
+          if (g === URBAN || g === PIER || g === WATER || g === RAIL) want = Math.max(want, DECK)
+        }
+      }
+      return want
+    })
+    const GRADE = 0.1 * 3
+    for (let k = 1; k < n; k++) y[k] = Math.max(y[k]!, y[k - 1]! - GRADE)
+    for (let k = n - 2; k >= 0; k--) y[k] = Math.max(y[k]!, y[k + 1]! - GRADE)
+    for (const [e, kind] of [[0, ends[0]], [n - 1, ends[1]]] as const) {
+      for (let k = 0; k < n; k++) {
+        const s = Math.abs(k - e) * 3
+        y[k] = kind === 'tunnel' ? Math.min(y[k]!, Math.max(0, (s - 12) * 0.12)) : s < 27 ? ISLAND : Math.min(y[k]!, ISLAND + (s - 27) * 0.12)
+      }
+    }
+    // Over the railway whatever, close to an end too: steeper there if it must be.
+    const over = line.map(p => rail.some(q => Math.abs(q.x - p.x) < HIGHWAY_HALF + 5 && Math.abs(q.z - p.z) < HIGHWAY_HALF + 5))
+    line.forEach((_, k) => { if (over[k]) y[k] = Math.max(y[k]!, CLEAR + 0.6) })
+    for (let k = 1; k < n; k++) y[k] = Math.max(y[k]!, y[k - 1]! - 0.45)
+    for (let k = n - 2; k >= 0; k--) y[k] = Math.max(y[k]!, y[k + 1]! - 0.45)
+    return y
+  }
+  const ISLAND = 1.5
+  {
+    const ew = highwayLine(true)
+    const ewY = profile(ew.line, ew.ends, () => 0)
+    highways.push({ line: ew.line, y: ewY, half: HIGHWAY_HALF, median: true, ends: ew.ends })
+    const atCrossing = ewY[ew.line.findIndex(p => p.x >= crossing.x)] ?? 0
+    const ns = highwayLine(false)
+    const nsY = profile(ns.line, ns.ends, p => (atCrossing >= STEP && Math.abs(p.z - crossing.z) < 20 && Math.abs(p.x - crossing.x) < 1 ? atCrossing + STACK - DECK : 0))
+    highways.push({ line: ns.line, y: nsY, half: HIGHWAY_HALF, median: true, ends: ns.ends })
+  }
+  // The ground under them: laid flat where they run low, kept clear where they are up.
+  for (const way of highways) {
+    const low = way.line.filter((_, k) => way.y[k]! < CLEAR)
+    // Laid in short runs, so that a run never bridges a raised stretch.
+    let run: Vec[] = []
+    way.line.forEach((p, k) => {
+      if (way.y[k]! < CLEAR) run.push(p)
+      if (way.y[k]! >= CLEAR || k === way.line.length - 1) { if (run.length) lay(run, HIGHWAY_HALF + 1.5, PAVED); run = [] }
+    })
+    void low
+    way.line.forEach(p => {
+      for (let off = -HIGHWAY_HALF - 2; off <= HIGHWAY_HALF + 2; off += 2) for (let along = -2; along <= 2; along += 2) {
+        const across = way === highways[0]
+        const x = p.x + (across ? along : off)
+        const z = p.z + (across ? off : along)
+        const tx = Math.floor(x / TILE)
+        const tz = Math.floor(z / TILE)
+        if (tx >= 0 && tz >= 0 && tx < TILES && tz < TILES) under[tz * TILES + tx] = 1
+      }
     })
   }
-  if (hn > 40) {
-    const turn0 = random.next() * Math.PI * 2
-    for (let q = 0; q < 6 && spokes.length < 4; q++) {
-      const a = turn0 + (q * Math.PI) / 3
-      const ua = { x: Math.cos(a), z: Math.sin(a) }
-      const ranked = ways.map(w => {
-        const at = node(w.i, w.j)
-        return { w, score: (at.x - mx) * ua.x + (at.z - mz) * ua.z + 60 * (w.di * ua.x + w.dj * ua.z) }
-      }).sort((p, q) => q.score - p.score)
-      for (const { w } of ranked.slice(0, 6)) {
-        const start = node(w.i, w.j)
-        if (spokes.some(s => Math.hypot(s[0]!.x - start.x, s[0]!.z - start.z) < 120)) break
-        const stub = { x: start.x + w.di * 26, z: start.z + w.dj * 26 }
-        let k = 0
-        for (let m = 1; m < hn; m++) if (Math.hypot(highway[m]!.x - stub.x, highway[m]!.z - stub.z) < Math.hypot(highway[k]!.x - stub.x, highway[k]!.z - stub.z)) k = m
-        if (!highwayLoop && (k < 24 || k > hn - 25)) continue
-        const J = highway[k]!
-        if (Math.hypot(J.x - start.x, J.z - start.z) < 66) continue
-        const t = tangent(k)
-        // Which of the highway's sides faces the city, and the way along of the lanes on that side.
-        const d = -t.z * (start.x - J.x) + t.x * (start.z - J.z) > 0 ? 1 : -1
-        const n = { x: -t.z * d, z: t.x * d }
-        const B = { x: J.x + n.x * 28, z: J.z + n.z * 28 }
-        if (Math.hypot(B.x - stub.x, B.z - stub.z) < 14 || (B.x - stub.x) * w.di + (B.z - stub.z) * w.dj < 0) continue
-        const spoke = curve([start, stub, { x: B.x + n.x * 12, z: B.z + n.z * 12 }, B], 4, false)
-        const off = curve([beside(k - d * 17, 6.1, d), beside(k - d * 11, 9, d), { x: J.x + n.x * 17 - t.x * d * 9, z: J.z + n.z * 17 - t.z * d * 9 }, B], 4, false)
-        const on = curve([B, { x: J.x + n.x * 17 + t.x * d * 9, z: J.z + n.z * 17 + t.z * d * 9 }, beside(k + d * 11, 9, d), beside(k + d * 17, 6.1, d)], 4, false)
-        if (!clear(spoke, start, 10) || !clear(off, start, 0) || !clear(on, start, 0)) continue
-        spokes.push(spoke)
-        ramps.push(off, on)
-        const back = [...spoke].reverse()
-        links.push({ path: [...off, ...lane(back, LANE).slice(1)], node: [w.i, w.j], at: ((k - d * 17) % hn + hn) % hn, dir: d as 1 | -1, exit: true })
-        links.push({ path: [...lane(spoke, LANE), ...on.slice(1)], node: [w.i, w.j], at: ((k + d * 17) % hn + hn) % hn, dir: d as 1 | -1, exit: false })
-        break
+  /** Where a highway passes (x, z) and how high, if it does. */
+  const deckOver = (h: number, p: Vec) => {
+    const way = highways[h]!
+    let k = 0
+    for (let m = 1; m < way.line.length; m++) if (Math.hypot(way.line[m]!.x - p.x, way.line[m]!.z - p.z) < Math.hypot(way.line[k]!.x - p.x, way.line[k]!.z - p.z)) k = m
+    return { k, y: way.y[k]!, d: Math.hypot(way.line[k]!.x - p.x, way.line[k]!.z - p.z) }
+  }
+  // ── Ramps: at two crossings along each highway, the side streets either side of it become
+  // ramps, down from the deck to the next crossing, one lane down and one up.
+  const connected = () => {
+    let start = -1
+    let total = 0
+    for (let k = 0; k < roads.length; k++) if (roads[k]) { total++; if (start < 0) start = k }
+    const seen = new Set([start])
+    const queue = [start]
+    while (queue.length) {
+      const k = queue.pop()!
+      const i = k % (BLOCKS + 1)
+      const j = Math.floor(k / (BLOCKS + 1))
+      DIRECTIONS.forEach(([di, dj], bit) => {
+        if (!(roads[k]! & (1 << bit))) return
+        const m = nodeIndex(i + di, j + dj)
+        if (!seen.has(m)) { seen.add(m); queue.push(m) }
+      })
+    }
+    return seen.size === total
+  }
+  highways.forEach((_, h) => {
+    const across = h === 0
+    const u = across ? { x: 1, z: 0 } : { x: 0, z: 1 }
+    const r = { x: -u.z, z: u.x }
+    const fixed = across ? row : column
+    const chosen: number[] = []
+    const candidates: number[] = []
+    for (let m = 1; m < BLOCKS; m++) {
+      const [i, j] = across ? [m, fixed] : [fixed, m]
+      const [ri, rj] = [r.x, r.z]
+      if (roadsOut(bits(i, j)) < 4 || roadsOut(bits(i + ri, j + rj)) < 3 || roadsOut(bits(i - ri, j - rj)) < 3) continue
+      if (Math.abs(m - (across ? column : row)) < 2) continue
+      if ([[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].some(([a, b]) => kindOf(a!, b!) === 'docks' || kindOf(a!, b!) === 'land')) continue
+      const N = node(i, j)
+      const over = deckOver(h, N)
+      if (Math.abs(over.y - DECK) > 0.01 || over.d > 2) continue
+      candidates.push(m)
+    }
+    if (!candidates.length) return
+    const lo = Math.min(...candidates)
+    const hi = Math.max(...candidates)
+    for (const want of [lo + (hi - lo) * 0.25, lo + (hi - lo) * 0.75]) {
+      const pick = [...candidates].sort((a, b) => Math.abs(a - want) - Math.abs(b - want)).find(m => chosen.every(c => Math.abs(c - m) >= 2))
+      if (pick === undefined) continue
+      const [i, j] = across ? [pick, fixed] : [fixed, pick]
+      // The two side streets go; the city must still hang together without them.
+      const saved = Array.from(roads)
+      for (const sgn of [1, -1]) {
+        const di = r.x * sgn
+        const dj = r.z * sgn
+        const bit = DIRECTIONS.findIndex(([a, b]) => a === di && b === dj)
+        const back = DIRECTIONS.findIndex(([a, b]) => a === -di && b === -dj)
+        roads[nodeIndex(i, j)]! &= ~(1 << bit)
+        roads[nodeIndex(i + di, j + dj)]! &= ~(1 << back)
+      }
+      if (!connected()) { roads.set(saved); continue }
+      chosen.push(pick)
+      const N = node(i, j)
+      for (const dir of [1, -1] as const) {
+        const v = { x: u.x * dir, z: u.z * dir }
+        const w = { x: r.x * dir, z: r.z * dir }
+        const at = (a: number, b: number): Vec => ({ x: N.x + v.x * a + w.x * b, z: N.z + v.z * a + w.z * b })
+        const foot: [number, number] = [i + w.x, j + w.z]
+        const off = resample(curve([at(-40, HIGHWAY_LANES_AT[1]), at(-24, HIGHWAY_LANES_AT[1]), at(-11, 6.2), at(-LANE, 14), at(-LANE, 30), at(-LANE, PITCH - 7)], 3, false), 3)
+        const on = resample(curve([at(LANE, PITCH - 5), at(LANE, 30), at(LANE, 14), at(11, 6.2), at(24, HIGHWAY_LANES_AT[1]), at(40, HIGHWAY_LANES_AT[1])], 3, false), 3)
+        const yOf = (p: Vec) => {
+          const f = (p.x - N.x) * w.x + (p.z - N.z) * w.z
+          return DECK * Math.max(0, Math.min(1, (PITCH - 8 - f) / (PITCH - 8 - 13)))
+        }
+        for (const [path, exit] of [[off, true], [on, false]] as const) {
+          ramps.push({ line: path, y: path.map(yOf), half: RAMP_HALF, median: false })
+          const end = exit ? path[0]! : path[path.length - 1]!
+          links.push({ path, node: foot, road: h, at: deckOver(h, end).k, dir, exit })
+          // Pillars under its high part, clear of the crossing.
+          for (let k = 2; k < path.length; k += 4) {
+            const p = path[k]!
+            const y = yOf(p)
+            const q = path[k + 1] ?? path[k - 1]!
+            if (y >= CLEAR && Math.max(Math.abs(p.x - N.x), Math.abs(p.z - N.z)) > ROAD / 2 + 3) pillars.push({ x: p.x, z: p.z, r: 0.55, top: y - 1, a: Math.atan2(q.z - p.z, q.x - p.x) })
+          }
+        }
+      }
+      // Room for the ramps to turn: the corners of the blocks round the crossing are cleared.
+      for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]] as const) {
+        const block = blocks[b * BLOCKS + a]
+        if (!block) continue
+        const plainKinds = ['house', 'tree', 'hedge', 'barrel', 'wreck', 'fence', 'pond']
+        block.buildings = block.buildings.filter(bd => !plainKinds.includes(bd.kind) || bd.x1 < N.x - 17 || bd.x0 > N.x + 17 || bd.z1 < N.z - 17 || bd.z0 > N.z + 17)
       }
     }
-  }
-  // An open highway goes on into the city at its ends, a road down into the nearest street.
-  if (!highwayLoop && hn > 40) {
-    for (const end of [0, hn - 1]) {
-      const inward = end === 0 ? 1 : -1
-      const tip = highway[end]!
-      const from = highway[end + inward * 4]!
-      const l = Math.hypot(tip.x - from.x, tip.z - from.z) || 1
-      const u = { x: (tip.x - from.x) / l, z: (tip.z - from.z) / l }
-      let best: { line: Vec[]; w: (typeof ways)[number] } | undefined
-      let bestLength = Infinity
-      for (const w of ways) {
-        const at = node(w.i, w.j)
-        const stub = { x: at.x + w.di * 18, z: at.z + w.dj * 18 }
-        const reach = Math.hypot(stub.x - tip.x, stub.z - tip.z)
-        if (reach > 220 || (stub.x - tip.x) * u.x + (stub.z - tip.z) * u.z < 8) continue
-        const line = curve([tip, { x: tip.x + u.x * 16, z: tip.z + u.z * 16 }, stub, at], 4, false)
-        let length = 0
-        for (let m = 1; m < line.length; m++) length += Math.hypot(line[m]!.x - line[m - 1]!.x, line[m]!.z - line[m - 1]!.z)
-        if (length > reach * 1.6 || length >= bestLength || !clear(line, at, 10, 5)) continue
-        bestLength = length
-        best = { line, w }
-      }
-      if (!best) continue
-      spokes.push(best.line)
-      const toward = (-inward) as 1 | -1
-      links.push({ path: lane(best.line, LANE), node: [best.w.i, best.w.j], at: end + inward * 5, dir: toward, exit: true, end: true })
-      links.push({ path: lane([...best.line].reverse(), LANE), node: [best.w.i, best.w.j], at: end, dir: (-toward) as 1 | -1, exit: false })
+  })
+  // Pillars under the highways where they are up: at the street's sidewalks in the city, one in the middle elsewhere.
+  highways.forEach((way, h) => {
+    const other = highways[1 - h]
+    for (let k = 3; k < way.line.length; k += 6) {
+      const p = way.line[k]!
+      const y = way.y[k]!
+      if (y < CLEAR) continue
+      if (other && other.line.some(q => Math.abs(q.x - p.x) < HIGHWAY_HALF + 4 && Math.abs(q.z - p.z) < HIGHWAY_HALF + 4)) continue
+      const [ni, nj] = [Math.round((p.x - ROAD / 2) / PITCH), Math.round((p.z - ROAD / 2) / PITCH)]
+      const nd = node(ni, nj)
+      if (Math.abs(p.x - nd.x) < ROAD / 2 + 4 && Math.abs(p.z - nd.z) < ROAD / 2 + 4) continue
+      const t = Math.floor(p.z / TILE) * TILES + Math.floor(p.x / TILE)
+      if (ground[t] === RAIL) continue
+      if (ground[t] === URBAN) {
+        // At the kerb: clear of the lanes, and of the people walking along the sidewalk.
+        for (const side of [1, -1]) pillars.push({ x: p.x + (h === 0 ? 0 : side * (ROAD / 2 + 0.4)), z: p.z + (h === 0 ? side * (ROAD / 2 + 0.4) : 0), r: 0.5, top: y - 1.1, a: h === 0 ? 0 : Math.PI / 2 })
+      } else pillars.push({ x: p.x, z: p.z, r: 1.1, top: y - 1.1, a: h === 0 ? 0 : Math.PI / 2 })
     }
-  }
+  })
   for (const link of links) link.path = resample(link.path, 3)
-  for (const s of spokes) lay(s, 6.5, PAVED)
-  for (const r of ramps) lay(r, 4.5, PAVED)
   const railAt: number[] = [0]
   for (let k = 1; k < rail.length; k++) railAt.push(railAt[k - 1]! + Math.hypot(rail[k]!.x - rail[k - 1]!.x, rail[k]!.z - rail[k - 1]!.z))
   // Footpaths: from the city's edge out to the mountain, the beach and a meadow, winding.
@@ -722,9 +931,11 @@ export function makeWorld(seed: string): World {
     }
     if (peak) ends.push(peak)
     if (beach) ends.push(beach)
+    const starts: Vec[] = []
+    for (let j = 0; j <= BLOCKS; j++) for (let i = 0; i <= BLOCKS; i++) if (roads[nodeIndex(i, j)]) starts.push(node(i, j))
     for (const end of ends) {
-      if (!highway.length) continue
-      const from = highway.reduce((p, q) => (Math.hypot(q.x - end.x, q.z - end.z) < Math.hypot(p.x - end.x, p.z - end.z) ? q : p))
+      if (!starts.length) continue
+      const from = starts.reduce((p, q) => (Math.hypot(q.x - end.x, q.z - end.z) < Math.hypot(p.x - end.x, p.z - end.z) ? q : p))
       const length = Math.hypot(end.x - from.x, end.z - from.z)
       if (length < 20) continue
       // Through a few points pushed aside, for its bends.
@@ -762,6 +973,7 @@ export function makeWorld(seed: string): World {
       const tx = Math.floor(x / TILE)
       const tz = Math.floor(z / TILE)
       const g = tileOf(x, z)
+      if (under[Math.max(0, Math.min(TILES - 1, tz)) * TILES + Math.max(0, Math.min(TILES - 1, tx))]) return false
       return g === GRASS || (loose && (g === SAND || (g === HILL && height[tz * TILES + tx]! < 16)))
     }
     for (let attempt = 0; attempt < 400; attempt++) {
@@ -841,7 +1053,7 @@ export function makeWorld(seed: string): World {
           const x = p.x + Math.cos(p.a) * d - Math.sin(p.a) * 5 * side
           const z = p.z + Math.sin(p.a) * d + Math.cos(p.a) * 5 * side
           const g = tileOf(x, z)
-          if (g === WATER || g === URBAN || g === PIER || (g === PAVED && !bridge[Math.floor(z / TILE) * TILES + Math.floor(x / TILE)] && highway.some(h => Math.hypot(h.x - x, h.z - z) < 11))) score -= 10
+          if (g === WATER || g === URBAN || g === PIER || under[Math.floor(z / TILE) * TILES + Math.floor(x / TILE)] === 1) score -= 10
           if (bridge[Math.floor(z / TILE) * TILES + Math.floor(x / TILE)]) score -= 10
         }
         return score
@@ -870,6 +1082,7 @@ export function makeWorld(seed: string): World {
       for (let x = 36; x < SIZE - 36; x += 4) {
         let open = true
         for (let dz = -22; dz <= 22 && open; dz += 4) for (let dx = -32; dx <= 32 && open; dx += 4) if (tileOf(x + dx, z + dz) !== WATER || bridge[Math.floor((z + dz) / TILE) * TILES + Math.floor((x + dx) / TILE)]) open = false
+        for (let dz = -22; dz <= 22 && open; dz += 4) for (let dx = -32; dx <= 32 && open; dx += 4) if (under[Math.floor((z + dz) / TILE) * TILES + Math.floor((x + dx) / TILE)]) open = false
         if (!open) continue
         const d = Math.hypot(x - from.x, z - from.z)
         if (d < best) { best = d; anchorage = { x, z } }
@@ -888,6 +1101,7 @@ export function makeWorld(seed: string): World {
       const onHill = g === HILL && height[k]! < 20
       // Forests where the woods run thick, a lone tree now and then on the meadows.
       const thick = Math.max(0, Math.min(1, (woods(x, z) - 0.45) * 2.2))
+      if (under[k]) continue
       if (!(g === GRASS || onHill) || random.next() > thick * (onHill ? 0.4 : 0.55) + 0.025) continue
       const near = [[x - 3, z], [x + 3, z], [x, z - 3], [x, z + 3]].every(([a, b]) => tileOf(a!, b!) === g || tileOf(a!, b!) === HILL)
       if (!near) continue
@@ -916,7 +1130,7 @@ export function makeWorld(seed: string): World {
     block.bounds = b
   }
   return {
-    blocks, ground, height, roads, parks, piers, cuts, stashes, vehicles, base, runway, anchorage, highway, highwayLoop, spokes, ramps, links, stations, rail, railLoop, railAt, paths, bridge, verge,
+    blocks, ground, height, roads, parks, piers, cuts, stashes, vehicles, base, runway, anchorage, highways, ramps, pillars, links, stations, rail, railLoop, railAt, paths, bridge, verge,
     bank: front(special.bank),
     gunshop: front(special.gunshop),
     hospital: front(special.hospital),
@@ -925,6 +1139,48 @@ export function makeWorld(seed: string): World {
     givers: [front(special.giver0), front(special.giver1), front(special.giver2)],
     garages: [front(special.garage0), front(special.garage1), front(special.garage2)],
   }
+}
+
+/** A block of family houses: two rows of three, each in its garden behind a front lawn, hedges between, a tree and now and then a pool out back. */
+function suburb(into: Building[], random: Random, inner: Rect) {
+  const w = (inner.x1 - inner.x0) / 3
+  const mid = (inner.z0 + inner.z1) / 2
+  for (const north of [true, false]) {
+    for (let k = 0; k < 3; k++) {
+      const x0 = inner.x0 + w * k
+      const x1 = x0 + w
+      const width = 9 + random.next() * 3.5
+      const depth = 7.5 + random.next() * 2.5
+      const cx = (x0 + x1) / 2 + (random.next() - 0.5) * 2
+      // Set back behind its front lawn, facing the street.
+      const z0 = north ? inner.z0 + 5 : inner.z1 - 5 - depth
+      into.push({ x0: cx - width / 2, z0, x1: cx + width / 2, z1: z0 + depth, h: 3.6 + random.next() * 1.8, color: random.pick(SUBURB), kind: 'house' })
+      // The garden behind: a tree, perhaps a pool.
+      const gz = north ? z0 + depth + (mid - z0 - depth) / 2 : (mid + z0) / 2
+      if (random.next() < 0.3) into.push({ x0: cx - 3, z0: gz - 1.8, x1: cx + 3, z1: gz + 1.8, h: 0.05, color: '#4fb3d9', kind: 'pond' })
+      else {
+        const tx = x0 + 3 + random.next() * (w - 6)
+        into.push({ x0: tx - 0.5, z0: gz - 0.5, x1: tx + 0.5, z1: gz + 0.5, h: 4 + random.next() * 3, color: random.pick(TREES), kind: 'tree' })
+      }
+      // A hedge between neighbours' gardens.
+      if (k > 0) into.push({ x0: x0 - 0.35, z0: north ? z0 + depth + 1 : mid + 0.5, x1: x0 + 0.35, z1: north ? mid - 0.5 : z0 - 1, h: 1.3, color: '#3f7a35', kind: 'hedge' })
+    }
+  }
+  // And one along the back, between the two rows.
+  into.push({ x0: inner.x0 + 1, z0: mid - 0.4, x1: inner.x1 - 1, z1: mid + 0.4, h: 1.3, color: '#3f7a35', kind: 'hedge' })
+}
+
+/** An empty lot in the run-down streets: a wrecked car, junk, a barrel burning, a chain-link fence along part of it. */
+function junkYard(into: Building[], random: Random, lot: Rect) {
+  const cx = (lot.x0 + lot.x1) / 2
+  const cz = (lot.z0 + lot.z1) / 2
+  if (lot.x1 - lot.x0 > 7 && lot.z1 - lot.z0 > 5) into.push({ x0: cx - 2.2, z0: cz - 1, x1: cx + 2.2, z1: cz + 1, h: 1.3, color: random.pick(['#7a4a2a', '#5a5f66', '#6b3a3a']), kind: 'wreck' })
+  if (random.next() < 0.7) {
+    const x = lot.x0 + 1.5 + random.next() * Math.max(0, lot.x1 - lot.x0 - 3)
+    const z = random.next() < 0.5 ? lot.z0 + 1.2 : lot.z1 - 1.2
+    into.push({ x0: x - 0.45, z0: z - 0.45, x1: x + 0.45, z1: z + 0.45, h: 1.1, color: '#6b4a2f', kind: 'barrel' })
+  }
+  if (random.next() < 0.6) into.push({ x0: lot.x0 + 0.6, z0: lot.z0 + 0.4, x1: lot.x1 - 0.6, z1: lot.z0 + 0.6, h: 2.2, color: '#8a9096', kind: 'fence' })
 }
 
 function trees(into: Building[], random: Random, area: Rect, count: number) {
@@ -1157,4 +1413,154 @@ export function surface(world: World, x: number, z: number): number {
   const v = fz - iz
   const at = (a: number, b: number) => h[b * n + a]!
   return (at(ix, iz) * (1 - u) + at(ix + 1, iz) * u) * (1 - v) + (at(ix, iz + 1) * (1 - u) + at(ix + 1, iz + 1) * u) * v
+}
+
+// ── Decks: the highways and ramps, driven on at their own height ──
+
+type Seg = { ax: number; az: number; dx: number; dz: number; len2: number; ya: number; yb: number; half: number; median: boolean }
+/** A deck under or near a point: its height there, how far the point is from its middle line (and which way), half its width. */
+export type Deck = { y: number; d: number; nx: number; nz: number; half: number; median: boolean }
+const CELL = 24
+const deckCells = new WeakMap<World, { segs: Map<number, Seg[]>; pillars: Map<number, Pillar[]> }>()
+const cellKey = (cx: number, cz: number) => (cz + 64) * 4096 + cx + 64
+function deckIndex(world: World) {
+  let found = deckCells.get(world)
+  if (found) return found
+  found = { segs: new Map(), pillars: new Map() }
+  const put = <T>(map: Map<number, T[]>, item: T, x0: number, z0: number, x1: number, z1: number) => {
+    for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) {
+      for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) {
+        const key = cellKey(cx, cz)
+        const list = map.get(key)
+        if (list) list.push(item)
+        else map.set(key, [item])
+      }
+    }
+  }
+  for (const way of [...world.highways, ...world.ramps]) {
+    for (let k = 0; k < way.line.length - 1; k++) {
+      const a = way.line[k]!
+      const b = way.line[k + 1]!
+      const seg: Seg = { ax: a.x, az: a.z, dx: b.x - a.x, dz: b.z - a.z, len2: (b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1e-6, ya: way.y[k]!, yb: way.y[k + 1]!, half: way.half, median: way.median }
+      const pad = way.half + 3
+      put(found.segs, seg, Math.min(a.x, b.x) - pad, Math.min(a.z, b.z) - pad, Math.max(a.x, b.x) + pad, Math.max(a.z, b.z) + pad)
+    }
+  }
+  for (const p of world.pillars) put(found.pillars, p, p.x - p.r - 3, p.z - p.r - 3, p.x + p.r + 3, p.z + p.r + 3)
+  deckCells.set(world, found)
+  return found
+}
+
+/** The decks within [reach] of their edge from (x, z). */
+export function decksAt(world: World, x: number, z: number, reach = 0): Deck[] {
+  const segs = deckIndex(world).segs.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))
+  if (!segs) return []
+  const out: Deck[] = []
+  for (const s of segs) {
+    const t = Math.max(0, Math.min(1, ((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.len2))
+    const qx = s.ax + s.dx * t
+    const qz = s.az + s.dz * t
+    const d = Math.hypot(x - qx, z - qz)
+    if (d > s.half + reach) continue
+    out.push({ y: s.ya + (s.yb - s.ya) * t, d, nx: d > 1e-6 ? (x - qx) / d : -s.dz / Math.sqrt(s.len2), nz: d > 1e-6 ? (z - qz) / d : s.dx / Math.sqrt(s.len2), half: s.half, median: s.median })
+  }
+  return out
+}
+
+/** The height of what one standing at (x, z) at height [level] stands on now: a deck near that height, or the ground. */
+export function deckLevel(world: World, x: number, z: number, level: number): number {
+  let best: number | undefined
+  for (const deck of decksAt(world, x, z)) {
+    if (Math.abs(deck.y - level) <= STEP && (best === undefined || Math.abs(deck.y - level) < Math.abs(best - level))) best = deck.y
+  }
+  if (best !== undefined) return best
+  return level >= STEP ? level : 0
+}
+
+/** The highest deck over (x, z), if there is one: what a camera looks down on. */
+export function deckTop(world: World, x: number, z: number): number {
+  let top = 0
+  for (const deck of decksAt(world, x, z)) top = Math.max(top, deck.y)
+  return top
+}
+
+/**
+ * [collide], for one at height [level]: up on a deck only its barriers stop it, at its edges and
+ * down a highway's middle; on the ground the pillars and any deck too low to pass under do too.
+ */
+export function collideAt(world: World, x: number, z: number, r: number, level: number, boat = false): Push {
+  let nx = 0
+  let nz = 0
+  let hit = false
+  const median = (decks: Deck[]) => {
+    for (const deck of decks) {
+      if (!deck.median || Math.abs(deck.y - level) > STEP || deck.d >= 0.35 + r) continue
+      const by = 0.35 + r - deck.d
+      x += deck.nx * by
+      z += deck.nz * by
+      nx += deck.nx
+      nz += deck.nz
+      hit = true
+    }
+  }
+  if (level >= STEP && !boat) {
+    const near = decksAt(world, x, z, r + 1).filter(deck => Math.abs(deck.y - level) < 2.2)
+    // Inside the deck it is most inside: pushed back in if over its edge.
+    let best: Deck | undefined
+    for (const deck of near) if (!best || deck.half - deck.d > best.half - best.d) best = deck
+    if (best) {
+      const over = best.d + r - best.half
+      if (over > 0) {
+        x -= best.nx * over
+        z -= best.nz * over
+        nx -= best.nx
+        nz -= best.nz
+        hit = true
+      }
+    }
+    median(near)
+    if (x < r) { x = r; nx += 1; hit = true }
+    if (z < r) { z = r; nz += 1; hit = true }
+    if (x > SIZE - r) { x = SIZE - r; nx -= 1; hit = true }
+    if (z > SIZE - r) { z = SIZE - r; nz -= 1; hit = true }
+    const length = Math.hypot(nx, nz) || 1
+    return { x, z, nx: nx / length, nz: nz / length, hit }
+  }
+  const push = collide(world, x, z, r, boat)
+  x = push.x
+  z = push.z
+  hit = push.hit
+  nx = push.nx
+  nz = push.nz
+  if (boat) return push
+  for (const p of deckIndex(world).pillars.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) {
+    if (p.top < level + 1) continue
+    const dx = x - p.x
+    const dz = z - p.z
+    const d = Math.hypot(dx, dz)
+    if (d >= p.r + r) continue
+    const ux = d > 1e-6 ? dx / d : 1
+    const uz = d > 1e-6 ? dz / d : 0
+    x = p.x + ux * (p.r + r)
+    z = p.z + uz * (p.r + r)
+    nx += ux
+    nz += uz
+    hit = true
+  }
+  const near = decksAt(world, x, z, r)
+  // The side of a deck too high to step onto and too low to pass under.
+  for (const deck of near) {
+    if (deck.y - level <= STEP || deck.y - level >= CLEAR) continue
+    if (near.some(other => Math.abs(other.y - level) <= STEP && other.d < other.half)) continue
+    const by = deck.half + r - deck.d
+    if (by <= 0) continue
+    x += deck.nx * by
+    z += deck.nz * by
+    nx += deck.nx
+    nz += deck.nz
+    hit = true
+  }
+  median(near)
+  const length = Math.hypot(nx, nz) || 1
+  return { x, z, nx: nx / length, nz: nz / length, hit }
 }

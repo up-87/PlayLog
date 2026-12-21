@@ -33,6 +33,8 @@ const SHAPES = 4
 export class Boxes {
   parts: Float32Array[]
   counts: number[]
+  /** Added to the height of everything put in: for drawing what stands on a deck at its height. */
+  lift = 0
 
   constructor(capacity = 1024) {
     this.parts = Array.from({ length: SHAPES }, (_, k) => new Float32Array((k ? Math.max(64, capacity >> 2) : capacity) * STRIDE))
@@ -77,7 +79,7 @@ export class Boxes {
     }
     const o = n * STRIDE
     data[o] = x
-    data[o + 1] = y + sy / 2
+    data[o + 1] = y + sy / 2 + this.lift
     data[o + 2] = z
     data[o + 3] = sx
     data[o + 4] = sy
