@@ -344,19 +344,16 @@ const buildTip = (what: Build) =>
       </button>
     </div>
 
-    <!-- What to do now, and the dice. -->
-    <div class="flex h-10 shrink-0 items-center gap-2 border-2 border-foreground/80 px-2" :style="{ background: over ? undefined : `color-mix(in srgb, ${SEAT_COLORS[now]} 22%, transparent)` }">
-      <span class="size-3 shrink-0 border-2 border-black/70" :style="{ background: SEAT_COLORS[now] }" />
-      <p class="m-0 min-w-0 flex-1 truncate text-sm font-black" role="status" aria-live="polite" data-banner>{{ banner }}</p>
-      <span v-if="game.dice" v-tooltip="t('games.colony.tips.dice', { n: game.dice[0] + game.dice[1] })" class="flex gap-1" data-dice>
-        <span v-for="(die, index) in game.dice" :key="`${index}-${game.nextEntry}`" class="colony-roll grid size-7 place-items-center rounded-md border-2 border-black/70 font-mono text-base font-black" :class="game.dice[0] + game.dice[1] === 7 ? 'bg-red-600 text-white' : 'bg-white text-black'">{{ die }}</span>
-      </span>
-      <button type="button" class="border border-foreground/40 px-1 text-sm" v-tooltip="t('games.colony.logTitle')" :aria-label="t('games.colony.logTitle')" data-open-log @click="panel = panel === 'log' ? undefined : 'log'">📜</button>
-    </div>
-
     <!-- The map, with the panels over it. -->
     <div class="relative min-h-0 flex-1">
+      <!-- The map's own box, as wide as it is drawn: the dice and the log sit in its sea's corners. -->
+      <div class="relative mx-auto aspect-[106/98] h-full max-w-full">
       <ColonyBoard :game="game" :targets="targets" :flash="flash" :version="version" @vertex="onVertex" @edge="onEdge" @tile="onTile" />
+      <span v-if="game.dice" v-tooltip="t('games.colony.tips.dice', { n: game.dice[0] + game.dice[1] })" class="absolute top-1.5 left-1.5 flex gap-1" data-dice>
+        <span v-for="(die, index) in game.dice" :key="`${index}-${game.nextEntry}`" class="colony-roll grid size-7 place-items-center rounded-md border-2 border-black/70 font-mono text-base font-black" :class="game.dice[0] + game.dice[1] === 7 ? 'bg-red-600 text-white' : 'bg-white text-black'">{{ die }}</span>
+      </span>
+      <button type="button" class="absolute top-1.5 right-1.5 grid size-8 place-items-center border-2 border-white/40 bg-black/50 text-sm" v-tooltip="t('games.colony.logTitle')" :aria-label="t('games.colony.logTitle')" data-open-log @click="panel = panel === 'log' ? undefined : 'log'">📜</button>
+      </div>
 
       <!-- Dropping cards to a 7. -->
       <div v-if="owed > 0" class="absolute inset-0 z-10 flex overflow-y-auto bg-black/60 p-2" data-discard>
@@ -495,6 +492,10 @@ const buildTip = (what: Build) =>
         <button type="button" class="flex-1 border-2 border-foreground bg-primary px-3 font-black text-primary-foreground" data-roll @click="roll">🎲 {{ t('games.colony.roll') }}</button>
         <button v-tooltip="t('games.colony.patchCards')" type="button" class="border-2 border-foreground px-3 font-black disabled:opacity-40" :disabled="!cardCount" :aria-label="t('games.colony.tips.cards', { count: cardCount })" data-open-cards @click="panel = 'cards'">🃏{{ cardCount }}</button>
       </div>
+      <div v-else-if="yours && game.phase.kind === 'main' && placing" class="flex h-11 items-center gap-2">
+        <p class="m-0 min-w-0 flex-1 text-sm leading-tight font-black" role="status" aria-live="polite" data-banner>{{ BUILD_ICON[placing] }} {{ banner }}</p>
+        <button type="button" class="grid size-11 shrink-0 place-items-center border-2 border-foreground/70 text-lg" v-tooltip="t('games.colony.close')" :aria-label="t('games.colony.close')" data-cancel-placing @click="placing = undefined">✕</button>
+      </div>
       <div v-else-if="yours && game.phase.kind === 'main'" class="grid h-11 grid-cols-7 gap-1">
         <button
           v-for="what in builds"
@@ -521,7 +522,10 @@ const buildTip = (what: Build) =>
           <span class="text-lg leading-none">⏭️</span>
         </button>
       </div>
-      <div v-else class="grid h-11 place-items-center text-xs font-bold text-muted-foreground" data-waiting>{{ over ? '' : yours ? banner : '•••' }}</div>
+      <div v-else class="flex h-11 items-center gap-2 px-1" data-waiting>
+        <span class="size-3 shrink-0 border-2 border-black/70" :style="{ background: SEAT_COLORS[over ? (game.phase as { winner: number }).winner : now] }" />
+        <p class="m-0 min-w-0 flex-1 text-sm leading-tight font-black" :class="{ 'text-muted-foreground': !yours && !over }" role="status" aria-live="polite" data-banner>{{ banner }}</p>
+      </div>
     </div>
   </div>
 </template>
