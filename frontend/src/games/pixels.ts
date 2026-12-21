@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
 
 /** Draws [rows] of pixels with its top left at [left], [top]; a letter is a colour, a dot is nothing. */
 export function sprite(context: CanvasRenderingContext2D, rows: readonly string[], left: number, top: number, colors: Record<string, string>) {
@@ -62,14 +62,19 @@ export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: num
     return { x: ((clientX - box.left) / box.width) * width, y: ((clientY - box.top) / box.height) * height }
   }
 
-  onMounted(() => {
+  function attach(element: HTMLCanvasElement) {
+    observer?.disconnect()
     observer = new ResizeObserver(fit)
-    const element = canvas.value!
     observer.observe(element.parentElement!)
     const area = element.closest('[data-game-area]')
     if (area) observer.observe(area)
     fit()
+  }
+  // The canvas may come later, or come and go (a game showing a map or a menu first): the screen follows it.
+  onMounted(() => {
+    if (canvas.value) attach(canvas.value)
   })
+  watch(canvas, element => (element ? attach(element) : observer?.disconnect()), { flush: 'post' })
   onBeforeUnmount(() => observer?.disconnect())
 
   return { draw, toScreen, fit }
