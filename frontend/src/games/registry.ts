@@ -146,6 +146,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'checkers', kind: 'board', icon: '⛀', seeded: false, load: () => import('./checkers/CheckersGame.vue') },
   { id: 'reversi', kind: 'board', icon: '⚫', seeded: false, load: () => import('./reversi/ReversiGame.vue') },
   { id: 'mill', kind: 'board', icon: '⭕', seeded: false, load: () => import('./mill/MillGame.vue') },
+  { id: 'backgammon', kind: 'board', icon: '🎲', seeded: false, load: () => import('./backgammon/BackgammonGame.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],

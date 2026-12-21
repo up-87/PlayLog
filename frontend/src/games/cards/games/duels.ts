@@ -7,6 +7,7 @@ import * as tttRules from '../../ttt/logic'
 import * as reversiRules from '../../reversi/logic'
 import * as checkersRules from '../../checkers/logic'
 import * as millRules from '../../mill/logic'
+import * as backgammonRules from '../../backgammon/logic'
 import type { Rng } from '../engine/card-engine'
 import { note, type BaseState, type CardGame, type GameEnd, type Seat } from '../engine/types'
 
@@ -368,6 +369,58 @@ export const mill: CardGame<MillState, millRules.Move> = {
   view: state => state,
   waiting: state => (state.over ? [] : [state.turn]),
   bot: (state, _seat, level, rng) => millRules.computerMove(state.position, level, randomOf(rng)),
+  ended: state => (state.over ? duelEnd(state.seats, state.winner) : undefined),
+  finish: state => duelEnd(state.seats, state.over ? state.winner : undefined),
+}
+
+// ---- Backgammon ----
+
+/** [position] is where the turn began; [roll] the dice to play; [passed] the seat whose last roll could not be played. */
+export type BackgammonState = DuelState & { position: backgammonRules.Position; roll: [number, number]; last?: backgammonRules.Step[]; passed?: { seat: number; roll: [number, number] } }
+
+/** Hands the turn on with a new roll, passing again for as long as a roll cannot be played. */
+function nextBackgammonRoll(state: BackgammonState, rng: Rng) {
+  state.passed = undefined
+  for (;;) {
+    state.turn = seatOf(state, state.position.turn)
+    state.roll = backgammonRules.roll(rng)
+    if (backgammonRules.legalSteps(state.position, state.roll, []).length) return
+    state.passed = { seat: state.turn, roll: state.roll }
+    note(state, 'cards.events.noMove', { who: state.turn })
+    state.position = { ...state.position, turn: backgammonRules.rival(state.position.turn) }
+  }
+}
+
+export const backgammon: CardGame<BackgammonState, { steps: backgammonRules.Step[] }> = {
+  id: 'backgammon',
+  icon: '🎲',
+  gambling: false,
+  players: [2, 2],
+  options: [],
+  setup: (seats, _options, { rng }) => ({ ...duelBase(seats, rng), position: backgammonRules.start(1), roll: backgammonRules.openingRoll(rng).roll }),
+  act(state, seat, action, rng) {
+    const problem = notYourTurn(state, seat)
+    if (problem) return problem
+    const steps = Array.isArray(action?.steps) ? action.steps : []
+    const played: backgammonRules.Step[] = []
+    for (const step of steps) {
+      const legal = backgammonRules.legalSteps(state.position, state.roll, played).find(each => each.from === step?.from && each.to === step?.to && each.die === step?.die)
+      if (!legal) return 'cards.errors.notAllowed'
+      played.push(legal)
+    }
+    const after = played.reduce(backgammonRules.applyStep, state.position)
+    if (backgammonRules.legalSteps(state.position, state.roll, played).length && !backgammonRules.outcome(after)) return 'cards.errors.notAllowed'
+    state.position = backgammonRules.playTurn(state.position, played)
+    state.last = played
+    state.seq++
+    const result = backgammonRules.outcome(state.position)
+    if (result) won(state, seatOf(state, result.winner))
+    else nextBackgammonRoll(state, rng)
+    return undefined
+  },
+  view: state => state,
+  waiting: state => (state.over ? [] : [state.turn]),
+  bot: (state, _seat, level, rng) => ({ steps: backgammonRules.computerPlay(state.position, state.roll, level, randomOf(rng)) }),
   ended: state => (state.over ? duelEnd(state.seats, state.winner) : undefined),
   finish: state => duelEnd(state.seats, state.over ? state.winner : undefined),
 }

@@ -1308,7 +1308,8 @@
       "announceRe": "{who}: Re!",
       "announceKontra": "{who}: Kontra!",
       "wordWas": "Es war: {word}",
-      "guessedIt": "{who} hat es!"
+      "guessedIt": "{who} hat es!",
+      "noMove": "{who} kann nicht ziehen"
     },
     "botSeats": "Bots nehmen die freien Plätze ({count}).",
     "unfitGames": "Spiele, die mit eurer jetzigen Spielerzahl nicht gehen ({count})",
@@ -4012,6 +4013,32 @@
         "Tschu tschu. Autsch.",
         "Merke: Züge sind größer als ich."
       ]
+    }
+  },
+  "backgammon": {
+    "name": "Backgammon",
+    "description": "Bring deine fünfzehn Steine mit den Würfeln nach Hause und würfle sie hinaus; ein einzelner Stein des anderen fliegt.",
+    "board": "Backgammon-Brett",
+    "point": "Zunge {point}",
+    "bar": "Bar",
+    "off": "Hinausgespielt",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "pips": "{count} Augen",
+    "done": "Fertig",
+    "confirm": "tippe Fertig",
+    "noMove": "{player}: mit diesem Wurf kein Zug",
+    "win": {
+      "1": "",
+      "2": "Gammon!",
+      "3": "Backgammon!"
+    },
+    "guide": {
+      "goal": "Bring alle fünfzehn Steine vor dem anderen nach Hause und spiele sie hinaus.",
+      "how": "Würfeln und ziehen: Jeder Würfel zieht einen Stein so viele Zungen weiter, gegen den Uhrzeigersinn zu deinem Heimfeld unten rechts; ein Pasch zählt viermal. Wo der andere zwei oder mehr Steine hat, darfst du nicht hin. Triffst du einen einzelnen Stein des anderen, kommt er auf die Bar und muss erst wieder in deinem Heimfeld einziehen, bevor er sonst etwas ziehen darf. Sind alle deine Steine zu Hause, spielst du sie hinaus. Beide Würfel müssen gesetzt werden, wenn es geht (geht nur einer, dann der größere). Tippe einen Stein, dann eine leuchtende Zunge; Zurück nimmt einen Würfel zurück, Fertig beendet den Zug. Gewinnst du, bevor der andere einen Stein hinausgespielt hat, ist es ein Gammon, steht noch einer von ihm auf der Bar oder in deinem Heimfeld, ein Backgammon. Gelb beginnt. Zu zweit spielt ihr abwechselnd auf diesem Gerät, oder jeder am eigenen Handy über die Lobby auf der Startseite.",
+      "easy": "Der Computer zieht oft irgendwas.",
+      "medium": "Er wägt Rennen, eigene Punkte und einzelne Steine ab.",
+      "hard": "Er zählt die Würfe, die jeden einzelnen Stein treffen würden, und zieht nie zufällig."
     }
   }
 }

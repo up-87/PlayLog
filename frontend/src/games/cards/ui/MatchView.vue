@@ -56,6 +56,7 @@ const BOARDS: Record<CardGameId, ReturnType<typeof defineAsyncComponent>> = {
   checkers: defineAsyncComponent(() => import('./boards/CheckersTable.vue')),
   reversi: defineAsyncComponent(() => import('./boards/ReversiTable.vue')),
   mill: defineAsyncComponent(() => import('./boards/MillTable.vue')),
+  backgammon: defineAsyncComponent(() => import('./boards/BackgammonTable.vue')),
 }
 
 // ---- The clock of a turn that runs out ----

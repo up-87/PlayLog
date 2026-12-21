@@ -211,10 +211,10 @@ describe('the table', () => {
     await layer.vm.$nextTick()
     // Three people: the games of two are not offered.
     expect(layer.find('[data-pick="chess"]').exists()).toBe(false)
-    expect(layer.get('[data-unfit-toggle]').text()).toBe("Games that don't work with your current number of players (7)")
+    expect(layer.get('[data-unfit-toggle]').text()).toBe("Games that don't work with your current number of players (8)")
     expect(layer.find('[data-unfit]').exists()).toBe(false)
     await layer.get('[data-unfit-toggle]').trigger('click')
-    expect(layer.findAll('[data-unfit-game]').map(each => each.attributes('data-unfit-game'))).toEqual(['four', 'chess', 'fleet', 'ttt', 'checkers', 'reversi', 'mill'])
+    expect(layer.findAll('[data-unfit-game]').map(each => each.attributes('data-unfit-game'))).toEqual(['four', 'chess', 'fleet', 'ttt', 'checkers', 'reversi', 'mill', 'backgammon'])
     // Hearts needs four: a bot takes the empty seat.
     expect(layer.get('[data-pick="hearts"] [data-bot-seats]').text()).toBe('🤖 +1')
     expect(layer.find('[data-pick="colormatch"] [data-bot-seats]').exists()).toBe(false)

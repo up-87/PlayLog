@@ -1308,7 +1308,8 @@
       "announceRe": "{who}: Re!",
       "announceKontra": "{who}: Kontra!",
       "wordWas": "It was: {word}",
-      "guessedIt": "{who} got it!"
+      "guessedIt": "{who} got it!",
+      "noMove": "{who} can’t move"
     },
     "botSeats": "Bots take the empty seats ({count}).",
     "unfitGames": "Games that don't work with your current number of players ({count})",
@@ -4012,6 +4013,32 @@
         "Choo choo. Ouch.",
         "Note to self: trains are bigger than me."
       ]
+    }
+  },
+  "backgammon": {
+    "name": "Backgammon",
+    "description": "Race your fifteen checkers home by the dice and bear them off; hit a lone one to send it back.",
+    "board": "Backgammon board",
+    "point": "Point {point}",
+    "bar": "Bar",
+    "off": "Borne off",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "pips": "{count} pips",
+    "done": "Done",
+    "confirm": "tap Done",
+    "noMove": "{player}: no move with this roll",
+    "win": {
+      "1": "",
+      "2": "Gammon!",
+      "3": "Backgammon!"
+    },
+    "guide": {
+      "goal": "Be the first to bring all fifteen checkers home and bear them off.",
+      "how": "Roll and move: each die moves one checker that many points, round against the clock to your home at the bottom right; a double plays four times. You may not land where the other has two or more. Land on a lone checker of the other’s to hit it: it goes to the bar and must come in again in your home before they move anything else. Once all yours are home, bear them off. Both dice must be played if they can be (if only one can, the larger). Tap a checker, then a lit point; Undo takes a die back, Done ends your turn. Winning before the other bore off any is a gammon, with one of theirs still on the bar or in your home a backgammon. Yellow opens. Two players can take turns on this device, or each play on their own phone from the lobby on the home page.",
+      "easy": "The computer often plays any move.",
+      "medium": "It weighs the race, its points and its lone checkers.",
+      "hard": "It counts the rolls that would hit each lone checker, and never plays at random."
     }
   }
 }
