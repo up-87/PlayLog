@@ -71,6 +71,8 @@ const SPEAKER_COLORS: Record<string, string> = { 0: GIVER_COLORS[0], 1: GIVER_CO
 const WEAPON_ICONS: Record<Weapon, string> = { fists: '👊', pistol: '🔫', smg: '🔫', shotgun: '🔫' }
 
 function onKey(event: KeyboardEvent) {
+  // With ⌘ down the browser sends no key-up for letters: let go of everything rather than hold one for ever.
+  if (event.key === 'Meta') { releaseAll(); return }
   if (notForGame(event) || !GAME_KEYS.has(event.key)) return
   event.preventDefault()
   if (event.type === 'keydown') {
@@ -79,16 +81,21 @@ function onKey(event: KeyboardEvent) {
     if (SWAP.includes(event.key) && !event.repeat) swapPressed = true
     const digit = ['1', '2', '3'].indexOf(event.key)
     if (digit >= 0 && !event.repeat && city.shop) shopBuy(GUNS[digit]!)
-    held.add(event.key)
+    held.add(keyOf(event.key))
   } else {
-    held.delete(event.key)
+    held.delete(keyOf(event.key))
   }
 }
 /** The 🚗 button: in or out at the next step. */
 function pressEnter() {
   enterPressed = true
 }
-const any = (keys: string[]) => keys.some(key => held.has(key))
+/**
+ * A letter in one case whatever Shift does: pressing A, then Shift to sprint, then letting go sends
+ * key-down "a" but key-up "A", which once left the turn held and the player spinning.
+ */
+const keyOf = (key: string) => (key.length === 1 ? key.toLowerCase() : key)
+const any = (keys: string[]) => keys.some(key => held.has(keyOf(key)))
 
 /** The stick under the left thumb: where it went down and how far it has moved since, −1 to 1 each way. */
 const stick = reactive({ active: false, pointer: -1, ox: 0, oy: 0, x: 0, y: 0 })
