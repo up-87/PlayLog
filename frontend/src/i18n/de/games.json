@@ -4290,25 +4290,37 @@
   },
   "fowl": {
     "name": "Flatterjagd",
-    "description": "Enten über der Wiese: zielen, schießen, nachladen und über die Landschaft schwenken, bevor die Zeit abläuft.",
+    "description": "Enten über der Wiese, Möwen am Strand, Tauben über den Dächern: zielen, schießen, nachladen und schwenken, bevor die Zeit abläuft.",
     "best": "Rekord {score}",
     "reload": "Nachladen",
     "left": "Nach links schauen",
     "right": "Nach rechts schauen",
     "guide": {
       "goal": "Hol in 90 Sekunden so viele Punkte wie möglich.",
-      "how": "Enten fliegen in drei Entfernungen vorbei: nahe sind groß und bringen 5, mittlere 10, die kleinen fernen 25. Eine goldene Ente bringt 100, ein Ballon 10 Sekunden mehr. Triff nicht die Schafe: Das kostet 25. Die Flinte fasst nur ein paar Patronen; nachladen mit der rechten Maustaste, Leertaste oder R, dem Knopf Nachladen oder durch Antippen der Patronen in der Ecke. Die Wiese ist breiter als der Bildschirm: Fahr mit dem Fadenkreuz an den Rand, nimm die Pfeiltasten oder A/D, die Pfeilknöpfe oder wisch mit dem Finger darüber. Mit der Maus klicken zum Schießen, auf dem Handy tippen. Gemetzel!, vor dem Spiel eingeschaltet, tauscht die Flinte gegen ein Maschinengewehr: Maustaste, Leertaste oder Finger gedrückt halten zum Feuern, nie nachladen, und doppelt so viele Enten fliegen; so ein Spiel zählt für keinen Rekord.",
+      "how": "Enten fliegen in drei Entfernungen vorbei: nahe sind groß und bringen 5, mittlere 10, die kleinen fernen 25. Eine goldene Ente bringt 100, ein Ballon 10 Sekunden mehr. Triff nicht die Tiere am Boden: Das kostet 25. Die Flinte fasst nur ein paar Patronen; nachladen mit der rechten Maustaste, Leertaste oder R, dem Knopf Nachladen oder durch Antippen der Patronen in der Ecke. Die Szene ist breiter als der Bildschirm: Fahr mit dem Fadenkreuz an den Rand, nimm die Pfeiltasten oder A/D, die Pfeilknöpfe oder wisch mit dem Finger darüber. Mit der Maus klicken zum Schießen, auf dem Handy tippen. Gemetzel!, vor dem Spiel eingeschaltet, tauscht die Flinte gegen ein Maschinengewehr: Maustaste, Leertaste oder Finger gedrückt halten zum Feuern, nie nachladen, und doppelt so viele Enten fliegen; so ein Spiel zählt für keinen Rekord. Jedes Spiel bekommt einen Ort (Land, Küste oder Stadt) und eine Tageszeit: neblige Morgen, helle Mittage, Abende, die in die Dämmerung übergehen, und Nächte, in denen nur dein Fadenkreuz leuchtet. Das Tier, das du nicht treffen sollst, wechselt mit dem Ort: Schafe, Krebse oder Katzen. Und die Landschaft hat ein paar Überraschungen: Schieß auf das, was aussieht, als könnte es antworten.",
       "easy": "10 Patronen, langsamere Enten.",
       "medium": "8 Patronen.",
       "hard": "6 Patronen, schnellere Enten, mehr davon."
     },
-    "carnageResult": "Gemetzel: {score} Punkte · {accuracy} % getroffen ({hits} von {shots} Schuss) · kein Rekord",
-    "result": "{score} Punkte · {accuracy} % getroffen ({hits} von {shots} Schuss)",
+    "carnageResult": "Gemetzel: {score} Punkte · {accuracy} % getroffen ({hits} von {shots} Schuss){eggs} · kein Rekord",
+    "result": "{score} Punkte · {accuracy} % getroffen ({hits} von {shots} Schuss){eggs}",
     "switches": {
       "carnage": {
         "name": "Gemetzel!",
         "hint": "Ein Maschinengewehr: gedrückt halten zum Feuern, kein Nachladen, doppelt so viele Enten. Kein Rekord."
       }
-    }
+    },
+    "places": {
+      "country": "Land",
+      "seaside": "Küste",
+      "city": "Stadt"
+    },
+    "times": {
+      "morning": "Morgen",
+      "noon": "Mittag",
+      "evening": "Abend",
+      "night": "Nacht"
+    },
+    "eggs": "Gefundene Easter Eggs"
   }
 }

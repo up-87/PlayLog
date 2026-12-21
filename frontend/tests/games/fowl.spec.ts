@@ -28,7 +28,7 @@ describe('Fowl Play', () => {
     expect(fp.shoot(game, 100, 50)).toEqual({ result: 'miss' })
     flyer(game, 1, 60, 40, 'gold')
     expect(fp.shoot(game, 60, 40)).toMatchObject({ points: 100 })
-    const sheep = flyer(game, 0, 30, 125, 'sheep')
+    const sheep = flyer(game, 0, 30, 125, 'critter')
     expect(fp.shoot(game, 30, 120)).toMatchObject({ points: -25 })
     expect(sheep.fleeing).toBe(true)
     expect(game.score).toBe(5 + 25 + 100 - 25)
@@ -61,7 +61,7 @@ describe('Fowl Play', () => {
     expect(game.shells).toBe(fp.RULES.hard.shells)
     while (!game.over) fp.step(game, 0.1)
     expect(game.time).toBe(0)
-    expect(game.targets.filter(target => target.kind === 'sheep').length).toBe(2)
+    expect(game.targets.filter(target => target.kind === 'critter').length).toBe(2)
   })
 })
 
@@ -78,5 +78,40 @@ describe('Fowl Play in carnage', () => {
     }
     const ducks = (g: fp.Game) => g.targets.filter(target => target.kind === 'duck').length
     expect(ducks(game)).toBeGreaterThan(ducks(plain))
+  })
+})
+
+describe('Fowl Play places, times of day and easter eggs', () => {
+  it('deals the place and the time of day from the seed, all of them in time', () => {
+    const deals = Array.from({ length: 60 }, (_, n) => fp.newGame(`S${n}`, 'medium'))
+    expect(new Set(deals.map(game => game.place))).toEqual(new Set(fp.PLACES))
+    expect(new Set(deals.map(game => game.daytime))).toEqual(new Set(fp.DAYTIMES))
+    expect(fp.newGame('S7', 'medium').place).toBe(deals[7]!.place)
+  })
+
+  it('pays for a spot of the scenery once, and answers every shot at it', () => {
+    const game = fp.newGame('X', 'medium')
+    game.targets = []
+    const sun = fp.spotsOf(game)[0]!
+    const x = sun.x - game.view * sun.parallax
+    expect(fp.shoot(game, x, sun.y)).toMatchObject({ result: 'spot', points: 10, egg: true })
+    expect(fp.shoot(game, x, sun.y)).toMatchObject({ result: 'spot', points: 0, egg: false })
+    expect(game.found).toEqual([sun.name])
+    expect(game.spotHit[sun.name]).toBeDefined()
+  })
+
+  it('QUACK gives the ducks party hats once; a saucer, if it comes, is worth 300', () => {
+    const game = fp.newGame('X', 'medium')
+    expect(fp.quack(game)).toBe(true)
+    expect(fp.quack(game)).toBe(false)
+    expect(game.party).toBe(true)
+    const seed = Array.from({ length: 40 }, (_, n) => `U${n}`).find(s => fp.newGame(s, 'easy').ufoAt >= 0)!
+    const ufoGame = fp.newGame(seed, 'easy')
+    while (!ufoGame.targets.some(target => target.kind === 'ufo')) fp.step(ufoGame, 0.1)
+    const ufo = ufoGame.targets.find(target => target.kind === 'ufo')!
+    ufo.x = 100 + ufoGame.view * fp.PARALLAX[2]!
+    ufoGame.reloading = 0
+    ufoGame.shells = ufoGame.maxShells
+    expect(fp.shoot(ufoGame, 100, ufo.y)).toMatchObject({ result: 'hit', points: 300, egg: true })
   })
 })
