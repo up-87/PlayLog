@@ -33,6 +33,7 @@ const title = computed(() => (game.value ? t(`games.${game.value}.name`) : t('ga
 const notice = computed(() => (session.notice ? t(`games.${session.notice}`) : ''))
 let noticeTimer: number | undefined
 const solo = computed(() => session.role === 'solo')
+const backLabel = computed(() => (solo.value ? t('games.title.back') : t('games.close')))
 
 // ---- Solo: how many bots, and dealing anew ----
 const soloGame = computed(() => (solo.value ? snapshot.value?.settings.game ?? null : null))
@@ -129,15 +130,16 @@ watch(() => session.snapshot?.last, last => {
     <!-- At least as tall as the screen, the game in the room left; held sideways or in full screen, the table uses the whole width. -->
     <div class="relative mx-auto flex min-h-full w-full flex-col gap-2 px-3 pt-2 pb-2 sm:px-6 short:gap-1 short:pt-1 short:pb-1">
       <header class="flex items-center gap-1.5 border-b-2 border-foreground/80 pb-1.5 short:pb-1">
+        <!-- Back where every game has it: solo to the game's title screen, the lobby to the page under it. -->
+        <button v-if="!session.role || solo" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" v-tooltip="backLabel" :aria-label="backLabel" data-table-close @click="close">←</button>
         <span class="hidden text-2xl leading-none sm:inline" aria-hidden="true">{{ game ? CARD_GAMES[game].icon : '🛋️' }}</span>
         <strong class="mr-auto min-w-0 truncate text-lg font-black">{{ title }}</strong>
-        <!-- Bots, rules and a new deal are on the title screen (⚙, Play): the bar keeps the log, full screen and closing. -->
+        <!-- Bots, rules and a new deal are on the title screen (⚙, Play): the bar keeps back, the log and full screen. -->
         <!-- What happened, as sentences: the board shows the moves, this tells them all. -->
         <button v-if="snapshot?.match" type="button" class="grid size-9 shrink-0 place-items-center border-2 text-base hover:border-primary" :class="tableLog.open ? 'border-foreground bg-primary' : 'border-foreground/70'" :aria-expanded="tableLog.open" :aria-label="t('games.cards.log')" v-tooltip="t('games.cards.log')" data-log-open @click="openLog">
           📜
         </button>
         <FullscreenButton />
-        <button v-if="!session.role || solo" type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary" v-tooltip="t('games.close')" :aria-label="t('games.close')" data-table-close @click="close">×</button>
       </header>
 
       <section v-if="tableLog.open && snapshot?.match" class="absolute inset-x-3 top-12 z-40 grid max-h-[min(70dvh,30rem)] grid-rows-[auto_1fr] border-2 border-foreground bg-card shadow-[4px_4px_0_var(--hard-shadow)] sm:left-auto sm:w-96 short:top-11" :aria-label="t('games.cards.log')" data-log @keydown.esc="tableLog.open = false">

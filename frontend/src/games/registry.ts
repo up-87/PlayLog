@@ -1,20 +1,26 @@
 import { defineComponent, h, inject, ref, type Component, type InjectionKey, type Ref } from 'vue'
 
+/**
+ * The play page's gifts to its game are keyed by registered symbols (Symbol.for): the dev server,
+ * swapping this file while a game is open, makes them anew, and a plain Symbol would then no longer
+ * match the one the page gave under (a card table closed would leave its page bare).
+ */
+
 /** Given by the play page to its game: plays [seed] at once, e.g. a code the game made, without asking to leave. */
-export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol('playCode')
+export const PLAY_CODE: InjectionKey<(seed: string) => void> = Symbol.for('playlog.playCode')
 
 /** Given by the play page to its game: a button the result offers besides a new game, e.g. back to the editor. */
 export type ResultAction = { label: string; run: () => void }
-export const RESULT_ACTION: InjectionKey<(action: ResultAction | undefined) => void> = Symbol('resultAction')
+export const RESULT_ACTION: InjectionKey<(action: ResultAction | undefined) => void> = Symbol.for('playlog.resultAction')
 
 /** Given by the play page to an editor: whether someone is signed in, and saving [code] as a stage under [title]; true if it was new. */
-export const SAVE_STAGE: InjectionKey<{ signedIn: Ref<boolean>; save: (code: string, title: string) => Promise<boolean> }> = Symbol('saveStage')
+export const SAVE_STAGE: InjectionKey<{ signedIn: Ref<boolean>; save: (code: string, title: string) => Promise<boolean> }> = Symbol.for('playlog.saveStage')
 
 /** Back to the game's title screen, as a game of the card table does when its table is closed. */
-export const SHOW_TITLE: InjectionKey<() => void> = Symbol('showTitle')
+export const SHOW_TITLE: InjectionKey<() => void> = Symbol.for('playlog.showTitle')
 
 /** Given by the play page to its game: true while the game is on hold behind its title screen. */
-export const GAME_PAUSED: InjectionKey<Readonly<Ref<boolean>>> = Symbol('gamePaused')
+export const GAME_PAUSED: InjectionKey<Readonly<Ref<boolean>>> = Symbol.for('playlog.gamePaused')
 /** Whether this game is on hold: a game that runs by itself stands still meanwhile. */
 export function useGamePaused(): Readonly<Ref<boolean>> {
   return inject(GAME_PAUSED, ref(false))
@@ -26,13 +32,13 @@ export function useGamePaused(): Readonly<Ref<boolean>> {
  * midway through a move shown), so it goes on later from there; the page clears it at the end.
  */
 export type GameSave<T> = { restored: T | undefined; save: (state: T) => void }
-export const SAVE_GAME: InjectionKey<GameSave<unknown>> = Symbol('saveGame')
+export const SAVE_GAME: InjectionKey<GameSave<unknown>> = Symbol.for('playlog.saveGame')
 export function useGameSave<T>(): GameSave<T> {
   return inject(SAVE_GAME, { restored: undefined, save: () => {} }) as GameSave<T>
 }
 
 /** Given by the play page to a game won: goes on as [game] (one whose [GameInfo.of] it is), from [state], at the same seed and level. */
-export const GO_ON: InjectionKey<(game: string, state: unknown) => void> = Symbol('goOn')
+export const GO_ON: InjectionKey<(game: string, state: unknown) => void> = Symbol.for('playlog.goOn')
 
 /** How hard a game is dealt; every game knows all three. */
 export type Level = 'easy' | 'medium' | 'hard'
