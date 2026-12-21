@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Level } from '../../registry'
@@ -93,16 +94,16 @@ const seats = (count: number) => (count >= 1000 ? `${Math.round(count / 1000)}k`
             <span class="block truncate font-black leading-tight">{{ option.club.name }}</span>
             <span class="block text-[0.65rem] font-black uppercase text-muted-foreground">{{ t(`games.manager.starts.${option.kind}.title`) }} · {{ t(`games.manager.tiers.${option.club.tier}`) }}</span>
           </span>
-          <span class="shrink-0 text-xs" :aria-label="t('games.manager.strength')">{{ '★'.repeat(stars(option.power)) }}<span class="opacity-25">{{ '★'.repeat(5 - stars(option.power)) }}</span></span>
+          <span class="shrink-0 text-xs" v-tooltip="t('games.manager.strength')" :aria-label="t('games.manager.strength')">{{ '★'.repeat(stars(option.power)) }}<span class="opacity-25">{{ '★'.repeat(5 - stars(option.power)) }}</span></span>
         </span>
         <span class="text-xs leading-snug">{{ t(`games.manager.starts.${option.kind}.text`, { club: option.club.name, town: option.club.town }) }}</span>
         <span class="flex flex-wrap gap-1 text-[0.7rem] font-bold">
-          <span class="border border-foreground/50 bg-background px-1" :title="t('games.manager.startMoney')">💰 {{ cash(option.money) }}</span>
-          <span class="border border-foreground/50 bg-background px-1" :title="t('games.manager.startSeats')">🏟️ {{ seats(option.seats) }}</span>
-          <span class="border border-foreground/50 bg-background px-1" :title="t('games.manager.startFans')">📣 {{ option.fans }}</span>
-          <span class="border border-foreground/50 bg-background px-1" :title="t('games.manager.startPatience')">🏛️ {{ '●'.repeat(option.patience) }}<span class="opacity-25">{{ '●'.repeat(5 - option.patience) }}</span></span>
-          <span class="border border-foreground/50 bg-background px-1" :title="t('games.manager.startYouth')">🌱 {{ option.youth }}</span>
-          <span v-if="option.loan" class="border border-red-500 bg-background px-1 text-red-600" :title="t('games.manager.startLoan')">💸 {{ t('games.manager.startLoanText', { weekly: cash(option.loan.weekly), weeks: option.loan.weeks }) }}</span>
+          <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startMoney')">💰 {{ cash(option.money) }}</span>
+          <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startSeats')">🏟️ {{ seats(option.seats) }}</span>
+          <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startFans')">📣 {{ option.fans }}</span>
+          <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startPatience')">🏛️ {{ '●'.repeat(option.patience) }}<span class="opacity-25">{{ '●'.repeat(5 - option.patience) }}</span></span>
+          <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startYouth')">🌱 {{ option.youth }}</span>
+          <span v-if="option.loan" class="border border-red-500 bg-background px-1 text-red-600" v-tooltip="t('games.manager.startLoan')">💸 {{ t('games.manager.startLoanText', { weekly: cash(option.loan.weekly), weeks: option.loan.weeks }) }}</span>
         </span>
       </button>
       <button v-if="!free" type="button" class="border-2 border-dashed border-foreground/40 bg-card px-2 py-1.5 text-sm font-bold" data-free-choice @click="free = true">
@@ -131,7 +132,7 @@ const seats = (count: number) => (count >= 1000 ? `${Math.round(count / 1000)}k`
         >
           <span class="grid h-6 w-6 shrink-0 place-items-center border border-foreground text-[0.5rem] font-black" :style="{ background: club.colors[0], color: club.colors[1] }">{{ club.short }}</span>
           <span class="min-w-0 flex-1 truncate font-bold">{{ club.name }}</span>
-          <span class="text-xs" :aria-label="t('games.manager.strength')">{{ '★'.repeat(stars(power)) }}<span class="opacity-25">{{ '★'.repeat(5 - stars(power)) }}</span></span>
+          <span class="text-xs" v-tooltip="t('games.manager.strength')" :aria-label="t('games.manager.strength')">{{ '★'.repeat(stars(power)) }}<span class="opacity-25">{{ '★'.repeat(5 - stars(power)) }}</span></span>
         </button>
       </div>
     </div>

@@ -345,7 +345,7 @@ const buildTip = (what: Build) =>
     </div>
 
     <!-- What to do now, and the dice. -->
-    <div class="flex items-center gap-2 border-2 border-foreground/80 px-2 py-1" :style="{ background: over ? undefined : `color-mix(in srgb, ${SEAT_COLORS[now]} 22%, transparent)` }">
+    <div class="flex h-10 shrink-0 items-center gap-2 border-2 border-foreground/80 px-2" :style="{ background: over ? undefined : `color-mix(in srgb, ${SEAT_COLORS[now]} 22%, transparent)` }">
       <span class="size-3 shrink-0 border-2 border-black/70" :style="{ background: SEAT_COLORS[now] }" />
       <p class="m-0 min-w-0 flex-1 truncate text-sm font-black" role="status" aria-live="polite" data-banner>{{ banner }}</p>
       <span v-if="game.dice" v-tooltip="t('games.colony.tips.dice', { n: game.dice[0] + game.dice[1] })" class="flex gap-1" data-dice>
@@ -490,11 +490,12 @@ const buildTip = (what: Build) =>
         </div>
       </div>
 
-      <div v-if="yours && game.phase.kind === 'roll'" class="flex gap-1">
-        <button type="button" class="flex-1 border-2 border-foreground bg-primary px-3 py-2 font-black text-primary-foreground" data-roll @click="roll">🎲 {{ t('games.colony.roll') }}</button>
-        <button v-tooltip="t('games.colony.patchCards')" type="button" class="border-2 border-foreground px-3 py-2 font-black disabled:opacity-40" :disabled="!cardCount" :aria-label="t('games.colony.tips.cards', { count: cardCount })" data-open-cards @click="panel = 'cards'">🃏{{ cardCount }}</button>
+      <!-- One row of fixed height, whatever it holds, so the map above never changes size. -->
+      <div v-if="yours && game.phase.kind === 'roll'" class="flex h-11 gap-1">
+        <button type="button" class="flex-1 border-2 border-foreground bg-primary px-3 font-black text-primary-foreground" data-roll @click="roll">🎲 {{ t('games.colony.roll') }}</button>
+        <button v-tooltip="t('games.colony.patchCards')" type="button" class="border-2 border-foreground px-3 font-black disabled:opacity-40" :disabled="!cardCount" :aria-label="t('games.colony.tips.cards', { count: cardCount })" data-open-cards @click="panel = 'cards'">🃏{{ cardCount }}</button>
       </div>
-      <div v-else-if="yours && game.phase.kind === 'main'" class="grid grid-cols-7 gap-1">
+      <div v-else-if="yours && game.phase.kind === 'main'" class="grid h-11 grid-cols-7 gap-1">
         <button
           v-for="what in builds"
           :key="what"
@@ -520,6 +521,7 @@ const buildTip = (what: Build) =>
           <span class="text-lg leading-none">⏭️</span>
         </button>
       </div>
+      <div v-else class="grid h-11 place-items-center text-xs font-bold text-muted-foreground" data-waiting>{{ over ? '' : yours ? banner : '•••' }}</div>
     </div>
   </div>
 </template>
