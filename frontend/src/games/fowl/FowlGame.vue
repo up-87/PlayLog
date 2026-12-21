@@ -25,6 +25,8 @@ const eggs = ref(0)
 const PLACE_ICONS = { country: '🌾', seaside: '🌊', city: '🏙️' }
 const TIME_ICONS = { morning: '🌅', noon: '☀️', evening: '🌇', night: '🌙' }
 const canvas = ref<HTMLCanvasElement | null>(null)
+/** How wide the scene is shown, for the buttons over it. */
+const shownWidth = ref(0)
 let frame = 0
 let last = 0
 let ended = false
@@ -82,6 +84,7 @@ function tick(now: number) {
     if (game.over && !ended) finish()
   }
   screen.draw()
+  shownWidth.value = canvas.value?.clientWidth ?? 0
   frame = requestAnimationFrame(tick)
 }
 
@@ -321,7 +324,7 @@ function paint(context: CanvasRenderingContext2D) {
   }
 }
 
-const screen = usePixelScreen(canvas, W, H, 150, paint)
+const screen = usePixelScreen(canvas, W, H, 60, paint)
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(tick)
@@ -338,20 +341,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-4xl justify-items-center gap-2" data-fowl>
-    <div class="flex w-full items-baseline gap-3 font-mono text-sm font-black">
+  <div class="mx-auto grid w-full justify-items-center gap-2" data-fowl>
+    <div class="flex w-full items-baseline gap-3 font-mono text-sm font-black" :style="shownWidth ? { maxWidth: `${shownWidth}px` } : undefined">
       <span :class="hud.time <= 10 ? 'text-destructive' : ''" data-time>⏱ {{ hud.time }}</span>
       <span :title="`${t(`games.fowl.places.${game.place}`)} · ${t(`games.fowl.times.${game.daytime}`)}`" data-scene>{{ PLACE_ICONS[game.place] }}{{ TIME_ICONS[game.daytime] }}</span>
       <span v-if="eggs" :title="t('games.fowl.eggs')" data-eggs>🥚{{ eggs }}</span>
       <span v-if="carnage" class="border-2 border-foreground/80 bg-destructive px-1.5 text-xs text-white" :title="t('games.fowl.switches.carnage.hint')" data-carnage>{{ t('games.fowl.switches.carnage.name') }}</span>
       <span v-else class="text-xs text-muted-foreground" data-best>{{ t('games.fowl.best', { score: bestShown }) }}</span>
-      <span class="ml-auto text-lg tabular-nums" data-score>{{ String(hud.score).padStart(4, '0') }}</span>
+      <button v-if="!carnage" type="button" class="ml-auto self-center border-2 border-foreground/80 px-2 py-0.5 text-xs font-black shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :class="hud.shells === 0 ? 'bg-primary text-primary-foreground' : 'bg-card'" :disabled="hud.reloading || hud.shells === game.maxShells" data-reload @click="doReload">⟳ {{ t('games.fowl.reload') }}</button>
+      <span class="text-lg tabular-nums" :class="carnage ? 'ml-auto' : ''" data-score>{{ String(hud.score).padStart(4, '0') }}</span>
     </div>
-    <canvas ref="canvas" class="block cursor-none touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.fowl.name')" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointerleave="onLeave" @pointercancel="touch = undefined; firing = false" @contextmenu.prevent />
-    <div class="flex w-full justify-center gap-2">
-      <button type="button" class="border-2 border-foreground/80 bg-card px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none" :aria-label="t('games.fowl.left')" data-pan-left @pointerdown="held = -1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">◀</button>
-      <button type="button" class="border-2 border-foreground/80 px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" v-if="!carnage" :class="hud.shells === 0 ? 'bg-primary text-primary-foreground' : 'bg-card'" :disabled="hud.reloading || hud.shells === game.maxShells" data-reload @click="doReload">⟳ {{ t('games.fowl.reload') }}</button>
-      <button type="button" class="border-2 border-foreground/80 bg-card px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none" :aria-label="t('games.fowl.right')" data-pan-right @pointerdown="held = 1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">▶</button>
+    <!-- The scene as large as the room allows; on a touch screen the pan buttons lie over its edges. -->
+    <div class="relative flex w-full justify-center">
+      <canvas ref="canvas" class="block cursor-none touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.fowl.name')" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointerleave="onLeave" @pointercancel="touch = undefined; firing = false" @contextmenu.prevent />
+      <div class="pointer-events-none absolute inset-y-0 left-1/2 hidden -translate-x-1/2 items-center justify-between p-2 pointer-coarse:flex" :style="{ width: `${shownWidth}px` }">
+        <button type="button" class="pointer-events-auto border-2 border-foreground/80 bg-card/70 px-3 py-3 text-lg font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none touch-none" :aria-label="t('games.fowl.left')" data-pan-left @pointerdown="held = -1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">◀</button>
+        <button type="button" class="pointer-events-auto border-2 border-foreground/80 bg-card/70 px-3 py-3 text-lg font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none touch-none" :aria-label="t('games.fowl.right')" data-pan-right @pointerdown="held = 1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">▶</button>
+      </div>
     </div>
   </div>
 </template>
