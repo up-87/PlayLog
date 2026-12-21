@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { normalizeSeed } from './random'
-import { LEVELS, type GameInfo, type Level } from './registry'
+import { gameSwitch, LEVELS, setGameSwitch, type GameInfo, type Level } from './registry'
 
 /**
  * What a game opens on, before anything is dealt: its name and what it is about, the level (the
@@ -72,6 +72,13 @@ const withoutBots = (() => {
   }
 })()
 
+/** The game's own switches, as kept on this device; a game on hold keeps what it was begun with. */
+const switches = ref<Record<string, boolean>>(Object.fromEntries((props.info.switches ?? []).map(name => [name, gameSwitch(props.info.id, name)])))
+function flip(name: string) {
+  switches.value = { ...switches.value, [name]: !switches.value[name] }
+  setGameSwitch(props.info.id, name, switches.value[name]!)
+}
+
 const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰▱', hard: '▰▰▰' }
 </script>
 
@@ -110,6 +117,22 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
         </div>
         <p class="m-0 min-h-10 text-xs text-muted-foreground" data-level-hint>{{ t(`games.${info.id}.guide.${level}`) }}</p>
       </fieldset>
+
+      <div v-for="name in info.switches ?? []" :key="name" class="flex items-center justify-between gap-3 border-2 px-3 py-2" :class="switches[name] ? 'border-foreground bg-card shadow-[3px_3px_0_var(--hard-shadow)]' : 'border-foreground/30 bg-card'" :data-title-switch="name">
+        <span class="grid gap-0.5">
+          <span class="text-sm font-black">{{ t(`games.${info.id}.switches.${name}.name`) }}</span>
+          <span class="text-xs text-muted-foreground">{{ t(`games.${info.id}.switches.${name}.hint`) }}</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          class="relative h-6 w-11 shrink-0 border-2 border-foreground/70 transition"
+          :class="switches[name] ? 'bg-primary' : 'bg-muted'"
+          :aria-checked="switches[name]"
+          :aria-label="t(`games.${info.id}.switches.${name}.name`)"
+          @click="flip(name)"
+        ><span class="absolute top-0.5 size-4 bg-foreground transition-all" :class="switches[name] ? 'left-[1.4rem]' : 'left-0.5'" /></button>
+      </div>
 
       <div v-if="info.languages" class="flex items-center gap-2" role="group" :aria-label="t('games.wordLanguage')">
         <span class="text-xs font-black tracking-wide text-muted-foreground uppercase">{{ t('games.wordLanguage') }}</span>

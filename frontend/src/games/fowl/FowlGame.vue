@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
 import { usePixelScreen } from '../pixels'
 import { Random } from '../random'
-import { useGamePaused, type GameProps, type GameResult } from '../registry'
+import { gameSwitch, useGamePaused, type GameProps, type GameResult } from '../registry'
 import { FIRE_RATE, GROUND, newGame, pan, PAN, PARALLAX, reload, RELOAD, SCALE, screenX, shoot, spanOf, step, VIEW_H, VIEW_W, type Depth, type Target } from './logic'
 
 const props = defineProps<GameProps>()
@@ -14,37 +14,9 @@ const { t } = useI18n()
 
 const W = VIEW_W
 const H = VIEW_H
-/** Carnage, kept on this device: a machine gun that never runs dry. */
-const SETTINGS_KEY = 'playlog.fowl.settings'
-function readCarnage() {
-  try {
-    return (JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as { carnage?: boolean }).carnage === true
-  } catch {
-    return false
-  }
-}
-const carnage = ref(readCarnage())
-const settingsOpen = ref(false)
-const game = newGame(props.seed, props.level, carnage.value)
-/** Once carnage was on in a game, its score counts for no record. */
-let unranked = carnage.value
-
-function toggleCarnage() {
-  carnage.value = !carnage.value
-  game.carnage = carnage.value
-  if (carnage.value) {
-    unranked = true
-    game.reloading = 0
-    game.shells = game.maxShells
-  }
-  firing = false
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ carnage: carnage.value }))
-  } catch {
-    // Then for this game only.
-  }
-  sync()
-}
+/** Carnage, set on the title screen: a machine gun that never runs dry, for no record. */
+const carnage = gameSwitch('fowl', 'carnage')
+const game = newGame(props.seed, props.level, carnage)
 const hud = ref({ time: game.time, score: 0, shells: game.shells, reloading: false })
 const best = bestScore(`playlog.fowl.best.${props.level}`)
 const bestShown = ref(best.get())
@@ -112,13 +84,15 @@ function tick(now: number) {
 function finish() {
   ended = true
   firing = false
-  if (unranked) {
+  const accuracy = game.shots ? Math.round((game.hits / game.shots) * 100) : 0
+  const words = { score: game.score, accuracy, hits: game.hits, shots: game.shots }
+  if (carnage) {
     // No record for a score shot with a machine gun.
-    window.setTimeout(() => emit('finished', { outcome: 'DONE', text: t('games.fowl.carnageResult', { score: game.score }) }), 1200)
+    window.setTimeout(() => emit('finished', { outcome: 'DONE', text: t('games.fowl.carnageResult', words) }), 1200)
     return
   }
   if (best.offer(game.score)) bestShown.value = game.score
-  window.setTimeout(() => emit('finished', { outcome: 'DONE', score: game.score }), 1200)
+  window.setTimeout(() => emit('finished', { outcome: 'DONE', score: game.score, text: t('games.fowl.result', words) }), 1200)
 }
 
 /** Starts the machine gun at once, firing on while held. */
@@ -157,7 +131,6 @@ function doReload() {
 let touch: { id: number; x: number; y: number; moved: boolean } | undefined
 
 function onDown(event: PointerEvent) {
-  settingsOpen.value = false
   const at = screen.toScreen(event.clientX, event.clientY)
   if (event.pointerType === 'mouse') {
     sight.x = at.x
@@ -565,7 +538,7 @@ onBeforeUnmount(() => {
   <div class="mx-auto grid w-full max-w-4xl justify-items-center gap-2" data-fowl>
     <div class="flex w-full items-baseline gap-3 font-mono text-sm font-black">
       <span :class="hud.time <= 10 ? 'text-destructive' : ''" data-time>⏱ {{ hud.time }}</span>
-      <span v-if="carnage" class="border-2 border-foreground/80 bg-destructive px-1.5 text-xs text-white" :title="t('games.fowl.carnageHint')" data-carnage>{{ t('games.fowl.carnage') }}</span>
+      <span v-if="carnage" class="border-2 border-foreground/80 bg-destructive px-1.5 text-xs text-white" :title="t('games.fowl.switches.carnage.hint')" data-carnage>{{ t('games.fowl.switches.carnage.name') }}</span>
       <span v-else class="text-xs text-muted-foreground" data-best>{{ t('games.fowl.best', { score: bestShown }) }}</span>
       <span class="ml-auto text-lg tabular-nums" data-score>{{ String(hud.score).padStart(4, '0') }}</span>
     </div>
@@ -574,25 +547,6 @@ onBeforeUnmount(() => {
       <button type="button" class="border-2 border-foreground/80 bg-card px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none" :aria-label="t('games.fowl.left')" data-pan-left @pointerdown="held = -1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">◀</button>
       <button type="button" class="border-2 border-foreground/80 px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" v-if="!carnage" :class="hud.shells === 0 ? 'bg-primary text-primary-foreground' : 'bg-card'" :disabled="hud.reloading || hud.shells === game.maxShells" data-reload @click="doReload">⟳ {{ t('games.fowl.reload') }}</button>
       <button type="button" class="border-2 border-foreground/80 bg-card px-4 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)] select-none" :aria-label="t('games.fowl.right')" data-pan-right @pointerdown="held = 1" @pointerup="held = 0" @pointerleave="held = 0" @pointercancel="held = 0">▶</button>
-      <div class="relative">
-        <button type="button" class="border-2 border-foreground/80 bg-card px-3 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)]" :aria-expanded="settingsOpen" aria-controls="fowl-settings" :aria-label="t('games.fowl.settings')" data-settings @click="settingsOpen = !settingsOpen">⚙</button>
-        <div v-if="settingsOpen" id="fowl-settings" class="absolute right-0 bottom-full z-20 mb-2 grid w-72 gap-1 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-settings-menu>
-          <strong class="mb-1 text-sm">{{ t('games.fowl.settings') }}</strong>
-          <label class="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm font-black">
-            {{ t('games.fowl.carnage') }}
-            <button
-              type="button"
-              role="switch"
-              class="relative h-6 w-11 shrink-0 border-2 border-foreground/70 transition"
-              :class="carnage ? 'bg-destructive' : 'bg-muted'"
-              :aria-checked="carnage"
-              data-setting="carnage"
-              @click="toggleCarnage"
-            ><span class="absolute top-0.5 size-4 bg-foreground transition-all" :class="carnage ? 'left-[1.4rem]' : 'left-0.5'" /></button>
-          </label>
-          <p class="m-0 border-t border-border pt-2 text-xs text-muted-foreground">{{ t('games.fowl.carnageHint') }}</p>
-        </div>
-      </div>
     </div>
   </div>
 </template>

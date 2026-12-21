@@ -68,6 +68,11 @@ export type GameInfo = {
   of?: string
   /** Whether a game begun is kept on this device (see [useGameSave]), to go on with later. */
   saves?: boolean
+  /**
+   * Switches of its own, set on its title screen before a game and kept on this device (see
+   * [gameSwitch]); each named and explained in games.json under `<id>.switches.<name>`.
+   */
+  switches?: readonly string[]
   /** Whether it has an editor, whose boards can be saved as stages for everyone. */
   editor?: boolean
   /** Whether it is played for points, more being better, with global high scores. */
@@ -106,6 +111,25 @@ export function notePlayed(id: string) {
   }
 }
 
+const switchesKey = (game: string) => `playlog.${game}.settings`
+
+/** Whether [game]'s switch [name] is on, as last set on this device. */
+export function gameSwitch(game: string, name: string): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(switchesKey(game)) ?? '{}') as Record<string, unknown>)[name] === true
+  } catch {
+    return false
+  }
+}
+export function setGameSwitch(game: string, name: string, on: boolean) {
+  try {
+    const kept = JSON.parse(localStorage.getItem(switchesKey(game)) ?? '{}') as Record<string, unknown>
+    localStorage.setItem(switchesKey(game), JSON.stringify({ ...kept, [name]: on }))
+  } catch {
+    // Then it is not kept.
+  }
+}
+
 /** The games, in the menu's order; their names and descriptions are in games.json under their id. */
 export const GAMES: readonly GameInfo[] = [
   { id: 'codebreaker', kind: 'puzzle', icon: '🔐', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
@@ -141,7 +165,7 @@ export const GAMES: readonly GameInfo[] = [
   // Sweets to swap into lines of three or more, for as many points as the moves allow.
   { id: 'swap', kind: 'puzzle', icon: '🍬', seeded: true, highScores: true, load: () => import('./swap/SwapGame.vue') },
   // A shooting gallery: ducks at three distances over a meadow wider than the screen.
-  { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, load: () => import('./fowl/FowlGame.vue') },
+  { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, switches: ['carnage'], load: () => import('./fowl/FowlGame.vue') },
   // A city seen from above: cars to take, jobs for two gangs and a fixer, the police after you.
   { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, load: () => import('./city/CityGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.

@@ -4286,14 +4286,18 @@
     "right": "Nach rechts schauen",
     "guide": {
       "goal": "Hol in 90 Sekunden so viele Punkte wie möglich.",
-      "how": "Enten fliegen in drei Entfernungen vorbei: nahe sind groß und bringen 5, mittlere 10, die kleinen fernen 25. Eine goldene Ente bringt 100, ein Ballon 10 Sekunden mehr. Triff nicht die Schafe: Das kostet 25. Die Flinte fasst nur ein paar Patronen; nachladen mit der rechten Maustaste, Leertaste oder R, dem Knopf Nachladen oder durch Antippen der Patronen in der Ecke. Die Wiese ist breiter als der Bildschirm: Fahr mit dem Fadenkreuz an den Rand, nimm die Pfeiltasten oder A/D, die Pfeilknöpfe oder wisch mit dem Finger darüber. Mit der Maus klicken zum Schießen, auf dem Handy tippen. Unter ⚙ tauscht Gemetzel! die Flinte gegen ein Maschinengewehr: Maustaste, Leertaste oder Finger gedrückt halten zum Feuern, nie nachladen, und doppelt so viele Enten fliegen; so ein Spiel zählt für keinen Rekord.",
+      "how": "Enten fliegen in drei Entfernungen vorbei: nahe sind groß und bringen 5, mittlere 10, die kleinen fernen 25. Eine goldene Ente bringt 100, ein Ballon 10 Sekunden mehr. Triff nicht die Schafe: Das kostet 25. Die Flinte fasst nur ein paar Patronen; nachladen mit der rechten Maustaste, Leertaste oder R, dem Knopf Nachladen oder durch Antippen der Patronen in der Ecke. Die Wiese ist breiter als der Bildschirm: Fahr mit dem Fadenkreuz an den Rand, nimm die Pfeiltasten oder A/D, die Pfeilknöpfe oder wisch mit dem Finger darüber. Mit der Maus klicken zum Schießen, auf dem Handy tippen. Gemetzel!, vor dem Spiel eingeschaltet, tauscht die Flinte gegen ein Maschinengewehr: Maustaste, Leertaste oder Finger gedrückt halten zum Feuern, nie nachladen, und doppelt so viele Enten fliegen; so ein Spiel zählt für keinen Rekord.",
       "easy": "10 Patronen, langsamere Enten.",
       "medium": "8 Patronen.",
       "hard": "6 Patronen, schnellere Enten, mehr davon."
     },
-    "settings": "Einstellungen",
-    "carnage": "Gemetzel!",
-    "carnageHint": "Ein Maschinengewehr: gedrückt halten zum Feuern, kein Nachladen, doppelt so viele Enten. Ein Spiel mit Gemetzel zählt für keinen Rekord.",
-    "carnageResult": "Gemetzel: {score} Punkte (kein Rekord)"
+    "carnageResult": "Gemetzel: {score} Punkte · {accuracy} % getroffen ({hits} von {shots} Schuss) · kein Rekord",
+    "result": "{score} Punkte · {accuracy} % getroffen ({hits} von {shots} Schuss)",
+    "switches": {
+      "carnage": {
+        "name": "Gemetzel!",
+        "hint": "Ein Maschinengewehr: gedrückt halten zum Feuern, kein Nachladen, doppelt so viele Enten. Kein Rekord."
+      }
+    }
   }
 }
