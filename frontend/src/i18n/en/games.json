@@ -3775,5 +3775,62 @@
       "medium": "4 integrity, faster spam, closer together.",
       "hard": "3 integrity, fast spam in quick succession."
     }
+  },
+  "city": {
+    "name": "Getaway City",
+    "description": "A city seen from above: take any car, run jobs for two gangs and a fixer, and shake off the police when they come.",
+    "health": "Health",
+    "lives": "{count} life left | {count} lives left",
+    "wanted": "Wanted: {count} star | Wanted: {count} stars",
+    "jobs": "Jobs {done}/{goal}",
+    "goal": {
+      "find": "Walk into a coloured beam to take a job",
+      "boostSteal": "Steal the gold car",
+      "boostBring": "Bring the gold car to the garage",
+      "courierPick": "Pick up the package",
+      "courierDrop": "Deliver the package: {time}s",
+      "hit": "Take out the {gang}: {left} left",
+      "heat": "Lose the police: {time}s",
+      "raceCar": "Get a car to race in",
+      "race": "Gate {gate}/{gates}: {time}s"
+    },
+    "gangs": {
+      "0": "Rust Dogs",
+      "1": "Velvet Crew"
+    },
+    "givers": {
+      "0": "Rust Dogs",
+      "1": "Velvet Crew",
+      "2": "The Fixer"
+    },
+    "jobsKinds": {
+      "boost": "Boost a car",
+      "courier": "Courier run",
+      "hit": "Street war",
+      "heat": "Draw the heat",
+      "race": "Street race"
+    },
+    "jobDone": "JOB DONE",
+    "jobFailed": "JOB FAILED",
+    "sprayed": "FRESH PAINT",
+    "ko": "K.O.",
+    "arrested": "ARRESTED",
+    "wonWith": "Every job done, with {cash} in your pocket!",
+    "lostWith": "Out of lives after {done} jobs, with {cash}.",
+    "noWebgl": "This game needs WebGL 2, which this browser does not offer.",
+    "stickHint": "thumb here to move",
+    "getIn": "Get in",
+    "getOut": "Get out",
+    "shoot": "Shoot",
+    "handbrake": "Handbrake",
+    "keysFoot": "WASD / arrows move · Space shoots · E gets into a car",
+    "keysCar": "W S gas and brake · A D steer · Space handbrake · E gets out",
+    "guide": {
+      "goal": "Do the jobs the level asks for before your lives run out. Your cash is your score.",
+      "how": "Walk into a coloured beam to take a job: orange from the Rust Dogs in the west, purple from the Velvet Crew in the east, yellow from the Fixer downtown. Jobs: steal a gold car and bring it to the garage, carry a package against the clock, take out a rival crew, lose three stars of police, or race through gates. The yellow arrow and the map show where to go.\nAny car is yours: walk up and press E (🚗 on a phone); a driver gets pulled out. Crimes the police see give you stars. Stay out of their sight and the stars fade one by one, or drive through the pink spray shop for a new colour. Caught or knocked out, you lose a life and some cash, and the job fails.\nWorking for one gang makes the other one shoot on sight in its turf.",
+      "easy": "5 jobs, 4 lives; few police, poor shots, generous clocks.",
+      "medium": "7 jobs, 3 lives; more police, better shots.",
+      "hard": "9 jobs, 2 lives; police everywhere, sharp shots, tight clocks."
+    }
   }
 }

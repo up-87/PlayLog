@@ -1,0 +1,405 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { notForGame } from '../controls'
+import { useGamePaused, type GameProps, type GameResult } from '../registry'
+import { cameraHeight, cityBoxes, GIVER_COLORS, movingBoxes } from './draw'
+import { Boxes, camera, Renderer, rgb } from './engine'
+import { NO_CONTROLS, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
+import { blockRect, SIZE } from './world'
+
+const props = defineProps<GameProps>()
+const emit = defineEmits<{ finished: [result: GameResult] }>()
+const paused = useGamePaused()
+const { t } = useI18n()
+
+const city = newCity(props.seed, props.level)
+const stage = ref<HTMLDivElement | null>(null)
+const canvas = ref<HTMLCanvasElement | null>(null)
+const map = ref<HTMLCanvasElement | null>(null)
+const failed = ref(false)
+
+/** What the overlays show, copied from the city each frame. */
+const hud = reactive({ hp: PLAYER_HP, lives: city.lives, cash: city.cash, stars: 0, inCar: false, out: '' as '' | 'ko' | 'arrested', done: 0, goal: city.rules.goal, objective: objective(city), mph: 0 })
+/** A job just taken: who gave it and what it is, for a few seconds. */
+const briefing = ref<{ giver: Giver; mission: MissionKind; reward: number } | null>(null)
+/** A word or two over the street, as something happens (a job done, cash picked up). */
+const flashes = ref<{ id: number; text: string; big: boolean; color: string }[]>([])
+let flashId = 0
+
+const goalText = computed(() => {
+  const { key, values } = hud.objective
+  const gang = 'gang' in values ? t(`games.city.gangs.${values.gang}`) : ''
+  return t(`games.city.goal.${key}`, { ...values, gang })
+})
+
+// ── Input ───────────────────────────────────────────────────────────────────
+
+const held = new Set<string>()
+let enterPressed = false
+const UP = ['ArrowUp', 'w', 'W']
+const DOWN = ['ArrowDown', 's', 'S']
+const LEFT = ['ArrowLeft', 'a', 'A']
+const RIGHT = ['ArrowRight', 'd', 'D']
+const ENTER = ['e', 'E', 'f', 'F', 'Enter']
+const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...ENTER, ' '])
+
+function onKey(event: KeyboardEvent) {
+  if (notForGame(event) || !GAME_KEYS.has(event.key)) return
+  event.preventDefault()
+  if (event.type === 'keydown') {
+    if (ENTER.includes(event.key) && !event.repeat) enterPressed = true
+    held.add(event.key)
+  } else {
+    held.delete(event.key)
+  }
+}
+/** The 🚗 button: in or out at the next step. */
+function pressEnter() {
+  enterPressed = true
+}
+const any = (keys: string[]) => keys.some(key => held.has(key))
+
+/** The stick under the left thumb: where it went down and how far it has moved since, −1 to 1 each way. */
+const stick = reactive({ active: false, pointer: -1, ox: 0, oy: 0, x: 0, y: 0 })
+const STICK = 48
+const fireHeld = ref(false)
+const coarse = typeof matchMedia === 'function' && !matchMedia('(pointer: fine)').matches
+
+function onStickDown(event: PointerEvent) {
+  if (stick.active) return
+  ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+  const box = stage.value!.getBoundingClientRect()
+  Object.assign(stick, { active: true, pointer: event.pointerId, ox: event.clientX - box.left, oy: event.clientY - box.top, x: 0, y: 0 })
+}
+function onStickMove(event: PointerEvent) {
+  if (!stick.active || event.pointerId !== stick.pointer) return
+  const box = stage.value!.getBoundingClientRect()
+  let dx = (event.clientX - box.left - stick.ox) / STICK
+  let dy = (event.clientY - box.top - stick.oy) / STICK
+  const length = Math.hypot(dx, dy)
+  if (length > 1) { dx /= length; dy /= length }
+  stick.x = dx
+  stick.y = dy
+}
+function onStickUp(event: PointerEvent) {
+  if (event.pointerId !== stick.pointer) return
+  Object.assign(stick, { active: false, pointer: -1, x: 0, y: 0 })
+}
+
+function controls(): Controls {
+  const inCar = city.car >= 0
+  const keysX = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0)
+  const keysY = (any(DOWN) ? 1 : 0) - (any(UP) ? 1 : 0)
+  const space = held.has(' ') || fireHeld.value
+  const result: Controls = { ...NO_CONTROLS, enter: enterPressed }
+  enterPressed = false
+  if (inCar) {
+    result.throttle = -keysY
+    result.steer = keysX
+    result.handbrake = space
+    if (stick.active) result.heading = { x: stick.x, z: stick.y }
+  } else {
+    result.moveX = stick.active ? stick.x : keysX
+    result.moveZ = stick.active ? stick.y : keysY
+    result.fire = space
+  }
+  return result
+}
+
+// ── Drawing ─────────────────────────────────────────────────────────────────
+
+let renderer: Renderer | undefined
+const solid = new Boxes(1024)
+const see = new Boxes(256)
+const look = { x: playerAt(city).x, z: playerAt(city).z, h: 30 }
+
+function render() {
+  if (!renderer || !canvas.value) return
+  const at = playerAt(city)
+  const car = playerCar(city)
+  // A little ahead of a moving car, so there is time to see what comes.
+  const lead = car ? 0.55 : 0
+  const tx = at.x + (car?.vx ?? 0) * lead
+  const tz = at.z + (car?.vz ?? 0) * lead
+  look.x += (tx - look.x) * 0.12
+  look.z += (tz - look.z) * 0.12
+  look.h += (cameraHeight(city) - look.h) * 0.04
+  const aspect = canvas.value.width / canvas.value.height
+  const matrix = camera([look.x, look.h, look.z + look.h * 0.28], [look.x, 0, look.z], aspect)
+  movingBoxes(city, solid, see, look, look.h * 1.6 + 20)
+  renderer.draw(matrix, solid, see)
+}
+
+/** The whole city small, in a corner: the turfs, the player, the police and where to go. */
+let mapBase: HTMLCanvasElement | undefined
+const MAP = 112
+function drawMap() {
+  const element = map.value
+  if (!element) return
+  const ratio = Math.min(2, window.devicePixelRatio || 1)
+  const px = Math.round(MAP * ratio)
+  if (element.width !== px) { element.width = px; element.height = px; mapBase = undefined }
+  const context = element.getContext('2d')
+  if (!context) return
+  const scale = px / SIZE
+  if (!mapBase) {
+    mapBase = document.createElement('canvas')
+    mapBase.width = px
+    mapBase.height = px
+    const base = mapBase.getContext('2d')!
+    base.fillStyle = '#5b5d64'
+    base.fillRect(0, 0, px, px)
+    for (const block of city.world.blocks) {
+      base.fillStyle = block.park ? '#3f7a34' : ['#5a3324', '#3f3357', '#2c3a4a'][block.turf]!
+      const r = blockRect(block.i, block.j)
+      base.fillRect(r.x0 * scale, r.z0 * scale, (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale)
+    }
+    const dot = (x: number, z: number, color: string) => { base.fillStyle = color; base.fillRect(x * scale - 2 * ratio, z * scale - 2 * ratio, 4 * ratio, 4 * ratio) }
+    dot(city.world.hospital.x, city.world.hospital.z, '#ff4a4a')
+    dot(city.world.station.x, city.world.station.z, '#4a7bff')
+    dot(city.world.spray.x, city.world.spray.z, '#ff4fd8')
+  }
+  context.drawImage(mapBase, 0, 0)
+  const blink = Math.floor(city.time * 4) % 2 === 0
+  const dot = (x: number, z: number, color: string, size = 3) => { context.fillStyle = color; context.fillRect(x * scale - size * ratio / 2, z * scale - size * ratio / 2, size * ratio, size * ratio) }
+  if (!city.mission) city.world.givers.forEach((spot, giver) => dot(spot.x, spot.z, GIVER_COLORS[giver]!, 6))
+  for (const car of city.cars) if (car.kind === 'police' && car.chase && !car.wreck) dot(car.x, car.z, blink ? '#ff3b3b' : '#3b7bff', 3)
+  const target = hud.objective.target
+  if (target && blink) dot(target.x, target.z, '#ffd60a', 7)
+  const at = playerAt(city)
+  const angle = city.car >= 0 ? playerCar(city)!.a : city.player.a
+  context.save()
+  context.translate(at.x * scale, at.z * scale)
+  context.rotate(angle)
+  context.fillStyle = '#ffffff'
+  context.beginPath()
+  context.moveTo(5 * ratio, 0)
+  context.lineTo(-3 * ratio, 3 * ratio)
+  context.lineTo(-3 * ratio, -3 * ratio)
+  context.closePath()
+  context.fill()
+  context.restore()
+}
+
+function fit() {
+  const element = canvas.value
+  const holder = stage.value
+  if (!element || !holder) return
+  const area = holder.closest<HTMLElement>('[data-game-area]')
+  const room = Math.max(260, (area?.clientHeight || window.innerHeight * 0.75) - 12)
+  const width = holder.clientWidth
+  const height = Math.min(room, Math.max(260, width * 1.4))
+  holder.style.height = `${height}px`
+  // Big chunky pixels, about the same size on every screen.
+  const pixel = Math.max(1.25, Math.min(2.5, width / 380))
+  element.width = Math.round(width / pixel)
+  element.height = Math.round(height / pixel)
+  render()
+}
+
+// ── The loop ────────────────────────────────────────────────────────────────
+
+const STEP = 1 / 60
+let frame = 0
+let last = 0
+let spare = 0
+let mapClock = 0
+let finished = false
+
+function tick(now: number) {
+  const elapsed = Math.min(0.1, (now - last) / 1000)
+  last = now
+  if (!paused.value && !finished) {
+    spare += elapsed
+    while (spare >= STEP) {
+      step(city, controls(), STEP)
+      spare -= STEP
+    }
+    for (const event of city.events.splice(0)) happened(event)
+    copyHud()
+  }
+  render()
+  if (++mapClock % 3 === 0) drawMap()
+  frame = requestAnimationFrame(tick)
+}
+
+function copyHud() {
+  const car = playerCar(city)
+  hud.hp = Math.max(0, city.player.hp)
+  hud.lives = city.lives
+  hud.cash = city.cash
+  hud.stars = starsOf(city.heat)
+  hud.inCar = !!car
+  hud.out = city.out?.kind ?? ''
+  hud.done = city.done
+  hud.objective = objective(city)
+  hud.mph = car ? Math.round(speedOf(car) * 3.6) : 0
+}
+
+function flash(text: string, color = '#ffd60a', big = false, seconds = 1.6) {
+  const id = ++flashId
+  flashes.value = [...flashes.value.slice(-3), { id, text, big, color }]
+  window.setTimeout(() => { flashes.value = flashes.value.filter(f => f.id !== id) }, seconds * 1000)
+}
+
+let briefingTimer = 0
+function happened(event: CityEvent) {
+  switch (event.kind) {
+    case 'start':
+      briefing.value = { giver: event.giver, mission: event.mission, reward: event.reward }
+      window.clearTimeout(briefingTimer)
+      briefingTimer = window.setTimeout(() => { briefing.value = null }, 4000)
+      break
+    case 'done':
+      briefing.value = null
+      flash(t('games.city.jobDone'), '#3ddc84', true, 2.2)
+      flash(`+$${event.reward}`, '#3ddc84')
+      break
+    case 'fail':
+      briefing.value = null
+      flash(t('games.city.jobFailed'), '#ff4a4a', true, 2.2)
+      break
+    case 'cash':
+      flash(`+$${event.amount}`, '#3ddc84', false, 1)
+      break
+    case 'spray':
+      flash(t('games.city.sprayed'), '#ff4fd8', true)
+      break
+    case 'checkpoint':
+      flash('✓', '#ffd60a', true, 0.6)
+      break
+    case 'won':
+    case 'lost':
+      finish(event.kind === 'won' ? 'WON' : 'LOST')
+      break
+    default:
+      break
+  }
+}
+
+function finish(outcome: 'WON' | 'LOST') {
+  if (finished) return
+  finished = true
+  copyHud()
+  emit('finished', { outcome, score: city.cash, text: outcome === 'WON' ? t('games.city.wonWith', { cash: `${city.cash}` }) : t('games.city.lostWith', { cash: `${city.cash}`, done: city.done }) })
+}
+
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  try {
+    renderer = new Renderer(canvas.value!, rgb('#1d1f24'))
+    const boxes = cityBoxes(city.world)
+    renderer.setFixed(boxes)
+  } catch {
+    failed.value = true
+  }
+  observer = new ResizeObserver(fit)
+  observer.observe(stage.value!)
+  const area = stage.value!.closest('[data-game-area]')
+  if (area) observer.observe(area)
+  fit()
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('keyup', onKey)
+  window.addEventListener('blur', releaseAll)
+  last = performance.now()
+  frame = requestAnimationFrame(tick)
+})
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  observer?.disconnect()
+  window.clearTimeout(briefingTimer)
+  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keyup', onKey)
+  window.removeEventListener('blur', releaseAll)
+  renderer?.dispose()
+})
+function releaseAll() {
+  held.clear()
+  fireHeld.value = false
+}
+
+const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k) => k < hud.lives))
+</script>
+
+<template>
+  <div class="grid w-full justify-items-center" data-city>
+    <div
+      ref="stage"
+      class="relative w-full touch-none overflow-hidden border-2 border-foreground/80 bg-black select-none shadow-[4px_4px_0_var(--hard-shadow)]"
+      data-city-stage
+    >
+      <canvas ref="canvas" class="absolute inset-0 block h-full w-full [image-rendering:pixelated]" :aria-label="t('games.city.name')" />
+      <p v-if="failed" class="absolute inset-0 m-0 grid place-items-center p-6 text-center text-sm text-white" data-city-no-webgl>{{ t('games.city.noWebgl') }}</p>
+
+      <!-- Top: health and lives on the left, cash and stars on the right, the job between. -->
+      <div class="pointer-events-none absolute inset-x-0 top-0 flex items-start gap-2 p-2 font-mono text-white [text-shadow:1px_1px_0_#000]">
+        <div class="grid gap-1">
+          <div class="h-2.5 w-24 border-2 border-black bg-black/60" :aria-label="t('games.city.health')" data-city-health>
+            <div class="h-full" :class="hud.hp > 35 ? 'bg-[#3ddc84]' : 'bg-[#ff4a4a]'" :style="{ width: `${hud.hp}%` }" />
+          </div>
+          <div class="flex gap-0.5 text-xs leading-none" :aria-label="t('games.city.lives', { count: hud.lives })" data-city-lives>
+            <span v-for="(left, k) in heartsLeft" :key="k" :class="left ? 'text-[#ff4a4a]' : 'text-white/25'">■</span>
+          </div>
+        </div>
+        <p class="m-0 mx-auto max-w-[55%] bg-black/55 px-2 py-0.5 text-center text-xs leading-snug sm:text-sm" data-city-goal>{{ goalText }}</p>
+        <div class="grid justify-items-end gap-0.5">
+          <span class="text-base font-black text-[#3ddc84] tabular-nums sm:text-lg" data-city-cash>${{ hud.cash }}</span>
+          <span class="text-sm leading-none tracking-tight" :aria-label="t('games.city.wanted', { count: hud.stars })" data-city-stars>
+            <span v-for="n in 5" :key="n" :class="n <= hud.stars ? 'text-[#ffd60a]' : 'text-white/20'">★</span>
+          </span>
+          <span class="text-[0.65rem] text-white/80" data-city-jobs>{{ t('games.city.jobs', { done: hud.done, goal: hud.goal }) }}</span>
+        </div>
+      </div>
+
+      <!-- A job taken: who from, what, and the pay. -->
+      <div v-if="briefing" class="pointer-events-none absolute inset-x-0 top-16 mx-auto w-fit max-w-[85%] border-2 border-black bg-card px-3 py-2 text-center shadow-[4px_4px_0_#000]" :style="{ borderColor: GIVER_COLORS[briefing.giver] }" data-city-briefing>
+        <p class="m-0 text-xs font-bold" :style="{ color: GIVER_COLORS[briefing.giver] }">{{ t(`games.city.givers.${briefing.giver}`) }}</p>
+        <p class="m-0 text-sm font-black">{{ t(`games.city.jobsKinds.${briefing.mission}`) }} · ${{ briefing.reward }}</p>
+      </div>
+
+      <div class="pointer-events-none absolute inset-x-0 top-[38%] grid justify-items-center gap-1">
+        <span v-for="f in flashes" :key="f.id" class="font-mono font-black [text-shadow:2px_2px_0_#000]" :class="f.big ? 'text-2xl sm:text-3xl' : 'text-lg'" :style="{ color: f.color }">{{ f.text }}</span>
+      </div>
+
+      <div v-if="hud.out" class="pointer-events-none absolute inset-0 grid place-items-center bg-black/35" data-city-out>
+        <span class="font-mono text-4xl font-black [text-shadow:3px_3px_0_#000]" :class="hud.out === 'ko' ? 'text-[#ff4a4a]' : 'text-[#4a8bff]'">{{ t(`games.city.${hud.out}`) }}</span>
+      </div>
+
+      <!-- The map, bottom right; the speed above it when driving. -->
+      <div class="pointer-events-none absolute right-2 bottom-2 grid justify-items-end gap-1" :class="coarse ? 'bottom-auto! top-20' : ''">
+        <span v-if="hud.inCar" class="bg-black/55 px-1 font-mono text-xs text-white tabular-nums">{{ hud.mph }} km/h</span>
+        <canvas ref="map" class="block border-2 border-black opacity-90" :style="{ width: `${MAP}px`, height: `${MAP}px` }" data-city-map />
+      </div>
+
+      <!-- Touch: a stick wherever the left thumb goes down, and two buttons on the right. -->
+      <template v-if="coarse">
+        <div class="absolute inset-y-0 left-0 w-[60%]" data-city-stick @pointerdown.prevent="onStickDown" @pointermove="onStickMove" @pointerup="onStickUp" @pointercancel="onStickUp" />
+        <div v-if="stick.active" class="pointer-events-none absolute size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/40" :style="{ left: `${stick.ox}px`, top: `${stick.oy}px` }">
+          <div class="absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40" :style="{ transform: `translate(calc(-50% + ${stick.x * STICK}px), calc(-50% + ${stick.y * STICK}px))` }" />
+        </div>
+        <p v-else class="pointer-events-none absolute bottom-3 left-3 m-0 font-mono text-[0.65rem] text-white/60">{{ t('games.city.stickHint') }}</p>
+        <div class="absolute right-3 bottom-3 grid gap-3">
+          <button
+            type="button"
+            class="size-16 border-2 border-black bg-[#ffd60a]/85 text-2xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
+            :aria-label="hud.inCar ? t('games.city.getOut') : t('games.city.getIn')"
+            data-city-enter
+            @pointerdown.prevent="pressEnter"
+          >{{ hud.inCar ? '🚶' : '🚗' }}</button>
+          <button
+            type="button"
+            class="size-16 border-2 border-black bg-white/85 text-2xl shadow-[3px_3px_0_#000] active:translate-y-0.5"
+            :aria-label="hud.inCar ? t('games.city.handbrake') : t('games.city.shoot')"
+            data-city-fire
+            @pointerdown.prevent="fireHeld = true"
+            @pointerup="fireHeld = false"
+            @pointercancel="fireHeld = false"
+            @pointerleave="fireHeld = false"
+          >{{ hud.inCar ? '🛑' : '💥' }}</button>
+        </div>
+      </template>
+      <p v-else class="pointer-events-none absolute bottom-2 left-2 m-0 bg-black/50 px-1.5 font-mono text-[0.65rem] text-white/80" data-city-keys>{{ hud.inCar ? t('games.city.keysCar') : t('games.city.keysFoot') }}</p>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,1276 @@
+import { Random } from '../random'
+import type { Level } from '../registry'
+import {
+  BLOCKS, DIRECTIONS, PITCH, SIDEWALK, LANE, blockAt, blockRect, clearLine, collide, lanePoint, makeWorld, nearestNode, node, sidewalkPoint, turfAt,
+  type Turf, type Vec, type World,
+} from './world'
+
+/** Getaway City's rules and its whole state, without drawing: the component steps it and draws it. */
+
+export type CarKind = 'compact' | 'sedan' | 'sports' | 'van' | 'police' | 'gold'
+export const CARS: Record<CarKind, { length: number; width: number; max: number; accel: number; grip: number; turn: number; hp: number }> = {
+  compact: { length: 3.8, width: 1.8, max: 25, accel: 13, grip: 7, turn: 2.6, hp: 90 },
+  sedan: { length: 4.4, width: 2, max: 28, accel: 13, grip: 7, turn: 2.4, hp: 110 },
+  sports: { length: 4.4, width: 1.9, max: 36, accel: 20, grip: 8, turn: 2.6, hp: 100 },
+  van: { length: 5.2, width: 2.2, max: 22, accel: 9, grip: 6, turn: 2, hp: 170 },
+  police: { length: 4.6, width: 2, max: 34, accel: 19, grip: 8, turn: 2.6, hp: 150 },
+  gold: { length: 4.4, width: 1.9, max: 38, accel: 21, grip: 8.5, turn: 2.7, hp: 120 },
+}
+const CIVIL_COLORS = ['#d94141', '#3b6fd9', '#e8e8e8', '#2a2a2a', '#e0b23a', '#3aa36b', '#8a8f99', '#c2622d', '#6a4ac2', '#2bb3c2']
+
+export type Driver = 'none' | 'player' | 'civ' | 'cop' | 'gang'
+export type Car = {
+  id: number
+  kind: CarKind
+  color: string
+  x: number
+  z: number
+  a: number
+  vx: number
+  vz: number
+  hp: number
+  driver: Driver
+  /** Where it drives along the roads: from a crossing to the next, and the one after. */
+  route?: { from: [number, number]; to: [number, number]; next: [number, number] }
+  /** A police car's chase, or just driving around. */
+  chase: boolean
+  /** Seconds burning before it blows, negative when not on fire. */
+  burning: number
+  wreck: boolean
+  /** Kept whatever the distance: the car a job is about. */
+  mission: boolean
+  /** How long it has wanted to move and could not. */
+  stuck: number
+  /** The cruising speed of its driver. */
+  pace: number
+}
+
+export type Role = 'civ' | 'cop' | 'gang' | 'player'
+export type Person = {
+  id: number
+  role: Role
+  /** The gang of a gang member. */
+  gang: 0 | 1 | -1
+  x: number
+  z: number
+  a: number
+  vx: number
+  vz: number
+  hp: number
+  /** Seconds since knocked out, negative while up. */
+  down: number
+  shirt: string
+  skin: string
+  /** Where a walker heads: a corner of a block's sidewalk. */
+  walk?: { i: number; j: number; corner: number; dir: 1 | -1 }
+  /** Seconds left running away. */
+  flee: number
+  fleeFrom?: Vec
+  /** Seconds until it may shoot again. */
+  cool: number
+  /** A cop's car, to go back to. */
+  car: number
+  /** For the legs' swing. */
+  stride: number
+  /** A gang member out for the player whatever the gang thinks (shot at, or a job's target). */
+  angry: boolean
+  /** Where a gang member hangs about. */
+  home?: Vec
+  /** The job whose target it is. */
+  mission: boolean
+  /** Off the street (a cop back in a car): cleared at the next count. */
+  gone: boolean
+}
+
+export type Bullet = { x: number; z: number; dx: number; dz: number; life: number; from: Role; dmg: number }
+export type Pickup = { x: number; z: number; cash: number; t: number }
+export type Fx = { x: number; z: number; y: number; t: number; life: number; kind: 'boom' | 'smoke' | 'fire' | 'flash' | 'spark' }
+
+export type MissionKind = 'boost' | 'courier' | 'hit' | 'heat' | 'race'
+export type Giver = 0 | 1 | 2
+export type Mission = {
+  kind: MissionKind
+  giver: Giver
+  reward: number
+  stage: number
+  /** Seconds left, negative when it has no clock (yet). */
+  timer: number
+  target?: Vec
+  points: Vec[]
+  car: number
+  /** The gang a hit is on. */
+  rival: 0 | 1
+}
+
+export type CityEvent =
+  | { kind: 'start' | 'done' | 'fail'; giver: Giver; mission: MissionKind; reward: number }
+  | { kind: 'ko' | 'arrested' | 'spray' | 'won' | 'lost' | 'checkpoint' }
+  | { kind: 'cash'; amount: number }
+
+export const RULES: Record<Level, {
+  goal: number; lives: number; aim: number; hurt: number; cool: number; time: number; copSpeed: number
+  copCars: readonly number[]; traffic: number; walkers: number
+}> = {
+  easy: { goal: 5, lives: 4, aim: 0.18, hurt: 0.6, cool: 6, time: 1.45, copSpeed: 5.6, copCars: [1, 1, 2, 2, 3, 4], traffic: 22, walkers: 30 },
+  medium: { goal: 7, lives: 3, aim: 0.1, hurt: 1, cool: 9, time: 1.2, copSpeed: 6.2, copCars: [1, 1, 2, 3, 4, 5], traffic: 24, walkers: 32 },
+  hard: { goal: 9, lives: 2, aim: 0.06, hurt: 1.3, cool: 12, time: 1.05, copSpeed: 6.7, copCars: [2, 2, 3, 4, 5, 7], traffic: 26, walkers: 34 },
+}
+/** Heat needed for each star. */
+export const STARS = [1, 3, 6, 10, 15] as const
+const HEAT_MAX = 18
+export const PLAYER_HP = 100
+const PLAYER_SPEED = 7
+const SEE = 45
+const ENTER = 3.4
+const MARKER = 3.5
+
+export type Controls = {
+  /** On foot: which way to walk, x east and z south, each −1 to 1. */
+  moveX: number
+  moveZ: number
+  /** Driving with keys: gas (1) or brake and reverse (−1), and steering (1 is to the right). */
+  throttle: number
+  steer: number
+  /** Driving with a finger: the way to go and how hard; then gas and steering follow from it. */
+  heading?: { x: number; z: number }
+  fire: boolean
+  handbrake: boolean
+  /** Into the nearest car, or out of this one: true for one step. */
+  enter: boolean
+}
+export const NO_CONTROLS: Controls = { moveX: 0, moveZ: 0, throttle: 0, steer: 0, fire: false, handbrake: false, enter: false }
+
+export type City = {
+  world: World
+  level: Level
+  rules: (typeof RULES)[Level]
+  random: Random
+  time: number
+  cars: Car[]
+  people: Person[]
+  bullets: Bullet[]
+  pickups: Pickup[]
+  fx: Fx[]
+  player: Person
+  /** The car the player drives, else −1. */
+  car: number
+  cash: number
+  lives: number
+  heat: number
+  /** Seconds since a cop last saw the player. */
+  unseen: number
+  /** Seconds since the player was last hurt. */
+  calm: number
+  /** How each gang feels about the player: below zero it shoots on sight. */
+  respect: [number, number]
+  mission: Mission | null
+  /** What each of the three has to do next. */
+  offers: [MissionKind, MissionKind, MissionKind]
+  done: number
+  /** Knocked out or arrested: seconds until back on the street. */
+  out: { kind: 'ko' | 'arrested'; t: number } | null
+  over: null | 'WON' | 'LOST'
+  /** Seconds a cop has had hold of the player. */
+  arrest: number
+  nextId: number
+  /** Seconds until the spray shop paints again. */
+  sprayCool: number
+  /** Seconds until the next police car comes. */
+  copClock: number
+  events: CityEvent[]
+  /** Seconds until a job won last ends the game. */
+  ending: number
+}
+
+export const starsOf = (heat: number) => STARS.filter(t => heat >= t).length
+
+export function newCity(seed: string, level: Level): City {
+  const world = makeWorld(seed)
+  const random = new Random(seed, `city|${level}`)
+  const rules = RULES[level]
+  const start = sidewalkPoint(world, random, world.hospital, 0, 30, 2)
+  const city: City = {
+    world, level, rules, random, time: 0, cars: [], people: [], bullets: [], pickups: [], fx: [],
+    player: person(0, 'player', start, '#ffd60a', '#d9a066'),
+    car: -1, cash: 100, lives: rules.lives, heat: 0, unseen: 0, calm: 0, respect: [0, 0], mission: null,
+    offers: ['courier', 'boost', 'race'], done: 0, out: null, over: null, arrest: 0, nextId: 1, sprayCool: 0, copClock: 0, events: [], ending: -1,
+  }
+  city.offers = [nextOffer(city, 0), nextOffer(city, 1), nextOffer(city, 2)]
+  // A car right by the start, so the first job is not a long walk.
+  const lane = lanePoint(random, start, 6, 30)
+  addCar(city, 'sedan', lane.x, lane.z, lane.a, 'none', random.pick(CIVIL_COLORS))
+  for (let k = 0; k < 40; k++) populate(city)
+  return city
+}
+
+function person(id: number, role: Role, at: Vec, shirt: string, skin: string): Person {
+  return { id, role, gang: -1, x: at.x, z: at.z, a: 0, vx: 0, vz: 0, hp: role === 'player' ? PLAYER_HP : role === 'civ' ? 20 : 45, down: -1, shirt, skin, flee: 0, cool: 0.5, car: -1, stride: 0, angry: false, mission: false, gone: false }
+}
+
+function addCar(city: City, kind: CarKind, x: number, z: number, a: number, driver: Driver, color: string): Car {
+  const car: Car = { id: city.nextId++, kind, color, x, z, a, vx: 0, vz: 0, hp: CARS[kind].hp, driver, chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 10 + city.random.next() * 4 }
+  city.cars.push(car)
+  return car
+}
+
+function addPerson(city: City, role: Role, at: Vec, gang: 0 | 1 | -1 = -1): Person {
+  const skins = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac']
+  const shirt = role === 'cop' ? '#1f3c88' : gang === 0 ? '#e8743b' : gang === 1 ? '#9b5cf0' : city.random.pick(['#d9d9d9', '#4a90d9', '#d94a4a', '#4ad97a', '#d9b84a', '#7a4ad9', '#333333', '#e07ab0'])
+  const p = person(city.nextId++, role, at, shirt, city.random.pick(skins))
+  p.gang = gang
+  city.people.push(p)
+  return p
+}
+
+export const playerCar = (city: City): Car | undefined => (city.car < 0 ? undefined : city.cars.find(car => car.id === city.car))
+/** Where the player is: on foot, or in their car. */
+export function playerAt(city: City): Vec {
+  const car = playerCar(city)
+  return car ? { x: car.x, z: car.z } : { x: city.player.x, z: city.player.z }
+}
+const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.z - b.z)
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+/** The turn from angle a to b, −π to π. */
+const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
+export const speedOf = (car: Car) => Math.hypot(car.vx, car.vz)
+
+/** Raises the heat by [amount]: the stars follow. */
+function crime(city: City, amount: number) {
+  city.heat = Math.min(HEAT_MAX, city.heat + amount)
+  city.unseen = 0
+  // The police near enough come for the player.
+  if (starsOf(city.heat) > 0) {
+    const at = playerAt(city)
+    for (const car of city.cars) if (car.driver === 'cop' && distance(car, at) < 90) car.chase = true
+  }
+}
+/** Whether a cop is near enough to [at] to see what happens there. */
+function copNear(city: City, at: Vec, range = 40) {
+  return city.people.some(p => p.role === 'cop' && p.down < 0 && distance(p, at) < range) || city.cars.some(car => car.driver === 'cop' && distance(car, at) < range)
+}
+
+// ── Jobs ────────────────────────────────────────────────────────────────────
+
+function nextOffer(city: City, giver: Giver): MissionKind {
+  const kinds: MissionKind[] = giver === 2 ? ['courier', 'boost', 'heat', 'race', 'hit'] : ['boost', 'courier', 'hit', 'race']
+  const last = city.offers?.[giver]
+  return city.random.pick(kinds.filter(kind => kind !== last))
+}
+
+export const GIVER_REWARD: Record<MissionKind, [number, number]> = { boost: [400, 700], courier: [250, 500], hit: [500, 900], heat: [350, 600], race: [300, 600] }
+
+function startMission(city: City, giver: Giver) {
+  const kind = city.offers[giver]
+  const [lo, hi] = GIVER_REWARD[kind]
+  const reward = Math.round((lo + city.random.next() * (hi - lo)) * (giver === 2 ? 1.2 : 1) / 10) * 10
+  const at = playerAt(city)
+  const mission: Mission = { kind, giver, reward, stage: 0, timer: -1, points: [], car: -1, rival: giver === 2 ? (city.random.int(2) as 0 | 1) : ((1 - giver) as 0 | 1) }
+  const { random, world, rules } = city
+  if (kind === 'boost') {
+    const lane = lanePoint(random, at, 110, 220)
+    const car = addCar(city, 'gold', lane.x, lane.z, lane.a, 'none', '#d4af37')
+    car.mission = true
+    mission.car = car.id
+    mission.target = { x: car.x, z: car.z }
+  } else if (kind === 'courier') {
+    mission.target = sidewalkPoint(world, random, at, 70, 150)
+  } else if (kind === 'hit') {
+    const spot = sidewalkPoint(world, random, at, 110, 240, mission.rival)
+    const crew = city.level === 'easy' ? 3 : city.level === 'medium' ? 4 : 5
+    for (let k = 0; k < crew; k++) {
+      const member = addPerson(city, 'gang', { x: spot.x + (random.next() - 0.5) * 5, z: spot.z + (random.next() - 0.5) * 5 }, mission.rival)
+      member.mission = true
+      member.angry = true
+      member.home = { x: member.x, z: member.z }
+      fixPerson(city, member)
+    }
+    mission.target = spot
+  } else if (kind === 'heat') {
+    city.heat = Math.max(city.heat, STARS[2])
+    city.unseen = 0
+    mission.timer = 80 * rules.time
+  } else {
+    mission.stage = playerCar(city) ? 1 : 0
+    if (mission.stage) planRace(city, mission)
+  }
+  city.mission = mission
+  city.events.push({ kind: 'start', giver, mission: kind, reward })
+}
+
+/** A race's gates: crossings one after another from the nearest, never straight back. */
+function planRace(city: City, mission: Mission) {
+  const at = playerAt(city)
+  let [i, j] = nearestNode(at.x, at.z)
+  let back: [number, number] = [0, 0]
+  const gates = city.level === 'easy' ? 6 : city.level === 'medium' ? 7 : 8
+  let length = 0
+  let previous = node(i, j)
+  for (let k = 0; k < gates; k++) {
+    const choices = DIRECTIONS.filter(([di, dj]) => !(di === back[0] && dj === back[1]) && i + di >= 0 && i + di <= BLOCKS && j + dj >= 0 && j + dj <= BLOCKS)
+    // Two blocks at a time in one direction where it can, so a race is more than a run round one block.
+    const [di, dj] = city.random.pick(choices)
+    const reach = i + 2 * di >= 0 && i + 2 * di <= BLOCKS && j + 2 * dj >= 0 && j + 2 * dj <= BLOCKS ? 2 : 1
+    i += di * reach
+    j += dj * reach
+    back = [-di, -dj]
+    const gate = node(i, j)
+    length += distance(previous, gate)
+    previous = gate
+    mission.points.push(gate)
+  }
+  mission.target = mission.points[0]
+  mission.timer = (length / 15 + 6) * city.rules.time
+}
+
+function finishMission(city: City, won: boolean) {
+  const mission = city.mission
+  if (!mission) return
+  city.mission = null
+  for (const car of city.cars) if (car.id === mission.car) car.mission = false
+  if (won) {
+    city.cash += mission.reward
+    city.done++
+    if (mission.giver !== 2) {
+      city.respect[mission.giver]++
+      city.respect[mission.giver === 0 ? 1 : 0]--
+    }
+    if (mission.kind === 'hit' && mission.giver === 2) city.respect[mission.rival]--
+    city.events.push({ kind: 'done', giver: mission.giver, mission: mission.kind, reward: mission.reward })
+    if (city.done >= city.rules.goal) city.ending = 2.5
+  } else {
+    city.events.push({ kind: 'fail', giver: mission.giver, mission: mission.kind, reward: mission.reward })
+  }
+  for (const p of city.people) if (p.mission) p.mission = false
+  city.offers[mission.giver] = nextOffer(city, mission.giver)
+}
+
+function updateMission(city: City, dt: number) {
+  const mission = city.mission
+  if (!mission) {
+    if (city.out || city.ending >= 0) return
+    const at = playerAt(city)
+    const giver = city.world.givers.findIndex(spot => distance(spot, at) < MARKER + (city.car >= 0 ? 1.5 : 0))
+    if (giver >= 0) startMission(city, giver as Giver)
+    return
+  }
+  const at = playerAt(city)
+  const car = playerCar(city)
+  if (mission.timer >= 0) {
+    mission.timer -= dt
+    if (mission.timer <= 0) return finishMission(city, false)
+  }
+  if (mission.kind === 'boost') {
+    const prize = city.cars.find(c => c.id === mission.car)
+    if (!prize || prize.hp <= 0 || prize.wreck) return finishMission(city, false)
+    if (mission.stage === 0) {
+      mission.target = { x: prize.x, z: prize.z }
+      if (car?.id === prize.id) {
+        mission.stage = 1
+        mission.target = city.world.garages[mission.giver]
+        // Its alarm goes off.
+        crime(city, STARS[0])
+      }
+    } else if (car?.id === prize.id && distance(prize, mission.target!) < 6 && speedOf(prize) < 7) {
+      prize.mission = false
+      finishMission(city, true)
+    }
+  } else if (mission.kind === 'courier') {
+    if (distance(at, mission.target!) < MARKER + (car ? 2 : 0)) {
+      if (mission.stage === 0) {
+        mission.stage = 1
+        const drop = sidewalkPoint(city.world, city.random, at, 140, 260)
+        mission.timer = (distance(at, drop) / 13 + 14) * city.rules.time
+        mission.target = drop
+      } else {
+        finishMission(city, true)
+      }
+    }
+  } else if (mission.kind === 'hit') {
+    const left = city.people.filter(p => p.mission && p.down < 0)
+    if (!left.length) return finishMission(city, true)
+    mission.target = { x: left.reduce((s, p) => s + p.x, 0) / left.length, z: left.reduce((s, p) => s + p.z, 0) / left.length }
+  } else if (mission.kind === 'heat') {
+    if (starsOf(city.heat) === 0) finishMission(city, true)
+  } else if (mission.kind === 'race') {
+    if (mission.stage === 0) {
+      if (car) {
+        mission.stage = 1
+        planRace(city, mission)
+      }
+    } else if (distance(at, mission.target!) < 7) {
+      mission.stage++
+      if (mission.stage > mission.points.length) return finishMission(city, true)
+      mission.target = mission.points[mission.stage - 1]
+      city.events.push({ kind: 'checkpoint' })
+    }
+  }
+}
+
+/** What the player is to do now: a text's key in games.city.goal, its values, and where it is. */
+export function objective(city: City): { key: string; values: Record<string, string | number>; target?: Vec } {
+  const mission = city.mission
+  if (!mission) return { key: 'find', values: {} }
+  const time = mission.timer >= 0 ? Math.ceil(mission.timer) : 0
+  switch (mission.kind) {
+    case 'boost':
+      return { key: mission.stage ? 'boostBring' : 'boostSteal', values: {}, target: mission.target }
+    case 'courier':
+      return { key: mission.stage ? 'courierDrop' : 'courierPick', values: { time }, target: mission.target }
+    case 'hit':
+      return { key: 'hit', values: { left: city.people.filter(p => p.mission && p.down < 0).length, gang: mission.rival }, target: mission.target }
+    case 'heat':
+      return { key: 'heat', values: { time } }
+    case 'race':
+      return mission.stage ? { key: 'race', values: { gate: mission.stage, gates: mission.points.length, time }, target: mission.target } : { key: 'raceCar', values: {} }
+  }
+}
+
+// ── Driving ─────────────────────────────────────────────────────────────────
+
+function drive(city: City, car: Car, throttle: number, steer: number, handbrake: boolean, dt: number) {
+  const spec = CARS[car.kind]
+  if (car.wreck || car.burning >= 0 || car.driver === 'none') {
+    throttle = 0
+    steer = 0
+    handbrake = car.driver === 'none'
+  }
+  let c = Math.cos(car.a)
+  let s = Math.sin(car.a)
+  let forward = car.vx * c + car.vz * s
+  let side = -car.vx * s + car.vz * c
+  if (throttle > 0) {
+    if (forward < -0.5) forward += 28 * throttle * dt
+    else if (forward < spec.max) forward += spec.accel * throttle * dt * (1 - 0.55 * forward / spec.max)
+  } else if (throttle < 0) {
+    if (forward > 0.5) forward += 28 * throttle * dt
+    else forward = Math.max(forward + spec.accel * 0.6 * throttle * dt, -spec.max * 0.35)
+  } else {
+    forward -= Math.sign(forward) * Math.min(Math.abs(forward), 3 * dt)
+  }
+  forward -= forward * 0.12 * dt
+  if (handbrake) forward -= Math.sign(forward) * Math.min(Math.abs(forward), 9 * dt)
+  side *= Math.exp(-(handbrake ? 1.3 : spec.grip) * dt)
+  car.a += steer * spec.turn * clamp(forward / 7, -1, 1) * (handbrake ? 1.35 : 1) * dt
+  c = Math.cos(car.a)
+  s = Math.sin(car.a)
+  car.vx = forward * c - side * s
+  car.vz = forward * s + side * c
+  car.x += car.vx * dt
+  car.z += car.vz * dt
+  // Two circles, front and back, against the walls.
+  const r = spec.width / 2 + 0.1
+  const reach = spec.length / 2 - r
+  for (const end of [1, -1]) {
+    const px = car.x + c * reach * end
+    const pz = car.z + s * reach * end
+    const push = collide(city.world, px, pz, r)
+    if (!push.hit) continue
+    car.x += push.x - px
+    car.z += push.z - pz
+    const into = car.vx * push.nx + car.vz * push.nz
+    if (into < 0) {
+      car.vx -= push.nx * into * 1.3
+      car.vz -= push.nz * into * 1.3
+      hurtCar(city, car, (-into - 6) * 4)
+    }
+  }
+}
+
+function hurtCar(city: City, car: Car, damage: number) {
+  if (damage <= 0 || car.wreck) return
+  car.hp -= damage
+  if (car.hp <= 0 && car.burning < 0) car.burning = 3.5
+  if (damage > 8) city.fx.push({ x: car.x, z: car.z, y: 1, t: 0, life: 0.25, kind: 'spark' })
+}
+
+/** A driver along the roads: keeps to its lane, turns at crossings, stops for what is in front. */
+function cruise(city: City, car: Car, dt: number) {
+  const route = car.route ?? (car.route = routeFrom(city, car))
+  const from = node(...route.from)
+  const to = node(...route.to)
+  const dx = Math.sign(to.x - from.x)
+  const dz = Math.sign(to.z - from.z)
+  const along = (car.x - from.x) * dx + (car.z - from.z) * dz
+  const across = Math.abs((car.x - from.x) * -dz + (car.z - from.z) * dx - LANE)
+  if (across > 10 || along < -12 || along > PITCH * 2 + 8) {
+    car.route = routeFrom(city, car)
+    return
+  }
+  const span = distance(from, to)
+  if (along > span - 4) {
+    route.from = route.to
+    route.to = route.next
+    route.next = pickNext(city, route.from, route.to)
+    return cruise(city, car, dt)
+  }
+  const ahead = along + 9
+  let target: Vec
+  if (ahead < span) {
+    target = { x: from.x + dx * ahead - dz * LANE, z: from.z + dz * ahead + dx * LANE }
+  } else {
+    const next = node(...route.next)
+    const nx = Math.sign(next.x - to.x)
+    const nz = Math.sign(next.z - to.z)
+    const on = ahead - span
+    target = { x: to.x + nx * on - nz * LANE, z: to.z + nz * on + nx * LANE }
+  }
+  const after = node(...route.next)
+  const turning = Math.sign(after.x - to.x) !== dx || Math.sign(after.z - to.z) !== dz
+  let want = car.driver === 'cop' && car.chase ? CARS.police.max : car.pace
+  if (span - along < 16 && turning) want = Math.min(want, 7)
+  if (blocked(city, car, 10)) want = 0
+  steerTo(city, car, target, want, dt)
+}
+
+function routeFrom(city: City, car: Car): NonNullable<Car['route']> {
+  const [i, j] = nearestNode(car.x, car.z)
+  const c = Math.cos(car.a)
+  const s = Math.sin(car.a)
+  // The neighbour most in the way it faces.
+  const options = DIRECTIONS.filter(([di, dj]) => i + di >= 0 && i + di <= BLOCKS && j + dj >= 0 && j + dj <= BLOCKS)
+  const [di, dj] = options.reduce((best, d) => (d[0] * c + d[1] * s > best[0] * c + best[1] * s ? d : best))
+  const here = node(i, j)
+  // Already past this crossing: from it onwards; else towards it.
+  const past = (car.x - here.x) * di + (car.z - here.z) * dj > -4
+  const from: [number, number] = past ? [i, j] : [i - di, j - dj]
+  const to: [number, number] = past ? [i + di, j + dj] : [i, j]
+  const valid = (n: [number, number]) => n[0] >= 0 && n[0] <= BLOCKS && n[1] >= 0 && n[1] <= BLOCKS
+  const start: [number, number] = valid(from) ? from : [i, j]
+  const end: [number, number] = valid(to) && (to[0] !== start[0] || to[1] !== start[1]) ? to : [i + di, j + dj]
+  return { from: start, to: end, next: pickNext(city, start, end) }
+}
+
+function pickNext(city: City, from: [number, number], to: [number, number]): [number, number] {
+  const back: [number, number] = [from[0] - to[0], from[1] - to[1]]
+  const straight: [number, number] = [-back[0], -back[1]]
+  const options = DIRECTIONS.filter(([di, dj]) => !(di === back[0] && dj === back[1]) && to[0] + di >= 0 && to[0] + di <= BLOCKS && to[1] + dj >= 0 && to[1] + dj <= BLOCKS)
+  if (!options.length) return [to[0] + back[0], to[1] + back[1]]
+  const keep = options.find(([di, dj]) => di === straight[0] && dj === straight[1])
+  const [di, dj] = keep && city.random.next() < 0.5 ? keep : city.random.pick(options)
+  return [to[0] + di, to[1] + dj]
+}
+
+/** Whether something stands in the car's way within [range] metres. */
+function blocked(city: City, car: Car, range: number): boolean {
+  const c = Math.cos(car.a)
+  const s = Math.sin(car.a)
+  const inWay = (x: number, z: number) => {
+    const ahead = (x - car.x) * c + (z - car.z) * s
+    const aside = Math.abs(-(x - car.x) * s + (z - car.z) * c)
+    return ahead > 1.5 && ahead < range && aside < 2.2
+  }
+  return city.cars.some(other => other !== car && inWay(other.x, other.z)) || city.people.some(p => p.down < 0 && inWay(p.x, p.z)) || (city.car < 0 && inWay(city.player.x, city.player.z))
+}
+
+/** Gas and steering towards [target], at about [want] metres a second. */
+function steerTo(city: City, car: Car, target: Vec, want: number, dt: number) {
+  const angle = Math.atan2(target.z - car.z, target.x - car.x)
+  const off = turn(car.a, angle)
+  const speed = car.vx * Math.cos(car.a) + car.vz * Math.sin(car.a)
+  let steer = clamp(off * 2.5, -1, 1)
+  let throttle = want > speed + 0.5 ? 1 : speed > want + 1.5 ? -0.7 : 0
+  if (Math.abs(off) > 1.2 && speed > 12) throttle = -0.5
+  // Stuck against something: back off, wheels turned the other way.
+  if (want > 2 && Math.abs(speed) < 0.8) car.stuck += dt
+  else car.stuck = Math.max(0, car.stuck - dt)
+  if (car.stuck > 1.5) {
+    throttle = -1
+    steer = -steer
+    if (car.stuck > 2.6) car.stuck = 0
+  }
+  drive(city, car, throttle, steer, false, dt)
+}
+
+/** A police car after the player: straight at them when near, else crossing by crossing. */
+function chase(city: City, car: Car, dt: number) {
+  const at = playerAt(city)
+  const mine = playerCar(city)
+  const near = distance(car, at)
+  const stars = starsOf(city.heat)
+  if (city.out) {
+    drive(city, car, speedOf(car) > 1 ? -1 : 0, 0, true, dt)
+    return
+  }
+  if (near < 13 && (!mine || speedOf(mine) < 4)) {
+    // Close and the player slow: stop and get out.
+    drive(city, car, speedOf(car) > 1 ? -1 : 0, 0, true, dt)
+    if (speedOf(car) < 1.5) {
+      for (const side of [1, -1]) {
+        const cop = addPerson(city, 'cop', { x: car.x - Math.sin(car.a) * 2 * side, z: car.z + Math.cos(car.a) * 2 * side })
+        cop.car = car.id
+        fixPerson(city, cop)
+      }
+      car.driver = 'none'
+    }
+    return
+  }
+  if (near < 30 || (near < 50 && clearLine(city.world, car, at))) {
+    const lead = mine ? 0.5 : 0
+    const target = { x: at.x + (mine?.vx ?? 0) * lead, z: at.z + (mine?.vz ?? 0) * lead }
+    // From four stars on they ram; below they keep a little behind.
+    const want = stars >= 4 || near > 12 ? CARS.police.max : Math.max(4, speedOf(mine ?? car) - 2)
+    if (blocked(city, car, 6) && near > 8) car.stuck += dt
+    steerTo(city, car, target, want, dt)
+    return
+  }
+  const route = car.route ?? (car.route = routeFrom(city, car))
+  const to = node(...route.to)
+  if (distance(car, to) < 9) {
+    const [pi, pj] = nearestNode(at.x, at.z)
+    const options = DIRECTIONS.map(([di, dj]): [number, number] => [route.to[0] + di, route.to[1] + dj]).filter(([i, j]) => i >= 0 && i <= BLOCKS && j >= 0 && j <= BLOCKS)
+    const best = options.reduce((a, b) => (Math.abs(b[0] - pi) + Math.abs(b[1] - pj) < Math.abs(a[0] - pi) + Math.abs(a[1] - pj) ? b : a))
+    route.from = route.to
+    route.to = best
+    route.next = best
+  }
+  const target = node(...route.to)
+  const off = Math.abs(turn(car.a, Math.atan2(target.z - car.z, target.x - car.x)))
+  steerTo(city, car, target, off > 0.6 && distance(car, target) < 20 ? 10 : CARS.police.max * 0.95, dt)
+}
+
+// ── People ──────────────────────────────────────────────────────────────────
+
+/** Moves a person by its speed and keeps it out of the walls. */
+function fixPerson(city: City, p: Person) {
+  const push = collide(city.world, p.x, p.z, 0.4)
+  p.x = push.x
+  p.z = push.z
+}
+
+const CORNER = (i: number, j: number, corner: number): Vec => {
+  const r = blockRect(i, j)
+  const e = SIDEWALK / 2
+  return [{ x: r.x0 + e, z: r.z0 + e }, { x: r.x1 - e, z: r.z0 + e }, { x: r.x1 - e, z: r.z1 - e }, { x: r.x0 + e, z: r.z1 - e }][corner]!
+}
+/** Across the street from a block's corner: the neighbouring block and its corner there. */
+const ACROSS: [number, number, number][][] = [
+  [[-1, 0, 1], [0, -1, 3]],
+  [[1, 0, 0], [0, -1, 2]],
+  [[1, 0, 3], [0, 1, 1]],
+  [[-1, 0, 2], [0, 1, 0]],
+]
+
+function walkTo(p: Person, target: Vec, speed: number) {
+  const dx = target.x - p.x
+  const dz = target.z - p.z
+  const d = Math.hypot(dx, dz) || 1
+  p.vx = (dx / d) * speed
+  p.vz = (dz / d) * speed
+  p.a = Math.atan2(dz, dx)
+}
+
+function updatePerson(city: City, p: Person, dt: number) {
+  if (p.down >= 0) {
+    p.down += dt
+    p.vx *= Math.exp(-6 * dt)
+    p.vz *= Math.exp(-6 * dt)
+    p.x += p.vx * dt
+    p.z += p.vz * dt
+    fixPerson(city, p)
+    return
+  }
+  p.cool -= dt
+  const at = playerAt(city)
+  const near = distance(p, at)
+  const player = city.out ? undefined : at
+  if (p.role === 'civ') {
+    if (p.flee > 0) {
+      p.flee -= dt
+      const from = p.fleeFrom ?? at
+      walkTo(p, { x: p.x + (p.x - from.x), z: p.z + (p.z - from.z) }, 5.5)
+    } else {
+      p.walk ??= nearestWalk(p)
+      const corner = CORNER(p.walk.i, p.walk.j, p.walk.corner)
+      if (distance(p, corner) < 0.8) {
+        const across = ACROSS[p.walk.corner]!.filter(([di, dj]) => blockAt(city.world, p.walk!.i + di, p.walk!.j + dj))
+        if (across.length && city.random.next() < 0.25) {
+          const [di, dj, corner2] = city.random.pick(across)
+          p.walk = { i: p.walk.i + di, j: p.walk.j + dj, corner: corner2, dir: p.walk.dir }
+        } else {
+          p.walk.corner = (p.walk.corner + p.walk.dir + 4) % 4
+        }
+      }
+      walkTo(p, CORNER(p.walk.i, p.walk.j, p.walk.corner), 2.2)
+    }
+  } else if (p.role === 'cop') {
+    const stars = starsOf(city.heat)
+    const mine = playerCar(city)
+    const own = city.cars.find(car => car.id === p.car && !car.wreck && car.driver === 'none')
+    const back = !player || stars === 0 || (mine && near > 25 && speedOf(mine) > 6)
+    if (back) {
+      if (own) {
+        walkTo(p, own, 6)
+        if (distance(p, own) < 2.6) {
+          // In again, the whole crew: the car drives on, after the player if there still is one.
+          for (const q of city.people) if (q.role === 'cop' && q.car === own.id) q.gone = true
+          own.driver = 'cop'
+          own.chase = stars > 0
+          own.route = undefined
+        }
+      } else {
+        p.vx = 0
+        p.vz = 0
+      }
+    } else {
+      if (near > 1.1) walkTo(p, at, city.rules.copSpeed)
+      else { p.vx = 0; p.vz = 0 }
+      if (stars >= 2 && near > 4 && near < 22 && p.cool <= 0 && clearLine(city.world, p, at)) shoot(city, p, at, 'cop', 7)
+    }
+  } else if (p.role === 'gang') {
+    const hostile = player && near < (p.mission ? 26 : 18) && (p.angry || city.respect[p.gang as 0 | 1] < 0)
+    if (hostile) {
+      if (near > 10) walkTo(p, at, 5.2)
+      else {
+        p.vx = 0
+        p.vz = 0
+        p.a = Math.atan2(at.z - p.z, at.x - p.x)
+      }
+      if (p.cool <= 0 && clearLine(city.world, p, at)) shoot(city, p, at, 'gang', 6)
+    } else if (p.home) {
+      // Hanging about: a few steps here and there.
+      if (distance(p, p.home) > 3) walkTo(p, p.home, 1.6)
+      else if (city.random.next() < dt * 0.5) walkTo(p, { x: p.home.x + (city.random.next() - 0.5) * 6, z: p.home.z + (city.random.next() - 0.5) * 6 }, 1.4)
+      else if (city.random.next() < dt) { p.vx = 0; p.vz = 0 }
+    }
+  }
+  p.x += p.vx * dt
+  p.z += p.vz * dt
+  p.stride += Math.hypot(p.vx, p.vz) * dt
+  fixPerson(city, p)
+}
+
+function nearestWalk(p: Person): NonNullable<Person['walk']> {
+  const i = clamp(Math.floor((p.x - 12) / PITCH), 0, BLOCKS - 1)
+  const j = clamp(Math.floor((p.z - 12) / PITCH), 0, BLOCKS - 1)
+  let corner = 0
+  let best = Infinity
+  for (let k = 0; k < 4; k++) {
+    const d = distance(p, CORNER(i, j, k))
+    if (d < best) { best = d; corner = k }
+  }
+  return { i, j, corner, dir: p.id % 2 ? 1 : -1 }
+}
+
+function shoot(city: City, from: Vec & { a?: number }, at: Vec, role: Role, dmg: number) {
+  const spread = role === 'player' ? 0.04 : city.rules.aim + 0.08
+  const angle = Math.atan2(at.z - from.z, at.x - from.x) + (city.random.next() - 0.5) * 2 * spread
+  const p = from as Person
+  if (role !== 'player') p.cool = 0.9 + city.random.next() * 0.8
+  p.a = angle
+  city.bullets.push({ x: from.x + Math.cos(angle) * 0.7, z: from.z + Math.sin(angle) * 0.7, dx: Math.cos(angle), dz: Math.sin(angle), life: 0.55, from: role, dmg })
+  city.fx.push({ x: from.x + Math.cos(angle) * 0.8, z: from.z + Math.sin(angle) * 0.8, y: 1.2, t: 0, life: 0.06, kind: 'flash' })
+  // A shot sends people running.
+  for (const other of city.people) {
+    if (other.role === 'civ' && other.down < 0 && distance(other, from) < 22) {
+      other.flee = 4 + city.random.next() * 3
+      other.fleeFrom = { x: from.x, z: from.z }
+    }
+  }
+}
+
+/** The player's shot: at the nearest one worth shooting within reach and roughly ahead, else straight on. */
+function playerShot(city: City) {
+  const p = city.player
+  const facing = p.a
+  const hostile = (q: Person) => q.down < 0 && q.role !== 'player' && (q.role === 'cop' || q.role === 'gang')
+  let best: Person | undefined
+  let bestScore = Infinity
+  for (const q of city.people) {
+    if (q.down >= 0 || q.role === 'player') continue
+    const d = distance(p, q)
+    if (d > 24) continue
+    const off = Math.abs(turn(facing, Math.atan2(q.z - p.z, q.x - p.x)))
+    if (off > 0.7) continue
+    const score = d + off * 12 - (hostile(q) ? 6 : 0) - (q.mission ? 6 : 0)
+    if (score < bestScore) { bestScore = score; best = q }
+  }
+  const target = best ?? { x: p.x + Math.cos(facing) * 10, z: p.z + Math.sin(facing) * 10 }
+  shoot(city, p, target, 'player', 25)
+  if (copNear(city, p, 25)) crime(city, 0.4)
+}
+
+function hurtPerson(city: City, p: Person, damage: number, by: Role, push?: Vec) {
+  if (p.down >= 0) return
+  if (p.role === 'player') {
+    p.hp -= damage * city.rules.hurt
+    city.calm = 0
+    return
+  }
+  p.hp -= damage
+  if (push) { p.vx += push.x; p.vz += push.z }
+  if (by === 'player') {
+    if (p.role === 'cop') crime(city, 1.5)
+    else if (p.role === 'civ' && copNear(city, p)) crime(city, 1)
+    else if (p.role === 'gang') {
+      // The gang there takes it personally.
+      for (const q of city.people) if (q.role === 'gang' && q.gang === p.gang && distance(q, p) < 25) q.angry = true
+      if (copNear(city, p)) crime(city, 0.5)
+    }
+  }
+  if (p.role === 'civ') {
+    p.flee = 6
+    p.fleeFrom = playerAt(city)
+  }
+  if (p.hp <= 0) {
+    p.down = 0
+    if (by === 'player' && p.role === 'cop') crime(city, 1.5)
+    const drop = p.role === 'gang' ? 15 + city.random.int(30) : p.role === 'civ' && city.random.next() < 0.4 ? 5 + city.random.int(15) : 0
+    if (drop) city.pickups.push({ x: p.x, z: p.z, cash: drop, t: 0 })
+  }
+}
+
+// ── The step ────────────────────────────────────────────────────────────────
+
+export function step(city: City, controls: Controls, dt: number) {
+  if (city.over) return
+  city.time += dt
+  if (city.ending >= 0) {
+    city.ending -= dt
+    if (city.ending < 0) {
+      city.over = 'WON'
+      city.events.push({ kind: 'won' })
+      return
+    }
+  }
+  if (city.out) {
+    city.out.t -= dt
+    if (city.out.t <= 0) comeBack(city)
+  } else {
+    control(city, controls, dt)
+  }
+  for (const car of city.cars) {
+    if (car.driver === 'player') continue
+    if (car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'cop' && (!car.chase || starsOf(city.heat) === 0))) {
+      if (car.driver === 'cop') car.chase = false
+      cruise(city, car, dt)
+    } else if (car.driver === 'cop') {
+      chase(city, car, dt)
+    } else {
+      drive(city, car, 0, 0, true, dt)
+    }
+  }
+  bumpCars(city)
+  for (const p of city.people) updatePerson(city, p, dt)
+  runOver(city)
+  flyBullets(city, dt)
+  burn(city, dt)
+  collect(city, dt)
+  watch(city, dt)
+  updateMission(city, dt)
+  populate(city)
+  if (!city.out && city.player.hp <= 0) knockOut(city)
+}
+
+function control(city: City, controls: Controls, dt: number) {
+  const p = city.player
+  const car = playerCar(city)
+  city.calm += dt
+  if (city.calm > 5 && p.hp < PLAYER_HP) p.hp = Math.min(PLAYER_HP, p.hp + 4 * dt)
+  if (controls.enter) {
+    if (car) leaveCar(city, car)
+    else enterCar(city)
+  }
+  const now = playerCar(city)
+  if (now) {
+    let { throttle, steer } = controls
+    if (controls.heading) {
+      const amount = Math.min(1, Math.hypot(controls.heading.x, controls.heading.z))
+      if (amount > 0.15) {
+        const off = turn(now.a, Math.atan2(controls.heading.z, controls.heading.x))
+        const forward = now.vx * Math.cos(now.a) + now.vz * Math.sin(now.a)
+        if (Math.abs(off) > 2.4 && forward < 3) {
+          throttle = -amount
+          steer = -Math.sign(off)
+        } else {
+          throttle = amount * (Math.abs(off) > 1.4 && forward > 10 ? 0.2 : 1)
+          steer = clamp(off * 2.2, -1, 1)
+        }
+      } else {
+        throttle = 0
+        steer = 0
+      }
+    }
+    drive(city, now, throttle, steer, controls.handbrake, dt)
+    p.x = now.x
+    p.z = now.z
+    p.a = now.a
+  } else {
+    const length = Math.hypot(controls.moveX, controls.moveZ)
+    if (length > 0.1) {
+      const scale = Math.min(1, length) / length
+      p.vx = controls.moveX * scale * PLAYER_SPEED
+      p.vz = controls.moveZ * scale * PLAYER_SPEED
+      p.a = Math.atan2(p.vz, p.vx)
+    } else {
+      p.vx = 0
+      p.vz = 0
+    }
+    p.x += p.vx * dt
+    p.z += p.vz * dt
+    p.stride += Math.hypot(p.vx, p.vz) * dt
+    fixPerson(city, p)
+    p.cool -= dt
+    if (controls.fire && p.cool <= 0) {
+      p.cool = 0.3
+      playerShot(city)
+    }
+    // Out of the way of cars standing about.
+    for (const other of city.cars) {
+      const c = Math.cos(other.a)
+      const s = Math.sin(other.a)
+      const ahead = (p.x - other.x) * c + (p.z - other.z) * s
+      const aside = -(p.x - other.x) * s + (p.z - other.z) * c
+      const spec = CARS[other.kind]
+      const ox = spec.length / 2 + 0.4 - Math.abs(ahead)
+      const oz = spec.width / 2 + 0.4 - Math.abs(aside)
+      if (ox > 0 && oz > 0) {
+        if (ox < oz) { p.x += c * ox * Math.sign(ahead); p.z += s * ox * Math.sign(ahead) } else { p.x += -s * oz * Math.sign(aside); p.z += c * oz * Math.sign(aside) }
+      }
+    }
+  }
+}
+
+function enterCar(city: City) {
+  const p = city.player
+  const car = city.cars.filter(c => !c.wreck && c.burning < 0 && distance(c, p) < ENTER + CARS[c.kind].length / 4).sort((a, b) => distance(a, p) - distance(b, p))[0]
+  if (!car) return
+  if (car.driver !== 'none') {
+    // Pulled out of their seat: a driver runs off, a cop stays to arrest.
+    const role: Role = car.driver === 'cop' ? 'cop' : car.driver === 'gang' ? 'gang' : 'civ'
+    const out = addPerson(city, role, { x: car.x - Math.sin(car.a) * 2.2, z: car.z + Math.cos(car.a) * 2.2 }, role === 'gang' ? (turfAt(car.x) === 1 ? 1 : 0) : -1)
+    fixPerson(city, out)
+    if (role === 'civ') { out.flee = 6; out.fleeFrom = { x: car.x, z: car.z } }
+    if (role === 'gang') out.angry = true
+    if (role === 'cop') crime(city, 2)
+    else if (copNear(city, car)) crime(city, 1)
+  } else if (car.kind === 'police') {
+    crime(city, 1)
+  }
+  car.driver = 'player'
+  car.route = undefined
+  car.chase = false
+  city.car = car.id
+}
+
+function leaveCar(city: City, car: Car) {
+  const p = city.player
+  const spec = CARS[car.kind]
+  for (const side of [-1, 1]) {
+    const x = car.x + Math.sin(car.a) * (spec.width / 2 + 0.8) * side
+    const z = car.z - Math.cos(car.a) * (spec.width / 2 + 0.8) * side
+    const push = collide(city.world, x, z, 0.4)
+    if (!push.hit || side === 1) {
+      p.x = push.x
+      p.z = push.z
+      break
+    }
+  }
+  car.driver = 'none'
+  city.car = -1
+}
+
+function bumpCars(city: City) {
+  const cars = city.cars
+  for (let m = 0; m < cars.length; m++) {
+    const a = cars[m]!
+    for (let n = m + 1; n < cars.length; n++) {
+      const b = cars[n]!
+      if (Math.abs(a.x - b.x) > 7 || Math.abs(a.z - b.z) > 7) continue
+      const sa = CARS[a.kind]
+      const sb = CARS[b.kind]
+      const ra = sa.width / 2 + 0.1
+      const rb = sb.width / 2 + 0.1
+      for (const ea of [1, -1]) {
+        for (const eb of [1, -1]) {
+          const ax = a.x + Math.cos(a.a) * (sa.length / 2 - ra) * ea
+          const az = a.z + Math.sin(a.a) * (sa.length / 2 - ra) * ea
+          const bx = b.x + Math.cos(b.a) * (sb.length / 2 - rb) * eb
+          const bz = b.z + Math.sin(b.a) * (sb.length / 2 - rb) * eb
+          const dx = bx - ax
+          const dz = bz - az
+          const d = Math.hypot(dx, dz)
+          const overlap = ra + rb - d
+          if (overlap <= 0 || d < 1e-6) continue
+          const nx = dx / d
+          const nz = dz / d
+          const wa = a.wreck ? 0.25 : 0.5
+          a.x -= nx * overlap * wa
+          a.z -= nz * overlap * wa
+          b.x += nx * overlap * (1 - wa)
+          b.z += nz * overlap * (1 - wa)
+          const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz
+          if (closing <= 0) continue
+          const impulse = closing * 0.65
+          a.vx -= nx * impulse
+          a.vz -= nz * impulse
+          b.vx += nx * impulse
+          b.vz += nz * impulse
+          hurtCar(city, a, (closing - 5) * 3)
+          hurtCar(city, b, (closing - 5) * 3)
+          if (closing > 6 && (a.driver === 'player' || b.driver === 'player')) {
+            const other = a.driver === 'player' ? b : a
+            if (other.kind === 'police') crime(city, 1)
+            if (other.driver === 'civ') other.stuck = 0
+          }
+        }
+      }
+    }
+  }
+}
+
+/** People in the way of a moving car: knocked down when it is fast, pushed aside when not. */
+function runOver(city: City) {
+  const everyone = city.car < 0 && !city.out ? [...city.people, city.player] : city.people
+  for (const car of city.cars) {
+    const speed = speedOf(car)
+    if (speed < 1) continue
+    const spec = CARS[car.kind]
+    const c = Math.cos(car.a)
+    const s = Math.sin(car.a)
+    for (const p of everyone) {
+      if (p.down >= 0) continue
+      const ahead = (p.x - car.x) * c + (p.z - car.z) * s
+      const aside = -(p.x - car.x) * s + (p.z - car.z) * c
+      if (Math.abs(ahead) > spec.length / 2 + 0.4 || Math.abs(aside) > spec.width / 2 + 0.4) continue
+      if (speed > 5) {
+        hurtPerson(city, p, speed * 2.5, car.driver === 'player' ? 'player' : 'civ', { x: car.vx * 0.7, z: car.vz * 0.7 })
+        car.vx *= 0.85
+        car.vz *= 0.85
+        if (car.driver === 'civ') car.stuck = 0
+      }
+      // Pushed out sideways.
+      const out = Math.sign(aside) || 1
+      const by = spec.width / 2 + 0.45 - Math.abs(aside)
+      p.x += -s * by * out
+      p.z += c * by * out
+    }
+  }
+}
+
+function flyBullets(city: City, dt: number) {
+  const everyone = city.car < 0 && !city.out ? [...city.people, city.player] : city.people
+  city.bullets = city.bullets.filter(bullet => {
+    const steps = 4
+    for (let k = 0; k < steps; k++) {
+      bullet.x += (bullet.dx * 70 * dt) / steps
+      bullet.z += (bullet.dz * 70 * dt) / steps
+      if (collide(city.world, bullet.x, bullet.z, 0.05).hit) {
+        city.fx.push({ x: bullet.x, z: bullet.z, y: 1.2, t: 0, life: 0.15, kind: 'spark' })
+        return false
+      }
+      for (const p of everyone) {
+        if (p.down >= 0 || p.role === bullet.from || (bullet.from === 'player' && p.role === 'player')) continue
+        if (Math.hypot(p.x - bullet.x, p.z - bullet.z) < 0.6) {
+          hurtPerson(city, p, bullet.dmg, bullet.from, { x: bullet.dx * 2, z: bullet.dz * 2 })
+          return false
+        }
+      }
+      for (const car of city.cars) {
+        if (car.driver === 'player' && bullet.from === 'player') continue
+        const spec = CARS[car.kind]
+        const c = Math.cos(car.a)
+        const s = Math.sin(car.a)
+        const ahead = (bullet.x - car.x) * c + (bullet.z - car.z) * s
+        const aside = -(bullet.x - car.x) * s + (bullet.z - car.z) * c
+        if (Math.abs(ahead) < spec.length / 2 && Math.abs(aside) < spec.width / 2) {
+          hurtCar(city, car, bullet.dmg * 0.6)
+          if (car.driver === 'player') hurtPerson(city, city.player, bullet.dmg * 0.3, bullet.from)
+          if (bullet.from === 'player' && car.kind === 'police') crime(city, 0.5)
+          city.fx.push({ x: bullet.x, z: bullet.z, y: 1, t: 0, life: 0.12, kind: 'spark' })
+          return false
+        }
+      }
+    }
+    bullet.life -= dt
+    return bullet.life > 0
+  })
+}
+
+function burn(city: City, dt: number) {
+  for (const car of city.cars) {
+    if (car.burning < 0 || car.wreck) continue
+    car.burning -= dt
+    if (city.random.next() < dt * 12) city.fx.push({ x: car.x + (city.random.next() - 0.5) * 2, z: car.z + (city.random.next() - 0.5) * 2, y: 1.5, t: 0, life: 0.6, kind: 'fire' })
+    if (car.burning > 0) continue
+    // It blows: everything near is hurt and thrown.
+    car.wreck = true
+    car.hp = 0
+    if (car.driver === 'cop' || car.driver === 'civ' || car.driver === 'gang') car.driver = 'none'
+    city.fx.push({ x: car.x, z: car.z, y: 1, t: 0, life: 0.8, kind: 'boom' })
+    for (const p of [...city.people, city.player]) {
+      const d = distance(p, car)
+      if (d > 7) continue
+      const inside = p === city.player && city.car === car.id
+      hurtPerson(city, p, inside ? 200 : 90 * (1 - d / 7), 'civ', { x: ((p.x - car.x) / (d || 1)) * 8, z: ((p.z - car.z) / (d || 1)) * 8 })
+    }
+    for (const other of city.cars) {
+      const d = distance(other, car)
+      if (other === car || d > 8) continue
+      hurtCar(city, other, 60 * (1 - d / 8))
+      other.vx += ((other.x - car.x) / (d || 1)) * 6
+      other.vz += ((other.z - car.z) / (d || 1)) * 6
+    }
+    for (const p of city.people) {
+      if (p.role === 'civ' && distance(p, car) < 30) { p.flee = 6; p.fleeFrom = { x: car.x, z: car.z } }
+    }
+    if (city.car === car.id) leaveCar(city, car)
+  }
+  for (const fx of city.fx) fx.t += dt
+  city.fx = city.fx.filter(fx => fx.t < fx.life)
+  // Smoke from a car badly hurt.
+  for (const car of city.cars) {
+    if (!car.wreck && car.hp < CARS[car.kind].hp * 0.35 && city.random.next() < dt * 6) city.fx.push({ x: car.x, z: car.z, y: 1.5, t: 0, life: 1.2, kind: 'smoke' })
+  }
+}
+
+function collect(city: City, dt: number) {
+  if (city.out) return
+  const at = playerAt(city)
+  city.pickups = city.pickups.filter(pickup => {
+    if (distance(pickup, at) > (city.car >= 0 ? 2.5 : 1.4)) return true
+    city.cash += pickup.cash
+    city.events.push({ kind: 'cash', amount: pickup.cash })
+    return false
+  })
+  // The spray shop: a car driven in comes out another colour, and the police lose it.
+  const car = playerCar(city)
+  city.sprayCool -= dt
+  if (car && city.sprayCool <= 0 && distance(car, city.world.spray) < 5 && city.heat > 0) {
+    city.heat = 0
+    city.sprayCool = 20
+    const cost = Math.min(city.cash, 50)
+    city.cash -= cost
+    car.color = city.random.pick(CIVIL_COLORS.filter(color => color !== car.color))
+    for (const other of city.cars) if (other.driver === 'cop') other.chase = false
+    city.events.push({ kind: 'spray' })
+  }
+}
+
+/** The police watching: seen, the heat stays; unseen long enough, it cools a star at a time. */
+function watch(city: City, dt: number) {
+  const stars = starsOf(city.heat)
+  if (!stars || city.out) {
+    city.arrest = 0
+    city.unseen = 0
+    if (!stars) city.heat = Math.max(0, city.heat - dt * 0.1)
+    return
+  }
+  const at = playerAt(city)
+  const seen = city.people.some(p => p.role === 'cop' && p.down < 0 && distance(p, at) < SEE * 0.6 && clearLine(city.world, p, at))
+    || city.cars.some(car => car.driver === 'cop' && distance(car, at) < SEE && clearLine(city.world, car, at))
+  if (seen) city.unseen = 0
+  else city.unseen += dt
+  if (city.unseen > city.rules.cool) {
+    city.unseen = 0
+    city.heat = stars > 1 ? STARS[stars - 2]! : 0
+  }
+  // Held by a cop long enough: arrested.
+  const car = playerCar(city)
+  const reach = car ? 3 : 1.6
+  const held = (!car || speedOf(car) < 2) && city.people.some(p => p.role === 'cop' && p.down < 0 && distance(p, at) < reach)
+  city.arrest = held ? city.arrest + dt : Math.max(0, city.arrest - dt * 2)
+  if (city.arrest > (car ? 1.6 : 1.1)) {
+    city.out = { kind: 'arrested', t: 2.5 }
+    city.arrest = 0
+    if (car) leaveCar(city, car)
+    city.events.push({ kind: 'arrested' })
+    if (city.mission) finishMission(city, false)
+  }
+  // Police cars sent while there are fewer than the stars call for.
+  city.copClock -= dt
+  const chasing = city.cars.filter(c => c.kind === 'police' && (c.driver === 'cop' || c.driver === 'none') && !c.wreck && distance(c, at) < 160).length
+  if (city.copClock <= 0 && chasing < city.rules.copCars[stars]!) {
+    city.copClock = 4
+    const lane = lanePoint(city.random, at, 75, 120)
+    const cop = addCar(city, 'police', lane.x, lane.z, lane.a, 'cop', '#f2f2f2')
+    cop.chase = true
+  }
+}
+
+function knockOut(city: City) {
+  city.out = { kind: 'ko', t: 2.5 }
+  const car = playerCar(city)
+  if (car) leaveCar(city, car)
+  city.player.down = 0
+  city.events.push({ kind: 'ko' })
+  if (city.mission) finishMission(city, false)
+}
+
+function comeBack(city: City) {
+  const kind = city.out!.kind
+  city.out = null
+  city.lives--
+  city.cash -= Math.min(city.cash, kind === 'ko' ? 100 : 150)
+  city.heat = 0
+  city.unseen = 0
+  for (const car of city.cars) if (car.driver === 'cop') car.chase = false
+  for (const p of city.people) p.angry = p.angry && p.mission
+  if (city.lives <= 0) {
+    city.over = 'LOST'
+    city.events.push({ kind: 'lost' })
+    return
+  }
+  const back = kind === 'ko' ? city.world.hospital : city.world.station
+  const p = city.player
+  p.x = back.x
+  p.z = back.z + 2
+  p.hp = PLAYER_HP
+  p.down = -1
+  p.vx = 0
+  p.vz = 0
+}
+
+// ── Coming and going ────────────────────────────────────────────────────────
+
+/** Fills the streets round the player and clears them far away, as only what is near matters. */
+function populate(city: City) {
+  const at = playerAt(city)
+  const far = 115
+  city.cars = city.cars.filter(car => car.driver === 'player' || car.mission || distance(car, at) < far + (car.wreck ? 0 : 30))
+  city.people = city.people.filter(p => !p.gone && (p.mission || distance(p, at) < far) && !(p.down > 25 && distance(p, at) > 40))
+  city.pickups = city.pickups.filter(pickup => distance(pickup, at) < far)
+  const { random, rules } = city
+  const traffic = city.cars.filter(car => car.driver === 'civ' || car.driver === 'gang' || (car.driver === 'none' && !car.mission)).length
+  if (traffic < rules.traffic) {
+    const lane = lanePoint(random, at, 48, 100)
+    const parked = random.next() < 0.3
+    const turf = turfAt(lane.x)
+    const gang = turf !== 2 && random.next() < 0.25
+    const kind: CarKind = random.pick(['compact', 'sedan', 'sedan', 'van', 'sports'] as const)
+    const color = gang ? (turf === 0 ? '#e8743b' : '#9b5cf0') : random.pick(CIVIL_COLORS)
+    const car = addCar(city, kind, lane.x, lane.z, lane.a, parked ? 'none' : gang ? 'gang' : 'civ', color)
+    if (parked) {
+      // At the kerb, not in the lane.
+      car.x -= Math.sin(lane.a) * 2
+      car.z += Math.cos(lane.a) * 2
+    } else {
+      car.route = { from: lane.from, to: lane.to, next: pickNext(city, lane.from, lane.to) }
+      const speed = car.pace * 0.7
+      car.vx = Math.cos(lane.a) * speed
+      car.vz = Math.sin(lane.a) * speed
+    }
+  }
+  const walkers = city.people.filter(p => p.role === 'civ').length
+  if (walkers < rules.walkers) {
+    const spot = sidewalkPoint(city.world, random, at, 35, 90)
+    const p = addPerson(city, 'civ', spot)
+    p.walk = nearestWalk(p)
+  }
+  // Each gang hangs about its own turf.
+  const turf = turfAt(at.x)
+  if (turf !== 2 && city.people.filter(p => p.role === 'gang' && !p.mission).length < 6) {
+    const spot = sidewalkPoint(city.world, random, at, 40, 90, turf as Turf)
+    for (let k = random.between(2, 4); k > 0; k--) {
+      const member = addPerson(city, 'gang', { x: spot.x + (random.next() - 0.5) * 4, z: spot.z + (random.next() - 0.5) * 4 }, turf as 0 | 1)
+      member.home = { x: member.x, z: member.z }
+      fixPerson(city, member)
+    }
+  }
+  // A patrol now and then, even with no heat.
+  if (!city.cars.some(car => car.kind === 'police' && car.driver === 'cop') && random.next() < 0.01) {
+    const lane = lanePoint(random, at, 80, 130)
+    const cop = addCar(city, 'police', lane.x, lane.z, lane.a, 'cop', '#f2f2f2')
+    cop.route = { from: lane.from, to: lane.to, next: pickNext(city, lane.from, lane.to) }
+  }
+}
+

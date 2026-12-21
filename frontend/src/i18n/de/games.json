@@ -3775,5 +3775,62 @@
       "medium": "4 Integrität, schnellerer Spam, dichter hintereinander.",
       "hard": "3 Integrität, schneller Spam in kurzer Folge."
     }
+  },
+  "city": {
+    "name": "Getaway City",
+    "description": "Eine Stadt von oben: Nimm dir jedes Auto, erledige Jobs für zwei Gangs und einen Vermittler und häng die Polizei ab, wenn sie kommt.",
+    "health": "Gesundheit",
+    "lives": "{count} Leben übrig | {count} Leben übrig",
+    "wanted": "Gesucht: {count} Stern | Gesucht: {count} Sterne",
+    "jobs": "Jobs {done}/{goal}",
+    "goal": {
+      "find": "Lauf in einen farbigen Lichtstrahl, um einen Job anzunehmen",
+      "boostSteal": "Stiehl das goldene Auto",
+      "boostBring": "Bring das goldene Auto in die Garage",
+      "courierPick": "Hol das Paket ab",
+      "courierDrop": "Liefere das Paket: {time} s",
+      "hit": "Schalte die {gang} aus: noch {left}",
+      "heat": "Häng die Polizei ab: {time} s",
+      "raceCar": "Besorg dir ein Auto fürs Rennen",
+      "race": "Tor {gate}/{gates}: {time} s"
+    },
+    "gangs": {
+      "0": "Rust Dogs",
+      "1": "Velvet Crew"
+    },
+    "givers": {
+      "0": "Rust Dogs",
+      "1": "Velvet Crew",
+      "2": "Der Vermittler"
+    },
+    "jobsKinds": {
+      "boost": "Auto klauen",
+      "courier": "Kurierfahrt",
+      "hit": "Straßenkrieg",
+      "heat": "Lockvogel",
+      "race": "Straßenrennen"
+    },
+    "jobDone": "JOB ERLEDIGT",
+    "jobFailed": "JOB VERPATZT",
+    "sprayed": "NEUER LACK",
+    "ko": "K.O.",
+    "arrested": "FESTGENOMMEN",
+    "wonWith": "Alle Jobs erledigt, mit {cash} in der Tasche!",
+    "lostWith": "Keine Leben mehr nach {done} Jobs, mit {cash}.",
+    "noWebgl": "Dieses Spiel braucht WebGL 2, das dieser Browser nicht bietet.",
+    "stickHint": "Daumen hier zum Bewegen",
+    "getIn": "Einsteigen",
+    "getOut": "Aussteigen",
+    "shoot": "Schießen",
+    "handbrake": "Handbremse",
+    "keysFoot": "WASD / Pfeile bewegen · Leertaste schießt · E steigt in ein Auto",
+    "keysCar": "W S Gas und Bremse · A D lenken · Leertaste Handbremse · E steigt aus",
+    "guide": {
+      "goal": "Erledige so viele Jobs, wie die Stufe verlangt, bevor deine Leben aufgebraucht sind. Dein Geld ist deine Punktzahl.",
+      "how": "Lauf in einen farbigen Lichtstrahl, um einen Job anzunehmen: orange von den Rust Dogs im Westen, lila von der Velvet Crew im Osten, gelb vom Vermittler in der Innenstadt. Jobs: ein goldenes Auto stehlen und in die Garage bringen, ein Paket gegen die Uhr liefern, eine feindliche Crew ausschalten, drei Sterne Polizei abhängen oder durch Tore rasen. Der gelbe Pfeil und die Karte zeigen, wohin.\nJedes Auto gehört dir: hingehen und E drücken (🚗 auf dem Handy); wer am Steuer sitzt, wird herausgezogen. Taten, die die Polizei sieht, bringen Sterne. Bleib außer Sicht, dann verblassen sie einer nach dem anderen, oder fahr durch die pinke Lackiererei für eine neue Farbe. Festgenommen oder k.o., verlierst du ein Leben und etwas Geld, und der Job ist verpatzt.\nWer für eine Gang arbeitet, wird von der anderen in ihrem Viertel sofort beschossen.",
+      "easy": "5 Jobs, 4 Leben; wenig Polizei, schlechte Schützen, großzügige Uhren.",
+      "medium": "7 Jobs, 3 Leben; mehr Polizei, bessere Schützen.",
+      "hard": "9 Jobs, 2 Leben; Polizei überall, scharfe Schützen, knappe Uhren."
+    }
   }
 }
