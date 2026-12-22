@@ -13,8 +13,8 @@ export type Puzzle = { rows: number; cols: number; words: Word[]; /** Each cell'
 
 export const SIZE: Record<Level, { size: number; words: number }> = {
   easy: { size: 9, words: 13 },
-  medium: { size: 11, words: 20 },
-  hard: { size: 13, words: 28 },
+  medium: { size: 12, words: 24 },
+  hard: { size: 15, words: 36 },
 }
 
 export function parseClues(text: string): Entry[] {
@@ -34,8 +34,9 @@ type Placed = Entry & { row: number; col: number; direction: Direction }
 export function generate(entries: readonly Entry[], level: Level, random: Random): Puzzle {
   const { size, words: target } = SIZE[level]
   let best: Placed[] = []
-  // A few tries, keeping the fullest grid.
-  for (let attempt = 0; attempt < 10 && best.length < target; attempt++) {
+  // A few tries, keeping the fullest grid; more for a big one, which fills less readily.
+  const attempts = size >= 15 ? 16 : 10
+  for (let attempt = 0; attempt < attempts && best.length < target; attempt++) {
     const pool = random.shuffle(entries.filter(entry => entry.answer.length >= 3 && entry.answer.length <= size))
     const placed = layOut(pool, size, target, random)
     if (placed.length > best.length) best = placed

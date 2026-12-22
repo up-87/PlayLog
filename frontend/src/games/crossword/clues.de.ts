@@ -528,4 +528,514 @@ ZIEGE|Meckert
 ZIMT|Gewürz im Glühwein
 ZIRKEL|Zeichnet Kreise
 ZUNGE|Schmeckt
+ACKER|Feld des Bauern
+ALPEN|Hohes Gebirge im Süden
+ANGEL|Rute zum Fischen
+ARMEE|Heer
+ATEM|Luft, die man holt
+BACH|Kleiner Fluss, oder ein Komponist
+BAHN|Fährt auf Schienen
+BART|Wächst am Kinn
+BEIN|Man steht darauf
+BERLIN|Hauptstadt Deutschlands
+BLUT|Rot in den Adern
+BODEN|Darauf steht man im Zimmer
+BREI|Weiches Essen für Babys
+BUCHT|Meer, das ins Land greift
+DAMPF|Steigt aus dem Kochtopf
+DONAU|Fluss durch Wien
+DUENE|Sandhügel am Meer
+DURST|Lust auf Trinken
+ECHO|Kommt vom Berg zurück
+EHRE|Gutes Ansehen
+EILE|Hast
+ELBE|Fluss durch Hamburg
+ENKEL|Kind des eigenen Kindes
+ERNTE|Einbringen der Feldfrüchte
+EULENSPIEGEL|Schelm Till
+FADEN|Wird durch die Nadel gezogen
+FALTE|Knick im Stoff
+FAUST|Geballte Hand, oder Goethes Gelehrter
+FELD|Acker
+FERSE|Hinterer Teil des Fußes
+FILM|Läuft im Kino
+FLUT|Steigendes Wasser am Meer
+FORM|Gestalt
+FRAGE|Will eine Antwort
+FREIHEIT|Ohne Zwang
+FRIEDEN|Kein Krieg
+FROST|Eisige Kälte
+FUNKE|Springt vom Feuer
+FUSS|Darauf geht man
+GABE|Geschenk
+GALAXIE|Milchstraße und ihresgleichen
+GEDICHT|Verse
+GESICHT|Augen, Nase, Mund
+GIEBEL|Spitze Hauswand unterm Dach
+GRAB|Ruhestätte auf dem Friedhof
+GRENZE|Linie zwischen Ländern
+GRUBE|Loch im Boden, oder Bergwerk
+GURKENSALAT|Grünes zum Grillfleisch
+HAAR|Wächst auf dem Kopf
+HAFENSTADT|Ort mit Schiffsanleger
+HALLE|Großer Raum, oder Stadt an der Saale
+HAMBURG|Hansestadt an der Elbe
+HEIMAT|Wo man herkommt
+HELD|Mutiger Retter
+HERDE|Viele Schafe zusammen
+HITZE|Große Wärme
+HOBEL|Glättet Holz
+HUEGEL|Kleiner Berg
+HUSTEN|Erkältungszeichen
+JAHR|Zwölf Monate
+JAGD|Pirsch
+JUNI|Sechster Monat
+JULI|Siebter Monat
+KAELTE|Frost
+KAMM|Ordnet das Haar
+KANTE|Rand
+KASSE|Hier wird bezahlt
+KERN|Inneres der Frucht
+KINN|Unter dem Mund
+KLANG|Ton
+KLIPPE|Steiler Fels am Meer
+KNIE|Gelenk im Bein
+KOELN|Stadt des Doms am Rhein
+KORN|Getreide, oder ein Schnaps
+KRAFT|Stärke
+KRANKENHAUS|Klinik
+KRIEG|Gegenteil von Frieden
+KUESTE|Rand des Landes am Meer
+LACHEN|Zeichen der Freude
+LAERM|Krach
+LAST|Schwere Bürde
+LEBEN|Dasein
+LEHM|Feuchte Erde zum Bauen
+LIED|Wird gesungen
+LIPPE|Teil des Mundes
+LUNGE|Atmungsorgan
+MAGEN|Verdaut das Essen
+MALER|Künstler mit Pinsel
+MAST|Trägt das Segel
+MEHL|Gemahlenes Korn
+MINUTE|Sechzig Sekunden
+MITTAG|Zwölf Uhr
+MONAT|Etwa vier Wochen
+MOOR|Sumpfige Landschaft
+MOOS|Grüner Teppich im Wald
+MUENCHEN|Stadt des Oktoberfests
+MUT|Tapferkeit
+NACHT|Dunkle Tageszeit
+NAME|Wie man heißt
+NARBE|Bleibt von einer Wunde
+NEFFE|Sohn von Bruder oder Schwester
+NICHTE|Tochter von Bruder oder Schwester
+NOTE|Zeichen auf dem Notenblatt
+OASE|Grüne Stelle in der Wüste
+OBER|Kellner
+OSTSEE|Meer vor Rostock
+PARIS|Hauptstadt Frankreichs
+PFAD|Schmaler Weg
+PFOTE|Fuß des Hundes
+PFLANZE|Wächst aus dem Samen
+PILOT|Fliegt das Flugzeug
+PLATZ|Freie Fläche in der Stadt
+PUNKT|Steht am Satzende
+QUARK|Weicher Frischkäse
+RAND|Kante
+RAUM|Zimmer
+RECHT|Gesetz, oder richtig
+REGAL|Bretter für Bücher
+RHEIN|Fluss durch Köln
+RIND|Kuh oder Stier
+ROM|Hauptstadt Italiens
+ROST|Rotbraun auf altem Eisen
+RUHE|Stille
+SAAL|Großer Raum für Feste
+SAFT|Aus Früchten gepresst
+SAGE|Alte Erzählung
+SAMEN|Daraus wächst die Pflanze
+SCHATTEN|Dunkler Fleck hinter dem Licht
+SCHLAF|Nachtruhe
+SCHMERZ|Tut weh
+SCHRITT|Ein Fuß vor den anderen
+SCHULTER|Oberer Teil des Arms
+SCHWEIN|Grunzt im Stall
+SEELE|Das Innerste
+SEIL|Dicker Strick
+SEITE|Blatt im Buch
+SOHN|Männliches Kind
+SPIEL|Zeitvertreib mit Regeln
+SPORT|Fußball, Tennis, Laufen
+SPRACHE|Deutsch, Englisch, Französisch
+STAHL|Hartes Eisen
+STAMM|Teil des Baumes
+STAUB|Liegt auf alten Möbeln
+STEIN|Fels im Kleinen
+STIRN|Über den Augen
+STROM|Fließt aus der Steckdose
+STUNDE|Sechzig Minuten
+SUMPF|Morast
+TAG|Nicht Nacht
+TANZ|Walzer oder Tango
+TAU|Morgens auf dem Gras
+TINTE|Im Füller
+TOCHTER|Weibliches Kind
+TON|Klang, oder Lehm
+TRAENE|Fließt beim Weinen
+TROST|Hilft im Kummer
+TUCH|Stück Stoff
+UNFALL|Ungewolltes Geschehen auf der Straße
+URLAUB|Freie Tage
+VATER|Papa
+WAERME|Gegenteil von Kälte
+WAHL|Entscheidung an der Urne
+WAPPEN|Zeichen einer Familie oder Stadt
+WEIN|Aus Trauben
+WEIZEN|Getreide fürs Brot
+WELT|Erde und alles darauf
+WERKZEUG|Hammer, Zange und Säge
+WIEN|Hauptstadt Österreichs
+WINKEL|Zwei Linien, ein Grad
+WOCHE|Sieben Tage
+WORT|Steht im Wörterbuch
+WUNDE|Verletzung
+WUNSCH|Will man erfüllt haben
+WURZEL|Hält den Baum im Boden
+ZEIT|Läuft auf der Uhr
+ZIEL|Wo das Rennen endet
+ZIMMER|Raum in der Wohnung
+ZOLL|An der Grenze, oder ein Längenmaß
+ZWEIG|Kleiner Ast
+ABFLUG|Start am Flughafen
+ANFANG|Beginn
+ANGST|Furcht
+ARBEIT|Job
+AUFGABE|Hausarbeit für die Schule
+AUSFLUG|Kleine Reise
+AUTOBAHN|Schnellstraße ohne Tempolimit
+BAUSTELLE|Hier wird gebaut
+BERUF|Arbeit, die man gelernt hat
+BESUCH|Gäste
+BILD|Gemälde oder Foto
+BLUMENSTRAUSS|Geschenk aus dem Garten
+BOTSCHAFT|Nachricht
+BUERGER|Einwohner
+CHEF|Vorgesetzter
+COMPUTER|Rechner
+DICHTER|Schreibt Gedichte
+DIENSTAG|Zweiter Wochentag
+DONNERSTAG|Vierter Wochentag
+EINLADUNG|Bitte zu kommen
+ELTERN|Mutter und Vater
+ENDE|Schluss
+ERFOLG|Gelungenes Vorhaben
+ERINNERUNG|Gedächtnisbild
+FAMILIE|Eltern und Kinder
+FEHLER|Irrtum
+FEIERTAG|Freier Tag im Kalender
+FLUGHAFEN|Hier starten Flugzeuge
+FREITAG|Letzter Arbeitstag der Woche
+FRUEHSTUECK|Erste Mahlzeit
+GAST|Besucher
+GEDULD|Ruhiges Warten
+GEHEIMNIS|Wird nicht verraten
+GESCHENK|Wird verpackt überreicht
+GESCHICHTE|Vergangenheit, oder Erzählung
+GESUNDHEIT|Ruft man nach dem Niesen
+HAUPTSTADT|Sitz der Regierung
+HOCHZEIT|Fest der Ehe
+HOFFNUNG|Glaube an Besseres
+HUNGER|Lust auf Essen
+IDEE|Einfall
+JANUAR|Erster Monat
+JUGEND|Junge Jahre
+KINDHEIT|Junge Jahre
+KLASSE|Schüler eines Jahrgangs
+KONZERT|Musik vor Publikum
+KUNST|Malerei und Bildhauerei
+LAECHELN|Freundlicher Mund
+LANDKARTE|Zeigt Straßen und Orte
+LEHRLING|Azubi
+MANNSCHAFT|Team
+MITTWOCH|Mitte der Woche
+MONTAG|Erster Wochentag
+MORGEN|Früh am Tag, oder der nächste Tag
+MUTTER|Mama
+NACHRICHT|Neuigkeit
+NATUR|Wälder, Tiere und Berge
+NEUJAHR|Erster Januar
+OKTOBER|Zehnter Monat
+PAUSE|Kurze Unterbrechung
+PFLICHT|Muss man tun
+PLAN|Vorhaben
+PRAESIDENT|Staatsoberhaupt
+PREIS|Was es kostet, oder Belohnung
+PRUEFUNG|Test
+RECHNUNG|Zettel mit dem Betrag
+REGEL|Vorschrift
+SAMSTAG|Tag vor Sonntag
+SCHLUSS|Ende
+SEKUNDE|Sehr kurze Zeit
+SEPTEMBER|Neunter Monat
+SIEG|Gewonnen
+SONNTAG|Ruhetag
+SPASS|Freude, Vergnügen
+STILLE|Kein Laut
+STIMME|Klingt beim Sprechen
+TALENT|Begabung
+TREFFEN|Zusammenkommen
+UNIVERSITAET|Hochschule
+VERTRAUEN|Glaube an einen Menschen
+WAHRHEIT|Gegenteil der Lüge
+WETTER|Sonne, Regen oder Schnee
+WISSEN|Kenntnisse
+WOCHENENDE|Samstag und Sonntag
+ZUKUNFT|Was kommt
+AFRIKA|Kontinent der Sahara
+ASIEN|Größter Kontinent
+EUROPA|Kontinent von Paris und Rom
+AMERIKA|Doppelkontinent jenseits des Atlantiks
+AUSTRALIEN|Kontinent der Kängurus
+ITALIEN|Stiefelförmiges Land
+SPANIEN|Land des Flamenco
+FRANKREICH|Land des Eiffelturms
+ENGLAND|Land von London
+POLEN|Östlicher Nachbar Deutschlands
+NORWEGEN|Land der Fjorde
+SCHWEDEN|Land von Stockholm
+AEGYPTEN|Land der Pyramiden
+JAPAN|Land der aufgehenden Sonne
+CHINA|Land der Großen Mauer
+INDIEN|Land des Taj Mahal
+KANADA|Land des Ahornblatts
+BRASILIEN|Größtes Land Südamerikas
+ISLAND|Insel der Geysire
+SCHWEIZ|Land der Alpen und des Käses
+OESTERREICH|Land von Wien
+DRESDEN|Stadt an der Elbe mit der Frauenkirche
+BREMEN|Stadt der Stadtmusikanten
+LEIPZIG|Messestadt in Sachsen
+STUTTGART|Hauptstadt Baden-Württembergs
+FRANKFURT|Stadt der Banken am Main
+NUERNBERG|Stadt der Lebkuchen
+AMAZONAS|Großer Strom Südamerikas
+SAHARA|Größte heiße Wüste
+NORDSEE|Meer vor Sylt
+ATLANTIK|Ozean zwischen Europa und Amerika
+PAZIFIK|Größter Ozean
+ZUGSPITZE|Höchster Berg Deutschlands
+BODENSEE|Großer See an drei Ländern
+HARZ|Gebirge mit dem Brocken
+DACHS|Gräbt einen Bau im Wald
+OTTER|Schwimmt im Fluss
+MAULWURF|Gräbt Gänge unter der Wiese
+LUCHS|Wildkatze mit Pinselohren
+ELCH|Größter Hirsch
+HIRSCH|Trägt ein Geweih
+WILDSCHWEIN|Wühlt im Wald
+MARDER|Beißt Autokabel durch
+WIESEL|Flinkes kleines Raubtier
+FLEDERMAUS|Fliegt nachts mit Ultraschall
+SPECHT|Klopft an Bäume
+KUCKUCK|Legt Eier in fremde Nester
+KRAEHE|Schwarzer Vogel
+ELSTER|Schwarz-weißer Vogel, angeblich diebisch
+REIHER|Langbeiniger Vogel am Teich
+SCHWALBE|Vogel des Sommers
+KRANICH|Großer Zugvogel
+GEIER|Aasfresser der Lüfte
+PELIKAN|Vogel mit Kehlsack
+FLAMINGO|Rosa Vogel auf einem Bein
+STRAUSS|Größter Vogel
+KOLIBRI|Winziger Vogel, der in der Luft steht
+PAPAGEITAUCHER|Seevogel mit buntem Schnabel
+HAI|Raubfisch mit vielen Zähnen
+HERING|Silbriger Fisch der Nordsee
+KARPFEN|Fisch im Teich
+QUALLE|Glibbriges Meerestier
+SEESTERN|Meerestier mit fünf Armen
+SEEPFERDCHEN|Fisch, der aufrecht schwimmt
+ROBBE|Seehund
+KREBS|Läuft seitwärts
+GARNELE|Kleines Krustentier
+TINTENFISCH|Meerestier mit Armen und Tinte
+FROSCHKOENIG|Märchen mit goldener Kugel
+SCHNEEWITTCHEN|Märchen mit sieben Zwergen
+ROTKAEPPCHEN|Märchen mit Wolf und Großmutter
+ASCHENPUTTEL|Märchen mit Schuh und Tauben
+DORNROESCHEN|Märchen von hundert Jahren Schlaf
+RAPUNZEL|Märchen mit langem Haar im Turm
+HAENSEL|Bruder von Gretel
+KOBOLD|Kleiner Hausgeist
+RIESENRAD|Großes Rad auf der Kirmes
+ACHTERBAHN|Fahrt mit Loopings
+KARTENSPIEL|Skat oder Rommé
+PUZZLE|Bild aus vielen Teilen
+MURMEL|Kleine Glaskugel zum Spielen
+DRACHENFLIEGEN|Herbstspiel mit Schnur im Wind
+SCHLITTEN|Fährt im Schnee den Hang hinab
+FUSSBALL|Spiel mit zwei Toren
+HANDBALL|Torspiel mit den Händen
+TENNIS|Spiel mit Schläger und Netz
+GOLF|Spiel mit Schläger und Loch
+SCHWIMMEN|Sport im Becken
+RUDERN|Sport mit Riemen im Boot
+TURNEN|Sport an Reck und Barren
+BOXEN|Kampfsport mit Handschuhen
+REITEN|Sport auf dem Pferd
+SEGELN|Fahren mit Wind
+SKI|Bretter für den Schnee
+SCHLITTSCHUH|Kufe fürs Eis
+TRAINER|Leitet die Mannschaft
+SCHIEDSRICHTER|Pfeift das Spiel
+TORWART|Hütet das Tor
+ELFMETER|Strafstoß im Fußball
+MEDAILLE|Gold, Silber oder Bronze
+POKAL|Siegertrophäe
+STADION|Arena für Sport
+MARATHON|Lauf über 42 Kilometer
+CELLO|Großes Streichinstrument
+HARFE|Saiteninstrument der Engel
+OBOE|Holzblasinstrument mit Doppelrohr
+TUBA|Größtes Blechblasinstrument
+SAXOFON|Blasinstrument des Jazz
+AKKORDEON|Ziehharmonika
+ORGEL|Instrument der Kirche
+XYLOFON|Klangstäbe mit Schlägeln
+TAMBURIN|Handtrommel mit Schellen
+CHOR|Viele Sänger
+DIRIGENT|Leitet das Orchester
+OPER|Gesungenes Drama
+SINFONIE|Großes Werk für Orchester
+MELODIE|Tonfolge
+WIEGENLIED|Singt man zum Einschlafen
+BRATKARTOFFEL|Gebratene Knolle
+KNOEDEL|Kloß
+SCHNITZEL|Paniertes Fleisch
+SAUERKRAUT|Gegorener Kohl
+LEBKUCHEN|Weihnachtsgebäck
+STOLLEN|Weihnachtskuchen aus Dresden
+PLAETZCHEN|Kekse zur Adventszeit
+BROETCHEN|Kleines Brot am Morgen
+CROISSANT|Hörnchen aus Frankreich
+PUDDING|Süße Nachspeise
+SIRUP|Dicker süßer Saft
+SENFGURKE|Eingelegtes Gemüse
+PETERSILIE|Grünes Küchenkraut
+BASILIKUM|Kraut fürs Pesto
+OREGANO|Kraut auf der Pizza
+MUSKAT|Nuss für Kartoffelbrei
+VANILLE|Gewürz aus einer Schote
+KARAMELL|Gebrannter Zucker
+NUDELSALAT|Partyklassiker mit Mayonnaise
+REIS|Korn aus Asien
+LINSE|Hülsenfrucht, oder Glas der Brille
+SPARGEL|Weißes Gemüse im Frühling
+PAPRIKA|Rotes, gelbes oder grünes Gemüse
+RADIESCHEN|Kleine rote Rübe
+KOHLRABI|Knolle mit Blättern
+LAUCH|Porree
+SELLERIE|Knolle oder Staude der Suppe
+KUERBISSUPPE|Herbstliches Gericht
+PFIRSICH|Frucht mit pelziger Haut
+JOHANNISBEERE|Kleine rote Beere
+STACHELBEERE|Haarige grüne Beere
+HEIDELBEERE|Blaue Beere des Waldes
+KOKOSNUSS|Haarige Frucht der Palme
+SCHAEDEL|Knochen um das Gehirn
+WIRBEL|Knochen der Wirbelsäule
+LEBER|Entgiftet das Blut
+NIERE|Filtert das Blut
+ELLENBOGEN|Gelenk im Arm
+HANDGELENK|Zwischen Hand und Arm
+AUGENBRAUE|Haarbogen über dem Auge
+WIMPER|Haar am Lid
+NASENLOCH|Öffnung der Nase
+WANGE|Backe
+SCHRAUBENZIEHER|Dreht Schrauben
+ZANGE|Werkzeug zum Greifen
+MEISSEL|Werkzeug zum Behauen
+BOHRER|Macht Löcher
+SCHRAUBE|Wird hineingedreht
+KLEBER|Leim
+HARKE|Rechen
+GIESSKANNE|Wässert die Blumen
+SCHUBKARRE|Wagen mit einem Rad
+GEWAECHSHAUS|Glashaus für Pflanzen
+KOMPOST|Verrotteter Gartenabfall
+MOHN|Rote Blume im Kornfeld
+LAVENDEL|Duftende lila Blume
+SONNENBLUME|Große gelbe Blume
+GAENSEBLUEMCHEN|Kleine weiße Wiesenblume
+LOEWENZAHN|Pusteblume
+VEILCHEN|Kleine violette Blume
+LILIE|Weiße Blume
+EFEU|Klettert an Mauern
+WEIDE|Baum am Wasser, oder Grasland
+AHORN|Baum mit gezackten Blättern
+BUCHE|Laubbaum mit glatter Rinde
+LINDE|Baum mit herzförmigen Blättern
+FICHTE|Nadelbaum
+KASTANIENBAUM|Liefert glänzende braune Früchte
+SCHMIED|Bearbeitet Eisen am Amboss
+SCHNEIDER|Näht Kleidung
+TISCHLER|Schreiner
+FRISEUR|Schneidet Haare
+METZGER|Fleischer
+GAERTNER|Pflegt Pflanzen
+ZAHNARZT|Bohrt in Zähnen
+KRANKENSCHWESTER|Pflegerin im Krankenhaus
+FEUERWEHR|Löscht Brände
+DETEKTIV|Löst Kriminalfälle
+RICHTER|Entscheidet vor Gericht
+ANWALT|Vertritt vor Gericht
+JOURNALIST|Schreibt für die Zeitung
+INGENIEUR|Konstruiert Maschinen
+ERFINDER|Denkt sich Neues aus
+POSTBOTE|Bringt Briefe
+GROSS|Nicht klein
+KLEIN|Nicht groß
+SCHNELL|Rasch
+LANGSAM|Gemächlich
+LEISE|Nicht laut
+LAUT|Nicht leise
+DUNKEL|Ohne Licht
+HELL|Voller Licht
+WARM|Nicht kalt
+KALT|Nicht warm
+SUESS|Wie Zucker
+SAUER|Wie Zitrone
+BITTER|Wie Kaffee ohne Zucker
+SALZIG|Wie Meerwasser
+FREUNDLICH|Nett
+MUTIG|Tapfer
+FAUL|Träge
+FLEISSIG|Arbeitsam
+KLUG|Gescheit
+EHRLICH|Aufrichtig
+NEUGIERIG|Will alles wissen
+GLUECKLICH|Froh
+TRAURIG|Bedrückt
+MUEDE|Schläfrig
+HUNGRIG|Will essen
+DURSTIG|Will trinken
+LUSTIG|Komisch
+STOLZ|Selbstbewusst
+LAUFEN|Rennen
+SPRINGEN|Hüpfen
+SCHREIBEN|Mit dem Stift tun
+LESEN|Buch aufschlagen und …
+SINGEN|Ein Lied …
+TANZEN|Sich zur Musik bewegen
+KOCHEN|Am Herd zubereiten
+BACKEN|Im Ofen zubereiten
+MALEN|Mit dem Pinsel tun
+WEINEN|Tränen vergießen
+SCHLAFEN|Nachts im Bett tun
+TRAEUMEN|Im Schlaf erleben
+ATMEN|Luft holen
+FLIEGEN|Durch die Luft reisen
+KLETTERN|Auf einen Baum steigen
+FLUESTERN|Ganz leise sprechen
 `
