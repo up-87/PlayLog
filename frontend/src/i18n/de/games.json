@@ -4383,21 +4383,37 @@
     }
   },
   "siege": {
-    "name": "Schneeballschlacht",
-    "description": "Spann die Schleuder und wirf Schneebälle auf Burgen aus Eis, Holz und Stein, bis jeder Schneemann darin umgefallen ist.",
-    "fort": "Burg {n}/{of}",
+    "name": "Paketschleuder",
+    "description": "Spann die Schleuder und schieß Datenpakete auf Firewalls aus Glas, Platinen und Stahl, bis jeder Bug darin zerquetscht ist.",
     "lives": "Versuche übrig",
-    "heads": "Schneemänner übrig",
     "best": "Bestwert {score}",
     "controls": "Irgendwo zurückziehen und loslassen · im Flug tippen · Tasten: ↑↓ zielen, ←→ Kraft, Leertaste",
-    "won": "{score} Punkte · alle {of} Burgen erobert",
-    "lost": "{score} Punkte · {forts} von {of} Burgen erobert",
+    "themes": {
+      "tech": {
+        "fort": "Firewall {n}/{of}",
+        "heads": "Bugs übrig",
+        "won": "{score} Punkte · alle {of} Firewalls durchbrochen",
+        "lost": "{score} Punkte · {forts} von {of} Firewalls durchbrochen"
+      },
+      "snow": {
+        "fort": "Burg {n}/{of}",
+        "heads": "Schneemänner übrig",
+        "won": "{score} Punkte · alle {of} Burgen erobert",
+        "lost": "{score} Punkte · {forts} von {of} Burgen erobert"
+      }
+    },
+    "switches": {
+      "snow": {
+        "name": "Schneeballschlacht",
+        "hint": "Im Winterlook: Schneebälle, Schneeburgen aus Eis, Holz und Stein, und Schneemänner. Spielt sich genauso."
+      }
+    },
     "guide": {
-      "goal": "Wirf in jeder Burg alle Schneemänner um, mit so wenigen Schneebällen wie möglich.",
-      "how": "Setz Finger oder Maus irgendwo aufs Bild, zieh zurück und lass los: Je weiter, desto kräftiger schleudert die Schleuder, und die Punkte zeigen, wohin der Flug beginnt. Mit Tasten zielen ↑ und ↓, ← und → stellen die Spannung ein, die Leertaste schleudert. Eis bricht leicht, Holz weniger, Stein kaum; wirf Teile auf die Schneemänner oder triff sie direkt. Manche Schneebälle können mehr, wenn du im Flug tippst (oder die Leertaste drückst): Der blaue teilt sich in drei, die Eiskugel schießt voran und zertrümmert Eis, und der mit dem Böller zerplatzt (oder von selbst kurz nach dem Aufprall). Eine Burg ist erobert, wenn kein Schneemann mehr steht; jeder übrige Schneeball bringt 1000. Eine nicht eroberte Burg kostet einen Versuch und beginnt von vorn, ihre Punkte sind verloren. Jeder zerbrochene Block und jeder umgeworfene Schneemann bringt Punkte.",
-      "easy": "5 Burgen, 4 Versuche, 3 Schneebälle mehr als nötig, eine lange Ziellinie.",
-      "medium": "6 Burgen, 3 Versuche, 2 Schneebälle mehr als nötig.",
-      "hard": "7 Burgen, höher und steiniger, 2 Versuche, 1 Schneeball mehr als nötig, eine kurze Ziellinie."
+      "goal": "Zerquetsche in jeder Firewall alle Bugs, mit so wenigen Paketen wie möglich.",
+      "how": "Setz Finger oder Maus irgendwo aufs Bild, zieh zurück und lass los: Je weiter, desto kräftiger schleudert die Schleuder, und die Punkte zeigen, wohin der Flug beginnt. Mit Tasten zielen ↑ und ↓, ← und → stellen die Spannung ein, die Leertaste schleudert. Glas bricht leicht, Platinen weniger, Stahl kaum; wirf Teile auf die Bugs oder triff sie direkt. Manche Pakete können mehr, wenn du im Flug tippst (oder die Leertaste drückst): Das rosa teilt sich in drei, das orange ist übertaktet, schießt voran und zertrümmert Glas, und die Zip-Bombe zerplatzt (oder von selbst kurz nach dem Aufprall). Eine Firewall ist durchbrochen, wenn kein Bug mehr übrig ist; jedes übrige Paket bringt 1000. Eine nicht durchbrochene Firewall kostet einen Versuch und beginnt von vorn, ihre Punkte sind verloren. Jeder zerbrochene Block und jeder zerquetschte Bug bringt Punkte. Schalte auf dem Startbildschirm Schneeballschlacht ein für einen Winterlook: Schneebälle, Schneeburgen und Schneemänner; es spielt sich genauso.",
+      "easy": "5 Firewalls, 4 Versuche, 3 Pakete mehr als nötig, eine lange Ziellinie.",
+      "medium": "6 Firewalls, 3 Versuche, 2 Pakete mehr als nötig.",
+      "hard": "7 Firewalls, höher und mit mehr Stahl, 2 Versuche, 1 Paket mehr als nötig, eine kurze Ziellinie."
     }
   },
   "lantern": {

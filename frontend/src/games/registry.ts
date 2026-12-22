@@ -236,8 +236,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'deep', kind: 'action', icon: '🛰️', seeded: false, saves: true, load: () => import('./deep/DeepGame.vue') },
   // A keep climbed in one night, stage by stage, with a whip: lives, continues, and points.
   { id: 'vigil', kind: 'action', icon: '🦇', seeded: false, highScores: true, saves: true, load: () => import('./vigil/VigilGame.vue') },
-  // Snowballs from a slingshot at snow forts of ice, wood and stone, to knock out the snowmen in them.
-  { id: 'siege', kind: 'action', icon: '☃️', seeded: true, highScores: true, load: () => import('./siege/SiegeGame.vue') },
+  // Data packets from a slingshot at firewalls of glass, circuit boards and steel, to squash the bugs in them; snowballs at snow forts with its switch.
+  { id: 'siege', kind: 'action', icon: '🐞', seeded: true, highScores: true, switches: ['snow'], load: () => import('./siege/SiegeGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },

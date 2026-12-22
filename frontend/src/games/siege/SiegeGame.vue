@@ -4,10 +4,10 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
 import { usePixelScreen } from '../pixels'
-import { useGamePaused, type GameProps, type GameResult } from '../registry'
+import { gameSwitch, useGamePaused, type GameProps, type GameResult } from '../registry'
 import { sfx, soundOn, toggleSound } from '../retro/sound'
-import { backdrop, paint, type View } from './draw'
-import { canTrick, fling, headsLeft, MAX_PULL, newGame, pouch, preview, SLING, step, trick, W, H, type Event, type Material, type Phase } from './logic'
+import { backdrop, paint, THEMES, type ThemeName, type View } from './draw'
+import { canTrick, fling, headsLeft, MAX_PULL, newGame, pouch, preview, SLING, step, trick, W, H, type Event, type Phase } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -19,7 +19,12 @@ const best = bestScore(`playlog.siege.best.${props.level}`)
 const hud = ref({ fort: 1, lives: game.lives, score: 0, heads: headsLeft(game), best: best.get() })
 const canvas = ref<HTMLCanvasElement | null>(null)
 const view: View = { dots: [], bits: [], pops: [], flashes: [], trick: false, time: 0 }
-let back = backdrop(game)
+/** The look, set on the title screen: firewalls and bugs, or with the switch snow forts and snowmen. Both play alike. */
+const themeName: ThemeName = gameSwitch('siege', 'snow') ? 'snow' : 'tech'
+const theme = THEMES[themeName]
+/** A text in this look's words. */
+const said = (key: string, values: Record<string, unknown> = {}) => t(`games.siege.themes.${themeName}.${key}`, values)
+let back = backdrop(game, theme)
 let backFort = game.fort
 let backScenery = game.scenery
 let frame = 0
@@ -34,7 +39,6 @@ let pull: { dx: number; dy: number } | undefined
 const keyAim = { angle: 0.6, power: 0.85 }
 let keysAiming = false
 
-const SHARDS: Record<Material, readonly string[]> = { ice: ['#e8fbff', '#a8e4f8', '#5ab0d8'], wood: ['#dcaa68', '#c08a4a', '#7a5028'], stone: ['#c4c8ce', '#9aa0a8', '#5e646c'] }
 
 function scatter(x: number, y: number, colors: readonly string[], count: number, speed = 60) {
   for (let n = 0; n < count; n++) {
@@ -47,12 +51,12 @@ function scatter(x: number, y: number, colors: readonly string[], count: number,
 function show(event: Event) {
   switch (event.kind) {
     case 'break':
-      scatter(event.x, event.y, SHARDS[event.material], 10)
+      scatter(event.x, event.y, theme.shards[event.material], 10)
       view.pops.push({ x: event.x, y: event.y - 6, text: String(event.points), color: '#ffffff', life: 0.9 })
       sfx('hit')
       break
     case 'head':
-      scatter(event.x, event.y, ['#ffffff', '#e4f0ff', '#ff8a1a', '#1e1e24'], 16, 70)
+      scatter(event.x, event.y, theme.out, 16, 70)
       view.pops.push({ x: event.x, y: event.y - 10, text: String(event.points), color: '#ffe066', life: 1.3 })
       sfx('kill')
       break
@@ -110,7 +114,7 @@ function tick(now: number) {
     for (const flash of view.flashes) flash.life -= dt
     view.flashes = view.flashes.filter(flash => flash.life > 0)
     if (game.fort !== backFort || game.scenery !== backScenery) {
-      back = backdrop(game)
+      back = backdrop(game, theme)
       backFort = game.fort
       backScenery = game.scenery
     }
@@ -139,7 +143,7 @@ function finish() {
   ended = true
   if (best.offer(game.score)) hud.value = { ...hud.value, best: game.score }
   const forts = game.won ? game.rules.forts : game.fort
-  window.setTimeout(() => emit('finished', { outcome: game.won ? 'WON' : 'LOST', score: game.score, text: t(game.won ? 'games.siege.won' : 'games.siege.lost', { score: game.score, forts, of: game.rules.forts }) }), 900)
+  window.setTimeout(() => emit('finished', { outcome: game.won ? 'WON' : 'LOST', score: game.score, text: said(game.won ? 'won' : 'lost', { score: game.score, forts, of: game.rules.forts }) }), 900)
 }
 
 // ---- Input: pull back anywhere and let go; a tap while it flies does its trick ----
@@ -188,7 +192,7 @@ function onKey(event: KeyboardEvent) {
   event.preventDefault()
 }
 
-const screen = usePixelScreen(canvas, W, H, 70, context => paint(context, game, view, back))
+const screen = usePixelScreen(canvas, W, H, 70, context => paint(context, game, view, back, theme))
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(tick)
@@ -201,11 +205,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto grid w-full justify-items-center gap-2" data-siege>
+  <div class="mx-auto grid w-full justify-items-center gap-2" data-siege :data-theme="themeName">
     <div class="flex w-full max-w-[960px] items-baseline gap-3 font-mono text-sm font-black">
-      <span data-fort>🏰 {{ t('games.siege.fort', { n: hud.fort, of: game.rules.forts }) }}</span>
+      <span data-fort>{{ themeName === 'snow' ? '🏰' : '🧱' }} {{ said('fort', { n: hud.fort, of: game.rules.forts }) }}</span>
       <span v-tooltip="t('games.siege.lives')" :aria-label="t('games.siege.lives')" data-lives>{{ '❤️'.repeat(Math.max(0, hud.lives)) }}</span>
-      <span v-tooltip="t('games.siege.heads')" :aria-label="t('games.siege.heads')" data-heads>☃️ {{ hud.heads }}</span>
+      <span v-tooltip="said('heads')" :aria-label="said('heads')" data-heads>{{ themeName === 'snow' ? '☃️' : '🐞' }} {{ hud.heads }}</span>
       <span class="text-xs text-muted-foreground" data-best>{{ t('games.siege.best', { score: hud.best }) }}</span>
       <span class="ml-auto text-lg tabular-nums" data-score>{{ String(hud.score).padStart(5, '0') }}</span>
     </div>

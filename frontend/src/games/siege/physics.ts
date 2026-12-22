@@ -1,5 +1,5 @@
 /**
- * A small rigid-body world for Snowball Siege: boxes that turn and balls, stacked, falling and
+ * A small rigid-body world for Packet Sling: boxes that turn and balls, stacked, falling and
  * knocked about, after Box2D Lite (impulses solved over and over each step, warm-started from the
  * step before, and pushed apart where they overlap). Screen pixels and seconds, y downwards.
  *

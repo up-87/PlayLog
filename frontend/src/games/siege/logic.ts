@@ -3,13 +3,15 @@ import type { Level } from '../registry'
 import { addBody, blast, calm, newWorld, removeBody, sleepAll, stepWorld, type Body, type Shape, type World } from './physics'
 
 /**
- * Snowball Siege: snowballs flung from a slingshot at snow forts of ice, wood and stone, to knock
- * out the snowmen sheltering in them. Pull back and let go; some snowballs do more when tapped in
- * the air. A fort is cleared once every snowman is out, and snowballs left over score a bonus. A
- * fort not cleared costs a life and is tried again from its start; the game ends when the forts or
- * the lives run out.
+ * Packet Sling: shots flung from a slingshot at forts of three materials, to knock out the targets
+ * sheltering in them. Pull back and let go; some shots do more when tapped in the air. A fort is
+ * cleared once every target is out, and shots left over score a bonus. A fort not cleared costs a
+ * life and is tried again from its start; the game ends when the forts or the lives run out.
  *
- * All in pixels of a [W] × [H] screen and seconds; the forts and snowballs are dealt from the seed.
+ * The rules speak of the winter look (snowballs, ice, wood and stone, snowmen), a switch on the
+ * title screen; the game's own look draws the same as data packets, glass, circuit boards and
+ * steel, and bugs (see draw.ts). All in pixels of a [W] × [H] screen and seconds; the forts and
+ * shots are dealt from the seed.
  */
 export const W = 320
 export const H = 180
