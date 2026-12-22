@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as d from '@/games/dollhouse/house'
+import { ICONS } from '@/games/dollhouse/art'
 
 const thing = (id: string) => d.thingById(id)!
 const tap = (house: d.House, id: string) => {
@@ -142,5 +143,13 @@ describe('Dollhouse', () => {
     d.nextSeason(house, fx)
     tap(house, 'pond')
     expect(d.STICKERS.filter(s => !house.found.includes(s))).toEqual([])
+  })
+
+  it('has a pixel picture for everything that can lie about', () => {
+    const src = Object.values(import.meta.glob('../../src/games/dollhouse/house.ts', { eager: true, query: '?raw', import: 'default' }))[0] as string
+    const lists = ['TOYS', 'FRIDGE', 'BAKES', 'GIFTS'].flatMap(name => [...(src.match(new RegExp(`const ${name} = \\[([^\\]]*)\\]`))?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]!))
+    const spawned = [...src.matchAll(/spawn\(h, '([^']+)'/g)].map(m => m[1]!)
+    expect(lists.length).toBeGreaterThan(20)
+    expect([...lists, ...spawned, '🏀'].filter(sign => !ICONS[sign])).toEqual([])
   })
 })
