@@ -10,6 +10,7 @@ import { sfx, soundOn, toggleSound } from '../retro/sound'
 import TouchPad from '../retro/TouchPad.vue'
 import { drawGame, drawMap, SCREEN_H, SCREEN_W } from './draw'
 import { newGame, snapshot, step, type Line, type Save } from './logic'
+import { PLACES } from './world'
 
 /**
  * Lantern Isle: an island whose lighthouse went dark, three flames stolen and hidden in three
@@ -32,6 +33,10 @@ let done = false
 /** What the talk box shows, copied from the game each frame it changes. */
 const talk = ref<{ line: Line; speaker?: string; options?: Line[]; pick: number; more: boolean }>()
 const banner = ref<string>()
+/** The name of the part of the island just walked into, shown for a moment. */
+const place = ref<string>()
+let lastPlace = ''
+let placeTimer = 0
 
 function lineText(line: Line) {
   return t(`games.lantern.${line.key}`, line.values ?? {})
@@ -58,6 +63,7 @@ function tick() {
     next: pad.pressed('c'),
     up: pad.pressed('up'),
     down: pad.pressed('down'),
+    hold: pad.held('a'),
   })
   pad.endStep()
   for (const sound of g.sounds) sfx(sound)
@@ -102,6 +108,13 @@ function draw() {
   }
   const b = g.banner ? t(`games.lantern.${g.banner.key}`) : undefined
   if (b !== banner.value) banner.value = b
+  const here = g.save.area === 'over' ? PLACES[g.room.cy]?.[g.room.cx] ?? '' : g.save.area
+  if (here !== lastPlace && g.phase === 'play') {
+    lastPlace = here
+    place.value = t(`games.lantern.places.${here}`)
+    window.clearTimeout(placeTimer)
+    placeTimer = window.setTimeout(() => { place.value = undefined }, 2600)
+  }
 }
 
 useFixedLoop(tick, draw, paused)
@@ -125,6 +138,7 @@ const touchButtons = computed(() => [
     <div class="relative w-full">
       <canvas ref="canvas" class="mx-auto block border-2 border-foreground bg-black [image-rendering:pixelated] shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.lantern.name')" data-lantern-screen />
       <div class="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2" :style="{ width: frameWidth }">
+      <p v-if="place && !banner && !talk" class="pointer-events-none absolute inset-x-0 top-[13%] m-0 text-center font-serif text-base font-black tracking-wide text-white italic [text-shadow:2px_2px_0_#000] transition-opacity" data-lantern-place>{{ place }}</p>
       <p v-if="banner" class="pointer-events-none absolute inset-x-0 top-[12%] m-0 text-center font-mono text-sm font-black tracking-widest text-[#ffd23f] uppercase [text-shadow:2px_2px_0_#000]" data-lantern-banner>{{ banner }}</p>
       <div v-if="talk" class="pointer-events-auto absolute inset-x-[3%] bottom-[4%] border-2 border-[#ffd23f] bg-[#141018]/95 px-3 py-2 font-mono text-[0.8rem] leading-snug text-white shadow-[3px_3px_0_#000] sm:text-sm" data-lantern-talk>
         <p v-if="talk.speaker" class="m-0 mb-0.5 text-[0.7rem] font-black tracking-wide text-[#ffd23f] uppercase">{{ t(`games.lantern.names.${talk.speaker}`) }}</p>

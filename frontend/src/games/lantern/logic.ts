@@ -1,9 +1,10 @@
 import type { Level } from '../registry'
 import type { SoundName } from '../retro/sound'
-import { AREAS, key, LIGHTHOUSE_DOOR, ROOM_H, ROOM_W, START, TOWER_START, type AreaId, type BossKind, type Flame, type Item, type Spot, type Treasure } from './world'
+import { AREAS, BEACH_START, GRAVE_CANDLE, key, LAMP_SPOT, LIGHTHOUSE_DOOR, ROOM_H, ROOM_W, START, TOWER_START, type AreaId, type BossKind, type Flame, type Item, type Npc, type Spot, type Treasure } from './world'
 
 /**
- * Lantern Isle's rules: the hero, the sword and three things found below, the rooms one at a time,
+ * Lantern Isle's rules: Wren, the Wick (the lamp's own iron, which carries the flames home and
+ * grows with each), three things found below, the rooms one at a time,
  * their doors, keys and puzzles, the foes and the four masters. Nothing here is drawn: the game's
  * component asks [step] for each 60th of a second and draws what it finds.
  */
@@ -42,18 +43,19 @@ export type Foe = {
   seed: number
   split?: boolean
 }
-export type Shot = { x: number; y: number; vx: number; vy: number; kind: 'rock' | 'flame' | 'orb' | 'feather'; life: number; mine: boolean }
+export type Shot = { x: number; y: number; vx: number; vy: number; kind: 'rock' | 'flame' | 'orb' | 'feather' | 'beam'; life: number; mine: boolean }
 export type Drop = { x: number; y: number; kind: 'heart' | 'shell' | 'shells5' | 'bombs' | 'container' | 'flame'; life: number; t: number }
-export type Effect = { x: number; y: number; kind: 'poof' | 'burn' | 'blast' | 'sparkle' | 'splash' | 'clink'; t: number }
+export type Effect = { x: number; y: number; kind: 'poof' | 'burn' | 'blast' | 'sparkle' | 'splash' | 'clink' | 'leaves' | 'spin' | 'dust' | 'hit'; t: number }
 export type Block = { col: number; row: number; home: Spot; slide: number; dx: number; dy: number }
 export type Line = { key: string; values?: Record<string, string | number> }
 export type Talk = { lines: Line[]; index: number; speaker?: string; choice?: { options: Line[]; pick: number; run: (g: Game, pick: number) => void }; then?: (g: Game) => void }
 
-export type Controls = { dx: number; dy: number; attack: boolean; item: boolean; next: boolean; up: boolean; down: boolean }
+/** [attack] is the sword button just pressed, [hold] while it is held (a charged spin, once the Wick holds the Ember). */
+export type Controls = { dx: number; dy: number; attack: boolean; item: boolean; next: boolean; up: boolean; down: boolean; hold?: boolean }
 
 /** What is kept between visits: where the hero is, what it carries, and what it changed. */
 export type Save = {
-  v: 1
+  v: 2
   area: AreaId
   x: number
   y: number
@@ -123,6 +125,15 @@ export type Game = {
   /** Foes waiting to appear in this room, from the map's digits. */
   spawns: Record<string, { col: number; row: number; kind: FoeKind }[]>
   roomHadFoes: boolean
+  /** A scene playing out with no one at the keys: the storm that starts it all, the light coming back. */
+  scene?: { id: 'storm' | 'relight'; t: number }
+  /** How long the sword has been held; [spin] the charged spin under way. */
+  charge: number
+  spin: number
+  /** Steps held still after a blow lands, so it is felt. */
+  freeze: number
+  /** What Wren holds up, just found. */
+  holding?: Treasure | 'flame'
 }
 
 export const RULES: Record<Level, { hearts: number; extra: (damage: number) => number; drop: number; respawnHearts: number | 'all' }> = {
@@ -152,13 +163,15 @@ const HOOK_SPEED = 260
 const HOOK_RANGE = 7 * TILE
 const PULL_SPEED = 200
 export const SWING = 0.24
+export const SPIN = 0.38
+export const CHARGE = 0.6
 
 // ── Starting and keeping ────────────────────────────────────────────────────
 
 export function newSave(level: Level): Save {
   const at = center(START.at)
   return {
-    v: 1, area: START.area, x: at.x, y: at.y, dir: 'down',
+    v: 2, area: START.area, x: at.x, y: at.y, dir: 'down',
     hp: RULES[level].hearts * 2, maxHp: RULES[level].hearts * 2,
     items: [], selected: null, bombs: 0, shells: 0, keys: {}, bossKeys: [], flames: [], beaten: [],
     changed: {}, visited: {}, flags: [], time: 0, deaths: 0,
@@ -167,15 +180,19 @@ export function newSave(level: Level): Save {
 }
 
 export function newGame(level: Level, kept?: Save, seed = 1): Game {
-  const save = kept && kept.v === 1 ? structuredClone(kept) : newSave(level)
+  const save = kept && kept.v === 2 ? structuredClone(kept) : newSave(level)
   const g: Game = {
     save, level, tiles: [], version: 0, phase: 'play', room: { cx: 0, cy: 0 }, from: { cx: 0, cy: 0 }, scroll: 0, fade: 0,
     entry: { x: save.x, y: save.y }, foes: [], shots: [], bombsOut: [], drops: [], effects: [], blocks: [],
     swing: 0, swingHits: new Set(), hurt: 0, knock: { x: 0, y: 0, t: 0 }, falling: 0, push: 0, itemCool: 0, walk: 0,
     sounds: [], dirty: false, shake: 0, nextId: 1, random: stream(seed), dead: 0, ending: 0, spawns: {}, roomHadFoes: false,
+    charge: 0, spin: 0, freeze: 0,
   }
   enterArea(g, save.area, save.x, save.y)
-  if (!kept) say(g, [{ key: 'intro.1' }, { key: 'intro.2' }, { key: 'intro.3' }])
+  if (!kept || kept.v !== 2) {
+    g.save.dir = 'up'
+    say(g, [{ key: 'intro.1' }, { key: 'intro.2' }], undefined, game => say(game, [{ key: 'moss.hello1' }, { key: 'moss.hello2' }, { key: 'moss.hello3' }], 'moss'))
+  }
   return g
 }
 
@@ -264,7 +281,7 @@ function roomTiles(g: Game): Spot[] {
   return out
 }
 
-const SOLID_ALWAYS = new Set(['#', 'T', 'b', 'r', 'R', 'h', 'm', 'n', 'x', 'o', 'S', 'B', 'l', 'F', 'Z', 'C', 'O', 'c', 'L', 'K', 'G', 'y', 'W', 'Q'])
+const SOLID_ALWAYS = new Set(['#', 'T', 'b', 'r', 'R', 'h', 'm', 'n', 'x', 'o', 'S', 'B', 'l', 'F', 'Z', 'C', 'O', 'c', 'L', 'K', 'G', 'y', 'W', 'Q', 'A', 'q', 'd', 'g', 'V', 'u', 'J', 'i', 'z'])
 
 type Mover = 'hero' | 'walker' | 'flyer' | 'ghost'
 
@@ -297,7 +314,7 @@ function blocked(g: Game, x: number, y: number, half: number, who: Mover): boole
   }
   if (who === 'hero') {
     // People are in the way too.
-    for (const npc of AREAS[g.save.area].npcs) {
+    for (const npc of npcsHere(g)) {
       const at = center(npc.at)
       if (Math.abs(at.x - x) < half + 6 && Math.abs(at.y - y) < half + 6) return true
     }
@@ -408,26 +425,59 @@ function advanceTalk(g: Game, input: Controls) {
     return
   }
   g.talk = undefined
+  g.holding = undefined
   if (g.phase === 'talk') g.phase = 'play'
   talk.then?.(g)
 }
 
-/** What the islanders say, which changes as the flames come back. */
-function npcLines(g: Game, id: string): Line[] {
-  const f = g.save.flames.length
-  const has = (item: Item) => g.save.items.includes(item)
-  switch (id) {
-    case 'keeper':
-      if (!has('sword')) return [{ key: 'keeper.intro1' }, { key: 'keeper.intro2' }, { key: 'keeper.intro3' }, { key: 'keeper.sword' }]
-      if (f === 0) return [{ key: 'keeper.ember' }]
-      if (f === 1) return [{ key: 'keeper.tide' }]
-      if (f === 2) return [{ key: 'keeper.gale' }]
-      return [{ key: 'keeper.lighthouse' }]
-    case 'baker': return [{ key: f >= 2 ? 'baker.later' : 'baker.first' }]
-    case 'kid': return [{ key: f >= 1 ? 'kid.later' : 'kid.first' }]
-    case 'gran': return [{ key: f >= 1 ? 'gran.later' : 'gran.first' }]
-    case 'fisher': return [{ key: has('hook') ? 'fisher.hook' : 'fisher.first' }]
-    default: return [{ key: `${id}.first` }]
+/** The people (and the cat) about now: some come and go with what has happened. */
+export function npcsHere(g: Game): Npc[] {
+  const flags = g.save.flags
+  return AREAS[g.save.area].npcs.filter(npc => (!npc.needs || flags.includes(npc.needs)) && (!npc.gone || !flags.includes(npc.gone)))
+}
+
+/** What the islanders say, which changes as the flames come back; some have something to ask. */
+function talkTo(g: Game, npc: Npc) {
+  const s = g.save
+  const f = s.flames.length
+  const has = (item: Item) => s.items.includes(item)
+  const flag = (name: string) => s.flags.includes(name)
+  const mark = (name: string) => { if (!flag(name)) { s.flags.push(name); g.dirty = true } }
+  const lines = (...keys: string[]) => keys.map(k => ({ key: k }))
+  switch (npc.id) {
+    case 'moss':
+      if (flag('relit')) return say(g, lines('moss.free'), 'moss')
+      if (flag('storm')) return say(g, lines('moss.stone'))
+      return say(g, lines('moss.chat'), 'moss')
+    case 'gran': {
+      const guide = ['gran.ember', 'gran.tide', 'gran.gale', 'gran.lighthouse'][Math.min(3, f)]!
+      const first = flag('metGran') ? [] : lines('gran.first1', 'gran.first2')
+      mark('metGran')
+      const graveLit = s.changed[`over:${key(GRAVE_CANDLE)}`] === 'l'
+      if (graveLit && !flag('grave')) {
+        mark('grave')
+        return say(g, [...first, ...lines('gran.grave')], 'gran', game => give(game, 'shells'))
+      }
+      return say(g, [...first, { key: guide }, ...(flag('grave') || !has('lantern') ? [] : lines('gran.askGrave'))], 'gran')
+    }
+    case 'kid':
+      if (flag('cat') && !flag('catThanks')) {
+        mark('catThanks')
+        return say(g, lines('kid.thanks'), 'kid', game => give(game, 'heart'))
+      }
+      return say(g, lines(flag('cat') ? 'kid.later' : 'kid.lost'), 'kid')
+    case 'cat':
+      return say(g, lines('cat.found'), 'cat', game => {
+        mark('cat')
+        game.sounds.push('secret')
+        say(game, lines('cat.home'))
+      })
+    case 'cathome': return say(g, lines('cat.purr'), 'cat')
+    case 'baker': return say(g, lines(f >= 2 ? 'baker.later' : f >= 1 ? 'baker.middle' : 'baker.first'), 'baker')
+    case 'fisher': return say(g, lines(has('hook') ? 'fisher.hook' : f >= 1 ? 'fisher.middle' : 'fisher.first'), 'fisher')
+    case 'miller': return say(g, lines(s.flames.includes('gale') ? 'miller.turning' : 'miller.still'), 'miller')
+    case 'seal': return say(g, lines(f >= 3 ? 'seal.happy' : 'seal.orp'), 'seal')
+    case 'merchant': return openShop(g)
   }
 }
 
@@ -461,6 +511,10 @@ function openShop(g: Game) {
 // ── A step of the game ──────────────────────────────────────────────────────
 
 export function step(g: Game, input: Controls) {
+  if (g.freeze > 0) {
+    g.freeze--
+    return
+  }
   if (g.banner && (g.banner.t -= DT) <= 0) g.banner = undefined
   if (g.shake > 0) g.shake -= DT
   for (const effect of g.effects) effect.t += DT
@@ -473,9 +527,15 @@ export function step(g: Game, input: Controls) {
     case 'won': return
   }
   g.save.time += DT
+  if (g.scene) return stepScene(g)
   if (g.ending > 0) {
     g.ending -= DT
-    if (g.ending <= 0) say(g, [{ key: 'ending.1' }, { key: 'ending.2' }, { key: 'ending.3' }], undefined, game => { game.phase = 'won' })
+    if (g.ending <= 0) {
+      say(g, [{ key: 'ending.1' }], undefined, game => goTo(game, 'lamp', center(LAMP_SPOT), after => {
+        after.save.dir = 'up'
+        after.scene = { id: 'relight', t: 0 }
+      }))
+    }
     return
   }
   stepHero(g, input)
@@ -499,6 +559,65 @@ export function step(g: Game, input: Controls) {
   }
 }
 
+/** The scenes: what happens at which moment, then the words after. */
+function stepScene(g: Game) {
+  const scene = g.scene!
+  const before = scene.t
+  scene.t += DT
+  const at = (moment: number) => before < moment && scene.t >= moment
+  const s = g.save
+  if (scene.id === 'storm') {
+    if (at(0.2)) { g.sounds.push('boom'); g.shake = 0.5 }
+    if (at(1.2)) { g.sounds.push('boss'); g.shake = 0.3 }
+    if (at(2.4)) { g.sounds.push('fire'); g.shake = 0.4 }
+    if (at(3.2)) g.sounds.push('secret')
+    if (at(4.6)) { g.sounds.push('boom'); g.shake = 0.6 }
+    if (scene.t < 5.6) return
+    g.scene = undefined
+    s.flags.push('storm')
+    say(g, [{ key: 'storm.king' }], 'king', game => say(game, [{ key: 'moss.last1' }, { key: 'moss.last2' }], 'moss', after => {
+      after.save.flags.push('stone')
+      after.save.items.unshift('sword')
+      after.holding = 'sword'
+      after.sounds.push('item')
+      say(after, [{ key: 'items.sword' }], undefined, last => goTo(last, 'over', center(BEACH_START), dawn => {
+        dawn.dirty = true
+        say(dawn, [{ key: 'dawn.1' }, { key: 'dawn.2' }, { key: 'dawn.3' }])
+      }))
+    }))
+    return
+  }
+  // The light comes back: the flames leave the Wick for the lamp, and the stone lets Moss go.
+  if (at(0.4)) g.sounds.push('fire')
+  if (at(1.0)) g.sounds.push('fire')
+  if (at(1.6)) g.sounds.push('fire')
+  if (at(2.4)) { g.sounds.push('secret'); g.shake = 0.3 }
+  if (at(3.4)) { g.sounds.push('heart'); s.flags.push('relit') }
+  if (scene.t < 4.6) return
+  g.scene = undefined
+  say(g, [{ key: 'moss.after1' }, { key: 'moss.after2' }], 'moss', game => say(game, [{ key: 'ending.2' }, { key: 'ending.3' }, { key: 'ending.4' }], undefined, last => { last.phase = 'won' }))
+}
+
+/** The charged spin: all round, and the Ember in the Wick burns thorns and lights braziers near. */
+function startSpin(g: Game) {
+  const s = g.save
+  g.spin = SPIN
+  g.swing = 0
+  g.swingHits = new Set()
+  g.sounds.push('swing')
+  g.effects.push({ x: s.x, y: s.y, kind: 'spin', t: 0 })
+  const col0 = Math.floor(s.x / TILE)
+  const row0 = Math.floor(s.y / TILE)
+  for (let row = row0 - 2; row <= row0 + 2; row++) {
+    for (let col = col0 - 2; col <= col0 + 2; col++) {
+      if (Math.hypot(col * TILE + 8 - s.x, row * TILE + 8 - s.y) > 30) continue
+      const char = tileAt(g, col, row)
+      if (char === 'B') { setTile(g, col, row, 'l'); g.sounds.push('fire') }
+      if (char === 'x') { setTile(g, col, row, '.'); g.effects.push({ ...center({ col, row }), kind: 'burn', t: 0 }); g.sounds.push('fire') }
+    }
+  }
+}
+
 function stepHero(g: Game, input: Controls) {
   const s = g.save
   if (g.hurt > 0) g.hurt -= DT
@@ -513,7 +632,20 @@ function stepHero(g: Game, input: Controls) {
     return
   }
   if (g.hook) return stepHook(g)
-  if (g.knock.t > 0) {
+  const canSpin = s.items.includes('sword') && s.flames.includes('ember')
+  if (canSpin && input.hold && g.spin <= 0 && g.knock.t <= 0) {
+    const was = g.charge
+    g.charge += DT
+    if (was < CHARGE && g.charge >= CHARGE) g.sounds.push('talk')
+  } else if (g.charge > 0) {
+    const ready = g.charge >= CHARGE
+    g.charge = 0
+    if (ready && canSpin && g.knock.t <= 0) startSpin(g)
+  }
+  if (g.spin > 0) {
+    g.spin -= DT
+    swordHits(g)
+  } else if (g.knock.t > 0) {
     g.knock.t -= DT
     moveHero(g, g.knock.x * DT, g.knock.y * DT)
   } else if (g.swing > 0) {
@@ -524,14 +656,20 @@ function stepHero(g: Game, input: Controls) {
     let dy = input.dy
     if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2 }
     if (dx || dy) {
-      // Facing follows the key pressed last along the way one is going.
-      if (dy && !(dx && (s.dir === 'left' || s.dir === 'right'))) s.dir = dy > 0 ? 'down' : 'up'
-      if (dx && !(dy && (s.dir === 'up' || s.dir === 'down'))) s.dir = dx > 0 ? 'right' : 'left'
-      if (!dy) s.dir = dx > 0 ? 'right' : 'left'
-      if (!dx) s.dir = dy > 0 ? 'down' : 'up'
+      // Facing follows the key pressed last along the way one is going; a charging sword holds it.
+      const charging = g.charge > 0.12
+      if (!charging) {
+        if (dy && !(dx && (s.dir === 'left' || s.dir === 'right'))) s.dir = dy > 0 ? 'down' : 'up'
+        if (dx && !(dy && (s.dir === 'up' || s.dir === 'down'))) s.dir = dx > 0 ? 'right' : 'left'
+        if (!dy) s.dir = dx > 0 ? 'right' : 'left'
+        if (!dx) s.dir = dy > 0 ? 'down' : 'up'
+      }
+      const stepBefore = Math.floor(g.walk * 3.5)
       g.walk += DT
+      if (Math.floor(g.walk * 3.5) !== stepBefore) g.effects.push({ x: s.x - VEC[s.dir].x * 4, y: s.y + 6, kind: 'dust', t: 0 })
       const before = { x: s.x, y: s.y }
-      moveHero(g, dx * HERO_SPEED * DT, dy * HERO_SPEED * DT)
+      const speed = HERO_SPEED * (charging ? 0.55 : 1)
+      moveHero(g, dx * speed * DT, dy * speed * DT)
       const stuck = before.x === s.x && before.y === s.y
       if (stuck && (!dx || !dy)) bump(g)
       else g.push = 0
@@ -541,6 +679,11 @@ function stepHero(g: Game, input: Controls) {
         g.swing = SWING
         g.swingHits = new Set()
         g.sounds.push('swing')
+        // With the Gale in it, the Wick at full strength throws its light ahead.
+        if (s.flames.includes('gale') && s.hp >= s.maxHp && !g.shots.some(shot => shot.kind === 'beam')) {
+          const v = VEC[s.dir]
+          g.shots.push({ x: s.x + v.x * 12, y: s.y - 2 + v.y * 12, vx: v.x * 210, vy: v.y * 210, kind: 'beam', life: 1.1, mine: true })
+        }
         swordHits(g)
       }
     } else if (input.item) useItem(g)
@@ -649,20 +792,19 @@ function interact(g: Game): boolean {
     say(g, [{ key: `signs.${AREAS.over.signs[key(front)] ?? 'village'}` }])
     return true
   }
+  if (char === 'A' && s.area === 'lamp') {
+    if (s.flags.includes('storm')) say(g, [{ key: 'lamp.cold' }])
+    else {
+      g.scene = { id: 'storm', t: 0 }
+      s.dir = 'up'
+    }
+    return true
+  }
   const v = VEC[s.dir]
-  for (const npc of AREAS[s.area].npcs) {
+  for (const npc of npcsHere(g)) {
     const at = center(npc.at)
     if (Math.abs(at.x - (s.x + v.x * 12)) < 12 && Math.abs(at.y - (s.y + v.y * 12)) < 12) {
-      if (npc.id === 'merchant') openShop(g)
-      else {
-        const lines = npcLines(g, npc.id)
-        say(g, lines, npc.id, npc.id === 'keeper' && !s.items.includes('sword') ? game => {
-          game.save.items.unshift('sword')
-          game.sounds.push('item')
-          game.dirty = true
-          say(game, [{ key: 'items.sword' }])
-        } : undefined)
-      }
+      talkTo(g, npc)
       return true
     }
   }
@@ -690,6 +832,7 @@ function give(g: Game, treasure: Treasure) {
       g.sounds.push('item')
   }
   g.dirty = true
+  g.holding = treasure
   say(g, [{ key: `items.${treasure}` }])
 }
 
@@ -702,10 +845,17 @@ export function swordAngle(g: Game) {
   return Math.atan2(v.y, v.x) - Math.PI / 2 + Math.PI * Math.min(1, progress * 1.25)
 }
 
+/** The blade's angle in a charged spin: once all the way round. */
+export function bladeAngle(g: Game) {
+  if (g.spin <= 0) return swordAngle(g)
+  const v = VEC[g.save.dir]
+  return Math.atan2(v.y, v.x) + Math.PI * 2 * (1 - g.spin / SPIN)
+}
+
 /** Points along the blade, from the hilt to the tip. */
 export function swordPoints(g: Game) {
   const s = g.save
-  const a = swordAngle(g)
+  const a = bladeAngle(g)
   return [7, 12, 17, 21].map(r => ({ x: s.x + Math.cos(a) * r, y: s.y - 2 + Math.sin(a) * r }))
 }
 
@@ -715,17 +865,34 @@ function swordHits(g: Game) {
   for (const p of points) {
     const col = Math.floor(p.x / TILE)
     const row = Math.floor(p.y / TILE)
-    if (tileAt(g, col, row) === 'b') {
+    const char = tileAt(g, col, row)
+    if (char === 'b' || char === ';') {
+      // Bushes fall, and tall grass is mown, with whatever hid in it.
       setTile(g, col, row, '.', false)
-      g.effects.push({ ...center({ col, row }), kind: 'poof', t: 0 })
-      maybeDrop(g, col * TILE + 8, row * TILE + 8, 0.6)
+      g.effects.push({ ...center({ col, row }), kind: 'leaves', t: 0 })
+      maybeDrop(g, col * TILE + 8, row * TILE + 8, char === 'b' ? 0.6 : 0.3)
     }
   }
   const touches = (x: number, y: number, half: number) => points.some(p => Math.abs(p.x - x) < half + 3 && Math.abs(p.y - y) < half + 3)
   for (const foe of g.foes) {
     if (foe.hp <= 0 || g.swingHits.has(foe.id) || !touches(foe.x, foe.y, foeHalf(foe.kind))) continue
     g.swingHits.add(foe.id)
+    const hp = foe.hp
     swordOn(g, foe)
+    g.effects.push({ x: foe.x, y: foe.y - foe.air, kind: 'hit', t: 0 })
+    g.freeze = foe.hp < hp ? (isBoss(foe.kind) ? 6 : 4) : 2
+  }
+  // With the Tide in it, the Wick turns back what is thrown at Wren.
+  if (g.save.flames.includes('tide')) {
+    for (const shot of g.shots) {
+      if (shot.mine || (shot.kind !== 'rock' && shot.kind !== 'feather') || !touches(shot.x, shot.y, 4)) continue
+      shot.vx *= -1.3
+      shot.vy *= -1.3
+      shot.mine = true
+      shot.life = 2
+      g.sounds.push('hit')
+      g.effects.push({ x: shot.x, y: shot.y, kind: 'sparkle', t: 0 })
+    }
   }
   // Batting the king's dark fire back at him.
   for (const shot of g.shots) {
@@ -910,7 +1077,7 @@ function afterMove(g: Game) {
     say(g, [{ key: 'noSword' }])
     return
   }
-  if (under === 'S' && s.area !== 'over') return goTo(g, 'over', center(AREAS[s.area].exit!))
+  if (under === 'S' && s.area !== 'over') return goTo(g, 'over', center(AREAS[s.area].exits?.[roomKey(g.room.cx, g.room.cy)] ?? AREAS[s.area].exit!))
   const now = roomOf(s.x, s.y)
   if (now.cx !== g.room.cx || now.cy !== g.room.cy) {
     g.from = { ...g.room }
@@ -922,6 +1089,7 @@ function afterMove(g: Game) {
     g.bombsOut = []
     g.hook = undefined
     g.swing = 0
+    g.spin = 0
   }
 }
 
@@ -1297,6 +1465,21 @@ function stepShots(g: Game) {
         shot.life = 0
         break
       }
+    } else if (shot.mine && shot.kind !== 'orb') {
+      // The Wick's beam, and stones and feathers turned back.
+      if (shot.kind === 'beam' && (char === 'b' || char === ';')) {
+        setTile(g, col, row, '.', false)
+        g.effects.push({ ...center({ col, row }), kind: 'leaves', t: 0 })
+      }
+      for (const foe of g.foes) {
+        if (foe.hp <= 0 || Math.abs(foe.x - shot.x) > foeHalf(foe.kind) + 3 || Math.abs(foe.y - foe.air - shot.y) > foeHalf(foe.kind) + 3) continue
+        shot.life = 0
+        if (foe.kind === 'hawk' && foe.mode !== 'down') { foe.mode = 'down'; foe.t = 0; foe.air = 0; g.shake = 0.2; g.sounds.push('hit'); break }
+        if (isBoss(foe.kind) || foe.kind === 'ghost') break
+        damageFoe(g, foe, 1, Math.sign(shot.vx), Math.sign(shot.vy))
+        break
+      }
+      if (shot.life <= 0) continue
     } else if (shot.kind === 'orb' && shot.mine) {
       const king = g.foes.find(foe => foe.kind === 'king' && foe.hp > 0)
       if (king && Math.hypot(king.x - shot.x, king.y - king.air - shot.y) < 12) {
@@ -1381,9 +1564,10 @@ function stepDrops(g: Game) {
     if (drop.kind === 'flame') {
       const flame = AREAS[s.area].flame!
       s.flames.push(flame)
+      g.holding = 'flame'
       g.sounds.push('item')
       g.dirty = true
-      say(g, [{ key: `flames.${flame}` }, { key: `flames.after${s.flames.length}` }], undefined, game => goTo(game, 'over', center(AREAS[game.save.area].exit!)))
+      say(g, [{ key: `flames.${flame}` }, { key: s.flames.length >= 3 ? 'flames.all' : 'flames.next' }], undefined, game => goTo(game, 'over', center(AREAS[game.save.area].exit!)))
     }
   }
   g.drops = g.drops.filter(drop => drop.life > 0)

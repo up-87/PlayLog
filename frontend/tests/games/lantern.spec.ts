@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { newGame, step, type Controls } from '@/games/lantern/logic'
-import { AREAS, LIGHTHOUSE_DOOR, ROOM_H, ROOM_W, START, type AreaId, type Item, type Spot } from '@/games/lantern/world'
+import { AREAS, BEACH_START, LIGHTHOUSE_DOOR, ROOM_H, ROOM_W, type AreaId, type Item, type Spot } from '@/games/lantern/world'
 
-const SOLID = new Set([...'#TbrRhmnxoSBlFZCOcLKGyWwvEQ'])
+const SOLID = new Set([...'#TbrRhmnxoSBlFZCOcLKGyWwvEQgVuJizAqd'])
 
 /**
  * Which tiles can be walked to from [from], carrying [items]: doors count as open (keys are found
@@ -52,6 +52,8 @@ const nextTo = (seen: Set<string>, s: Spot) => [[1, 0], [-1, 0], [0, 1], [0, -1]
 const chestOf = (area: AreaId, treasure: string) => Object.entries(AREAS[area].chests).find(([, what]) => what === treasure)![0].split(',').map(Number) as [number, number]
 const entry = (area: AreaId) => AREAS.over.warps[Object.keys(AREAS.over.warps).find(k => AREAS.over.warps[k]!.area === area)!]!
 const warpTile = (area: AreaId) => Object.keys(AREAS.over.warps).find(k => AREAS.over.warps[k]!.area === area)!
+const caveTile = (to: number) => Object.keys(AREAS.over.warps).find(k => AREAS.over.warps[k]!.area === 'caves' && Math.floor(AREAS.over.warps[k]!.at.col / ROOM_W) === to)!
+const idle: Controls = { dx: 0, dy: 0, attack: false, item: false, next: false, up: false, down: false }
 
 describe('Lantern Isle', () => {
   it('has maps of whole rooms', () => {
@@ -63,7 +65,7 @@ describe('Lantern Isle', () => {
   })
 
   it('opens the island in order: well, shrine, spire, lighthouse', () => {
-    const at = (items: Item[]) => reach('over', START.at, items)
+    const at = (items: Item[]) => reach('over', BEACH_START, items)
     expect(at([]).has(warpTile('well'))).toBe(true)
     expect(at([]).has(warpTile('shrine'))).toBe(false)
     expect(at(['lantern']).has(warpTile('shrine'))).toBe(true)
@@ -71,6 +73,20 @@ describe('Lantern Isle', () => {
     expect(at(['lantern', 'bombs']).has(warpTile('spire'))).toBe(true)
     expect(nextTo(at(['lantern', 'bombs']), LIGHTHOUSE_DOOR)).toBe(false)
     expect(nextTo(at(['lantern', 'bombs', 'hook']), LIGHTHOUSE_DOOR)).toBe(true)
+  })
+
+  it('reaches every part of the island, and hides its two caves behind rock and thorns', () => {
+    const all = reach('over', BEACH_START, ['lantern', 'bombs', 'hook'])
+    for (let cy = 0; cy < AREAS.over.rows / ROOM_H; cy++) {
+      for (let cx = 0; cx < AREAS.over.cols / ROOM_W; cx++) {
+        const any = [...all].some(k => { const [c, r] = k.split(',').map(Number); return Math.floor(c! / ROOM_W) === cx && Math.floor(r! / ROOM_H) === cy })
+        expect(any, `screen ${cx},${cy}`).toBe(true)
+      }
+    }
+    expect(reach('over', BEACH_START, ['lantern']).has(caveTile(0))).toBe(false)
+    expect(reach('over', BEACH_START, ['bombs']).has(caveTile(0))).toBe(true)
+    expect(reach('over', BEACH_START, ['bombs']).has(caveTile(1))).toBe(false)
+    expect(reach('over', BEACH_START, ['lantern']).has(caveTile(1))).toBe(true)
   })
 
   it('lets each dungeon be finished with what one has by then', () => {
@@ -111,21 +127,45 @@ describe('Lantern Isle', () => {
     }
   })
 
-  it('starts on the beach, and the keeper hands over the sword', () => {
+  it('begins in the lantern room the night of the storm, and wakes on the beach with the Wick', () => {
     const g = newGame('medium')
+    expect(g.save.area).toBe('lamp')
     expect(g.phase).toBe('talk')
-    const idle: Controls = { dx: 0, dy: 0, attack: false, item: false, next: false, up: false, down: false }
-    for (let i = 0; i < 3; i++) { step(g, { ...idle, attack: true }); step(g, idle) }
+    const press = () => { step(g, { ...idle, attack: true }); step(g, idle) }
+    for (let i = 0; i < 10 && g.phase === 'talk'; i++) press()
     expect(g.phase).toBe('play')
-    for (let i = 0; i < 120; i++) step(g, { ...idle, dx: 1 })
-    expect(g.save.x).toBeGreaterThan(START.at.col * 16 + 8)
     expect(g.save.items).not.toContain('sword')
+    // Up to the lamp, and tend it.
+    for (let i = 0; i < 18; i++) step(g, { ...idle, dx: -1 })
+    for (let i = 0; i < 40; i++) step(g, { ...idle, dy: -1 })
+    press()
+    expect(g.scene?.id).toBe('storm')
+    for (let i = 0; i < 400 && g.scene; i++) step(g, idle)
+    for (let i = 0; i < 12 && g.phase === 'talk'; i++) press()
+    for (let i = 0; i < 60; i++) step(g, idle)
+    expect(g.save.items).toContain('sword')
+    expect(g.save.area).toBe('over')
+    expect(g.save.flags).toContain('stone')
+  })
+
+  it('swings the Wick in a half arc, and spins once it carries the Ember', () => {
+    const kept = { ...newGame('medium').save, area: 'over' as const, x: 24 * 16 + 8, y: 18 * 16 + 8, items: ['sword' as const], flags: ['storm', 'stone'] }
+    const g = newGame('medium', kept)
+    step(g, { ...idle, attack: true })
+    expect(g.swing).toBeGreaterThan(0)
+    for (let i = 0; i < 30; i++) step(g, idle)
+    for (let i = 0; i < 50; i++) step(g, { ...idle, hold: true })
+    step(g, idle)
+    expect(g.spin).toBe(0)
+    const ember = newGame('medium', { ...kept, flames: ['ember'] })
+    for (let i = 0; i < 50; i++) step(ember, { ...idle, hold: true })
+    step(ember, idle)
+    expect(ember.spin).toBeGreaterThan(0)
   })
 
   it('keeps the way down shut without the sword, and lets one climb back out', () => {
-    const idle: Controls = { dx: 0, dy: 0, attack: false, item: false, next: false, up: false, down: false }
-    const below = { x: 8 * 16 + 8, y: 5 * 16 + 8 }
-    const kept = { ...newGame('medium').save, area: 'over' as const, x: below.x, y: below.y, dir: 'up' as const }
+    const below = { x: (16 + 8) * 16 + 8, y: 5 * 16 + 8 }
+    const kept = { ...newGame('medium').save, area: 'over' as const, x: below.x, y: below.y, dir: 'up' as const, flags: ['storm', 'stone'] }
     const bare = newGame('medium', kept)
     for (let i = 0; i < 60 && bare.phase === 'play'; i++) step(bare, { ...idle, dy: -1 })
     expect(bare.phase).toBe('talk')

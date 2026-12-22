@@ -4432,75 +4432,78 @@
   },
   "lantern": {
     "name": "Lantern Isle",
-    "description": "An island adventure seen from above: the lighthouse went dark, its three flames are hidden in three dungeons, and you are the one to bring them back.",
-    "keys": "Arrows/WASD move · Space/J sword & talk · X/K item · C next item · Enter map",
+    "description": "An island adventure seen from above. The night of the storm the Drowned King tore the flame out of your grandfather’s lighthouse. Carry it home in the Wick — the lamp’s own iron — before your mother’s boat is lost at sea.",
+    "keys": "Arrows/WASD move · Space/J the Wick & talk (hold: spin, once it carries the Ember) · X/K item · C next item · Enter map",
     "menuHint": "◀ ▶ or C: choose the item for B",
-    "result": "The lamp burns again · {time} · fallen {deaths}×",
+    "result": "The lamp burns again and Mum’s boat is home · {time} · fallen {deaths}×",
     "touch": {
-      "sword": "Sword, talk, open",
+      "sword": "The Wick, talk, open (hold to spin)",
       "item": "Use the item",
       "next": "Next item",
       "map": "Map"
     },
     "guide": {
-      "goal": "Find the three flames of the lighthouse — Ember, Tide and Gale — in the three dungeons of the island, then climb the lighthouse and face what took them.",
-      "how": "Talk to the old keeper in the village first. Each dungeon hides small keys for its locked doors, a big key for its master’s door, and a treasure that opens the way onward: the lantern burns thorns and lights braziers, bombs crack walls and rocks, the hook pulls you to wooden posts over water and pits. Your journey is kept at every door; when you fall, you wake at the last entrance.",
+      "goal": "Win back the three flames of the lighthouse — Ember, Tide and Gale — from the three dungeons of the island, carry them home in the Wick, and face the Drowned King at the top of the tower.",
+      "how": "You are Wren, the keeper’s grandchild. The Wick is your sword and your light, and each flame it carries makes it stronger: the Ember lets you hold the button and let go for a burning spin, the Tide turns back what foes throw, and the Gale sends a beam ahead whenever your hearts are full. Each dungeon hides small keys, a big key for its master and a treasure that opens the way on: the lantern burns thorns and lights braziers, bombs crack walls and rocks, the hook pulls you to wooden posts. Talk to the people of Driftwick, mow the tall grass, look behind cracked rocks — the island keeps a few secrets. Your journey is kept at every door.",
       "easy": "Four hearts, foes hit softly, many hearts to pick up, and you wake with full hearts.",
       "medium": "Three hearts, as the island means it.",
       "hard": "Three hearts, every hit hurts half a heart more, and hearts are rare."
     },
     "names": {
-      "keeper": "Moss, the keeper",
+      "moss": "Grandpa Moss",
       "baker": "Hazel",
       "kid": "Pip",
-      "gran": "Old Edda",
+      "gran": "Grandma Edda",
       "merchant": "Tamsin",
       "fisher": "Brann",
+      "miller": "Ansel the miller",
+      "cat": "Barnacle",
+      "seal": "A seal",
       "king": "The Drowned King"
     },
     "areas": {
+      "lamp": "The Lantern Room",
       "over": "Lantern Isle",
+      "caves": "Under the Island",
       "well": "The Old Well",
       "shrine": "The Sunken Shrine",
       "spire": "The Gale Spire",
       "tower": "The Lighthouse"
     },
     "itemNames": {
-      "sword": "Driftwood sword",
+      "sword": "The Wick",
       "lantern": "Lantern",
       "bombs": "Bombs",
       "hook": "Hook"
     },
     "intro": {
-      "1": "A storm. A snapped mast. Then nothing but the black sea.",
-      "2": "You wake on a beach with sand in your hood. Far off a lighthouse stands against the sky — but its lamp is dark.",
-      "3": "Smoke rises from a village to the north-east. Somebody there will know what happened."
-    },
-    "keeper": {
-      "intro1": "Washed up in the storm, were you? You were lucky. Ships haven’t been lucky since the lamp went out.",
-      "intro2": "Three nights ago something rose out of the deep. It climbed my lighthouse, tore out the fire, split it in three and carried the pieces off: the Ember, the Tide and the Gale.",
-      "intro3": "I’m too old to fetch them back. You aren’t. The Ember was dragged down the Old Well, in the woods to the north-west.",
-      "sword": "Take my old driftwood sword. It has kept worse things than slimes off this island.",
-      "ember": "The Old Well lies north-west, through the woods. Mind the dark down there — braziers are no use without fire.",
-      "tide": "The Ember! I can feel its warmth from here. The Tide went east, into the drowned shrine in the marsh. Thorns have grown over its door — and fire eats thorns.",
-      "gale": "Two flames! The last one, the Gale, was carried up the Spire in the north-east. Rocks block the way through the hills, but you have something that cracks rocks now, don’t you?",
-      "lighthouse": "All three! Take them to the lighthouse on the island in the south-east. The water is deep — that hook of yours will pull you across. Whatever waits at the top… be quick, and be brave."
+      "1": "Lantern Isle, the night of the great storm.",
+      "2": "At the top of the lighthouse Wren keeps watch beside Grandpa Moss. Somewhere out there, Mum’s fishing boat is still on its way home."
     },
     "baker": {
-      "first": "The bread burns and no ship comes for it. Without the light nobody sails to Driftwick any more.",
-      "later": "I saw a glow on the hills last night. Is that your doing? Then the next loaf is yours."
+      "first": "No bread today, Wren — who’d eat it? Half the village is out on the quay staring at the dark sea.",
+      "middle": "I lit the oven again this morning. Felt like the right thing to do, with a bit of warmth back in the sky.",
+      "later": "There’s a loaf with your name on it. When your mum’s home we’ll have a proper feast."
     },
     "kid": {
-      "first": "I saw it! A great shadow with a crown on, dripping seaweed! …Mum says I dreamt it.",
-      "later": "You’re the one fetching the flames! When I’m big I’ll have a sword too. A real one, not driftwood."
+      "lost": "Barnacle’s gone! My cat! He ran off in the storm… He likes quiet places. And spooky ones.",
+      "thanks": "BARNACLE! You found him! Here — it’s my lucky heart. I found it in a crab shell. You need it more than me.",
+      "later": "When I grow up I’ll be a keeper too. With a Wick. A real one."
     },
     "gran": {
-      "first": "In my day the lamp never went out. The keeper’s family kept it burning for two hundred years.",
-      "later": "Keep going, little hood. The sea remembers who brought the light back."
+      "first1": "Wren! Oh, thank the tides! When I saw the lamp go out I thought — where is Moss?",
+      "first2": "Turned to stone? …Then we bring the light back, and he comes back with it. That old Wick is the only thing that can carry the flames home.",
+      "ember": "The red flame, the Ember, fell into the Old Well — in the glade north of the meadow. Take care in the dark down there; braziers are useless without fire.",
+      "tide": "The Ember! The Wick is warm as a hearth. Hold the button and let go — it will spin with fire. The Tide went east, into the drowned shrine in the Murk. Thorns grow over its door, and thorns fear fire.",
+      "gale": "Two flames! The last one, the Gale, was carried up the Spire in the north-east. Rocks block the foothills, but bombs make short work of rocks.",
+      "lighthouse": "All three! Go to the lighthouse — Post Cove, south-east past the Long Shore, has posts that hook of yours could pull you across by. Bring your grandfather home, Wren.",
+      "askGrave": "And if you pass the old graveyard, light the candle on the first keeper’s grave for me. It is our family’s grave. A little fire will do.",
+      "grave": "You lit the keeper’s candle. I saw it from my window — a little light where it belongs. Here, it isn’t much, but take it."
     },
     "fisher": {
-      "first": "No fish since the lamp went dark. They follow the light, you know. So do the ships.",
-      "hook": "That hook could pull a whale out of the sea. Or pull you over it — see the posts in the cove to the east?"
+      "first": "Your mum’s boat, the Little Heron, was the last one out. Without the lamp she won’t find the harbour mouth. I’ve been watching all night.",
+      "middle": "The gulls came back this morning. That’s a good sign, Wren. The sea’s listening.",
+      "hook": "That hook! You could pull yourself over to the lighthouse with that. Old posts stand in Post Cove, south-east past the Long Shore."
     },
     "shop": {
       "hello": "Tamsin’s wares! What will it be? You have {shells} shells.",
@@ -4517,14 +4520,16 @@
       }
     },
     "signs": {
-      "village": "Driftwick. Keeper’s cottage in the middle of the square. The Old Well: north-west, through the woods.",
-      "lighthouse": "A heavy iron door. Three hollows are set into it, each shaped like a flame."
+      "village": "Driftwick. Bakery, harbour south. The Old Well: north-west, past the meadow.",
+      "lighthouse": "A heavy iron door. Three hollows are set into it, each shaped like a flame.",
+      "lookout": "Lookout Cliffs. Across the water stands the lighthouse on its rock. Below, in Post Cove, old mooring posts stick out of the water.",
+      "bottle": "A bottle in the sand, a scrap of paper inside: “To whoever keeps the light — thank you. — a sailor who made it home.”"
     },
     "lighthouse": {
       "open": "The three flames leap from your hands into the hollows. Bolts slide back, and the door swings open."
     },
     "items": {
-      "sword": "You got the driftwood sword! Press A (Space or J) to swing it. Bushes fall to it.",
+      "sword": "You got the Wick! The iron rod that held the lighthouse flame. Press A (Space or J) to swing it — it cuts bushes and tall grass, and its faint glow lights the dark.",
       "lantern": "You found the Lantern! Press B (X or K) to throw a flame. Fire lights braziers and burns thorns — and ghosts fear nothing else.",
       "bombs": "You found Bombs! Press B to set one down, and step away. They crack walls and rocks that look broken.",
       "hook": "You found the Hook! Press B to fire it. It pulls you to wooden posts, over water and pits, and stuns what it hits.",
@@ -4534,12 +4539,11 @@
       "shells": "Fifty shells!"
     },
     "flames": {
-      "ember": "You took back the Ember flame! It burns warm and red in your hands.",
-      "tide": "You took back the Tide flame! It flickers blue, like moonlight on water.",
-      "gale": "You took back the Gale flame! It roars pale green and pulls at your hood.",
-      "after1": "Two flames are still missing. Moss will want to hear of this.",
-      "after2": "One flame is still missing. Moss will know where.",
-      "after3": "All three flames! The lighthouse waits on the island in the south-east."
+      "ember": "The Ember leaps into the Wick! The blade glows red-hot. Hold A and let go to spin, burning thorns and lighting braziers near you.",
+      "tide": "The Tide flows into the Wick! The blade shines like moonlight on water. Now a swing turns back stones and feathers thrown at you.",
+      "gale": "The Gale roars into the Wick! The blade blazes white and green. With your hearts full, each swing throws a beam of light ahead.",
+      "next": "Grandma Edda will know where the next flame went.",
+      "all": "All three flames burn in the Wick. Now — to the lighthouse."
     },
     "bosses": {
       "mire": "Mire Mother",
@@ -4552,12 +4556,80 @@
       "2": "Every ship that sees that light slips out of my reach. So I took it. Try to take it back."
     },
     "ending": {
-      "1": "The Drowned King sinks back into the deep, and his crown rolls across the floor and stops at your feet.",
-      "2": "Up in the lantern room the three flames join into one. The lamp flares, and a beam sweeps out over the black water.",
-      "3": "Far out at sea, a ship turns its bow for home. In Driftwick, somebody starts baking bread again."
+      "1": "The Drowned King sinks back into the deep, and the tower falls still. Wren climbs the last stairs to the lantern room.",
+      "2": "The beam sweeps out over the black water, once, twice — and far out at sea, a small boat turns its bow towards the light.",
+      "3": "By breakfast the Little Heron is tied up in Driftwick harbour, and Mum is hugging Wren so hard the Wick nearly falls in the sea.",
+      "4": "Hazel bakes enough bread for the whole island. Barnacle steals a fish. The light on Lantern Isle burns again."
     },
     "again": "You wake with a start. The journey goes on from the last entrance.",
-    "noSword": "It is pitch dark down there, and something moves. Better not without a sword — the lighthouse keeper in the village may have one."
+    "noSword": "It is pitch dark down there, and something moves. Better not without the Wick.",
+    "places": {
+      "graveyard": "The Old Graveyard",
+      "glade": "Wellwood Glade",
+      "woods": "Whisperwood",
+      "foothills": "The Foothills",
+      "spire": "The Gale Spire",
+      "eyrie": "Gull Eyrie",
+      "windmill": "Ansel’s Mill",
+      "meadow": "Clover Meadow",
+      "village": "Driftwick",
+      "market": "The Market Crossing",
+      "marsh": "The Murk",
+      "fens": "The Fens",
+      "wreck": "Wreck Beach",
+      "beach": "Driftwick Sands",
+      "harbour": "Driftwick Harbour",
+      "shore": "The Long Shore",
+      "dunes": "The Dunes",
+      "cliffs": "Lookout Cliffs",
+      "tidepools": "The Tide Pools",
+      "sandbar": "The Sandbar",
+      "breakwater": "The Breakwater",
+      "point": "Heron Point",
+      "cove": "Post Cove",
+      "island": "Lighthouse Rock",
+      "lamp": "The Lantern Room",
+      "caves": "Under the Island",
+      "well": "The Old Well",
+      "shrine": "The Sunken Shrine",
+      "tower": "The Lighthouse"
+    },
+    "moss": {
+      "hello1": "Listen to it howl, Wren. Two hundred years this lamp has burned, and never on a night that needed it more.",
+      "hello2": "Your mother’s out there in that. She’ll be steering for our light.",
+      "hello3": "Go on — trim the wick for me. Walk up to the lamp and press A. Let’s make it the brightest light on the whole sea.",
+      "chat": "The lamp, Wren. Trim the wick. Every bit of light counts tonight.",
+      "last1": "Wren… the Wick. Take it — the lamp’s own iron. It held the flame two hundred years. It remembers.",
+      "last2": "Find the three lights. Carry them home in it… and light the way for your mother.",
+      "stone": "Grandpa Moss has turned to salt-stone, one hand still reaching for the lamp. The stone is warm.",
+      "after1": "Wren? …Wren! Look at you — you brought it home. All of it.",
+      "after2": "I always said you had the keeper’s hands. Now let’s see if your mother has her eyes on the sea.",
+      "free": "Look at that beam. Two hundred and one years."
+    },
+    "storm": {
+      "king": "LITTLE LIGHT. EVERY SHIP THAT SEES YOU SLIPS OUT OF MY REACH. NO MORE. I WILL BREAK YOU IN THREE AND HIDE YOU WHERE NO KEEPER CAN FOLLOW."
+    },
+    "dawn": {
+      "1": "Morning. The storm is over, and the waves have left Wren on the sand below the cliffs.",
+      "2": "Far off on its rock the lighthouse stands dark. Somewhere beyond it, Mum’s boat is drifting without a light to steer by.",
+      "3": "The Wick lies in Wren’s hand, still faintly warm. Grandma Edda will know what to do — Driftwick is just to the north-east."
+    },
+    "lamp": {
+      "cold": "The lamp is cold. Only the empty holder where the Wick once stood."
+    },
+    "cat": {
+      "found": "Mrrrow?",
+      "home": "Barnacle stretches, gives you a look that says he was never lost, and trots off towards Driftwick.",
+      "purr": "Prrrrr. Barnacle allows you to scratch his ears. Once."
+    },
+    "miller": {
+      "still": "Not a breath of wind since the storm. The sails just hang there. Strange — as if the wind itself was stolen.",
+      "turning": "Listen! She’s turning again! Whatever you did up on that spire — the wind thanks you, and so do I."
+    },
+    "seal": {
+      "orp": "Orp.",
+      "happy": "ORP! ORP!"
+    }
   },
   "deep": {
     "name": "Signal Deep",
