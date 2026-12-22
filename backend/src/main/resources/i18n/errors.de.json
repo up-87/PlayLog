@@ -169,5 +169,17 @@
   "At most 200 settings at once.": "Höchstens 200 Einstellungen auf einmal.",
   "A setting's key is playlog. and up to 112 letters, digits, dots, dashes or underscores.": "Der Schlüssel einer Einstellung ist playlog. und bis zu 112 Buchstaben, Ziffern, Punkte, Bindestriche oder Unterstriche.",
   "A setting is at most 8000 characters.": "Eine Einstellung hat höchstens 8000 Zeichen.",
-  "At most 400 settings are kept.": "Höchstens 400 Einstellungen werden aufbewahrt."
+  "At most 400 settings are kept.": "Höchstens 400 Einstellungen werden aufbewahrt.",
+  "There is no such game of two.": "Dieses Spiel zu zweit gibt es nicht.",
+  "A seed is 4 to 40 letters or digits.": "Ein Code hat 4 bis 40 Buchstaben oder Ziffern.",
+  "Finish some of your games first.": "Spiel erst einige deiner laufenden Partien zu Ende.",
+  "You cannot play against yourself.": "Du kannst nicht gegen dich selbst spielen.",
+  "Someone else took this seat.": "Diesen Platz hat schon jemand anderes eingenommen.",
+  "This game is over.": "Diese Partie ist vorbei.",
+  "The game has moved on; it is shown anew.": "Die Partie ist inzwischen weitergegangen; sie wird neu gezeigt.",
+  "It is not your move.": "Du bist nicht am Zug.",
+  "This game has too many moves.": "Diese Partie hat zu viele Züge.",
+  "A move is at most 2000 characters.": "Ein Zug hat höchstens 2000 Zeichen.",
+  "There is no such seat.": "Diesen Platz gibt es nicht.",
+  "Game was not found.": "Die Partie wurde nicht gefunden."
 }

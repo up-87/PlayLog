@@ -320,5 +320,12 @@
     "LOST": "{name} won your Quiz Fight.",
     "DRAW": "Your Quiz Fight against {name} ended in a draw.",
     "DECLINED": "{name} did not take up your Quiz Fight."
+  },
+  "matchTurnNotification": "Your move against {name}.",
+  "matchResultNotification": {
+    "WON": "You won your game against {name}.",
+    "LOST": "{name} won your game.",
+    "DRAW": "Your game against {name} ended in a draw.",
+    "DECLINED": "{name} did not take up your game."
   }
 }

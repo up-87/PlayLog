@@ -41,6 +41,23 @@ describe('NotificationMenu', () => {
     wrapper.unmount()
   })
 
+  it('tells of a move and a result in a game with a friend, leading to the game', async () => {
+    apiFetch.mockImplementation(async (url: string) => url === '/api/notifications'
+      ? [
+          { id: 'turn', type: 'MATCH_TURN', subject: 'm1 chess Ann', read: false, createdAt: '2026-12-22T10:00:00Z' },
+          { id: 'result', type: 'MATCH_RESULT', subject: 'm2 LOST four Bob', read: false, createdAt: '2026-12-22T09:00:00Z' },
+        ]
+      : undefined)
+    const wrapper = mount(NotificationMenu, { global: { plugins: [i18n] } })
+    await flushPromises()
+    await wrapper.get('summary').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-match-turn]').text()).toBe('♟️ Your move against Ann.')
+    expect(wrapper.get('[data-match-turn]').attributes('href')).toBe('/match/m1')
+    expect(wrapper.get('[data-match-result]').text()).toBe('🟡 Bob won your game.')
+    wrapper.unmount()
+  })
+
   it('throws the notifications away with the bin', async () => {
     const wrapper = mount(NotificationMenu, { global: { plugins: [i18n] } })
     await flushPromises()

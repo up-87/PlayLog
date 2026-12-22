@@ -30,6 +30,7 @@ const TermsAcceptance = defineAsyncComponent(pages.termsAcceptance)
 const PlayPage = defineAsyncComponent(pages.play)
 const HistoryPage = defineAsyncComponent(pages.history)
 const QuizPage = defineAsyncComponent(pages.quiz)
+const MatchPage = defineAsyncComponent(pages.match)
 // The table of the card games and games of two, over every page once open; loaded only then.
 const TableLayer = defineAsyncComponent(() => import('./games/cards/TableLayer.vue'))
 // An invite or answer link opens it wherever it points.
@@ -211,6 +212,9 @@ onBeforeUnmount(() => {
       <QuizPage v-else-if="isAuthenticated && !isAdmin && (route.name === 'quiz' || route.name === 'quiz-duel')" :duel-id="route.name === 'quiz-duel' ? String(route.params.id) : undefined" />
       <!-- Visitors play as well; signing in logs their time. -->
       <QuizPage v-else-if="!isAuthenticated && (route.name === 'quiz' || route.name === 'quiz-duel')" visitor />
+      <MatchPage v-else-if="isAuthenticated && !isAdmin && (route.name === 'match' || route.name === 'match-game')" :match-id="route.name === 'match-game' ? String(route.params.id) : undefined" :game="String(route.query.game ?? '')" />
+      <!-- A friend's link opens the sign-in; the game is there once signed in. -->
+      <template v-else-if="!isAuthenticated && (route.name === 'match' || route.name === 'match-game')"><MatchPage visitor /><PublicHome /></template>
       <template v-else-if="!isAuthenticated">
         <!-- A link from an email opens the sign-in first; otherwise the games come first, which phones would push a screen down. -->
         <PublicHome v-if="verifyLink || resetLink" :verify-link="verifyLink" :reset-link="resetLink" />

@@ -27,6 +27,10 @@ enum class NotificationType {
     QUIZ_TURN,
     /** A quiz duel ended; [NotificationResponse.subject] is `<duel id> <WON|LOST|DRAW> <opponent>`. */
     QUIZ_RESULT,
+    /** It is the account's turn in a game by correspondence; [NotificationResponse.subject] is `<match id> <game> <opponent>`. */
+    MATCH_TURN,
+    /** A game by correspondence ended; [NotificationResponse.subject] is `<match id> <WON|LOST|DRAW|DECLINED> <game> <opponent>`. */
+    MATCH_RESULT,
 }
 
 data class NotificationResponse(
@@ -78,12 +82,24 @@ class NotificationService(private val dsl: DSLContext) {
         insert(userId, NotificationType.QUIZ_RESULT, "$duelId $outcome $opponent")
     }
 
-    /** Takes back what [userId] was told of [duelId], e.g. once it took its turn. */
+    /** Takes back what [userId] was told of [duelId] (a quiz duel or a game by correspondence), e.g. once it took its turn. */
     fun forgetDuel(userId: UUID, duelId: UUID) {
         dsl.deleteFrom(NOTIFICATIONS)
-            .where(NOTIFICATIONS.USER_ID.eq(userId), NOTIFICATIONS.TYPE.`in`(NotificationType.QUIZ_TURN.name, NotificationType.QUIZ_RESULT.name))
+            .where(NOTIFICATIONS.USER_ID.eq(userId), NOTIFICATIONS.TYPE.`in`(NotificationType.QUIZ_TURN.name, NotificationType.QUIZ_RESULT.name, NotificationType.MATCH_TURN.name, NotificationType.MATCH_RESULT.name))
             .and(NOTIFICATIONS.SUBJECT.startsWith("$duelId "))
             .execute()
+    }
+
+    /** Tells [userId] of its turn in the game by correspondence [matchId] of [game] against [opponent], in place of what it was told of it before. */
+    fun matchTurn(userId: UUID, matchId: UUID, game: String, opponent: String) {
+        forgetDuel(userId, matchId)
+        insert(userId, NotificationType.MATCH_TURN, "$matchId $game $opponent")
+    }
+
+    /** Tells [userId] how the game by correspondence [matchId] ended: WON, LOST, DRAW, or DECLINED when the one asked would not play. */
+    fun matchResult(userId: UUID, matchId: UUID, outcome: String, game: String, opponent: String) {
+        forgetDuel(userId, matchId)
+        insert(userId, NotificationType.MATCH_RESULT, "$matchId $outcome $game $opponent")
     }
 
     private fun insert(userId: UUID, type: NotificationType, subject: String?) {

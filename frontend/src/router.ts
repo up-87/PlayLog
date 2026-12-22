@@ -34,6 +34,9 @@ export const router = createRouter({
     // Quiz Fight: the duels, and one of them.
     { path: '/quiz', name: 'quiz', component: RouteTarget },
     { path: '/quiz/:id', name: 'quiz-duel', component: RouteTarget },
+    // Games of two by correspondence: the games, and one of them (the link sent to a friend).
+    { path: '/match', name: 'match', component: RouteTarget },
+    { path: '/match/:id', name: 'match-game', component: RouteTarget },
     // What an account played.
     { path: '/history', name: 'history', component: RouteTarget },
     { path: '/help', name: 'help', component: RouteTarget },

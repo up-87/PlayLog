@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Level } from '../registry'
 import { rememberedMode, rememberMode, type Mode } from './duel'
 
-/** Before a game of two: against the computer, at the level's strength, or two players on this device. Two phones meet in the lobby on the home page. */
+/** Before a game of two: against the computer, at the level's strength, two players on this device, or a friend elsewhere by correspondence. Two phones meet in the lobby on the home page. */
 const props = defineProps<{ level: Level; game: string }>()
 const emit = defineEmits<{ choose: [mode: Mode] }>()
 const { t } = useI18n()
@@ -32,6 +32,11 @@ onMounted(() => {
       <span class="text-lg font-black">👥 {{ t('games.duel.local') }}</span>
       <span class="text-sm text-muted-foreground">{{ t('games.duel.localHint') }}</span>
     </button>
+    <!-- A friend elsewhere: the game kept on the server, each moving when they like. -->
+    <RouterLink :to="`/match?game=${game}`" class="grid gap-1 border-2 border-foreground/80 bg-card p-4 text-left text-foreground no-underline shadow-[4px_4px_0_var(--hard-shadow)] hover:border-primary" data-mode="online">
+      <span class="text-lg font-black">🌐 {{ t('games.duel.online') }}</span>
+      <span class="text-sm text-muted-foreground">{{ t('games.duel.onlineHint') }}</span>
+    </RouterLink>
     <slot />
   </div>
 </template>

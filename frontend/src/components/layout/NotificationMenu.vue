@@ -10,8 +10,8 @@ import { HttpError } from '../../lib/httpResponse'
 
 type Notification = {
   id: string
-  type: 'TERMS_WITHDRAWN' | 'QUIZ_TURN' | 'QUIZ_RESULT'
-  /** What it is about: the date of a withdrawn version of the terms; for a duel `<id> <opponent>`, or `<id> <outcome> <opponent>` once it ended. */
+  type: 'TERMS_WITHDRAWN' | 'QUIZ_TURN' | 'QUIZ_RESULT' | 'MATCH_TURN' | 'MATCH_RESULT'
+  /** What it is about: the date of a withdrawn version of the terms; for a duel `<id> <opponent>`, or `<id> <outcome> <opponent>` once it ended; for a game by correspondence the game's id after the outcome. */
   subject?: string
   read: boolean
   createdAt: string
@@ -70,6 +70,16 @@ function duelOf(notification: Notification) {
   return { id, outcome, name: rest.join(' ') }
 }
 
+/** The signs of the games of two by correspondence, as the menu shows them. */
+const MATCH_ICONS: Record<string, string> = { chess: '♟️', four: '🟡', checkers: '⛀', reversi: '⚫', mill: '⭕', backgammon: '🎲', fleet: '🚢', ttt: '❌' }
+
+function matchOf(notification: Notification) {
+  const [id = '', ...rest] = (notification.subject ?? '').split(' ')
+  const outcome = notification.type === 'MATCH_RESULT' ? rest.shift() ?? '' : ''
+  const game = rest.shift() ?? ''
+  return { id, outcome, icon: MATCH_ICONS[game] ?? '🎲', name: rest.join(' ') }
+}
+
 function closeOnOutsideClick(event: PointerEvent) {
   if (menu.value?.open && !menu.value.contains(event.target as Node)) menu.value.removeAttribute('open')
 }
@@ -117,6 +127,8 @@ onBeforeUnmount(() => {
       <article v-for="notification in notifications" :key="notification.id" class="mt-2 rounded-xl bg-muted p-3">
         <a v-if="notification.type === 'TERMS_WITHDRAWN'" href="/nutzungsbedingungen" class="block text-sm hover:underline" data-terms-withdrawn @click="menu?.removeAttribute('open')">{{ t('termsWithdrawnNotification', { date: formatDate(notification.subject ?? '', 'DAY', locale) }) }}</a>
         <a v-else-if="notification.type === 'QUIZ_TURN'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm font-bold hover:underline" data-quiz-turn @click="menu?.removeAttribute('open')">⚔️ {{ t('quizTurnNotification', { name: duelOf(notification).name }) }}</a>
+        <a v-else-if="notification.type === 'MATCH_TURN'" :href="`/match/${matchOf(notification).id}`" class="block text-sm font-bold hover:underline" data-match-turn @click="menu?.removeAttribute('open')">{{ matchOf(notification).icon }} {{ t('matchTurnNotification', { name: matchOf(notification).name }) }}</a>
+        <a v-else-if="notification.type === 'MATCH_RESULT'" :href="`/match/${matchOf(notification).id}`" class="block text-sm hover:underline" data-match-result @click="menu?.removeAttribute('open')">{{ matchOf(notification).icon }} {{ t(`matchResultNotification.${matchOf(notification).outcome}`, { name: matchOf(notification).name }) }}</a>
         <a v-else-if="notification.type === 'QUIZ_RESULT'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm hover:underline" data-quiz-result @click="menu?.removeAttribute('open')">⚔️ {{ t(`quizResultNotification.${duelOf(notification).outcome}`, { name: duelOf(notification).name }) }}</a>
       </article>
     </div>

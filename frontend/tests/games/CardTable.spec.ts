@@ -198,9 +198,10 @@ describe('the table', () => {
     expect(guide).toContain('Host shows QR -> Player scans -> Player shows reply QR -> Host scans back.')
   })
 
-  it('leaves two phones to the lobby: a game of two offers the computer and one device only', () => {
-    const picker = mount(ModePicker, { props: { level: 'medium', game: 'chess' }, global: { plugins: [i18n] } })
-    expect(picker.findAll('[data-mode]').map(each => each.attributes('data-mode'))).toEqual(['computer', 'local'])
+  it('leaves two phones to the lobby: a game of two offers the computer, one device, and a friend by correspondence', () => {
+    const picker = mount(ModePicker, { props: { level: 'medium', game: 'chess' }, global: { plugins: [i18n], stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } } })
+    expect(picker.findAll('[data-mode]').map(each => each.attributes('data-mode'))).toEqual(['computer', 'local', 'online'])
+    expect(picker.get('[data-mode="online"]').attributes('href')).toBe('/match?game=chess')
     picker.unmount()
   })
 

@@ -432,7 +432,17 @@ export async function joinRoom(name: string, code: string): Promise<boolean> {
 
 // ---- Playing ----
 
+/**
+ * Where a board's moves go instead of the table, while a page outside it shows the board (a game by
+ * correspondence): set while it is open, undefined again after.
+ */
+let actionRoute: ((action: unknown) => void) | undefined
+export function routeActions(route: ((action: unknown) => void) | undefined) {
+  actionRoute = route
+}
+
 export function act(action: unknown) {
+  if (actionRoute) return actionRoute(action)
   if (session.role === 'client') {
     if (!clientHub?.link?.send({ type: 'ACTION', action })) notify('cards.pair.errors.offline')
   } else {
