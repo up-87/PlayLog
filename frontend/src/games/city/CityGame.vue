@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { notForGame, useTouchScreen } from '../controls'
@@ -617,7 +618,7 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
           type="button"
           class="pointer-events-auto border-2 border-black bg-black/60 px-1 text-xs leading-tight text-white"
           :aria-label="t(fixedCamera ? 'games.city.camera.fixed' : 'games.city.camera.turning')"
-          :title="t(fixedCamera ? 'games.city.camera.fixed' : 'games.city.camera.turning')"
+          v-tooltip="t(fixedCamera ? 'games.city.camera.fixed' : 'games.city.camera.turning')"
           data-city-camera
           @pointerdown.stop.prevent="toggleCamera"
         >{{ fixedCamera ? '🧭' : '🎥' }}</button>
