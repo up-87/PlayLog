@@ -5342,5 +5342,84 @@
         "line": "The gallery of knights, and the Duke awaiting at its end."
       }
     }
+  },
+  "crates": {
+    "name": "Crate Shift",
+    "description": "Push every crate onto a marked spot in forty warehouses, one crate at a time and never pulling, in as few moves as you can. Build and share warehouses of your own.",
+    "solved": "{n} of {of} solved",
+    "levelN": "Warehouse {n}",
+    "levels": "Warehouses",
+    "own": "Your warehouses",
+    "noOwn": "None yet: build one, or paste one a friend copied for you.",
+    "movesTip": "Moves",
+    "pushesTip": "Pushes",
+    "parTip": "Moves the known solution takes: as few or fewer for three stars",
+    "done": "All crates in place!",
+    "result": "👣 {moves} moves · 📦 {pushes} pushes",
+    "newBest": "your best",
+    "again": "Again",
+    "next": "Next",
+    "undo": "Undo",
+    "restart": "Start over",
+    "hint": "Hint",
+    "stuck": "Boxed in: undo or start over.",
+    "keys": "Arrows or WASD to walk and push · tap a tile to walk there · swipe · Z undo · R start over · H hint",
+    "dir": {
+      "u": "Up",
+      "d": "Down",
+      "l": "Left",
+      "r": "Right"
+    },
+    "editor": {
+      "build": "Build",
+      "edit": "Edit",
+      "drop": "Delete",
+      "name": "Name",
+      "untitled": "My warehouse",
+      "back": "Back to the warehouses",
+      "backToEditor": "Editor",
+      "tools": "What to lay",
+      "tool": {
+        "wall": "Wall",
+        "floor": "Floor",
+        "spot": "Spot",
+        "crate": "Crate",
+        "worker": "Worker",
+        "erase": "Empty"
+      },
+      "ready": "Ready to play.",
+      "problem": {
+        "worker": "Place the worker.",
+        "crates": "Put at least one crate down.",
+        "spots": "Mark at least one spot.",
+        "balance": "There must be as many spots as crates.",
+        "done": "Every crate is on a spot already.",
+        "open": "The worker's floor must be walled in all round."
+      },
+      "check": {
+        "busy": "Looking for a solution…",
+        "found": "Solvable: the solver needed {moves} moves.",
+        "none": "There is no solution.",
+        "unknown": "No solution found quickly; it may still have one."
+      },
+      "test": "Try it",
+      "checkIt": "Solvable?",
+      "keep": "Keep",
+      "kept": "Kept on this device.",
+      "copy": "Copy",
+      "copied": "Copied: send it to a friend, who pastes it under their warehouses.",
+      "clear": "Clear",
+      "paste": "Paste",
+      "pastePlaceholder": "CS1:…",
+      "pasteFailed": "That is no warehouse text.",
+      "hint": "Tap or drag on the grid to lay what is chosen. A spot keeps the crate or worker on it. Walls are needed only where the floor ends."
+    },
+    "guide": {
+      "goal": "Push every crate onto a marked spot.",
+      "how": "Walk with the arrow keys or WASD, swipe on the screen, or tap a tile to walk there. Walking into a crate pushes it, if the tile behind it is free; crates can never be pulled, and only one moves at a time, so a crate in a corner stays there. Fewer moves earn more stars: three for matching the known solution or beating it. The warehouses get harder as they go, all of them open from the start. Build your own with ✎ Build, check it can be solved, keep it here, and copy it as text for a friend to paste.",
+      "easy": "Undo, and hints: back to where you left the known solution, and its next step.",
+      "medium": "Undo, no hints.",
+      "hard": "No undo: only starting over."
+    }
   }
 }

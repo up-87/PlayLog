@@ -5342,5 +5342,84 @@
         "line": "Die Galerie der Ritter, und an ihrem Ende wartet der Herzog."
       }
     }
+  },
+  "crates": {
+    "name": "Kistenschieber",
+    "description": "Schiebe in vierzig Lagerhallen jede Kiste auf ein markiertes Feld, immer nur eine und nie ziehen, mit so wenigen Zügen wie möglich. Baue eigene Hallen und teile sie.",
+    "solved": "{n} von {of} gelöst",
+    "levelN": "Halle {n}",
+    "levels": "Hallen",
+    "own": "Deine Hallen",
+    "noOwn": "Noch keine: baue eine, oder füge eine ein, die dir jemand kopiert hat.",
+    "movesTip": "Züge",
+    "pushesTip": "Schübe",
+    "parTip": "Züge der bekannten Lösung: so viele oder weniger für drei Sterne",
+    "done": "Alle Kisten am Platz!",
+    "result": "👣 {moves} Züge · 📦 {pushes} Schübe",
+    "newBest": "deine Bestleistung",
+    "again": "Nochmal",
+    "next": "Weiter",
+    "undo": "Zurück",
+    "restart": "Neu anfangen",
+    "hint": "Tipp",
+    "stuck": "Festgefahren: nimm zurück oder fang neu an.",
+    "keys": "Pfeile oder WASD zum Gehen und Schieben · Feld antippen zum Hingehen · Wischen · Z zurück · R neu · H Tipp",
+    "dir": {
+      "u": "Hoch",
+      "d": "Runter",
+      "l": "Links",
+      "r": "Rechts"
+    },
+    "editor": {
+      "build": "Bauen",
+      "edit": "Bearbeiten",
+      "drop": "Löschen",
+      "name": "Name",
+      "untitled": "Meine Halle",
+      "back": "Zurück zu den Hallen",
+      "backToEditor": "Editor",
+      "tools": "Was gelegt wird",
+      "tool": {
+        "wall": "Wand",
+        "floor": "Boden",
+        "spot": "Ziel",
+        "crate": "Kiste",
+        "worker": "Arbeiter",
+        "erase": "Leer"
+      },
+      "ready": "Bereit zum Spielen.",
+      "problem": {
+        "worker": "Setze den Arbeiter.",
+        "crates": "Stelle mindestens eine Kiste hin.",
+        "spots": "Markiere mindestens ein Ziel.",
+        "balance": "Es braucht so viele Ziele wie Kisten.",
+        "done": "Jede Kiste steht schon auf einem Ziel.",
+        "open": "Der Boden des Arbeiters muss rundum von Wänden umschlossen sein."
+      },
+      "check": {
+        "busy": "Suche eine Lösung …",
+        "found": "Lösbar: der Löser brauchte {moves} Züge.",
+        "none": "Es gibt keine Lösung.",
+        "unknown": "Auf die Schnelle keine Lösung gefunden; vielleicht gibt es trotzdem eine."
+      },
+      "test": "Ausprobieren",
+      "checkIt": "Lösbar?",
+      "keep": "Behalten",
+      "kept": "Auf diesem Gerät behalten.",
+      "copy": "Kopieren",
+      "copied": "Kopiert: schick es jemandem, der es unter den Hallen einfügt.",
+      "clear": "Leeren",
+      "paste": "Einfügen",
+      "pastePlaceholder": "CS1:…",
+      "pasteFailed": "Das ist kein Hallentext.",
+      "hint": "Tippe oder ziehe auf dem Raster, um das Gewählte zu legen. Ein Ziel behält die Kiste oder den Arbeiter darauf. Wände braucht es nur, wo der Boden endet."
+    },
+    "guide": {
+      "goal": "Schiebe jede Kiste auf ein markiertes Ziel.",
+      "how": "Gehe mit den Pfeiltasten oder WASD, wische auf dem Bild, oder tippe ein Feld an, um hinzugehen. Wer gegen eine Kiste läuft, schiebt sie, wenn das Feld dahinter frei ist; ziehen geht nie, und es bewegt sich immer nur eine, also bleibt eine Kiste in der Ecke dort. Weniger Züge bringen mehr Sterne: drei, wenn du die bekannte Lösung erreichst oder schlägst. Die Hallen werden nach und nach schwerer und sind alle von Anfang an offen. Baue mit ✎ Bauen eigene, prüfe, ob sie lösbar sind, behalte sie hier und kopiere sie als Text, den jemand einfügen kann.",
+      "easy": "Zurücknehmen und Tipps: zurück, wo du die bekannte Lösung verlassen hast, und deren nächster Schritt.",
+      "medium": "Zurücknehmen, keine Tipps.",
+      "hard": "Kein Zurücknehmen: nur neu anfangen."
+    }
   }
 }
