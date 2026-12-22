@@ -5421,5 +5421,40 @@
       "medium": "Zurücknehmen, keine Tipps.",
       "hard": "Kein Zurücknehmen: nur neu anfangen."
     }
+  },
+  "pairs": {
+    "name": "Steinpaare",
+    "description": "Steine in Schichten gestapelt, jeder mit einem Zeichen: nimm immer zwei freie Steine mit demselben Zeichen weg, bis der Tisch leer ist. Jedes Spiel lässt sich ganz abräumen.",
+    "leftTip": "Steine übrig",
+    "openTip": "Paare, die du jetzt nehmen kannst",
+    "layouts": {
+      "steps": "Stufen",
+      "twins": "Zwillinge",
+      "ring": "Ring",
+      "pyramid": "Pyramide",
+      "bridge": "Brücke",
+      "flower": "Blume",
+      "fortress": "Festung",
+      "hive": "Wabe",
+      "towers": "Türme"
+    },
+    "stuck": "Kein freies Paar mehr.",
+    "shuffle": "Mischen",
+    "shuffleTip": "Die übrigen Steine neu verteilen, sodass sie sich wieder ganz abräumen lassen: Mischen übrig",
+    "undo": "Zurück",
+    "hint": "Tipp",
+    "hintTip": "Ein Paar aufleuchten lassen, das du nehmen kannst (kostet 20 Punkte)",
+    "dimTip": "Steine abdunkeln, die gerade nicht genommen werden können",
+    "giveUp": "Aufgeben",
+    "help": "Tippe zwei freie Steine mit demselben Zeichen an · frei ist ein Stein, auf dem nichts liegt und dessen linke oder rechte Seite offen ist · Tasten: H Tipp, Z zurück, S mischen",
+    "won": "Abgeräumt in {time} · {score} Punkte",
+    "lost": "{left} von {of} Steinen übrig",
+    "guide": {
+      "goal": "Räume den Tisch ab: jeder Stein geht, immer zwei mit demselben Zeichen.",
+      "how": "Frei ist ein Stein, wenn kein Stein auf ihm liegt, auch nicht halb, und seine linke oder rechte Seite offen ist. Tippe einen freien Stein an, dann einen freien Stein mit demselben Zeichen: beide gehen. Die Zeichen unterscheiden sich in Form, Farbe und dem kleinen Strich darunter. Jedes Spiel lässt sich ganz abräumen, aber ein falsches Paar kann den Weg verbauen: Zurück nimmt Paare zurück. Gibt es kein freies Paar mehr, verteilt Mischen die übrigen Steine neu, sodass sie sich wieder abräumen lassen. Jedes Paar zählt 10, ein leerer Tisch bis zu 600 mehr, je schneller du warst; ein Tipp kostet 20, Mischen 50. Ein verlassenes Spiel bleibt auf diesem Gerät und geht weiter, wo es war.",
+      "easy": "Kleine Auslagen mit zwei oder drei Schichten, dreimal mischen.",
+      "medium": "Größere Auslagen mit vier Schichten, zweimal mischen.",
+      "hard": "Die größten Auslagen, fünf Schichten, einmal mischen."
+    }
   }
 }

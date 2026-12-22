@@ -5421,5 +5421,40 @@
       "medium": "Undo, no hints.",
       "hard": "No undo: only starting over."
     }
+  },
+  "pairs": {
+    "name": "Stone Pairs",
+    "description": "Stones stacked in layers, each with a sign: take away two free stones of one sign at a time until the table is clear. Every deal can be cleared.",
+    "leftTip": "Stones left",
+    "openTip": "Pairs you can take now",
+    "layouts": {
+      "steps": "Steps",
+      "twins": "Twins",
+      "ring": "Ring",
+      "pyramid": "Pyramid",
+      "bridge": "Bridge",
+      "flower": "Flower",
+      "fortress": "Fortress",
+      "hive": "Hive",
+      "towers": "Towers"
+    },
+    "stuck": "No free pair left.",
+    "shuffle": "Shuffle",
+    "shuffleTip": "Deal the stones left anew, so they can all be cleared again: shuffles left",
+    "undo": "Undo",
+    "hint": "Hint",
+    "hintTip": "Light up a pair you can take (costs 20 points)",
+    "dimTip": "Dim the stones that cannot be taken now",
+    "giveUp": "Give up",
+    "help": "Tap two free stones with the same sign · a stone is free with nothing on it and its left or right side open · keys: H hint, Z undo, S shuffle",
+    "won": "Cleared in {time} · {score} points",
+    "lost": "{left} of {of} stones left",
+    "guide": {
+      "goal": "Clear the table: every stone goes, two of one sign at a time.",
+      "how": "A stone is free when no stone lies on it, even half over it, and its left or its right side is open. Tap a free stone, then a free stone with the same sign: both go. Signs differ by shape, colour and the little mark below. Every deal can be cleared, but taking the wrong pair can block the way: undo takes pairs back. With no free pair left, a shuffle deals the stones left anew so they can all be cleared again. Each pair scores 10, and clearing the table gives up to 600 more the faster you were; a hint costs 20 and a shuffle 50. A game left is kept on this device and goes on where it was.",
+      "easy": "Small layouts of two or three layers, three shuffles.",
+      "medium": "Bigger layouts of four layers, two shuffles.",
+      "hard": "The biggest layouts, five layers, one shuffle."
+    }
   }
 }

@@ -261,6 +261,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'takeover', kind: 'strategy', icon: '🚩', seeded: true, load: () => import('./takeover/TakeoverGame.vue') },
   // Forty warehouses built by hand, crates to push onto spots; warehouses of one's own laid in its editor and kept on the device.
   { id: 'crates', kind: 'puzzle', icon: '📦', seeded: false, load: () => import('./crates/CratesGame.vue') },
+  // Stones stacked in layers, two free ones of a sign taken at a time; every deal can be cleared, kept on the device.
+  { id: 'pairs', kind: 'puzzle', icon: '🪨', seeded: true, saves: true, load: () => import('./pairs/PairsGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },
