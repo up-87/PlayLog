@@ -5456,5 +5456,82 @@
       "medium": "Bigger layouts of four layers, two shuffles.",
       "hard": "The biggest layouts, five layers, one shuffle."
     }
+  },
+  "leap": {
+    "name": "Leaf Leap",
+    "description": "A little sprout runs and jumps through six levels of meadows and caves to the goal flag: coins, boxes, springs and moving platforms, beetles to stomp and hedgehogs to keep clear of. Build levels of your own.",
+    "levelN": "Level {n} of {of}",
+    "levels": {
+      "sunny": "Sunny Start",
+      "hilltops": "Hilltops",
+      "bridges": "Windy Bridges",
+      "glow": "Glow Cave",
+      "heights": "Mushroom Heights",
+      "root": "The Deep Root"
+    },
+    "cleared": "Level clear!",
+    "over": "Game over",
+    "jump": "Jump",
+    "keys": "←→ or A D run · Space, W or ↑ jump (hold for higher)",
+    "won": "{score} points · all six levels, {coins} coins",
+    "lost": "{score} points · fell in level {level}",
+    "own": "Your levels",
+    "noOwn": "None yet: build one, or paste one a friend copied for you.",
+    "backToGame": "Back to the game",
+    "editor": {
+      "build": "Build",
+      "edit": "Edit",
+      "drop": "Delete",
+      "name": "Name",
+      "untitled": "My level",
+      "back": "Back to your levels",
+      "backToEditor": "Editor",
+      "tools": "What to lay",
+      "tile": {
+        "air": "Air",
+        "ground": "Ground",
+        "B": "Brick",
+        "ledge": "Ledge, stood on from above",
+        "x": "Crumbling block",
+        "coinBox": "Coin box",
+        "heartBox": "Heart box",
+        "o": "Coin",
+        "spikes": "Spikes",
+        "S": "Spring",
+        "M": "Platform moving sideways",
+        "V": "Platform moving up and down",
+        "e": "Beetle",
+        "h": "Hedgehog (cannot be stomped)",
+        "b": "Bird",
+        "P": "Start",
+        "C": "Checkpoint flag",
+        "G": "Goal flag"
+      },
+      "scroll": "Scroll along the level",
+      "narrower": "Ten columns fewer",
+      "wider": "Ten columns more",
+      "ready": "Ready to try.",
+      "problem": {
+        "start": "Place exactly one start.",
+        "goal": "Place a goal flag.",
+        "chars": "Something in it is unknown."
+      },
+      "try": "Try it",
+      "keep": "Keep",
+      "kept": "Kept on this device.",
+      "copy": "Copy",
+      "copied": "Copied: send it to a friend, who pastes it under their levels.",
+      "clear": "Clear",
+      "paste": "Paste",
+      "pasteFailed": "That is no level text.",
+      "hint": "Tap or drag on the level to lay what is chosen; the slider scrolls. Levels are twelve tiles high; whatever falls below the bottom is lost. Trying it out gives endless lives and no clock."
+    },
+    "guide": {
+      "goal": "Reach the goal flag at the end of each of the six levels.",
+      "how": "Run with ← and → (or the cross on a phone) and jump with Space, W or ↑ (the ▲ button); hold the jump for higher, let go early for a hop. Land on beetles and birds to stomp them; hedgehogs are spiky and must be jumped over, and spikes hurt too. Bump coin boxes and heart boxes from below. Springs throw you high, ledges are stood on from above, crumbling blocks give way soon after you step on them, and stone slabs carry you along. Touching a checkpoint flag means you start there after losing a life. Falling into a pit or running out of hearts or time costs a life. Coins count 10, a stomp 50, the time left 5 a second at each goal, and every 50 coins give a life. The level you reached is kept on this device. ✎ Your levels lays and tries out levels of your own, and copies them as text for friends.",
+      "easy": "Three hearts, five lives.",
+      "medium": "Two hearts, three lives.",
+      "hard": "One heart: every hit costs a life. Three lives."
+    }
   }
 }

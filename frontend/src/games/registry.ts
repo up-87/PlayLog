@@ -263,6 +263,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'crates', kind: 'puzzle', icon: '📦', seeded: false, load: () => import('./crates/CratesGame.vue') },
   // Stones stacked in layers, two free ones of a sign taken at a time; every deal can be cleared, kept on the device.
   { id: 'pairs', kind: 'puzzle', icon: '🪨', seeded: true, saves: true, load: () => import('./pairs/PairsGame.vue') },
+  // A sprout running and jumping through six levels built by hand; levels of one's own laid in its editor, kept on the device.
+  { id: 'leap', kind: 'action', icon: '🌱', seeded: false, highScores: true, saves: true, load: () => import('./leap/LeapGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },

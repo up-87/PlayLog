@@ -5456,5 +5456,82 @@
       "medium": "Größere Auslagen mit vier Schichten, zweimal mischen.",
       "hard": "Die größten Auslagen, fünf Schichten, einmal mischen."
     }
+  },
+  "leap": {
+    "name": "Blattsprung",
+    "description": "Ein kleiner Spross rennt und springt durch sechs Level aus Wiesen und Höhlen zur Zielfahne: Münzen, Kisten, Sprungfedern und fahrende Plattformen, Käfer zum Draufspringen und Igel, denen man besser ausweicht. Baue eigene Level.",
+    "levelN": "Level {n} von {of}",
+    "levels": {
+      "sunny": "Sonniger Anfang",
+      "hilltops": "Hügelkuppen",
+      "bridges": "Windige Brücken",
+      "glow": "Leuchthöhle",
+      "heights": "Pilzhöhen",
+      "root": "Die tiefe Wurzel"
+    },
+    "cleared": "Geschafft!",
+    "over": "Spiel vorbei",
+    "jump": "Springen",
+    "keys": "←→ oder A D rennen · Leertaste, W oder ↑ springen (halten für höher)",
+    "won": "{score} Punkte · alle sechs Level, {coins} Münzen",
+    "lost": "{score} Punkte · gescheitert in Level {level}",
+    "own": "Deine Level",
+    "noOwn": "Noch keine: baue eines, oder füge eines ein, das dir jemand kopiert hat.",
+    "backToGame": "Zurück zum Spiel",
+    "editor": {
+      "build": "Bauen",
+      "edit": "Bearbeiten",
+      "drop": "Löschen",
+      "name": "Name",
+      "untitled": "Mein Level",
+      "back": "Zurück zu deinen Leveln",
+      "backToEditor": "Editor",
+      "tools": "Was gelegt wird",
+      "tile": {
+        "air": "Luft",
+        "ground": "Boden",
+        "B": "Ziegel",
+        "ledge": "Brett, nur von oben betretbar",
+        "x": "Bröckelblock",
+        "coinBox": "Münzkiste",
+        "heartBox": "Herzkiste",
+        "o": "Münze",
+        "spikes": "Stacheln",
+        "S": "Sprungfeder",
+        "M": "Plattform, fährt seitwärts",
+        "V": "Plattform, fährt auf und ab",
+        "e": "Käfer",
+        "h": "Igel (nicht zu besiegen)",
+        "b": "Vogel",
+        "P": "Start",
+        "C": "Zwischenfahne",
+        "G": "Zielfahne"
+      },
+      "scroll": "Am Level entlang schieben",
+      "narrower": "Zehn Spalten weniger",
+      "wider": "Zehn Spalten mehr",
+      "ready": "Bereit zum Ausprobieren.",
+      "problem": {
+        "start": "Setze genau einen Start.",
+        "goal": "Setze eine Zielfahne.",
+        "chars": "Etwas darin ist unbekannt."
+      },
+      "try": "Ausprobieren",
+      "keep": "Behalten",
+      "kept": "Auf diesem Gerät behalten.",
+      "copy": "Kopieren",
+      "copied": "Kopiert: schick es jemandem, der es unter seinen Leveln einfügt.",
+      "clear": "Leeren",
+      "paste": "Einfügen",
+      "pasteFailed": "Das ist kein Leveltext.",
+      "hint": "Tippe oder ziehe auf dem Level, um das Gewählte zu legen; der Schieber scrollt. Level sind zwölf Felder hoch; wer unten hinausfällt, ist verloren. Beim Ausprobieren gibt es unendlich Leben und keine Uhr."
+    },
+    "guide": {
+      "goal": "Erreiche in jedem der sechs Level die Zielfahne am Ende.",
+      "how": "Renne mit ← und → (oder dem Kreuz auf dem Handy) und springe mit Leertaste, W oder ↑ (dem ▲-Knopf); halte den Sprung für höher, lass früh los für einen Hüpfer. Lande auf Käfern und Vögeln, um sie zu besiegen; Igel sind stachelig und müssen übersprungen werden, auch Stacheln tun weh. Stoße Münz- und Herzkisten von unten an. Sprungfedern werfen dich hoch, Bretter betrittst du von oben, Bröckelblöcke geben bald nach dem Betreten nach, und Steinplatten tragen dich mit. Wer eine Zwischenfahne berührt, beginnt nach einem verlorenen Leben dort. Ein Sturz in eine Grube oder keine Herzen oder keine Zeit mehr kosten ein Leben. Münzen zählen 10, ein Käfer 50, die übrige Zeit 5 je Sekunde an jedem Ziel, und je 50 Münzen gibt es ein Leben. Das erreichte Level bleibt auf diesem Gerät. ✎ Deine Level baut und probiert eigene Level aus und kopiert sie als Text für andere.",
+      "easy": "Drei Herzen, fünf Leben.",
+      "medium": "Zwei Herzen, drei Leben.",
+      "hard": "Ein Herz: jeder Treffer kostet ein Leben. Drei Leben."
+    }
   }
 }
