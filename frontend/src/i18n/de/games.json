@@ -5533,5 +5533,32 @@
       "medium": "Zwei Herzen, drei Leben.",
       "hard": "Ein Herz: jeder Treffer kostet ein Leben. Drei Leben."
     }
+  },
+  "laps": {
+    "name": "Rundenjagd",
+    "description": "Kleine Autos von oben fahren drei Runden auf einer Strecke, die der Code ausgibt: drifte für Schub, schnapp dir Itemkisten, bleib vom Gras weg und schlag deinen eigenen Geist.",
+    "laps": "{n} Runden",
+    "bestLap": "Beste Runde {time}",
+    "newBest": "Neue beste Runde!",
+    "result": "Platz {place} von {of} · {time}",
+    "you": "Du",
+    "bots": {
+      "1": "Rot",
+      "2": "Blau",
+      "3": "Grün",
+      "4": "Lila",
+      "5": "Orange"
+    },
+    "brake": "Bremsen",
+    "drift": "Driften",
+    "item": "Item benutzen",
+    "keys": "←→ lenken · ↓ bremsen · X oder Umschalt beim Lenken halten: driften · Leertaste Item",
+    "guide": {
+      "goal": "Fahre drei Runden vor den anderen Autos ins Ziel.",
+      "how": "Dein Auto (gelb) beschleunigt von selbst: lenke mit ← und → und bremse mit ↓. Halte X oder Umschalt beim Lenken in voller Fahrt, um zu driften: die Funken werden erst blau, dann orange, und beim Loslassen gibt es kurzen oder langen Schub. Gelbe Pfeilfelder geben auch Schub, Gras bremst stark. Fahr durch eine ?-Kiste für ein Item und benutze es mit der Leertaste: Nitro für einen Schub, Öl hinter dir oder einen Blitz, der die Strecke entlang zum Auto vor dir läuft. Öl und Blitze bringen ein Auto ins Schleudern. Wer führt, bekommt eher Öl, wer hinten liegt, eher Nitro und Blitze. Deine beste Runde auf jeder Strecke bleibt auf diesem Gerät und fährt als Geist mit. Punkte gibt es für Platz und Zeit; derselbe Code gibt dieselbe Strecke.",
+      "easy": "Drei Autos, sanfte Fahrer.",
+      "medium": "Vier Autos, schnellere Fahrer.",
+      "hard": "Fünf Autos, so schnell wie du."
+    }
   }
 }

@@ -5533,5 +5533,32 @@
       "medium": "Two hearts, three lives.",
       "hard": "One heart: every hit costs a life. Three lives."
     }
+  },
+  "laps": {
+    "name": "Lap Rush",
+    "description": "Little cars seen from above race three laps round a track dealt from the code: drift for boosts, grab item boxes, keep off the grass, and beat your own ghost.",
+    "laps": "{n} laps",
+    "bestLap": "Best lap {time}",
+    "newBest": "New best lap!",
+    "result": "Place {place} of {of} · {time}",
+    "you": "You",
+    "bots": {
+      "1": "Red",
+      "2": "Blue",
+      "3": "Green",
+      "4": "Purple",
+      "5": "Orange"
+    },
+    "brake": "Brake",
+    "drift": "Drift",
+    "item": "Use item",
+    "keys": "←→ steer · ↓ brake · X or Shift held while turning: drift · Space use item",
+    "guide": {
+      "goal": "Finish three laps ahead of the other cars.",
+      "how": "Your car (yellow) speeds up by itself: steer with ← and → and brake with ↓. Hold X or Shift while turning at speed to drift: the sparks turn blue and then orange, and letting go gives a short or a long boost. Yellow arrow pads boost you too, and the grass slows you right down. Drive through a ? box for an item and use it with Space: nitro for a burst of speed, oil dropped behind you, or a zap that runs along the track to the car ahead. Oil and zaps spin a car out. The leader gets more oil, those behind more nitro and zaps. The best lap you drove on each track is kept on this device and races with you as a ghost. Points come from your place and your time; the same code deals the same track.",
+      "easy": "Three cars to beat, gentle drivers.",
+      "medium": "Four cars, quicker drivers.",
+      "hard": "Five cars, as fast as you."
+    }
   }
 }
