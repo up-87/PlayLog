@@ -4430,6 +4430,31 @@
       "hard": "7 Firewalls, höher und mit mehr Stahl, 2 Versuche, 1 Paket mehr als nötig, eine kurze Ziellinie."
     }
   },
+  "rush": {
+    "name": "Squad Surge",
+    "description": "Das Spiel aus der Werbung, aber echt: Lenk eine Truppe, die von selbst schießt, durch Tore, die sie wachsen oder schrumpfen lassen, und in immer größere Schwärme.",
+    "best": "Bestwert {score}",
+    "wave": "Welle {n}",
+    "waveBanner": "WELLE {n}",
+    "boss": "BOSS!",
+    "bossHint": "Schieß ihn ab, bevor er dich erreicht",
+    "go": "LOS!",
+    "fail": "FAIL!",
+    "bait": "Nur 1 % schaffen Welle 10!",
+    "start": "Tippen, klicken oder Taste drücken",
+    "slide": "wischen zum Lenken",
+    "rate": "Schnelleres Feuer",
+    "power": "Härtere Treffer",
+    "controls": "Maus, Finger wischen oder ← → zum Lenken · geschossen wird von selbst",
+    "result": "{score} Punkte · gefallen in Welle {wave}",
+    "guide": {
+      "goal": "Halte deine Truppe so lange wie möglich am Leben: Lass sie an den Toren wachsen, knack Kisten für bessere Waffen und stopp die Schwärme, bevor sie dich erreichen.",
+      "how": "Die Truppe läuft von selbst die Brücke hinauf, und jeder Soldat schießt geradeaus. Lenk nach links und rechts mit der Maus, indem du irgendwo mit dem Finger wischst (auch auf dem Streifen unter der Straße) oder mit ← → bzw. A D. Tore kommen paarweise, eins in jeder Hälfte der Straße; durch das Tor in der Hälfte, in der die Mitte deiner Truppe ist, geht sie. Blaue Tore addieren (+) oder multiplizieren (×), rote ziehen ab (−) oder teilen (÷). Jeder zweite Schuss in ein +- oder −-Tor erhöht seine Zahl um eins: Schieß lange genug auf ein rotes −8, und es wird ein blaues +3. Kisten geben schnelleres Feuer (⚡), härtere Treffer (💥) oder mehr Soldaten (👥), sobald sie aufgeschossen sind. Jeder Gegner, der die Truppe erreicht, nimmt einen Soldaten mit; ein Boss so viele, wie er noch Stärke hat (über ihm angezeigt). Jede Welle ist größer als die davor. Punkte für jeden gelaufenen Meter, 10 für jeden Gegner und 250 für einen Boss.",
+      "easy": "8 Soldaten zum Start, kleinere Schwärme, die langsam wachsen, langsamere Gegner.",
+      "medium": "6 Soldaten zum Start; die Schwärme wachsen jede Welle um etwa ein Viertel.",
+      "hard": "5 Soldaten zum Start, Schwärme, die jede Welle um fast ein Drittel wachsen, schnelle Gegner, weniger Schüsse."
+    }
+  },
   "lantern": {
     "name": "Laterneninsel",
     "description": "Ein Inselabenteuer von oben. In der Sturmnacht riss der Ertrunkene König die Flamme aus dem Leuchtturm deines Großvaters. Trag sie im Docht heim – dem Eisen der Lampe selbst –, bevor das Boot deiner Mutter auf See verloren geht.",

@@ -249,6 +249,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'vigil', kind: 'action', icon: '🦇', seeded: false, highScores: true, saves: true, load: () => import('./vigil/VigilGame.vue') },
   // Data packets from a slingshot at firewalls of glass, circuit boards and steel, to squash the bugs in them; snowballs at snow forts with its switch.
   { id: 'siege', kind: 'action', icon: '🐞', seeded: true, highScores: true, switches: ['snow'], load: () => import('./siege/SiegeGame.vue') },
+  // A squad steered left and right through gates that grow or shrink it, firing by itself at ever bigger swarms: the ads' game.
+  { id: 'rush', kind: 'action', icon: '🔫', seeded: true, highScores: true, load: () => import('./rush/RushGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },

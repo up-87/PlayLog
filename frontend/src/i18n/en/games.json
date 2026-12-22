@@ -4430,6 +4430,31 @@
       "hard": "7 firewalls, taller and with more steel, 2 tries, 1 spare packet, a short aiming line."
     }
   },
+  "rush": {
+    "name": "Squad Surge",
+    "description": "The game from the ads, for real: steer a squad that fires by itself through gates that grow it or shrink it, and into ever bigger swarms.",
+    "best": "Best {score}",
+    "wave": "Wave {n}",
+    "waveBanner": "WAVE {n}",
+    "boss": "BOSS!",
+    "bossHint": "Shoot it down before it reaches you",
+    "go": "RUN!",
+    "fail": "FAIL!",
+    "bait": "Only 1% get past wave 10!",
+    "start": "Tap, click or press a key to run",
+    "slide": "slide to steer",
+    "rate": "Faster fire",
+    "power": "Harder hits",
+    "controls": "Mouse, slide a finger or ← → to steer · it fires by itself",
+    "result": "{score} points · fell at wave {wave}",
+    "guide": {
+      "goal": "Keep your squad alive as long as you can: grow it at the gates, break crates for better guns and stop the swarms before they reach you.",
+      "how": "The squad runs up the bridge by itself and every soldier fires straight ahead. Steer left and right with the mouse, by sliding a finger anywhere (the strip below the road works too) or with ← → or A D. Gates come in pairs, one in each half of the road; the half your squad's middle is in when it gets there is the one it takes. Blue gates add (+) or multiply (×), red ones take away (−) or halve (÷). Every second shot into a + or − gate raises its number by one, so aim at a red −8 long enough and it turns into a blue +3. Crates give faster fire (⚡), harder hits (💥) or more soldiers (👥) once shot open. Every enemy that reaches the squad takes one soldier with it; a boss takes as many as its strength left, shown above it. Each wave is bigger than the last. Points for every metre run, 10 for each enemy and 250 for a boss.",
+      "easy": "8 soldiers to start, smaller swarms that grow slowly, slower enemies.",
+      "medium": "6 soldiers to start; swarms grow by about a quarter each wave.",
+      "hard": "5 soldiers to start, swarms that grow by almost a third each wave, fast enemies, fewer shots."
+    }
+  },
   "lantern": {
     "name": "Lantern Isle",
     "description": "An island adventure seen from above. The night of the storm the Drowned King tore the flame out of your grandfather’s lighthouse. Carry it home in the Wick — the lamp’s own iron — before your mother’s boat is lost at sea.",
