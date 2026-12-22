@@ -119,3 +119,15 @@ export function sfx(name: SoundName) {
     // A sound that cannot be made is left out.
   }
 }
+
+/** Plays one soft note of [frequency] Hz, unless sounds are off: for a tune played note by note. */
+export function chime(frequency: number, ms = 320) {
+  if (!soundOn.value) return
+  const ctx = context()
+  if (!ctx) return
+  try {
+    play({ wave: 'triangle', from: frequency, to: frequency, ms, volume: 0.12 }, ctx.currentTime + 0.005)
+  } catch {
+    // A sound that cannot be made is left out.
+  }
+}

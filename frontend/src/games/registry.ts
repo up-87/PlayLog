@@ -251,6 +251,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'siege', kind: 'action', icon: '🐞', seeded: true, highScores: true, switches: ['snow'], load: () => import('./siege/SiegeGame.vue') },
   // A squad steered left and right through gates that grow or shrink it, firing by itself at ever bigger swarms: the ads' game.
   { id: 'rush', kind: 'action', icon: '🔫', seeded: true, highScores: true, load: () => import('./rush/RushGame.vue') },
+  // A burrow of round critters under a hill: rooms to build, work to share out, dust bunnies to shoo; kept on the device.
+  { id: 'vault', kind: 'strategy', icon: '🐹', seeded: true, saves: true, load: () => import('./vault/VaultGame.vue') },
+  // A dollhouse to explore without hurry or end: things to tap, a family to move about, stickers to find; kept on the device.
+  { id: 'dollhouse', kind: 'puzzle', icon: '🏠', seeded: false, saves: true, load: () => import('./dollhouse/DollhouseGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },
