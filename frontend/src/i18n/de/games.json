@@ -4116,7 +4116,7 @@
   },
   "defense": {
     "name": "Firewall Defense",
-    "description": "Baue Abwehr neben die Leitung und halte die Malware auf, bevor sie deinen Server erreicht.",
+    "description": "Bau Abwehr neben die Leitungen und stopp die Malware, bevor sie deinen Server erreicht, auf sechs Stufen mit eigenen Leitungen.",
     "wave": "Welle {wave}/{total}",
     "level": "Stufe {level}",
     "next": "Nächste Welle",
@@ -4141,11 +4141,23 @@
       }
     },
     "guide": {
-      "goal": "Überstehe jede Welle mit Integrität auf deinem Server. Die Punkte zählen aufgehaltene Pakete, gehaltene Wellen und die Integrität am Ende.",
-      "how": "Pakete laufen die Leitung entlang von links zum Server. Tippe ein freies Feld und wähle eine Abwehr: Der Blaster schießt schnell, die Kanone trifft eine Gruppe, die Drossel bremst, was vorbeikommt, der Sniper reicht weit. Tippe eine Abwehr, um ihre Reichweite zu sehen, sie zu verbessern (bis Stufe 3) oder für 70 % ihres Preises zu verkaufen. Jedes aufgehaltene Paket bringt Bytes, jede gehaltene Welle einen Bonus; wer die nächste Welle früher ruft, bekommt etwas mehr. Trojaner und Rootkits sind gepanzert: Kleine Treffer kratzen sie kaum. Jede zehnte und die letzte Welle bringen Rootkits. Tasten: 1–4 bauen, U verbessern, X verkaufen, Leertaste nächste Welle, F doppelte Geschwindigkeit.",
+      "goal": "Überstehe alle Wellen mit Integrität auf deinem Server. Die Punkte zählen gestoppte Pakete, gehaltene Wellen und die übrige Integrität am Ende; jede Stufe hat eigene Bestenlisten.",
+      "how": "Wähle auf dem Titelbildschirm eine Stufe: die eine gewundene Leitung des Heimrouters, die zwei zusammenlaufenden Leitungen im Büro, die Leitung im Rechenzentrum, die sich teilt und wieder trifft, die lange Spirale des Backbones (mit zäheren Paketen), die zwei sich kreuzenden Leitungen der Cloud oder eine zufällige. Pakete kommen an den roten Toren herein und nehmen abwechselnd die Leitungen zum Server.\nTippe auf ein freies Feld und wähle eine Abwehr: Der Blaster feuert schnell, die Kanone trifft eine Gruppe, die Drossel bremst, was vorbeikommt, der Sniper reicht weit. Tippe auf eine Abwehr, um ihre Reichweite zu sehen, sie zu verbessern (bis Stufe 3) oder für 70 % ihres Preises zu verkaufen. Jedes gestoppte Paket bringt Bytes, jede gehaltene Welle einen Bonus. Die Wellen kommen von selbst: Vor der ersten hast du 15 Sekunden zum Bauen, zwischen den Wellen 5, angezeigt auf dem Knopf; drück ihn, um eine Welle sofort zu rufen, und wer eine ruft, während noch Pakete laufen, bekommt etwas mehr. Trojaner und Rootkits sind gepanzert: Kleine Treffer kratzen sie kaum. Jede zehnte und die letzte Welle bringen Rootkits. Tasten: 1–4 bauen, U verbessern, X verkaufen, Leertaste nächste Welle, F doppelte Geschwindigkeit.",
       "easy": "20 Wellen, weichere Pakete, 25 Integrität.",
       "medium": "25 Wellen, 20 Integrität.",
       "hard": "30 Wellen, zähere Pakete, 15 Integrität, weniger Bytes zum Start."
+    },
+    "comingIn": "Welle {wave} in {seconds} s",
+    "choice": {
+      "stage": {
+        "label": "Stufe",
+        "home": "Heimrouter",
+        "office": "Büro",
+        "datacenter": "Rechenzentrum",
+        "backbone": "Backbone",
+        "cloud": "Cloud",
+        "random": "Zufall"
+      }
     }
   },
   "golf": {

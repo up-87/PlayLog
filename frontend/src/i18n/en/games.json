@@ -4116,7 +4116,7 @@
   },
   "defense": {
     "name": "Firewall Defense",
-    "description": "Build defences beside the wire and stop the malware before it reaches your server.",
+    "description": "Build defences beside the wires and stop the malware before it reaches your server, on six stages with wires of their own.",
     "wave": "Wave {wave}/{total}",
     "level": "level {level}",
     "next": "Next wave",
@@ -4141,11 +4141,23 @@
       }
     },
     "guide": {
-      "goal": "Last every wave with integrity left on your server. The score counts packets stopped, waves held and the integrity left at the end.",
-      "how": "Packets run along the wire from the left to the server. Tap a free tile and pick a defence: the Blaster fires fast, the Cannon hits a group, the Throttle slows what passes, the Sniper reaches far. Tap a defence to see its reach, upgrade it (up to level 3) or sell it for 70 % of what it cost. Each packet stopped pays bytes, each held wave a bonus; calling the next wave early pays a little more. Trojans and rootkits are armoured: small hits barely scratch them. Every tenth wave and the last bring rootkits. Keys: 1–4 build, U upgrade, X sell, Space next wave, F double speed.",
+      "goal": "Last every wave with integrity left on your server. The score counts packets stopped, waves held and the integrity left at the end; each stage has high scores of its own.",
+      "how": "Choose a stage on the title screen: the home router's one winding wire, the office's two wires joining, the data centre's wire forking and joining again, the backbone's long spiral (with tougher packets), the cloud's two wires crossing, or one dealt at random. Packets come in at the red gates and take the wires in turn to the server.\nTap a free pad and pick a defence: the Blaster fires fast, the Cannon hits a group, the Throttle slows what passes, the Sniper reaches far. Tap a defence to see its reach, upgrade it (up to level 3) or sell it for 70 % of what it cost. Each packet stopped pays bytes, each held wave a bonus. The waves come by themselves: you have 15 seconds to build before the first and 5 between them, shown on the button; press it to call a wave at once, and calling one while packets are still running pays a little more. Trojans and rootkits are armoured: small hits barely scratch them. Every tenth wave and the last bring rootkits. Keys: 1–4 build, U upgrade, X sell, Space next wave, F double speed.",
       "easy": "20 waves, softer packets, 25 integrity.",
       "medium": "25 waves, 20 integrity.",
       "hard": "30 waves, tougher packets, 15 integrity, fewer bytes to start."
+    },
+    "comingIn": "Wave {wave} in {seconds} s",
+    "choice": {
+      "stage": {
+        "label": "Stage",
+        "home": "Home router",
+        "office": "Office",
+        "datacenter": "Data centre",
+        "backbone": "Backbone",
+        "cloud": "Cloud",
+        "random": "Random"
+      }
     }
   },
   "golf": {

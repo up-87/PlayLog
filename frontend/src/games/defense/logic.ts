@@ -1,12 +1,20 @@
 import { Random } from '../random'
 import type { Level } from '../registry'
+import { stageOf, STAGES, type StageId } from './stages'
+
+export { STAGE_IDS, STAGES, stageOf, type StageId } from './stages'
 
 /**
  * Firewall Defense: packets of malware run along a wire from the left edge to the server on the
  * right; defences built on the free tiles beside the wire shoot them down. Each packet that gets
  * through costs the server integrity; each one stopped pays bytes to build with. Last all waves.
  *
- * Positions are in tiles; time in seconds. The wire is a list of tiles, a packet's place on it a
+ * Each stage has wires of its own: one winding, two coming in and joining, one forking and
+ * joining again, a long spiral, two crossing, or one dealt from the seed. The packets take the
+ * wires in turn. Waves come by themselves, a few seconds after the last was held; one can be
+ * called early, for a little pay.
+ *
+ * Positions are in tiles; time in seconds. A wire is a list of tiles, a packet's place on it a
  * distance from its start.
  */
 export const COLS = 14
@@ -58,13 +66,39 @@ export const RULES: Record<Level, { waves: number; bytes: number; integrity: num
 
 export type Tile = { x: number; y: number }
 export type Tower = { id: number; kind: TowerKind; level: number; x: number; y: number; cooldown: number; spent: number; aim?: number }
-export type Enemy = { id: number; kind: EnemyKind; hp: number; maxHp: number; dist: number; speed: number; slowFor: number; slow: number }
+export type Enemy = { id: number; kind: EnemyKind; hp: number; maxHp: number; route: number; dist: number; speed: number; slowFor: number; slow: number }
 /** What is shown for a moment: a beam from a defence to its target, a blast, a packet popping. */
-export type Flash = { kind: 'beam' | 'blast' | 'pop' | 'leak'; x: number; y: number; tx?: number; ty?: number; radius?: number; tower?: TowerKind; left: number }
+export type Flash = { kind: 'beam' | 'blast' | 'pop' | 'leak' | 'pulse'; x: number; y: number; tx?: number; ty?: number; radius?: number; tower?: TowerKind; enemy?: EnemyKind; left: number; total: number }
+
+// ---- The stages ----
+
+/** The tiles of a wire through [corners]. */
+export function wireOf(corners: readonly (readonly [number, number])[]): Tile[] {
+  const tiles: Tile[] = [{ x: corners[0]![0], y: corners[0]![1] }]
+  for (const [x, y] of corners.slice(1)) {
+    let last = tiles.at(-1)!
+    while (last.x !== x || last.y !== y) {
+      last = { x: last.x + Math.sign(x - last.x), y: last.y + Math.sign(y - last.y) }
+      tiles.push(last)
+    }
+  }
+  return tiles
+}
+
+/** Seconds to build before the first wave, and between waves. */
+export const FIRST_WAIT = 15
+export const WAVE_WAIT = 5
 
 export type Game = {
   level: Level
+  stage: StageId
+  /** The wires; [path] is the first. */
+  paths: Tile[][]
   path: Tile[]
+  /** Seconds until the next wave comes by itself. */
+  countdown: number
+  /** Packets let in so far, to send them down the wires in turn. */
+  sent: number
   towers: Tower[]
   enemies: Enemy[]
   flashes: Flash[]
@@ -102,10 +136,13 @@ export function makePath(random: Random): Tile[] {
 export function newGame(seed: string, level: Level): Game {
   const random = new Random(seed, `defense|path`)
   const rules = RULES[level]
-  return { level, path: makePath(random), towers: [], enemies: [], flashes: [], bytes: rules.bytes, integrity: rules.integrity, wave: 0, queue: [], waveRunning: false, score: 0, nextId: 1 }
+  const stage = stageOf(seed)
+  const wires = STAGES[stage].wires
+  const paths = wires ? wires.map(wireOf) : [makePath(random)]
+  return { level, stage, paths, path: paths[0]!, countdown: FIRST_WAIT, sent: 0, towers: [], enemies: [], flashes: [], bytes: rules.bytes, integrity: rules.integrity, wave: 0, queue: [], waveRunning: false, score: 0, nextId: 1 }
 }
 
-export const onPath = (game: Game, x: number, y: number) => game.path.some(tile => tile.x === x && tile.y === y)
+export const onPath = (game: Game, x: number, y: number) => game.paths.some(path => path.some(tile => tile.x === x && tile.y === y))
 export const towerAt = (game: Game, x: number, y: number) => game.towers.find(tower => tower.x === x && tower.y === y)
 export const canBuild = (game: Game, x: number, y: number) => x >= 0 && y >= 0 && x < COLS && y < ROWS && !onPath(game, x, y) && !towerAt(game, x, y)
 
@@ -137,7 +174,7 @@ export function waveOf(wave: number, total: number): { kind: EnemyKind; after: n
 }
 
 /** How much tougher each wave's packets are than the first's. */
-const hpScale = (game: Game) => RULES[game.level].toughness * Math.pow(1.16, game.wave - 1)
+const hpScale = (game: Game) => RULES[game.level].toughness * STAGES[game.stage].toughness * Math.pow(1.16, game.wave - 1)
 
 /** Starts the next wave; called while packets of the last are still running, it pays a little for the haste. */
 export function startWave(game: Game): boolean {
@@ -189,6 +226,12 @@ export function step(game: Game, dt: number) {
   for (const flash of game.flashes) flash.left -= dt
   game.flashes = game.flashes.filter(flash => flash.left > 0)
 
+  // The next wave comes by itself once the last is held.
+  if (!game.waveRunning && !game.queue.length && game.wave < RULES[game.level].waves) {
+    game.countdown -= dt
+    if (game.countdown <= 0) startWave(game)
+  }
+
   // New packets come in.
   if (game.queue.length) {
     game.queue[0]!.after -= dt
@@ -196,21 +239,22 @@ export function step(game: Game, dt: number) {
       const { kind } = game.queue.shift()!
       const base = ENEMIES[kind]
       const hp = Math.round(base.hp * hpScale(game))
-      game.enemies.push({ id: game.nextId++, kind, hp, maxHp: hp, dist: 0, speed: base.speed, slowFor: 0, slow: 1 })
+      game.enemies.push({ id: game.nextId++, kind, hp, maxHp: hp, route: game.sent++ % game.paths.length, dist: 0, speed: base.speed, slowFor: 0, slow: 1 })
     }
   }
 
   // They run along the wire; those through hit the server.
-  const end = game.path.length - 1
   for (const enemy of game.enemies) {
+    const path = game.paths[enemy.route]!
+    const end = path.length - 1
     enemy.slowFor = Math.max(0, enemy.slowFor - dt)
     const factor = enemy.slowFor > 0 ? enemy.slow : 1
     enemy.dist += enemy.speed * factor * dt
     if (enemy.dist >= end) {
       game.integrity = Math.max(0, game.integrity - ENEMIES[enemy.kind].leak)
       enemy.hp = -Infinity
-      const at = pointAt(game.path, end)
-      game.flashes.push({ kind: 'leak', x: at.x, y: at.y, left: 0.4 })
+      const at = pointAt(path, end)
+      game.flashes.push({ kind: 'leak', x: at.x, y: at.y, left: 0.4, total: 0.4 })
     }
   }
 
@@ -225,7 +269,7 @@ export function step(game: Game, dt: number) {
     let targetAt = { x: 0, y: 0 }
     for (const enemy of game.enemies) {
       if (enemy.hp <= 0) continue
-      const at = pointAt(game.path, enemy.dist)
+      const at = enemyAt(game, enemy)
       if (Math.hypot(at.x - cx, at.y - cy) > stats.range) continue
       if (!target || enemy.dist > target.dist) {
         target = enemy
@@ -238,22 +282,24 @@ export function step(game: Game, dt: number) {
     if (stats.splash) {
       for (const enemy of game.enemies) {
         if (enemy.hp <= 0) continue
-        const at = pointAt(game.path, enemy.dist)
+        const at = enemyAt(game, enemy)
         if (Math.hypot(at.x - targetAt.x, at.y - targetAt.y) <= stats.splash) hurt(enemy, stats.damage)
       }
-      game.flashes.push({ kind: 'blast', x: targetAt.x, y: targetAt.y, radius: stats.splash, left: 0.25 })
+      game.flashes.push({ kind: 'blast', x: targetAt.x, y: targetAt.y, radius: stats.splash, left: 0.3, total: 0.3 })
     } else hurt(target, stats.damage)
     if (stats.slow) {
       // The throttle slows all within its reach, not only the one it aims at.
       for (const enemy of game.enemies) {
-        const at = pointAt(game.path, enemy.dist)
+        const at = enemyAt(game, enemy)
         if (enemy.hp > 0 && Math.hypot(at.x - cx, at.y - cy) <= stats.range) {
           enemy.slowFor = 1.2
           enemy.slow = Math.min(enemy.kind === 'rootkit' ? 0.75 : 1, stats.slow)
         }
       }
+      if (!game.flashes.some(flash => flash.kind === 'pulse' && flash.x === cx && flash.y === cy)) game.flashes.push({ kind: 'pulse', x: cx, y: cy, radius: stats.range, left: 0.6, total: 0.6 })
     }
-    game.flashes.push({ kind: 'beam', x: cx, y: cy, tx: targetAt.x, ty: targetAt.y, tower: tower.kind, left: tower.kind === 'sniper' ? 0.18 : 0.08 })
+    const shown = tower.kind === 'sniper' ? 0.22 : tower.kind === 'cannon' ? 0.3 : 0.12
+    if (tower.kind !== 'throttle') game.flashes.push({ kind: 'beam', x: cx, y: cy, tx: targetAt.x, ty: targetAt.y, tower: tower.kind, left: shown, total: shown })
   }
 
   // Those shot down pay out.
@@ -262,8 +308,8 @@ export function step(game: Game, dt: number) {
       const reward = ENEMIES[enemy.kind].reward
       game.bytes += reward
       game.score += reward * 10
-      const at = pointAt(game.path, enemy.dist)
-      game.flashes.push({ kind: 'pop', x: at.x, y: at.y, left: 0.3 })
+      const at = enemyAt(game, enemy)
+      game.flashes.push({ kind: 'pop', x: at.x, y: at.y, enemy: enemy.kind, left: 0.45, total: 0.45 })
     }
   }
   game.enemies = game.enemies.filter(enemy => enemy.hp > 0)
@@ -274,6 +320,7 @@ export function step(game: Game, dt: number) {
   }
   if (game.waveRunning && !game.queue.length && !game.enemies.length) {
     game.waveRunning = false
+    game.countdown = WAVE_WAIT
     // A bonus for the wave held, larger the less leaked.
     const bonus = 20 + game.wave * 3
     game.bytes += bonus
@@ -284,6 +331,9 @@ export function step(game: Game, dt: number) {
     }
   }
 }
+
+/** Where a packet is now. */
+export const enemyAt = (game: Game, enemy: Enemy) => pointAt(game.paths[enemy.route]!, enemy.dist)
 
 /** How many tiles a defence of [kind] at [level] reaches, for drawing its circle. */
 export const rangeOf = (kind: TowerKind, level: number) => TOWERS[kind][level]!.range

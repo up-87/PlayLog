@@ -1,4 +1,5 @@
 import { defineComponent, h, inject, ref, type Component, type InjectionKey, type Ref } from 'vue'
+import { chosenStage, STAGE_IDS, STAGES, stageCode, type StageId } from './defense/stages'
 import { chosenBy, codeFor, DAYTIMES, PLACES, type Daytime, type Place } from './fowl/choices'
 import { newSeed } from './random'
 
@@ -173,6 +174,16 @@ const FOWL_CHOICES: SeedChoices = {
   board: seed => (chosenBy(seed) ? seed.slice(0, 2) : undefined),
 }
 
+const DEFENSE_CHOICES: SeedChoices = {
+  options: [{ name: 'stage', values: STAGE_IDS, icons: Object.fromEntries(STAGE_IDS.map(id => [id, STAGES[id].icon])) }],
+  read: seed => {
+    const stage = chosenStage(seed)
+    return stage && { stage }
+  },
+  deal: choice => stageCode(choice.stage as StageId, newSeed()),
+  board: seed => (chosenStage(seed) ? seed[0] : undefined),
+}
+
 const switchesKey = (game: string) => `playlog.${game}.settings`
 
 /** Whether [game]'s switch [name] is on, as last set on this device. */
@@ -220,7 +231,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'stonks', kind: 'action', icon: '📈', seeded: true, highScores: true, load: () => import('./stonks/StonksGame.vue') },
   { id: 'cat', kind: 'action', icon: '🐈', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./cat/CatKeyboard.vue') },
   { id: 'spam', kind: 'action', icon: '📧', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./spam/SpamSiege.vue') },
-  { id: 'defense', kind: 'strategy', icon: '🛡️', seeded: true, highScores: true, load: () => import('./defense/DefenseGame.vue') },
+  { id: 'defense', kind: 'strategy', icon: '🛡️', seeded: true, highScores: true, choices: DEFENSE_CHOICES, load: () => import('./defense/DefenseGame.vue') },
   // A course of 18 holes, and holes of one's own kept on the device; up to four take turns.
   { id: 'golf', kind: 'action', icon: '⛳', seeded: false, load: () => import('./golf/GolfGame.vue') },
   { id: 'pinball', kind: 'action', icon: '🪩', seeded: false, highScores: true, load: () => import('./pinball/PinballGame.vue') },

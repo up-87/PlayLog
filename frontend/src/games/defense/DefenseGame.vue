@@ -2,27 +2,26 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
-import { sprite, usePixelScreen } from '../pixels'
+import { usePixelScreen } from '../pixels'
+import { createRenderer, H, T, TOWER_COLORS, W } from './draw'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
-import { build, canBuild, COLS, newGame, onPath, pointAt, rangeOf, refund, ROWS, RULES, sell, startWave, step, TOWER_KINDS, TOWERS, towerAt, upgrade, upgradeCost, type EnemyKind, type TowerKind } from './logic'
+import { build, canBuild, COLS, FIRST_WAIT, WAVE_WAIT, newGame, onPath, refund, ROWS, RULES, sell, startWave, step, TOWER_KINDS, TOWERS, towerAt, upgrade, upgradeCost, type TowerKind } from './logic'
 
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
 const paused = useGamePaused()
 const { t } = useI18n()
 
-const T = 12
-const W = COLS * T
-const H = ROWS * T
 const game = newGame(props.seed, props.level)
 const rules = RULES[props.level]
 /** What the panel shows, copied from the game each frame (it is not reactive itself). */
-const hud = ref({ bytes: game.bytes, integrity: game.integrity, wave: 0, score: 0, running: false, queue: 0 })
+const hud = ref({ bytes: game.bytes, integrity: game.integrity, wave: 0, score: 0, running: false, queue: 0, countdown: game.countdown, enemies: 0 })
 const chosen = ref<{ x: number; y: number }>()
 const fast = ref(false)
 const best = bestScore(`playlog.defense.best.${props.level}`)
 const canvas = ref<HTMLCanvasElement | null>(null)
 let frame = 0
+let shownDt = 0
 let last = 0
 let ended = false
 /** Bumped when a defence is built, upgraded or sold, so the panel reads the game again. */
@@ -32,12 +31,13 @@ const chosenTower = computed(() => (changed.value, chosen.value ? towerAt(game, 
 const chosenFree = computed(() => (changed.value, chosen.value ? canBuild(game, chosen.value.x, chosen.value.y) : false))
 
 function sync() {
-  hud.value = { bytes: game.bytes, integrity: game.integrity, wave: game.wave, score: game.score, running: game.waveRunning, queue: game.queue.length }
+  hud.value = { bytes: game.bytes, integrity: game.integrity, wave: game.wave, score: game.score, running: game.waveRunning, queue: game.queue.length, countdown: Math.ceil(game.countdown), enemies: game.enemies.length }
 }
 
 function tick(now: number) {
   const elapsed = Math.min(0.1, (now - last) / 1000)
   last = now
+  shownDt = paused.value ? 0 : elapsed
   if (!paused.value && !game.over) {
     const steps = fast.value ? 2 : 1
     for (let n = 0; n < steps; n++) step(game, elapsed)
@@ -103,109 +103,10 @@ function onKey(event: KeyboardEvent) {
 
 // ---- Drawing ----
 
-const TOWER_COLORS: Record<TowerKind, string> = { blaster: '#ffd23f', cannon: '#ff6a3d', throttle: '#5ad1ff', sniper: '#c38bff' }
-const ENEMY_SPRITES: Record<EnemyKind, { rows: string[]; colors: Record<string, string> }> = {
-  ping: { rows: ['.oo.', 'oaao', 'oaao', '.oo.'], colors: { o: '#7dff9b', a: '#14120c' } },
-  worm: { rows: ['.ooo.', 'oaoao', 'ooooo', '.o.o.'], colors: { o: '#ff4fa3', a: '#14120c' } },
-  trojan: { rows: ['.ooooo.', 'oaaaaao', 'oaoooao', 'oaoooao', 'oaaaaao', '.ooooo.'], colors: { o: '#c9a26b', a: '#6b4a24' } },
-  swarm: { rows: ['oo', 'oo'], colors: { o: '#ff9f1c' } },
-  rootkit: { rows: ['..oooo..', '.oaooao.', 'oooooooo', 'oaoaaoao', 'oooooooo', '.o.oo.o.', 'o..oo..o'], colors: { o: '#ff3b3b', a: '#fff4c2' } },
-}
-const TOWER_SPRITES: Record<TowerKind, string[]> = {
-  blaster: ['..aa..', '.aaaa.', 'aabbaa', 'aabbaa', '.aaaa.', '..aa..'],
-  cannon: ['.aaaa.', 'aabbaa', 'abbbba', 'abbbba', 'aabbaa', '.aaaa.'],
-  throttle: ['a....a', '.a..a.', '..bb..', '..bb..', '.a..a.', 'a....a'],
-  sniper: ['...a..', '..aa..', '.abba.', '.abba.', 'aaaaaa', 'a....a'],
-}
+const renderer = createRenderer(game)
+const paint = (context: CanvasRenderingContext2D) => renderer.paint(context, shownDt, chosen.value)
 
-function paint(context: CanvasRenderingContext2D) {
-  context.fillStyle = '#0d1f14'
-  context.fillRect(0, 0, W, H)
-  // A board of circuits: faint dots at the tiles' corners.
-  context.fillStyle = 'rgba(120, 255, 170, 0.12)'
-  for (let x = 0; x <= COLS; x++) for (let y = 0; y <= ROWS; y++) context.fillRect(x * T, y * T, 1, 1)
-  // The wire.
-  for (const tile of game.path) {
-    context.fillStyle = '#2b3d33'
-    context.fillRect(tile.x * T, tile.y * T, T, T)
-  }
-  context.fillStyle = '#4a6b58'
-  game.path.forEach((tile, index) => {
-    const next = game.path[index + 1]
-    context.fillRect(tile.x * T + 5, tile.y * T + 5, 2, 2)
-    if (next) context.fillRect(Math.min(tile.x, next.x) * T + 5, Math.min(tile.y, next.y) * T + 5, Math.abs(next.x - tile.x) * T + 2, Math.abs(next.y - tile.y) * T + 2)
-  })
-  // The server at the end of the wire, its lights the integrity left.
-  const end = game.path[game.path.length - 1]!
-  context.fillStyle = '#c9c9c9'
-  context.fillRect(end.x * T + 1, end.y * T, T - 2, T)
-  const share = game.integrity / rules.integrity
-  for (let n = 0; n < 4; n++) {
-    context.fillStyle = n < Math.ceil(share * 4) ? (share > 0.5 ? '#40ff7a' : share > 0.25 ? '#ffd23f' : '#ff4040') : '#333'
-    context.fillRect(end.x * T + 3, end.y * T + 2 + n * 2.5, 6, 1)
-  }
-  // The chosen tile, and the reach of a defence there.
-  const pick = chosen.value
-  if (pick) {
-    context.strokeStyle = '#ffd23f'
-    context.strokeRect(pick.x * T + 0.5, pick.y * T + 0.5, T - 1, T - 1)
-    const tower = towerAt(game, pick.x, pick.y)
-    if (tower) {
-      context.beginPath()
-      context.arc((tower.x + 0.5) * T, (tower.y + 0.5) * T, rangeOf(tower.kind, tower.level) * T, 0, Math.PI * 2)
-      context.strokeStyle = 'rgba(255, 210, 63, 0.6)'
-      context.stroke()
-    }
-  }
-  for (const tower of game.towers) {
-    const left = tower.x * T + 3
-    const top = tower.y * T + 3
-    context.fillStyle = '#1b1b1b'
-    context.fillRect(tower.x * T + 1, tower.y * T + 1, T - 2, T - 2)
-    sprite(context, TOWER_SPRITES[tower.kind], left, top, { a: TOWER_COLORS[tower.kind], b: '#fffdf4' })
-    // Its level as pips at the bottom.
-    context.fillStyle = '#fffdf4'
-    for (let n = 0; n <= tower.level; n++) context.fillRect(tower.x * T + 2 + n * 3, tower.y * T + T - 2, 2, 1)
-  }
-  for (const enemy of game.enemies) {
-    const at = pointAt(game.path, enemy.dist)
-    const art = ENEMY_SPRITES[enemy.kind]
-    const width = art.rows[0]!.length
-    sprite(context, art.rows, at.x * T - width / 2, at.y * T - art.rows.length / 2, enemy.slowFor > 0 ? { ...art.colors, o: '#9fe8ff' } : art.colors)
-    if (enemy.hp < enemy.maxHp) {
-      context.fillStyle = '#400'
-      context.fillRect(Math.round(at.x * T - 4), Math.round(at.y * T - art.rows.length / 2 - 3), 8, 1)
-      context.fillStyle = '#4f4'
-      context.fillRect(Math.round(at.x * T - 4), Math.round(at.y * T - art.rows.length / 2 - 3), Math.max(1, Math.round((8 * enemy.hp) / enemy.maxHp)), 1)
-    }
-  }
-  for (const flash of game.flashes) {
-    if (flash.kind === 'beam') {
-      context.strokeStyle = TOWER_COLORS[flash.tower!]
-      context.lineWidth = flash.tower === 'sniper' ? 1.5 : 1
-      context.beginPath()
-      context.moveTo(flash.x * T, flash.y * T)
-      context.lineTo(flash.tx! * T, flash.ty! * T)
-      context.stroke()
-      context.lineWidth = 1
-    } else if (flash.kind === 'blast') {
-      context.fillStyle = `rgba(255, 140, 60, ${flash.left * 2})`
-      context.beginPath()
-      context.arc(flash.x * T, flash.y * T, flash.radius! * T * (1 - flash.left * 2), 0, Math.PI * 2)
-      context.fill()
-    } else {
-      context.fillStyle = flash.kind === 'leak' ? '#ff4040' : '#fffdf4'
-      const spread = (0.4 - flash.left) * 12
-      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) context.fillRect(Math.round(flash.x * T + dx * spread), Math.round(flash.y * T + dy * spread), 1, 1)
-    }
-  }
-  if (game.over) {
-    context.fillStyle = 'rgba(0,0,0,0.55)'
-    context.fillRect(0, 0, W, H)
-  }
-}
-
-const screen = usePixelScreen(canvas, W, H, 190, paint)
+const screen = usePixelScreen(canvas, W, H, 200, paint)
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(tick)
@@ -246,8 +147,10 @@ const nextCost = computed(() => (changed.value, chosenTower.value ? upgradeCost(
       </div>
       <p v-else class="m-0 text-center text-xs text-muted-foreground">{{ t('games.defense.hint') }}</p>
       <div class="flex justify-center gap-2">
-        <button type="button" :disabled="hud.queue > 0 || hud.wave >= rules.waves || !!game.over" class="border-2 border-foreground/80 bg-primary px-4 py-1.5 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" data-next-wave @click="nextWave">
-          ▶ {{ hud.running ? t('games.defense.early') : t('games.defense.next') }}
+        <button type="button" :disabled="hud.queue > 0 || hud.wave >= rules.waves || !!game.over" class="relative overflow-hidden border-2 border-foreground/80 bg-primary px-4 py-1.5 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" data-next-wave @click="nextWave">
+          <!-- The time until the next wave comes by itself, running out. -->
+          <span v-if="!hud.running && hud.wave < rules.waves" class="absolute inset-y-0 left-0 bg-black/20" :style="{ width: `${(hud.countdown / (hud.wave ? WAVE_WAIT : FIRST_WAIT)) * 100}%` }" />
+          <span class="relative">▶ {{ hud.running || hud.wave >= rules.waves ? t('games.defense.early') : t('games.defense.comingIn', { wave: hud.wave + 1, seconds: hud.countdown }) }}</span>
         </button>
         <button type="button" class="border-2 border-foreground/80 px-3 py-1.5 font-black shadow-[3px_3px_0_var(--hard-shadow)]" :class="fast ? 'bg-primary text-primary-foreground' : 'bg-card'" :aria-pressed="fast" data-fast @click="fast = !fast">⏩ ×2</button>
       </div>
