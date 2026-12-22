@@ -120,6 +120,7 @@
   "A game is named by its id.": "Ein Spiel wird über seine Kennung benannt.",
   "A level is easy, medium or hard.": "Eine Stufe ist leicht, mittel oder schwer.",
   "A seed has 4 to 16 letters and digits.": "Ein Code hat 4 bis 16 Buchstaben und Ziffern.",
+  "A board is the first few characters of a code.": "Eine Bestenliste wird durch die ersten Zeichen eines Codes angegeben.",
   "A game lasts at most a day.": "Ein Spiel dauert höchstens einen Tag.",
   "A game ends after it starts.": "Ein Spiel endet nach seinem Beginn.",
   "A game cannot end in the future.": "Ein Spiel kann nicht in der Zukunft enden.",
