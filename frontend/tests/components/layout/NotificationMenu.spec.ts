@@ -52,9 +52,9 @@ describe('NotificationMenu', () => {
     await flushPromises()
     await wrapper.get('summary').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-match-turn]').text()).toBe('♟️ Your move against Ann.')
-    expect(wrapper.get('[data-match-turn]').attributes('href')).toBe('/match/m1')
-    expect(wrapper.get('[data-match-result]').text()).toBe('🟡 Bob won your game.')
+    expect(wrapper.findAll('[data-match]')[0]!.text()).toBe('🎲 Your move against Ann.')
+    expect(wrapper.findAll('[data-match]')[0]!.attributes('href')).toBe('/match/m1')
+    expect(wrapper.findAll('[data-match]')[1]!.text()).toBe('🎲 Bob won your game.')
     wrapper.unmount()
   })
 

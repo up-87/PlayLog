@@ -27,7 +27,7 @@ const kilobytes = names => [...names].reduce((sum, file) => sum + gzipSync(readF
 // Gzip kB; about 10 % above what the build has. Raise a limit knowingly, not by accident.
 const checks = [
   { label: 'visitor on the home page', pages: ['PublicHome', 'de'], limit: 103 },
-  { label: 'signed in on the home page', pages: ['DashboardPage', 'de'], limit: 108 }, // 106 until the games' registry took Fowl Play's choices (2026-12-21)
+  { label: 'signed in on the home page', pages: ['DashboardPage', 'de'], limit: 109 }, // 106 until the games' registry took Fowl Play's choices (2026-12-21); 108 until games with friends by correspondence came (their route, page and bell notes, 2026-12-22)
 ]
 const entry = files.find(file => /^index-.*\.js$/.test(file))
 let failed = false

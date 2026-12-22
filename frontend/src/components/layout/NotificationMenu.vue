@@ -70,14 +70,13 @@ function duelOf(notification: Notification) {
   return { id, outcome, name: rest.join(' ') }
 }
 
-/** The signs of the games of two by correspondence, as the menu shows them. */
-const MATCH_ICONS: Record<string, string> = { chess: '♟️', four: '🟡', checkers: '⛀', reversi: '⚫', mill: '⭕', backgammon: '🎲', fleet: '🚢', ttt: '❌' }
-
+/** A game by correspondence's notification: its id, and what to say of it. */
 function matchOf(notification: Notification) {
   const [id = '', ...rest] = (notification.subject ?? '').split(' ')
-  const outcome = notification.type === 'MATCH_RESULT' ? rest.shift() ?? '' : ''
-  const game = rest.shift() ?? ''
-  return { id, outcome, icon: MATCH_ICONS[game] ?? '🎲', name: rest.join(' ') }
+  const outcome = notification.type === 'MATCH_RESULT' ? rest.shift() : ''
+  rest.shift()
+  const name = rest.join(' ')
+  return { id, text: `🎲 ${outcome ? t(`matchResultNotification.${outcome}`, { name }) : t('matchTurnNotification', { name })}` }
 }
 
 function closeOnOutsideClick(event: PointerEvent) {
@@ -127,8 +126,7 @@ onBeforeUnmount(() => {
       <article v-for="notification in notifications" :key="notification.id" class="mt-2 rounded-xl bg-muted p-3">
         <a v-if="notification.type === 'TERMS_WITHDRAWN'" href="/nutzungsbedingungen" class="block text-sm hover:underline" data-terms-withdrawn @click="menu?.removeAttribute('open')">{{ t('termsWithdrawnNotification', { date: formatDate(notification.subject ?? '', 'DAY', locale) }) }}</a>
         <a v-else-if="notification.type === 'QUIZ_TURN'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm font-bold hover:underline" data-quiz-turn @click="menu?.removeAttribute('open')">⚔️ {{ t('quizTurnNotification', { name: duelOf(notification).name }) }}</a>
-        <a v-else-if="notification.type === 'MATCH_TURN'" :href="`/match/${matchOf(notification).id}`" class="block text-sm font-bold hover:underline" data-match-turn @click="menu?.removeAttribute('open')">{{ matchOf(notification).icon }} {{ t('matchTurnNotification', { name: matchOf(notification).name }) }}</a>
-        <a v-else-if="notification.type === 'MATCH_RESULT'" :href="`/match/${matchOf(notification).id}`" class="block text-sm hover:underline" data-match-result @click="menu?.removeAttribute('open')">{{ matchOf(notification).icon }} {{ t(`matchResultNotification.${matchOf(notification).outcome}`, { name: matchOf(notification).name }) }}</a>
+        <a v-else-if="notification.type.startsWith('MATCH')" :href="`/match/${matchOf(notification).id}`" class="block text-sm hover:underline" :class="{ 'font-bold': notification.type === 'MATCH_TURN' }" data-match @click="menu?.removeAttribute('open')">{{ matchOf(notification).text }}</a>
         <a v-else-if="notification.type === 'QUIZ_RESULT'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm hover:underline" data-quiz-result @click="menu?.removeAttribute('open')">⚔️ {{ t(`quizResultNotification.${duelOf(notification).outcome}`, { name: duelOf(notification).name }) }}</a>
       </article>
     </div>

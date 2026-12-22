@@ -212,9 +212,8 @@ onBeforeUnmount(() => {
       <QuizPage v-else-if="isAuthenticated && !isAdmin && (route.name === 'quiz' || route.name === 'quiz-duel')" :duel-id="route.name === 'quiz-duel' ? String(route.params.id) : undefined" />
       <!-- Visitors play as well; signing in logs their time. -->
       <QuizPage v-else-if="!isAuthenticated && (route.name === 'quiz' || route.name === 'quiz-duel')" visitor />
-      <MatchPage v-else-if="isAuthenticated && !isAdmin && (route.name === 'match' || route.name === 'match-game')" :match-id="route.name === 'match-game' ? String(route.params.id) : undefined" :game="String(route.query.game ?? '')" />
-      <!-- A friend's link opens the sign-in; the game is there once signed in. -->
-      <template v-else-if="!isAuthenticated && (route.name === 'match' || route.name === 'match-game')"><MatchPage visitor /><PublicHome /></template>
+      <!-- A friend's link opens the sign-in first; the game is there once signed in. -->
+      <template v-else-if="String(route.name).startsWith('match')"><MatchPage :visitor="!isAuthenticated" :match-id="route.params.id as string" :game="route.query.game as string" /><PublicHome v-if="!isAuthenticated" /></template>
       <template v-else-if="!isAuthenticated">
         <!-- A link from an email opens the sign-in first; otherwise the games come first, which phones would push a screen down. -->
         <PublicHome v-if="verifyLink || resetLink" :verify-link="verifyLink" :reset-link="resetLink" />
