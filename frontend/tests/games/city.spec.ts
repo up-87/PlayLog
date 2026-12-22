@@ -1,5 +1,5 @@
 import { buy, DAWN, DAY, hourOf, signal, CARS, trainCars, NO_CONTROLS, playerCar, newCity, WEAPONS, objective, playerAt, starsOf, step, STARS, type City, type Controls } from '@/games/city/sim'
-import { BLOCKS, PITCH, nearestNode, blockIndex, collide, collideAt, deckLevel, decksAt, groundAt, PAVED, RAIL, exits, hasRoad, HILL, makeWorld, node, SIZE, TILES, WATER, DECK, STEP, CLEAR, type Way } from '@/games/city/world'
+import { BLOCKS, PITCH, ROAD, nearestNode, blockIndex, collide, collideAt, deckLevel, decksAt, groundAt, RAIL, exits, hasRoad, HILL, makeWorld, node, onRoad, SIZE, TILES, WATER, DECK, CLEAR, HIGHWAY_HALF, HIGHWAY_LANES_AT } from '@/games/city/world'
 import { Random } from '@/games/random'
 import { lightAt, movingBoxes } from '@/games/city/draw'
 import { Boxes } from '@/games/city/engine'
@@ -270,6 +270,9 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     })!
     expect(spot).toBeDefined()
     Object.assign(car, { x: spot.x, z: spot.z, a: spot.a, vx: 0, vz: 0 })
+    // Nobody about to be hosed down with it, and no police to see that.
+    city.cars = city.cars.filter(c => c === car || (Math.hypot(c.x - car.x, c.z - car.z) > 60 && c.kind !== 'police'))
+    city.people = city.people.filter(p => Math.hypot(p.x - car.x, p.z - car.z) > 40)
     city.heat = STARS[0]
     const cash = city.cash
     for (let k = 0; k < 60 * 20 && city.blaze === blaze; k++) {
@@ -346,7 +349,7 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     const hp = p.hp
     // A car through where the player is, in mid-air: it goes under.
     const lane = { x: p.x - 3, z: p.z }
-    const passing: City['cars'][number] = { id: 999, kind: 'sedan', color: '#ffffff', x: lane.x, z: lane.z, a: 0, vx: 20, vz: 0, hp: 270, driver: 'none', chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 10 }
+    const passing: City['cars'][number] = { id: 999, kind: 'sedan', color: '#ffffff', x: lane.x, z: lane.z, a: 0, vx: 20, vz: 0, hp: 270, driver: 'none', chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 10, lv: 0 }
     city.cars.push(passing)
     step(city, NO_CONTROLS, 1 / 60)
     passing.x = p.x
@@ -614,54 +617,74 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     expect(city.done).toBe(1)
   })
 
-  it('runs two highways through the city over its streets, one over the other where they cross, into the hills or out to sea', () => {
-    for (const seed of ['K7F3Q2', 'M3NT4N', 'B4NKJ0']) {
+  /** How far (x or z) is from the middle of the nearest street running across it. */
+  const streetGap = (v: number) => {
+    const m = (((v - ROAD / 2) % PITCH) + PITCH) % PITCH
+    return Math.min(m, PITCH - m)
+  }
+
+  it('runs a highway round downtown on pillars over the middles of the blocks, crossing streets but never along one', () => {
+    for (const seed of ['K7F3Q2', 'M3NT4N', 'B4NKJ0', 'ABCDEF']) {
       const world = makeWorld(seed)
-      expect(world.highways.length).toBe(2)
-      for (const way of world.highways) {
-        expect(way.line.length).toBeGreaterThan(100)
-        // Up over the city on pillars, down at its ends.
-        expect(Math.max(...way.y)).toBeGreaterThanOrEqual(DECK)
-        // An island's end comes down to it; a tunnel may go into the hillside still up on its deck.
-        if (way.ends![0] === 'island') expect(way.y[0]!).toBeLessThan(STEP + 0.5)
-        if (way.ends![1] === 'island') expect(way.y[way.y.length - 1]!).toBeLessThan(STEP + 0.5)
-        // Never steeper than a car can climb, no jumps.
-        for (let k = 1; k < way.y.length; k++) expect(Math.abs(way.y[k]! - way.y[k - 1]!)).toBeLessThan(0.5)
-        // Wherever it is low, the ground under it is laid for it.
-        way.line.forEach((p, k) => { if (way.y[k]! < 0.5) expect([PAVED, 4]).toContain(groundAt(world, p.x, p.z)) })
+      expect(world.highways.length).toBe(1)
+      const way = world.highways[0]!
+      // A ring, with no end to drive off or be put somewhere else from.
+      expect(way.loop).toBe(true)
+      expect(way.line.length).toBeGreaterThan(300)
+      expect(way.line[0]).toEqual(way.line[way.line.length - 1])
+      for (let k = 1; k < way.line.length; k++) expect(Math.hypot(way.line[k]!.x - way.line[k - 1]!.x, way.line[k]!.z - way.line[k - 1]!.z)).toBeLessThan(4)
+      expect(way.y.every(y => y === DECK)).toBe(true)
+      way.line.forEach((p, k) => {
+        // Its last point is its first: the next after it is its second.
+        const q = way.line[k + 1] ?? way.line[1]!
+        const alongX = Math.abs(q.x - p.x) > Math.abs(q.z - p.z)
+        // Running along x it is well clear of any street running along x: such streets only cross under it.
+        expect(alongX ? streetGap(p.z) : streetGap(p.x)).toBeGreaterThan(ROAD / 2 + HIGHWAY_HALF)
+      })
+      // Nothing stands in its way, and its pillars keep off the roads.
+      for (const block of world.blocks) {
+        for (const b of block.buildings) {
+          if (b.kind === 'pond') continue
+          for (const [x, z] of [[(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2], [b.x0, b.z0], [b.x1, b.z1], [b.x0, b.z1], [b.x1, b.z0]] as const) expect(decksAt(world, x, z).length).toBe(0)
+        }
       }
-      // Where they cross, the second well over the first.
-      const [a, b] = world.highways as [Way, Way]
-      const k = b.line.findIndex(p => Math.abs(p.z - a.line[0]!.z) < 2)
-      const m = a.line.findIndex(p => Math.abs(p.x - b.line[0]!.x) < 2)
-      expect(b.y[k]! - a.y[m]!).toBeGreaterThanOrEqual(CLEAR + 1)
-      for (const p of world.rail) expect([RAIL, PAVED, 4]).toContain(groundAt(world, p.x, p.z))
-      // The railway passes under them, never across.
+      expect(world.pillars.length).toBeGreaterThan(40)
+      for (const p of world.pillars) expect(onRoad(p.x, p.z)).toBe(false)
+      for (const p of world.rail) expect([RAIL, 4, 6]).toContain(groundAt(world, p.x, p.z))
       for (const p of world.rail) for (const deck of decksAt(world, p.x, p.z, 1)) expect(deck.y).toBeGreaterThanOrEqual(CLEAR)
       expect(world.paths.length).toBeGreaterThanOrEqual(1)
-      expect(world.pillars.length).toBeGreaterThan(40)
     }
   })
 
-  it('takes ramps down off the highways onto side streets, one lane down and one up, the city still all joined', () => {
+  it('has junctions with lanes to slow down and speed up in, ramps down to the streets crossing under, the city still all joined', () => {
     for (const seed of ['K7F3Q2', 'M3NT4N', 'B4NKJ0', 'ABCDEF']) {
       const world = makeWorld(seed)
-      expect(world.links.length).toBeGreaterThanOrEqual(4)
+      expect(world.links.length).toBeGreaterThanOrEqual(8)
+      expect(world.links.filter(l => l.exit).length).toBe(world.links.filter(l => !l.exit).length)
       const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
+      const way = world.highways[0]!
       for (const link of world.links) {
-        const way = world.highways[link.road]!
         expect(exits(world, ...link.node).length).toBeGreaterThanOrEqual(2)
-        const top = link.exit ? link.path[0]! : link.path[link.path.length - 1]!
-        const foot = link.exit ? link.path[link.path.length - 1]! : link.path[0]!
+        const path = link.exit ? link.path : [...link.path].reverse()
+        const top = path[0]!
         // From the highway's slow lane, its own way along...
-        expect(dist(top, way.line[link.at]!)).toBeLessThan(7)
+        expect(dist(top, way.line[link.at]!)).toBeLessThan(HIGHWAY_LANES_AT[1] + 1.5)
         expect(deckLevel(world, top.x, top.z, DECK)).toBeCloseTo(DECK)
-        // ...down to the street by the crossing, on the ground.
-        expect(dist(foot, node(...link.node))).toBeLessThan(12)
-        expect(deckLevel(world, foot.x, foot.z, 0)).toBeLessThan(STEP)
-        for (let k = 1; k < link.path.length; k++) expect(dist(link.path[k]!, link.path[k - 1]!)).toBeLessThan(7)
-        // Each has its other way, at the same crossing.
-        expect(world.links.some(o => o !== link && o.exit !== link.exit && o.node[0] === link.node[0] && o.node[1] === link.node[1])).toBe(true)
+        // ...a good stretch up at the highway's height to slow down in (or speed up in), then smoothly down to the street by the crossing.
+        let lv = DECK
+        let level = 0
+        let flat = true
+        for (let k = 1; k < path.length; k++) {
+          const now = deckLevel(world, path[k]!.x, path[k]!.z, lv)
+          expect(Math.abs(now - lv)).toBeLessThan(0.75)
+          if (now < DECK - 0.2) flat = false
+          if (flat) level += dist(path[k]!, path[k - 1]!)
+          lv = now
+          expect(dist(path[k]!, path[k - 1]!)).toBeLessThan(7)
+        }
+        expect(level).toBeGreaterThan(55)
+        expect(lv).toBe(0)
+        expect(dist(path[path.length - 1]!, node(...link.node))).toBeLessThan(12)
       }
       // Every crossing with roads reached from every other.
       const nodes: [number, number][] = []
@@ -681,6 +704,21 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     }
   })
 
+  /** Drives the player's car along [path] at about [speed], for [seconds] or until [done]. */
+  const follow = (city: City, car: City['cars'][number], path: { x: number; z: number }[], speed: number, seconds: number, side = 0, done = () => false) => {
+    let k = 0
+    for (let t = 0; t < 60 * seconds && !done(); t++) {
+      while (Math.hypot(path[k % path.length]!.x - car.x, path[k % path.length]!.z - car.z) < 9 && k < path.length * 3) k++
+      const p = path[k % path.length]!
+      const q = path[(k + 1) % path.length]!
+      const a = Math.atan2(q.z - p.z, q.x - p.x)
+      const tx = p.x - Math.sin(a) * side
+      const tz = p.z + Math.cos(a) * side
+      const off = Math.atan2(Math.sin(Math.atan2(tz - car.z, tx - car.x) - car.a), Math.cos(Math.atan2(tz - car.z, tx - car.x) - car.a))
+      step(city, { ...NO_CONTROLS, throttle: Math.hypot(car.vx, car.vz) < speed ? 1 : 0, steer: Math.max(-1, Math.min(1, off * 3)) }, 1 / 60)
+    }
+  }
+
   it('lets a car drive up a ramp onto the deck, keeps it there by its barriers, and the street goes on underneath', () => {
     const city = newCity('K7F3Q2', 'medium')
     const { world } = city
@@ -693,13 +731,7 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     teleport(city, car.x + 1, car.z)
     step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
     expect(playerCar(city)).toBe(car)
-    let k = 0
-    for (let t = 0; t < 60 * 10; t++) {
-      while (k < link.path.length - 1 && Math.hypot(link.path[k]!.x - car.x, link.path[k]!.z - car.z) < 6) k++
-      const target = link.path[k]!
-      const off = Math.atan2(Math.sin(Math.atan2(target.z - car.z, target.x - car.x) - car.a), Math.cos(Math.atan2(target.z - car.z, target.x - car.x) - car.a))
-      step(city, { ...NO_CONTROLS, throttle: Math.hypot(car.vx, car.vz) < 9 ? 1 : 0, steer: Math.max(-1, Math.min(1, off * 3)) }, 1 / 60)
-    }
+    follow(city, car, link.path, 12, 30, 0, () => Math.hypot(link.path[link.path.length - 1]!.x - car.x, link.path[link.path.length - 1]!.z - car.z) < 10)
     expect(car.lv).toBeCloseTo(DECK)
     // Into the barrier at the edge, then the one in the middle: still up there.
     run(city, 3, { throttle: 1, steer: 1 })
@@ -707,33 +739,46 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     run(city, 3, { throttle: 1, steer: -1 })
     expect(car.lv).toBeCloseTo(DECK)
     expect(decksAt(world, car.x, car.z).some(d => Math.abs(d.y - DECK) < 0.1)).toBe(true)
-    // On the ground below, a car drives along the street under the deck.
-    const under = world.highways[0]!.line[Math.floor(world.highways[0]!.line.length / 2)]!
-    expect(collideAt(world, under.x + 0.5, under.z + 3, 1.2, 0).hit).toBe(false)
-    expect(deckLevel(world, under.x, under.z + 3, 0)).toBe(0)
+    // On the ground below, where it crosses a street, the street goes on under the deck.
+    const line = world.highways[0]!.line
+    const k = line.findIndex((p, m) => m > 0 && Math.abs(line[m - 1]!.z - p.z) < 0.01 && streetGap(p.x) < 1.6)
+    const under = line[k]!
+    expect(collideAt(world, under.x + 3, under.z, 1.2, 0).hit).toBe(false)
+    expect(collideAt(world, under.x - 3, under.z + 4, 1.2, 0).hit).toBe(false)
+    expect(deckLevel(world, under.x, under.z, 0)).toBe(0)
   })
 
-  it('takes a driver into a highway\'s tunnel and out of the one at its other end', () => {
+  it('takes a driver round and round the ring, up on its deck all the way and back where they began', () => {
     const city = newCity('K7F3Q2', 'medium')
     const way = city.world.highways[0]!
-    const n = way.line.length
+    const line = way.line
     const car = city.cars.find(c => c.driver === 'civ' && c.kind === 'sedan')!
     city.cars = city.cars.filter(c => c === car)
-    const start = way.line[n - 20]!
-    Object.assign(car, { x: start.x, z: start.z + 5.4, a: 0, vx: 20, vz: 0, driver: 'none', route: undefined, track: undefined, lv: way.y[n - 20]! })
-    teleport(city, car.x, car.z - 2)
-    city.player.lv = car.lv
+    const p = line[10]!
+    const q = line[11]!
+    const a = Math.atan2(q.z - p.z, q.x - p.x)
+    Object.assign(car, { x: p.x - Math.sin(a) * 2, z: p.z + Math.cos(a) * 2, a, vx: 0, vz: 0, driver: 'none', route: undefined, track: undefined, lv: DECK })
+    teleport(city, car.x, car.z)
+    city.player.lv = DECK
     step(city, { ...NO_CONTROLS, enter: true }, 1 / 60)
     expect(playerCar(city)).toBe(car)
-    let through = false
-    for (let t = 0; t < 60 * 6 && !through; t++) {
-      step(city, { ...NO_CONTROLS, throttle: 1, steer: Math.max(-1, Math.min(1, -car.a * 2 + (start.z + 5.4 - car.z) * 0.05)) }, 1 / 60)
-      through = Math.hypot(car.x - way.line[0]!.x, car.z - way.line[0]!.z) < 40
-    }
-    expect(through).toBe(true)
-    // Out the far end, still going the same way, in its lane.
-    expect(Math.cos(car.a)).toBeGreaterThan(0.9)
-    expect(car.vx).toBeGreaterThan(5)
+    let far = 0
+    let lowest = DECK
+    let back = false
+    let t = 0
+    const path = [...line.slice(11), ...line.slice(1, 11)]
+    follow(city, car, path, 20, 120, 2, () => {
+      t++
+      far = Math.max(far, Math.hypot(car.x - p.x, car.z - p.z))
+      lowest = Math.min(lowest, car.lv)
+      back = far > 250 && Math.hypot(car.x - p.x, car.z - p.z) < 15
+      return back
+    })
+    expect(back).toBe(true)
+    expect(lowest).toBeCloseTo(DECK)
+    // Going the same way it set out.
+    expect(Math.cos(car.a - a)).toBeGreaterThan(0.8)
+    expect(t).toBeGreaterThan(60 * 30)
   })
 
   it('has suburbs of houses with gardens round the edge, and a run-down quarter in a gang\'s turf', () => {
@@ -742,10 +787,13 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     for (const seed of ['K7F3Q2', 'M3NT4N', 'B4NKJ0', 'ABCDEF']) {
       const world = makeWorld(seed)
       for (const block of world.blocks) {
+        // (Where the highway passes through, it took some of the houses and the hedge.)
+        const r = block.rect
+        const underWay = [0.25, 0.5, 0.75].some(u => [0.25, 0.5, 0.75].some(v => decksAt(world, r.x0 + (r.x1 - r.x0) * u, r.z0 + (r.z1 - r.z0) * v, 6).length > 0))
         if (block.district === 'suburb') {
           suburbs++
-          expect(block.buildings.filter(b => b.kind === 'house').length).toBeGreaterThanOrEqual(4)
-          expect(block.buildings.some(b => b.kind === 'hedge')).toBe(true)
+          if (!underWay) expect(block.buildings.filter(b => b.kind === 'house').length).toBeGreaterThanOrEqual(4)
+          if (!underWay) expect(block.buildings.some(b => b.kind === 'hedge')).toBe(true)
           expect(block.buildings.every(b => b.kind !== 'house' || b.h < 6)).toBe(true)
         }
         if (block.district === 'shady') {
@@ -755,7 +803,7 @@ describe('Getaway City', { timeout: 30_000 }, () => {
       }
       expect(world.blocks.filter(b => b.district === 'shady').length).toBeGreaterThanOrEqual(2)
     }
-    expect(suburbs).toBeGreaterThanOrEqual(6)
+    expect(suburbs).toBeGreaterThanOrEqual(10)
     expect(shady).toBeGreaterThanOrEqual(8)
   })
 
@@ -837,7 +885,7 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     // Red that way for a while yet.
     while (signal(world, city.time, ti, tj, true) === 2) city.time += 0.25
     while (signal(world, city.time, ti, tj, true) !== 2) city.time += 0.25
-    const car = { id: 999, kind: 'sedan' as const, color: '#fff', x: from.x + 30, z: from.z + 3, a: 0, vx: 10, vz: 0, hp: 270, driver: 'civ' as const, chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 12, route: { from: [fi, fj] as [number, number], to: [ti, tj] as [number, number], next: [ti + 1, tj] as [number, number] } }
+    const car = { id: 999, kind: 'sedan' as const, color: '#fff', x: from.x + 30, z: from.z + 3, a: 0, vx: 10, vz: 0, hp: 270, driver: 'civ' as const, chase: false, burning: -1, wreck: false, mission: false, stuck: 0, pace: 12, lv: 0, route: { from: [fi, fj] as [number, number], to: [ti, tj] as [number, number], next: [ti + 1, tj] as [number, number] } }
     city.cars.push(car)
     for (let k = 0; k < 60 * 9 && signal(world, city.time, ti, tj, true) === 2; k++) {
       step(city, NO_CONTROLS, 1 / 60)
@@ -892,7 +940,9 @@ describe('Getaway City', { timeout: 30_000 }, () => {
       const walker = city.people.find(p => p.role === 'civ' && p.errand?.kind === 'home' && !p.errand.door && !tried.has(p))!
       tried.add(walker)
       const start = blockIndex(walker.x, walker.z)
-      const goal = world.blocks.find(b => b.kind === 'city' && b.buildings.some(h => h.kind === 'house') && Math.abs(b.i - start[0]) + Math.abs(b.j - start[1]) === 2)!
+      const far = (b: { i: number; j: number }) => Math.abs(b.i - start[0]) + Math.abs(b.j - start[1])
+      const homes = world.blocks.filter(b => b.kind === 'city' && b.buildings.some(h => h.kind === 'house') && far(b) >= 2 && far(b) <= 3)
+      const goal = homes.find(b => far(b) === 2) ?? homes[0]!
       walker.errand = { kind: 'home', i: goal.i, j: goal.j, corners: 0 }
       walker.mission = true
       for (let t = 0; t < 60 * 150 && !walker.gone; t++) {
@@ -920,7 +970,9 @@ describe('Getaway City', { timeout: 30_000 }, () => {
     const car = driving.find(c => c.goal)!
     let parked = false
     for (let t = 0; t < 60 * 120 && !parked; t++) {
-      teleport(city, car.x + 20, car.z)
+      // Close by, but off the road, out of the traffic's way.
+      const by = [[20, 20], [-20, 20], [20, -20], [-20, -20], [20, 0], [0, 20]].find(([dx, dz]) => !onRoad(car.x + dx!, car.z + dz!)) ?? [20, 20]
+      teleport(city, car.x + by[0]!, car.z + by[1]!)
       step(city, NO_CONTROLS, 1 / 60)
       parked = car.driver === 'none'
     }

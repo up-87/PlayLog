@@ -240,7 +240,7 @@ export const GAMES: readonly GameInfo[] = [
   // A shooting gallery: ducks at three distances over a meadow wider than the screen.
   { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, switches: ['carnage'], choices: FOWL_CHOICES, load: () => import('./fowl/FowlGame.vue') },
   // A city seen from above: cars to take, jobs for two gangs and a fixer, the police after you.
-  { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, load: () => import('./city/CityGame.vue') },
+  { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, switches: ['fixedCamera'], load: () => import('./city/CityGame.vue') },
   // An island seen from above, a room at a time: three flames in three dungeons, built by hand, kept at every door.
   { id: 'lantern', kind: 'action', icon: '🏮', seeded: false, saves: true, load: () => import('./lantern/LanternGame.vue') },
   // A station under the ice, explored screen by screen: upgrades open the way, save stations keep it.

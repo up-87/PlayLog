@@ -142,7 +142,7 @@ export function cityScene(world: World): { land: Mesh; shadows: Mesh; solid: Box
       if (b.kind === 'barrel') glow.add((b.x0 + b.x1) / 2, 0.29, (b.z0 + b.z1) / 2, 9, 0.01, 9, 0, rgb('#ff8a3a'), 0.6, POOL)
     }
   }
-  deckBoxes(world, boxes, glow)
+  deckBoxes(world, boxes)
   return { land: merge(landMesh(world), deckMesh(world)), shadows: shadowMesh(world), solid: boxes, glow, see }
 }
 
@@ -396,9 +396,10 @@ function deckMesh(world: World): Mesh {
   for (const way of [...world.highways, ...world.ramps]) {
     const { line, half } = way
     const n = line.length
+    // Round a loop, the points either side of its first (and last) are its last but one and its second.
     const sides = line.map((_, k) => {
-      const a = line[Math.max(0, k - 1)]!
-      const b = line[Math.min(n - 1, k + 1)]!
+      const a = line[way.loop && k === 0 ? n - 2 : Math.max(0, k - 1)]!
+      const b = line[way.loop && k === n - 1 ? 1 : Math.min(n - 1, k + 1)]!
       const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
       return { x: -(b.z - a.z) / l, z: (b.x - a.x) / l }
     })
@@ -411,10 +412,10 @@ function deckMesh(world: World): Mesh {
       const s = sides[k]!
       quad(at(k, off, lo0), at(k + 1, off, lo1), at(k + 1, off, hi), at(k, off, hi), [s.x * face, 0, s.z * face], color)
     }
-    /** Whether a point at the deck's edge lies inside another deck as high: no barrier there. */
+    /** Whether just beyond the deck's edge lies another deck as high: no barrier between the two. */
     const joined = (k: number, off: number) => {
       const p = at(k, off)
-      return decksAt(world, p[0], p[2]).some(d => Math.abs(d.y - way.y[k]!) < 1 && d.d < d.half - 0.5)
+      return decksAt(world, p[0], p[2]).some(d => Math.abs(d.y - way.y[k]!) < 1 && d.d < d.half - 0.05)
     }
     for (let k = 0; k < n - 1; k++) {
       const y0 = way.y[k]!
@@ -428,7 +429,7 @@ function deckMesh(world: World): Mesh {
       // Barriers along its edges where it is up, and down a highway's middle.
       for (const side of [1, -1]) {
         if (Math.min(y0, y1) < STEP * 0.6 && !way.median) continue
-        if (joined(k, (half - 0.2) * side) || joined(k + 1, (half - 0.2) * side)) continue
+        if (joined(k, (half + 0.3) * side) || joined(k + 1, (half + 0.3) * side)) continue
         const o = half * side
         const i = (half - 0.35) * side
         wall(k, o, 0, 0, 0.95, side, PARAPET)
@@ -465,8 +466,8 @@ function merge(a: Mesh, b: Mesh): Mesh {
   return { positions: join(a.positions, b.positions), normals: join(a.normals, b.normals), colors: join(a.colors, b.colors), indices }
 }
 
-/** What holds the decks up and where the highways go on unseen: pillars, tunnel mouths, islands out at sea. */
-function deckBoxes(world: World, boxes: Boxes, glow: Boxes) {
+/** What holds the decks up: pillars, with a head under the deck. */
+function deckBoxes(world: World, boxes: Boxes) {
   for (const p of world.pillars) {
     const wet = world.ground[Math.floor(p.z / TILE) * TILES + Math.floor(p.x / TILE)] === WATER
     const base = wet ? -3 : 0
@@ -474,39 +475,6 @@ function deckBoxes(world: World, boxes: Boxes, glow: Boxes) {
     // A head under the deck: across it for a pillar in the middle.
     if (p.r > 1) boxes.add(p.x, p.top - 1, p.z, 2.2, 1, HIGHWAY_HALF * 1.5, p.a, shade(CONCRETE, 0.92))
     else boxes.add(p.x, p.top - 0.7, p.z, 1.8, 0.7, 1.8, p.a, shade(CONCRETE, 0.92))
-  }
-  for (const way of world.highways) {
-    const n = way.line.length
-    if (!way.ends || n < 8) continue
-    for (const [end, kind] of [[0, way.ends[0]], [n - 1, way.ends[1]]] as const) {
-      const tip = way.line[end]!
-      const from = way.line[end === 0 ? 4 : n - 5]!
-      const a = Math.atan2(tip.z - from.z, tip.x - from.x)
-      const c = Math.cos(a)
-      const s = Math.sin(a)
-      const y = way.y[end]!
-      if (kind === 'island') {
-        // An island of rock and concrete, the road on it going down under the sea.
-        const back = 16
-        boxes.add(tip.x - c * back, -3, tip.z - s * back, 46, y + 2.9, way.half * 2 + 10, a, rgb('#8d8a80'))
-        boxes.add(tip.x - c * back, -3, tip.z - s * back, 50, 3.4, way.half * 2 + 16, a, SAND)
-        for (const side of [1, -1]) boxes.ball(tip.x - c * (back - 18) - s * (way.half + 6) * side, -1, tip.z - s * (back - 18) + c * (way.half + 6) * side, 7, 3.5, 5, a, rgb('#6f6b62'))
-      }
-      // The tunnel's mouth: a wall across the road, dark inside, lit along its roof.
-      const mx = tip.x + c * 1.4
-      const mz = tip.z + s * 1.4
-      boxes.add(mx, y - 0.5, mz, 3, 9.5, way.half * 2 + 6, a, shade(CONCRETE, 0.85))
-      boxes.add(mx, y + 9, mz, 3.4, 0.6, way.half * 2 + 6.4, a, PARAPET)
-      boxes.add(tip.x + c * 1.2, y + 0.05, tip.z + s * 1.2, 3.4, 5.8, way.half * 2 - 1, a, BLACK)
-      boxes.add(tip.x - c * 0.6, y + 5.9, tip.z - s * 0.6, 0.3, 0.6, way.half * 2 - 1, a, rgb('#ffb84a'), 1, GLOW)
-      glow.add(tip.x - c * 4, y + 0.2, tip.z - s * 4, 10, 0.01, way.half * 2, a, rgb('#ffb84a'), 0.5, POOL)
-      // The dark going in, darker the further.
-      for (let k = 0; k < 4; k++) boxes.add(tip.x - c * (1.5 + k * 2.2), Math.max(0.11, y) + 0.04 + k * 0.001, tip.z - s * (1.5 + k * 2.2), 2.2, 0.02, way.half * 2 - 0.8, a, mix(BLACK, DECK_TOP, k * 0.22))
-      if (kind === 'tunnel') {
-        // The hill over and behind it, closing round the cut.
-        boxes.ball(tip.x + c * 17, y - 5, tip.z + s * 17, 28, 17, way.half * 2 + 26, a, hillColor(12))
-      }
-    }
   }
 }
 
@@ -711,6 +679,8 @@ function lamps(world: World, solid: Boxes, glow: Boxes) {
           const off = (ROAD / 2 + 0.7) * side
           const x = at.x + di * t - dj * off
           const z = at.z + dj * t + di * off
+          // Not under the highway: its own light falls there.
+          if (decksAt(world, x, z, 2.5).length) continue
           lamp(x, z, Math.atan2(di * side, -dj * side), 2.2)
         }
       }

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { notForGame, useTouchScreen } from '../controls'
-import { useGamePaused, type GameProps, type GameResult } from '../registry'
+import { useGamePaused, type GameProps, type GameResult, gameSwitch, setGameSwitch } from '../registry'
 import { cameraHeight, cityScene, GIVER_COLORS, GUN_COLORS, lightAt, movingBoxes, SHOP_COLOR } from './draw'
 import { Boxes, camera, Renderer } from './engine'
 import { ARMED, BREATH, hourOf, buy, trainCars, GUNS, NO_CONTROLS, WEAPONS, type Weapon, newCity, objective, PLAYER_HP, playerAt, playerCar, speedOf, starsOf, step, type CityEvent, type Controls, type Giver, type MissionKind } from './sim'
@@ -56,7 +56,8 @@ const RIGHT = ['ArrowRight', 'd', 'D']
 const ENTER = ['e', 'E', 'Enter']
 const FIRE = ['f', 'F']
 const SWAP = ['q', 'Q']
-const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...ENTER, ...FIRE, ...SWAP, ' ', 'Shift', '1', '2', '3'])
+const CAMERA_KEYS = ['c', 'C']
+const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...ENTER, ...FIRE, ...SWAP, ...CAMERA_KEYS, ' ', 'Shift', '1', '2', '3'])
 let jumpPressed = false
 let swapPressed = false
 /** The weapon in hand shown: a tap or Q goes to the next one. */
@@ -79,12 +80,22 @@ function onKey(event: KeyboardEvent) {
     if (ENTER.includes(event.key) && !event.repeat) enterPressed = true
     if (event.key === ' ' && !event.repeat) jumpPressed = true
     if (SWAP.includes(event.key) && !event.repeat) swapPressed = true
+    if (CAMERA_KEYS.includes(event.key) && !event.repeat) toggleCamera()
     const digit = ['1', '2', '3'].indexOf(event.key)
     if (digit >= 0 && !event.repeat && city.shop) shopBuy(GUNS[digit]!)
     held.add(keyOf(event.key))
   } else {
     held.delete(keyOf(event.key))
   }
+}
+/**
+ * Which camera: one that turns after the player, tilted to look ahead (the default), or the one
+ * that always faces north from nearly straight above. Kept as the game's setting on this device.
+ */
+const fixedCamera = ref(gameSwitch('city', 'fixedCamera'))
+function toggleCamera() {
+  fixedCamera.value = !fixedCamera.value
+  setGameSwitch('city', 'fixedCamera', fixedCamera.value)
 }
 /** The 🚗 button: in or out at the next step. */
 function pressEnter() {
@@ -98,7 +109,8 @@ const keyOf = (key: string) => (key.length === 1 ? key.toLowerCase() : key)
 const any = (keys: string[]) => keys.some(key => held.has(keyOf(key)))
 
 /** The stick under the left thumb: where it went down and how far it has moved since, −1 to 1 each way. */
-const stick = reactive({ active: false, pointer: -1, ox: 0, oy: 0, x: 0, y: 0 })
+/** The thumb stick: where it was put down, how far it is pushed, and which way the screen faced then (it keeps to that). */
+const stick = reactive({ active: false, pointer: -1, ox: 0, oy: 0, x: 0, y: 0, yaw: -Math.PI / 2 })
 const STICK = 48
 const fireHeld = ref(false)
 const sprintHeld = ref(false)
@@ -120,7 +132,7 @@ function onStickDown(event: PointerEvent) {
   if (stick.active) return
   ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
   const box = stage.value!.getBoundingClientRect()
-  Object.assign(stick, { active: true, pointer: event.pointerId, ox: event.clientX - box.left, oy: event.clientY - box.top, x: 0, y: 0 })
+  Object.assign(stick, { active: true, pointer: event.pointerId, ox: event.clientX - box.left, oy: event.clientY - box.top, x: 0, y: 0, yaw: look.yaw })
 }
 function onStickMove(event: PointerEvent) {
   if (!stick.active || event.pointerId !== stick.pointer) return
@@ -135,6 +147,13 @@ function onStickMove(event: PointerEvent) {
 function onStickUp(event: PointerEvent) {
   if (event.pointerId !== stick.pointer) return
   Object.assign(stick, { active: false, pointer: -1, x: 0, y: 0 })
+}
+
+/** The stick's push on the ground: up on it is the way the screen faced when it was put down. */
+function stickToWorld() {
+  const fx = Math.cos(stick.yaw)
+  const fz = Math.sin(stick.yaw)
+  return { x: -fz * stick.x - fx * stick.y, z: fx * stick.x - fz * stick.y }
 }
 
 function controls(): Controls {
@@ -152,11 +171,12 @@ function controls(): Controls {
     const armed = !!car && ARMED(car.kind)
     result.handbrake = held.has(' ') || (fireHeld.value && !armed)
     if (armed) result.fire = any(FIRE) || fireHeld.value || mouseFire
-    if (stick.active) result.heading = { x: stick.x, z: stick.y }
+    if (stick.active) result.heading = stickToWorld()
   } else {
     if (stick.active) {
-      result.moveX = stick.x
-      result.moveZ = stick.y
+      const move = stickToWorld()
+      result.moveX = move.x
+      result.moveZ = move.z
     }
     result.fire = any(FIRE) || fireHeld.value || mouseFire
     result.sprint = held.has('Shift') || sprintHeld.value
@@ -171,24 +191,44 @@ function controls(): Controls {
 let renderer: Renderer | undefined
 /** What moves, drawn anew each frame: solid, see-through, and light thrown on the ground. */
 const scene = { solid: new Boxes(1024), see: new Boxes(256), glow: new Boxes(256) }
-const look = { x: playerAt(city).x, z: playerAt(city).z, h: 30 }
+/**
+ * The camera: high over the player and tilted, turned the way they go, so that what lies ahead
+ * fills the screen. [yaw] is the way up the screen faces on the ground; it swings round after a
+ * car as it turns, more slowly after one on foot.
+ */
+const look = { x: playerAt(city).x, z: playerAt(city).z, h: 30, yaw: -Math.PI / 2 }
 
 function render() {
   if (!renderer || !canvas.value) return
   const at = playerAt(city)
   const car = playerCar(city)
-  // A little ahead of a moving car, so there is time to see what comes.
-  const lead = car ? 0.55 : 0
-  const tx = at.x + (car?.vx ?? 0) * lead
-  const tz = at.z + (car?.vz ?? 0) * lead
-  look.x += (tx - look.x) * 0.12
-  look.z += (tz - look.z) * 0.12
+  const speed = car ? speedOf(car) : Math.hypot(city.player.vx, city.player.vz)
+  // Turned after the car once it gets going (forwards; backing up it holds still), after one on foot while they walk.
+  const heading = car ? car.a : city.player.a
+  const forwards = car ? car.vx * Math.cos(car.a) + car.vz * Math.sin(car.a) > 0 : true
+  if (fixedCamera.value) {
+    // North up, always.
+    look.yaw += Math.atan2(Math.sin(-Math.PI / 2 - look.yaw), Math.cos(-Math.PI / 2 - look.yaw)) * 0.2
+  } else if (speed > (car ? 2 : 0.5) && forwards) {
+    const off = Math.atan2(Math.sin(heading - look.yaw), Math.cos(heading - look.yaw))
+    look.yaw += off * (car ? Math.min(0.09, 0.025 + speed * 0.002) : 0.025)
+  }
+  const fx = Math.cos(look.yaw)
+  const fz = Math.sin(look.yaw)
   look.h += (cameraHeight(city) - look.h) * 0.04
+  // Looking ahead of the player, more ahead of a car the faster it goes; from above, a little ahead of a moving car.
+  const lead = fixedCamera.value ? 0 : look.h * 0.22 + (car ? Math.min(9, speed * 0.22) : 0)
+  const tx = at.x + fx * lead + (fixedCamera.value ? (car?.vx ?? 0) * 0.55 : 0)
+  const tz = at.z + fz * lead + (fixedCamera.value ? (car?.vz ?? 0) * 0.55 : 0)
+  look.x += (tx - look.x) * 0.14
+  look.z += (tz - look.z) * 0.14
   const aspect = canvas.value.width / canvas.value.height
-  const matrix = camera([look.x, look.h, look.z + look.h * 0.28], [look.x, 0, look.z], aspect)
+  const back = look.h * (fixedCamera.value ? 0.28 : 0.56)
+  const eye = [look.x - fx * back, look.h, look.z - fz * back] as const
+  const matrix = camera(eye, [look.x, 0, look.z], aspect, 0.8, [fx, fz])
   const light = lightAt(hourOf(city))
   movingBoxes(city, scene, look, look.h * 1.6 + 20, light)
-  renderer.draw(matrix, scene, light, city.time)
+  renderer.draw(matrix, scene, light, city.time, [at.x, (car ? car.lv : city.player.lv) + 1, at.z], eye)
 }
 
 /** A map in a corner: the land about the player, the police, and where to go, an arrow at the edge when it is off the map. */
@@ -274,14 +314,23 @@ function drawMap() {
   mapBase ??= baseMap(ratio)
   const scale = MAP_SCALE * ratio
   const at = playerAt(city)
-  // The window of the map round the player.
-  const left = at.x * scale - px / 2
-  const top = at.z * scale - px / 2
+  // The map round the player, turned as the view is: the way the screen faces, up.
+  const turn = -(look.yaw + Math.PI / 2)
+  const c = Math.cos(turn)
+  const sn = Math.sin(turn)
   context.fillStyle = '#2b6f9e'
   context.fillRect(0, 0, px, px)
-  context.drawImage(mapBase, -left, -top)
+  context.save()
+  context.translate(px / 2, px / 2)
+  context.rotate(turn)
+  context.drawImage(mapBase, -at.x * scale, -at.z * scale)
+  context.restore()
   const blink = Math.floor(city.time * 4) % 2 === 0
-  const toMap = (x: number, z: number) => [x * scale - left, z * scale - top] as const
+  const toMap = (x: number, z: number) => {
+    const dx = (x - at.x) * scale
+    const dz = (z - at.z) * scale
+    return [px / 2 + dx * c - dz * sn, px / 2 + dx * sn + dz * c] as const
+  }
   const dot = (x: number, z: number, color: string, size: number) => {
     const [mx, my] = toMap(x, z)
     context.fillStyle = color
@@ -307,7 +356,7 @@ function drawMap() {
   const angle = city.car >= 0 ? playerCar(city)!.a : city.player.a
   context.save()
   context.translate(px / 2, px / 2)
-  context.rotate(angle)
+  context.rotate(angle + turn)
   context.fillStyle = '#ffffff'
   context.strokeStyle = '#000000'
   context.lineWidth = ratio
@@ -564,6 +613,14 @@ const heartsLeft = computed(() => Array.from({ length: city.rules.lives }, (_, k
 
       <!-- The map, bottom right; the speed above it when driving. -->
       <div class="pointer-events-none absolute right-2 bottom-2 grid justify-items-end gap-1" :class="coarse ? 'bottom-auto! top-20' : ''">
+        <button
+          type="button"
+          class="pointer-events-auto border-2 border-black bg-black/60 px-1 text-xs leading-tight text-white"
+          :aria-label="t(fixedCamera ? 'games.city.camera.fixed' : 'games.city.camera.turning')"
+          :title="t(fixedCamera ? 'games.city.camera.fixed' : 'games.city.camera.turning')"
+          data-city-camera
+          @pointerdown.stop.prevent="toggleCamera"
+        >{{ fixedCamera ? '🧭' : '🎥' }}</button>
         <span v-if="hud.inCar" class="bg-black/55 px-1 font-mono text-xs text-white tabular-nums">{{ hud.mph }} km/h</span>
         <canvas ref="map" class="block border-2 border-black opacity-90" :style="{ width: `${MAP}px`, height: `${MAP}px` }" data-city-map />
       </div>

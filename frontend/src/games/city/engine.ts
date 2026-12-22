@@ -166,12 +166,27 @@ in vec3 vLocal;
 in vec3 vSize;
 in float vMaterial;
 uniform float time;
+uniform float cut;
+uniform vec3 focus;
+uniform vec3 eye;
 out vec4 outColor;
 ${LIGHTING}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec3 base = vColor.rgb;
   float m = vMaterial;
+  if (cut > 0.5 && vWorld.y > 1.6) {
+    // Cut away what stands between the camera and the one it follows: near the line between the
+    // two and above it, a hole that widens towards the camera.
+    vec2 toEye = eye.xz - focus.xz;
+    vec2 rel = vWorld.xz - focus.xz;
+    float t = dot(rel, toEye) / max(dot(toEye, toEye), 0.001);
+    if (t > -0.08 && t < 1.0) {
+      float side = length(rel - toEye * max(t, 0.0));
+      float line = focus.y + (eye.y - focus.y) * max(t, 0.0);
+      if (side < 3.5 + t * 6.0 && vWorld.y > line - 2.5 - t * 5.0) discard;
+    }
+  }
   if (m > 3.5 && m < 5.5 || m > 6.5) {
     // Light on the ground: only its top, fading out from its middle (a pool) or ahead (a beam).
     if (vNormal.y < 0.5) discard;
@@ -372,7 +387,7 @@ export class Renderer {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, stencil: true })
     if (!gl) throw new Error('no webgl2')
     this.gl = gl
-    this.boxes = link(gl, VERTEX, FRAGMENT, ['view', 'sun', 'sunColor', 'ambient', 'night', 'time'])
+    this.boxes = link(gl, VERTEX, FRAGMENT, ['view', 'sun', 'sunColor', 'ambient', 'night', 'time', 'cut', 'focus', 'eye'])
     this.mesh = link(gl, MESH_VERTEX, MESH_FRAGMENT, ['view', 'sun', 'sunColor', 'ambient', 'night', 'shadow'])
     this.shapes = shapes().map(({ vertices, indices }) => {
       const buffer = gl.createBuffer()!
@@ -475,8 +490,11 @@ export class Renderer {
     this.upload(this.fixedSee, see)
   }
 
-  /** One frame in the light of [light], at [time] seconds. */
-  draw(matrix: Float32Array, frame: Frame, light: Light, time: number) {
+  /**
+   * One frame in the light of [light], at [time] seconds. What stands still between the camera at
+   * [eye] and the one it follows at [focus] is cut away, so they are never hidden.
+   */
+  draw(matrix: Float32Array, frame: Frame, light: Light, time: number, focus?: readonly [number, number, number], eye?: readonly [number, number, number]) {
     const gl = this.gl
     const canvas = gl.canvas as HTMLCanvasElement
     gl.viewport(0, 0, canvas.width, canvas.height)
@@ -503,7 +521,13 @@ export class Renderer {
     // Everything standing, still and moving.
     setLight(this.boxes)
     gl.uniform1f(this.boxes.uniforms.time!, time)
+    gl.uniform1f(this.boxes.uniforms.cut!, focus && eye ? 1 : 0)
+    if (focus && eye) {
+      gl.uniform3f(this.boxes.uniforms.focus!, ...focus)
+      gl.uniform3f(this.boxes.uniforms.eye!, ...eye)
+    }
     this.drawBatch(this.fixed)
+    gl.uniform1f(this.boxes.uniforms.cut!, 0)
     this.upload(this.moving, frame.solid)
     this.drawBatch(this.moving)
     gl.enable(gl.BLEND)
@@ -563,19 +587,19 @@ function link(gl: WebGL2RenderingContext, vertex: string, fragment: string, unif
   return { program, uniforms: Object.fromEntries(uniforms.map(name => [name, gl.getUniformLocation(program, name)])) }
 }
 
-/** A camera at [eye] looking at [at], north (−z) up on the screen: projection times view, column-major. */
-export function camera(eye: readonly [number, number, number], at: readonly [number, number, number], aspect: number, fov = 0.8): Float32Array {
+/** A camera at [eye] looking at [at], [ahead] (on the ground) up on the screen: projection times view, column-major. */
+export function camera(eye: readonly [number, number, number], at: readonly [number, number, number], aspect: number, fov = 0.8, ahead: readonly [number, number] = [0, -1]): Float32Array {
   const f = 1 / Math.tan(fov / 2)
   const near = 1
   const far = 700
   const projection = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]
-  // The view: forward from the eye to the target, up as near to north as it can be.
+  // The view: forward from the eye to the target, up as near to [ahead] as it can be.
   let zx = eye[0] - at[0]
   let zy = eye[1] - at[1]
   let zz = eye[2] - at[2]
   let length = Math.hypot(zx, zy, zz)
   zx /= length; zy /= length; zz /= length
-  const up = [0, 0, -1]
+  const up = [ahead[0], 0, ahead[1]]
   let xx = up[1]! * zz - up[2]! * zy
   let xy = up[2]! * zx - up[0]! * zz
   let xz = up[0]! * zy - up[1]! * zx

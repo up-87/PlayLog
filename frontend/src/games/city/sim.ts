@@ -879,7 +879,8 @@ function cruise(city: City, car: Car, dt: number) {
   if (along > span - 4) {
     // At a crossing where a road leads up onto the highway: now and then up it goes (not on the way to work).
     if (car.driver === 'civ' && car.kind !== 'police') {
-      const k = city.world.links.findIndex(l => !l.exit && l.node[0] === route.to[0] && l.node[1] === route.to[1])
+      // Only a way on that leads on from where it comes, not one back the way it came.
+      const k = city.world.links.findIndex(l => !l.exit && l.node[0] === route.to[0] && l.node[1] === route.to[1] && (l.path[1]!.x - l.path[0]!.x) * Math.cos(car.a) + (l.path[1]!.z - l.path[0]!.z) * Math.sin(car.a) > -0.2)
       if (k >= 0 && !car.goal && city.random.next() < 0.45 && city.cars.filter(c => c.track).length < 12) {
         car.route = undefined
         car.track = { road: city.world.links[k]!.road, link: k, at: 0, dir: 1, lane: 0 }
@@ -1318,18 +1319,12 @@ function roadblock(city: City, car: Car) {
 /** The lane a car on the highway keeps to, by its [lane]: the fast one inside, the slow one out. */
 export const HIGHWAY_LANES = HIGHWAY_LANES_AT
 
-/** Where a highway's line goes into its tunnel at [end] (0 or its last point), it comes out of the other: the point to come out at, going the same way. */
-export function tunnelExit(world: World, road: number, end: number): { k: number; dir: 1 | -1 } {
-  const n = world.highways[road]!.line.length
-  return end === 0 ? { k: n - 6, dir: -1 } : { k: 5, dir: 1 }
-}
-
-/** Puts a car out of a tunnel on highway [road] at point [k], going [dir], in lane [lane], at the speed it had. */
-export function outOfTunnel(city: City, car: Car, road: number, k: number, dir: 1 | -1, lane: 0 | 1) {
+/** Puts a car on highway [road] at point [k], going [dir], in lane [lane], at the speed it had. */
+export function onHighway(city: City, car: Car, road: number, k: number, dir: 1 | -1, lane: 0 | 1) {
   const way = city.world.highways[road]!
   const p = way.line[k]!
-  const q = way.line[k + dir]!
-  const a = Math.atan2(q.z - p.z, q.x - p.x)
+  const q = way.line[k + dir] ?? way.line[k - dir]!
+  const a = Math.atan2(q.z - p.z, q.x - p.x) + (way.line[k + dir] ? 0 : Math.PI)
   const off = HIGHWAY_LANES[lane]
   const speed = Math.max(8, speedOf(car))
   car.x = p.x - Math.sin(a) * off
@@ -1341,9 +1336,9 @@ export function outOfTunnel(city: City, car: Car, road: number, k: number, dir: 
 }
 
 /**
- * A driver along a highway or a way on or off it: keeping its lane, fast on the highway. Off a
- * ramp at its foot it turns into the streets; up a ramp at its top it merges into the slow lane.
- * Into a tunnel at the highway's end, out of the one at its other end.
+ * A driver along a highway or a way on or off it: keeping its lane, fast on the highway, round and
+ * round its ring. Off it, slowing down along the lane beside it and down the ramp, it turns into the
+ * street at its foot; up a ramp it speeds up along the lane beside the highway and merges into the slow lane.
  */
 function highway(city: City, car: Car, dt: number) {
   const { world } = city
@@ -1353,7 +1348,9 @@ function highway(city: City, car: Car, dt: number) {
   if (!way) { car.track = undefined; return }
   const line = link ? link.path : way.line
   const n = line.length
-  const wrap = (k: number) => Math.max(0, Math.min(n - 1, k))
+  // Round a ring the last point is the first again.
+  const loop = !link && way.loop
+  const wrap = (k: number) => (loop ? (((k % (n - 1)) + (n - 1)) % (n - 1)) : Math.max(0, Math.min(n - 1, k)))
   const dir = link ? 1 : track.dir
   const off = link ? 0 : HIGHWAY_LANES[track.lane]
   // The nearest point, looked for close to where it was.
@@ -1382,27 +1379,26 @@ function highway(city: City, car: Car, dt: number) {
     for (let k = 0; k < world.links.length; k++) {
       const exit = world.links[k]!
       if (!exit.exit || exit.road !== track.road || exit.dir !== dir || track.seen === k) continue
-      if (!((exit.at - was) * dir >= 0 && (exit.at - best) * dir <= 0)) continue
+      // Passed between the point it was at and the one it is at now, round the ring too.
+      const step = loop ? wrap((best - was) * dir) : (best - was) * dir
+      const since = loop ? wrap((exit.at - was) * dir) : (exit.at - was) * dir
+      if (step < 0 || since < 0 || since > step || step > n / 2) continue
       track.seen = k
       if (city.random.next() < (car.goal ? 0.6 : 0.4)) {
         car.track = { road: track.road, link: k, at: 0, dir: 1, lane: 0 }
         return highway(city, car, dt)
       }
     }
-    // Into the tunnel: out at the other end.
-    if (best + dir * 3 < 0 || best + dir * 3 >= n) {
-      const out = tunnelExit(world, track.road, dir < 0 ? 0 : n - 1)
-      outOfTunnel(city, car, track.road, out.k, out.dir, track.lane)
-      track.at = out.k
-      track.seen = undefined
-      return
-    }
   }
   const ahead = line[wrap(best + dir * 3)]!
   const next = line[wrap(best + dir * 4)]!
   const a = Math.atan2(next.z - ahead.z, next.x - ahead.x)
   const target = { x: ahead.x - Math.sin(a) * off, z: ahead.z + Math.cos(a) * off }
-  let want = link ? Math.min(car.pace, 9) : car.pace * (track.lane ? 1.55 : 1.85)
+  // Along a way off, slowing down from highway speed to a street's; along a way on, speeding up to it.
+  const fast = car.pace * 1.55
+  const slow = Math.min(car.pace, 9)
+  const along = best / Math.max(1, n - 1)
+  let want = link ? (link.exit ? fast + (slow - fast) * Math.min(1, along * 1.6) : slow + (fast - slow) * Math.min(1, Math.max(0, along - 0.35) * 1.8)) : car.pace * (track.lane ? 1.55 : 1.85)
   if (blocked(city, car, link ? 10 : 16)) {
     // Stuck behind someone slower on the highway: over into the other lane, if it is clear.
     if (!link && city.random.next() < dt * 2) {
@@ -1416,28 +1412,6 @@ function highway(city: City, car: Car, dt: number) {
     want = 0
   }
   steerTo(city, car, target, want, dt)
-}
-
-/** The player driving into a highway's tunnel comes out of the one at its other end, in the lane they were in. */
-function tunnels(city: City) {
-  const car = playerCar(city)
-  if (!car || car.kind === 'boat' || (car.alt ?? 0) > 1) return
-  city.world.highways.forEach((way, road) => {
-    const n = way.line.length
-    for (const end of [0, n - 1]) {
-      const tip = way.line[end]!
-      if (distance(car, tip) > 11 || Math.abs(car.lv - way.y[end]!) > 2) continue
-      const from = way.line[end === 0 ? 4 : n - 5]!
-      const ox = tip.x - from.x
-      const oz = tip.z - from.z
-      if (car.vx * ox + car.vz * oz <= 0) continue
-      const out = tunnelExit(city.world, road, end)
-      // Which lane: by which side of the middle it was on.
-      const aside = Math.abs(-(car.x - tip.x) * oz + (car.z - tip.z) * ox) / (Math.hypot(ox, oz) || 1)
-      outOfTunnel(city, car, road, out.k, out.dir, aside < 3.7 ? 0 : 1)
-      return
-    }
-  })
 }
 
 /** Once off the highway's way, a car carries on as street traffic would. */
@@ -1964,7 +1938,6 @@ export function step(city: City, controls: Controls, dt: number) {
   }
   escalate(city, dt)
   fireCalls(city, dt)
-  tunnels(city)
   bumpCars(city)
   runTrain(city, dt)
   for (const p of city.people) updatePerson(city, p, dt)
@@ -2551,7 +2524,7 @@ function populate(city: City) {
   if (city.world.highways.length && city.cars.filter(car => car.track).length < 8 && random.next() < 0.25) {
     const road = random.int(city.world.highways.length)
     const way = city.world.highways[road]!
-    const k = 8 + random.int(Math.max(1, way.line.length - 16))
+    const k = random.int(way.line.length - 1)
     const p = way.line[k]!
     const d = distance(p, at)
     if (d > 50 && d < 105 && !city.cars.some(car => distance(car, p) < 14 && Math.abs(car.lv - way.y[k]!) < 2)) {
@@ -2559,7 +2532,7 @@ function populate(city: City) {
       const laneOf: 0 | 1 = random.next() < 0.5 ? 0 : 1
       const car = addCar(city, random.pick(['compact', 'sedan', 'sedan', 'van', 'sports'] as const), p.x, p.z, 0, 'civ', random.pick(CIVIL_COLORS))
       car.pace = 12 + random.next() * 3
-      outOfTunnel(city, car, road, k, dir, laneOf)
+      onHighway(city, car, road, k, dir, laneOf)
       car.track = { road, link: -1, at: k, dir, lane: laneOf }
       car.vx *= 18 / speedOf(car)
       car.vz *= 18 / speedOf(car)
