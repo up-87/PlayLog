@@ -255,6 +255,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'vault', kind: 'strategy', icon: '🐹', seeded: true, saves: true, load: () => import('./vault/VaultGame.vue') },
   // A dollhouse to explore without hurry or end: things to tap, a family to move about, stickers to find; kept on the device.
   { id: 'dollhouse', kind: 'puzzle', icon: '🏠', seeded: false, saves: true, load: () => import('./dollhouse/DollhouseGame.vue') },
+  // Three armies fighting in real time over a map of bases that fill up with soldiers: blue against red and yellow.
+  { id: 'takeover', kind: 'strategy', icon: '🚩', seeded: true, load: () => import('./takeover/TakeoverGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },
