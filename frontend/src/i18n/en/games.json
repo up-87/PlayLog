@@ -5111,6 +5111,145 @@
       "happy": "ORP! ORP!"
     }
   },
+  "kernel": {
+    "name": "Kernel Quest",
+    "description": "A top-down adventure inside a computer. Null split the Kernel chip into three and hid them in the sectors under the Grid. Boot up as Echo, a small recovery program with a blade of light, and put the Kernel back together.",
+    "keys": "Arrows/WASD move · Space/J blade & talk · X/K tool · C next tool · Enter map",
+    "menuHint": "◀ ▶ or C: choose the tool for B",
+    "result": "The Grid boots again · {time} · crashed {deaths}×",
+    "touch": {
+      "blade": "Blade, talk, open",
+      "item": "Use the tool",
+      "next": "Next tool",
+      "map": "Map"
+    },
+    "guide": {
+      "goal": "Win back the three chips of the Kernel (Logic, Memory and Power) from the three sectors under the Grid, open the Kernel's seal with them and delete Null.",
+      "how": "You are Echo, a recovery program. Sudo, in the booth in the Boot Plaza, gives you the blade; at full strength it also fires a beam. Each sector hides keys, a master and a tool that opens the way on: the ping flies out and back, lights nodes, dazes foes and fetches bits; fork bombs crack walls and corrupted chips; the pointer pulls you across data streams to ports. Push blocks onto switches, light every node and delete every foe to open gates. Bits buy repairs and bombs at the Bazaar. The Grid keeps a few secrets. Your journey is kept at every door.",
+      "easy": "Four cells, foes hit softly, many cells to pick up, and you reboot with full cells.",
+      "medium": "Three cells, as the Grid means it.",
+      "hard": "Three cells, every hit takes half a cell more, and repairs are rare."
+    },
+    "names": {
+      "sudo": "Sudo",
+      "vendor": "Vendor.exe",
+      "archivist": "The Archivist",
+      "null": "Null"
+    },
+    "areas": {
+      "over": "The Grid",
+      "cache": "Sector 1: The Cache",
+      "archive": "Sector 2: The Archive",
+      "firewall": "Sector 3: The Firewall",
+      "kernel": "The Kernel"
+    },
+    "places": {
+      "archiveYard": "Archive Yard",
+      "towers": "Server Towers",
+      "kernelIsle": "Kernel Isle",
+      "firewallYard": "Burnt Circuits",
+      "firewallGate": "Firewall Gate",
+      "junk": "Junk Fields",
+      "crossroads": "Crossroads",
+      "plaza": "Boot Plaza",
+      "traces": "East Traces",
+      "bazaar": "The Bazaar",
+      "lost": "Lost Sector",
+      "cacheGate": "Cache Gate",
+      "stream": "Data Stream",
+      "southField": "South Board",
+      "spring": "Data Spring",
+      "cache": "The Cache",
+      "archive": "The Archive",
+      "firewall": "The Firewall",
+      "kernel": "The Kernel"
+    },
+    "itemNames": {
+      "blade": "Blade",
+      "ping": "Ping",
+      "bombs": "Fork bombs",
+      "pointer": "Pointer"
+    },
+    "intro": {
+      "1": "Deep in the machine lies the Grid, and at its heart the Kernel: one chip of three cores, Logic, Memory and Power, that keeps every program running.",
+      "2": "Then came Null, a daemon that wants every value set to zero. It split the Kernel into three chips and hid them in the sectors under the Grid. Programs freeze. Screens go dark.",
+      "3": "Sudo, the oldest process of all, has booted a fresh one: you, Echo. Find Sudo's booth, here in the Boot Plaza, on the left."
+    },
+    "sudo": {
+      "first1": "Echo! You booted. Good. I am Sudo, and I am far too old to run through sectors myself.",
+      "first2": "Null broke the Kernel into three chips: Logic in the Cache, Memory in the Archive, Power behind the Firewall. Bring them to the seal on Kernel Isle, north of here.",
+      "first3": "You will not get far unarmed down there. Here: the oldest command I know, compiled into a blade.",
+      "cache": "The Cache is south-west: west to the Crossroads, then south. Hold the blade ready, and swing it at full strength to send a beam.",
+      "ping": "A ping! The Archive in the north-west is shut behind a gate. Its node sits in a pool of data — ping it from the shore.",
+      "bombs": "Fork bombs. The Firewall lies north-east, past the Bazaar, behind a row of corrupted chips. Blow them apart.",
+      "pointer": "The pointer will take you to any port across a stream. Bring all three chips home — the Kernel waits on its island.",
+      "kernel": "All three! Go to Kernel Isle, open the seal, and end Null. I'll keep the lights on."
+    },
+    "archivist": {
+      "hello": "Welcome, little process. I keep what everyone else forgot.",
+      "ping": "Old records say the Cache's tool answers anything that listens, and flies back to the one who sent it.",
+      "bombs": "In the Archive, they say, there is a tool that forks itself until the walls give way. Cracked walls sound hollow when you pass.",
+      "pointer": "Somewhere behind the Firewall lies a pointer. It knows the address of every port, and takes you there.",
+      "chips": "There is a stream in the south with a little island in it, and a pool in the spring with a node in it. And in the Lost Sector, a chip that isn't quite right.",
+      "kernel": "Three chips. I never thought I would write that in the records. Go."
+    },
+    "shop": {
+      "hello": "VENDOR.EXE ONLINE. Buy something. You have {bits} bits.",
+      "repair": "Repair — refills every cell ({price} bits)",
+      "bombs": "Ten fork bombs ({price} bits)",
+      "cell": "Extra cell — one more cell ({price} bits)",
+      "leave": "Nothing, thanks",
+      "bye": "LOGGING OFF. Come again.",
+      "poor": "INSUFFICIENT BITS. Delete some junk files and come back.",
+      "bought": {
+        "repair": "REPAIR COMPLETE. All cells green.",
+        "bombs": "Ten fork bombs. Do not fork them indoors. Well — do.",
+        "cell": "One more cell installed. Do not let it go to waste."
+      }
+    },
+    "items": {
+      "blade": "You got the Blade! Press A (Space or J) to swing it. At full strength it sends a beam ahead.",
+      "ping": "You got the Ping! Press B (X or K) to send it out. It lights nodes, dazes foes and brings back what it touches.",
+      "bombs": "You got Fork Bombs! Press B to set one down. They crack walls and break corrupted chips.",
+      "pointer": "You got the Pointer! Press B to fire it at a port and be pulled across, over streams and voids.",
+      "key": "You found a key.",
+      "heart": "One more cell of integrity!",
+      "bits": "A cache of 50 bits!"
+    },
+    "chips": {
+      "logic": "You won back the Logic chip!",
+      "memory": "You won back the Memory chip!",
+      "power": "You won back the Power chip!",
+      "more": "{left} more to go. The sector shuts down behind you.",
+      "all": "All three chips! The seal on Kernel Isle is waiting."
+    },
+    "seal": {
+      "locked": "The Kernel's seal. Three slots, {chips} of them filled.",
+      "open": "The three chips click into place, and the seal falls away."
+    },
+    "signs": {
+      "plaza": "BOOT PLAZA. Kernel Isle: north. The Bazaar: east. The Cache: west, then south.",
+      "bazaar": "THE BAZAAR. Repairs, fork bombs, rumours. The Firewall: north, behind the corrupted chips."
+    },
+    "bosses": {
+      "overflow": "Overflow",
+      "crawler": "The Crawler",
+      "rootkit": "Rootkit",
+      "null": "Null"
+    },
+    "null": {
+      "1": "So Sudo sent a recovery program. How small. How hopeful.",
+      "2": "Every value goes back to zero in the end, Echo. Let me show you."
+    },
+    "ending": {
+      "1": "Null dissolves into empty bits. In the silence, the three chips begin to hum.",
+      "2": "Logic, Memory and Power lock together. The Kernel is whole, and the Grid boots again.",
+      "3": "Screens flicker on all over the machine. The Vendor shouts a sale. The Archivist writes a new record.",
+      "4": "And Sudo, in the booth in the Boot Plaza, finally gets some sleep. Thank you, Echo."
+    },
+    "again": "REBOOTING… The journey goes on from the last entrance.",
+    "noBlade": "Something hisses down there in the dark. Better not without a weapon — Sudo is waiting in the booth."
+  },
   "deep": {
     "name": "Signal Deep",
     "description": "Explore a research station lost under the ice. Every upgrade you find opens more of it, until you reach what grew in its reactor.",

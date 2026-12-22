@@ -243,6 +243,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, switches: ['fixedCamera'], load: () => import('./city/CityGame.vue') },
   // An island seen from above, a room at a time: three flames in three dungeons, built by hand, kept at every door.
   { id: 'lantern', kind: 'action', icon: '🏮', seeded: false, saves: true, load: () => import('./lantern/LanternGame.vue') },
+  // The same kind of journey inside a computer: three chips of the Kernel in three sectors under the Grid, built by hand, kept at every door.
+  { id: 'kernel', kind: 'action', icon: '💾', seeded: false, saves: true, load: () => import('./kernel/KernelGame.vue') },
   // A station under the ice, explored screen by screen: upgrades open the way, save stations keep it.
   { id: 'deep', kind: 'action', icon: '🛰️', seeded: false, saves: true, load: () => import('./deep/DeepGame.vue') },
   // A keep climbed in one night, stage by stage, with a whip: lives, continues, and points.

@@ -5111,6 +5111,145 @@
       "happy": "ORP! ORP!"
     }
   },
+  "kernel": {
+    "name": "Kernel Quest",
+    "description": "Ein Abenteuer von oben im Inneren eines Computers. Null hat den Kernel-Chip in drei Teile gespalten und in den Sektoren unter dem Grid versteckt. Starte als Echo, ein kleines Wiederherstellungsprogramm mit einer Klinge aus Licht, und setz den Kernel wieder zusammen.",
+    "keys": "Pfeile/WASD gehen · Leertaste/J Klinge & reden · X/K Werkzeug · C nächstes · Enter Karte",
+    "menuHint": "◀ ▶ oder C: das Werkzeug für B wählen",
+    "result": "Das Grid fährt wieder hoch · {time} · {deaths}× abgestürzt",
+    "touch": {
+      "blade": "Klinge, reden, öffnen",
+      "item": "Werkzeug benutzen",
+      "next": "Nächstes Werkzeug",
+      "map": "Karte"
+    },
+    "guide": {
+      "goal": "Hol die drei Chips des Kernels (Logik, Speicher und Energie) aus den drei Sektoren unter dem Grid zurück, öffne damit das Siegel des Kernels und lösche Null.",
+      "how": "Du bist Echo, ein Wiederherstellungsprogramm. Sudo in der Kabine auf dem Boot-Platz gibt dir die Klinge; bei voller Stärke schießt sie auch einen Strahl. Jeder Sektor birgt Schlüssel, einen Herrn und ein Werkzeug, das den Weg öffnet: Der Ping fliegt hin und zurück, entzündet Knoten, betäubt Gegner und holt Bits; Forkbomben sprengen rissige Wände und verseuchte Chips; der Pointer zieht dich über Datenströme zu Ports. Schieb Blöcke auf Schalter, entzünde jeden Knoten und lösche jeden Gegner, um Tore zu öffnen. Mit Bits kaufst du im Basar Reparaturen und Bomben. Das Grid hat ein paar Geheimnisse. Deine Reise wird an jeder Tür gesichert.",
+      "easy": "Vier Zellen, Gegner treffen sanft, viele Zellen zum Aufsammeln, und du startest mit vollen Zellen neu.",
+      "medium": "Drei Zellen, so wie das Grid es meint.",
+      "hard": "Drei Zellen, jeder Treffer kostet eine halbe Zelle mehr, und Reparaturen sind selten."
+    },
+    "names": {
+      "sudo": "Sudo",
+      "vendor": "Händler.exe",
+      "archivist": "Die Archivarin",
+      "null": "Null"
+    },
+    "areas": {
+      "over": "Das Grid",
+      "cache": "Sektor 1: Der Cache",
+      "archive": "Sektor 2: Das Archiv",
+      "firewall": "Sektor 3: Die Firewall",
+      "kernel": "Der Kernel"
+    },
+    "places": {
+      "archiveYard": "Archivhof",
+      "towers": "Servertürme",
+      "kernelIsle": "Kernel-Insel",
+      "firewallYard": "Verschmorte Platinen",
+      "firewallGate": "Firewall-Tor",
+      "junk": "Datenmüllfelder",
+      "crossroads": "Kreuzung",
+      "plaza": "Boot-Platz",
+      "traces": "Östliche Leiterbahnen",
+      "bazaar": "Der Basar",
+      "lost": "Verlorener Sektor",
+      "cacheGate": "Cache-Tor",
+      "stream": "Datenstrom",
+      "southField": "Südplatine",
+      "spring": "Datenquelle",
+      "cache": "Der Cache",
+      "archive": "Das Archiv",
+      "firewall": "Die Firewall",
+      "kernel": "Der Kernel"
+    },
+    "itemNames": {
+      "blade": "Klinge",
+      "ping": "Ping",
+      "bombs": "Forkbomben",
+      "pointer": "Pointer"
+    },
+    "intro": {
+      "1": "Tief in der Maschine liegt das Grid, und in seinem Herzen der Kernel: ein Chip aus drei Kernen, Logik, Speicher und Energie, der jedes Programm am Laufen hält.",
+      "2": "Dann kam Null, ein Daemon, der jeden Wert auf null setzen will. Er spaltete den Kernel in drei Chips und versteckte sie in den Sektoren unter dem Grid. Programme frieren ein. Bildschirme werden dunkel.",
+      "3": "Sudo, der älteste Prozess von allen, hat einen neuen gestartet: dich, Echo. Such Sudos Kabine, hier auf dem Boot-Platz, links."
+    },
+    "sudo": {
+      "first1": "Echo! Du bist hochgefahren. Gut. Ich bin Sudo, und ich bin viel zu alt, um selbst durch Sektoren zu rennen.",
+      "first2": "Null hat den Kernel in drei Chips zerbrochen: Logik im Cache, Speicher im Archiv, Energie hinter der Firewall. Bring sie zum Siegel auf der Kernel-Insel, nördlich von hier.",
+      "first3": "Unbewaffnet kommst du da unten nicht weit. Hier: der älteste Befehl, den ich kenne, zu einer Klinge kompiliert.",
+      "cache": "Der Cache liegt im Südwesten: nach Westen zur Kreuzung, dann nach Süden. Halt die Klinge bereit, und schwing sie bei voller Stärke, dann schießt sie einen Strahl.",
+      "ping": "Ein Ping! Das Archiv im Nordwesten liegt hinter einem Tor. Sein Knoten steht in einem Datenbecken – ping ihn vom Ufer aus an.",
+      "bombs": "Forkbomben. Die Firewall liegt im Nordosten, hinter dem Basar, hinter einer Reihe verseuchter Chips. Spreng sie.",
+      "pointer": "Der Pointer bringt dich über jeden Strom zu jedem Port. Bring alle drei Chips heim – der Kernel wartet auf seiner Insel.",
+      "kernel": "Alle drei! Geh zur Kernel-Insel, öffne das Siegel und mach Null ein Ende. Ich halte solange das Licht an."
+    },
+    "archivist": {
+      "hello": "Willkommen, kleiner Prozess. Ich bewahre auf, was alle anderen vergessen haben.",
+      "ping": "Alte Aufzeichnungen sagen, das Werkzeug des Caches antwortet allem, was lauscht, und fliegt zu dem zurück, der es schickte.",
+      "bombs": "Im Archiv, so heißt es, gibt es ein Werkzeug, das sich selbst teilt, bis die Wände nachgeben. Rissige Wände klingen hohl.",
+      "pointer": "Irgendwo hinter der Firewall liegt ein Pointer. Er kennt die Adresse jedes Ports und bringt dich hin.",
+      "chips": "Im Süden fließt ein Strom mit einer kleinen Insel darin, und in der Quelle steht ein Knoten in einem Becken. Und im Verlorenen Sektor liegt ein Chip, mit dem etwas nicht stimmt.",
+      "kernel": "Drei Chips. Ich hätte nie gedacht, dass ich das einmal in die Akten schreibe. Geh."
+    },
+    "shop": {
+      "hello": "HÄNDLER.EXE ONLINE. Kauf was. Du hast {bits} Bits.",
+      "repair": "Reparatur – füllt alle Zellen ({price} Bits)",
+      "bombs": "Zehn Forkbomben ({price} Bits)",
+      "cell": "Extrazelle – eine Zelle mehr ({price} Bits)",
+      "leave": "Nichts, danke",
+      "bye": "ABMELDUNG. Beehre uns bald wieder.",
+      "poor": "ZU WENIG BITS. Lösch ein paar Datenmüll-Dateien und komm wieder.",
+      "bought": {
+        "repair": "REPARATUR ABGESCHLOSSEN. Alle Zellen grün.",
+        "bombs": "Zehn Forkbomben. Nicht drinnen forken. Na gut – doch.",
+        "cell": "Eine Zelle mehr installiert. Verschwende sie nicht."
+      }
+    },
+    "items": {
+      "blade": "Du hast die Klinge! Drück A (Leertaste oder J) zum Schwingen. Bei voller Stärke schießt sie einen Strahl voraus.",
+      "ping": "Du hast den Ping! Drück B (X oder K), um ihn loszuschicken. Er entzündet Knoten, betäubt Gegner und bringt mit, was er berührt.",
+      "bombs": "Du hast Forkbomben! Drück B, um eine abzulegen. Sie sprengen rissige Wände und verseuchte Chips.",
+      "pointer": "Du hast den Pointer! Drück B, um ihn auf einen Port zu schießen und dich hinüberziehen zu lassen, über Ströme und Leere.",
+      "key": "Du hast einen Schlüssel gefunden.",
+      "heart": "Eine Zelle Integrität mehr!",
+      "bits": "Ein Cache mit 50 Bits!"
+    },
+    "chips": {
+      "logic": "Du hast den Logik-Chip zurück!",
+      "memory": "Du hast den Speicher-Chip zurück!",
+      "power": "Du hast den Energie-Chip zurück!",
+      "more": "Noch {left}. Hinter dir fährt der Sektor herunter.",
+      "all": "Alle drei Chips! Das Siegel auf der Kernel-Insel wartet."
+    },
+    "seal": {
+      "locked": "Das Siegel des Kernels. Drei Fassungen, {chips} davon belegt.",
+      "open": "Die drei Chips rasten ein, und das Siegel fällt."
+    },
+    "signs": {
+      "plaza": "BOOT-PLATZ. Kernel-Insel: Norden. Der Basar: Osten. Der Cache: Westen, dann Süden.",
+      "bazaar": "DER BASAR. Reparaturen, Forkbomben, Gerüchte. Die Firewall: Norden, hinter den verseuchten Chips."
+    },
+    "bosses": {
+      "overflow": "Overflow",
+      "crawler": "Der Crawler",
+      "rootkit": "Rootkit",
+      "null": "Null"
+    },
+    "null": {
+      "1": "Sudo schickt also ein Wiederherstellungsprogramm. Wie klein. Wie hoffnungsvoll.",
+      "2": "Am Ende geht jeder Wert auf null zurück, Echo. Ich zeig es dir."
+    },
+    "ending": {
+      "1": "Null zerfällt in leere Bits. In der Stille beginnen die drei Chips zu summen.",
+      "2": "Logik, Speicher und Energie greifen ineinander. Der Kernel ist ganz, und das Grid fährt wieder hoch.",
+      "3": "Überall in der Maschine flackern Bildschirme auf. Der Händler ruft einen Ausverkauf aus. Die Archivarin schreibt einen neuen Eintrag.",
+      "4": "Und Sudo, in der Kabine auf dem Boot-Platz, bekommt endlich etwas Schlaf. Danke, Echo."
+    },
+    "again": "NEUSTART … Die Reise geht am letzten Eingang weiter.",
+    "noBlade": "Da unten zischt etwas im Dunkeln. Besser nicht ohne Waffe – Sudo wartet in der Kabine."
+  },
   "deep": {
     "name": "Signal aus der Tiefe",
     "description": "Erkunde eine Forschungsstation, verloren unter dem Eis. Jedes Upgrade öffnet mehr von ihr – bis zu dem, was in ihrem Reaktor gewachsen ist.",
