@@ -5560,5 +5560,21 @@
       "medium": "Four cars, quicker drivers.",
       "hard": "Five cars, as fast as you."
     }
+  },
+  "horizon": {
+    "name": "Horizon Run",
+    "description": "A road racing toward the horizon in old-style 3D: it steers itself through its bends, you only move left and right round cones, barrels, rocks and trucks, ever faster, from day into sunset into night.",
+    "left": "Left",
+    "right": "Right",
+    "keys": "← → or A D move the car · or hold the left or right of the picture",
+    "best": "Best {score}",
+    "result": "{score} points · {distance} m · {orbs} orbs",
+    "guide": {
+      "goal": "Get as far as you can before your lives run out.",
+      "how": "The road follows its bends by itself and the car speeds up as it goes: you only move left and right, with ← and →, by holding the left or right of the picture, or with the buttons below it on a phone. Every row of cones, barrels, rocks and trucks leaves at least one lane free. Hitting one costs a life and most of your speed, and you are safe for a moment after. Blue orbs are worth 50 points, and yellow arrows boost you for two seconds, smashing through whatever is in the way. The grass slows you down. Each metre counts too; the day turns to sunset and then to night as you go, and the same code lays the same road.",
+      "easy": "Five lives, a gentler top speed, rows further apart.",
+      "medium": "Three lives, faster.",
+      "hard": "Three lives, the fastest road, rows close together."
+    }
   }
 }

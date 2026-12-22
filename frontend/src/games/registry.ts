@@ -267,6 +267,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'leap', kind: 'action', icon: '🌱', seeded: false, highScores: true, saves: true, load: () => import('./leap/LeapGame.vue') },
   // Little cars seen from above, three laps round a track dealt from the seed against bots; the best lap kept as a ghost.
   { id: 'laps', kind: 'action', icon: '🏎️', seeded: true, highScores: true, load: () => import('./laps/LapsGame.vue') },
+  // A road to the horizon drawn as a ground plane line by line: it steers itself, the car only dodges left and right.
+  { id: 'horizon', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./horizon/HorizonGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },

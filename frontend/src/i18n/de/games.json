@@ -5560,5 +5560,21 @@
       "medium": "Vier Autos, schnellere Fahrer.",
       "hard": "Fünf Autos, so schnell wie du."
     }
+  },
+  "horizon": {
+    "name": "Horizontfahrt",
+    "description": "Eine Straße rast dem Horizont entgegen, in 3D wie früher: sie lenkt sich selbst durch ihre Kurven, du weichst nur links und rechts Hütchen, Fässern, Felsen und Lastern aus, immer schneller, vom Tag in den Abend in die Nacht.",
+    "left": "Links",
+    "right": "Rechts",
+    "keys": "← → oder A D bewegen das Auto · oder links bzw. rechts aufs Bild drücken",
+    "best": "Bestwert {score}",
+    "result": "{score} Punkte · {distance} m · {orbs} Kugeln",
+    "guide": {
+      "goal": "Komm so weit wie möglich, bevor deine Leben aufgebraucht sind.",
+      "how": "Die Straße folgt ihren Kurven von selbst, und das Auto wird mit der Zeit schneller: du bewegst es nur nach links und rechts, mit ← und →, indem du links oder rechts aufs Bild drückst, oder mit den Knöpfen darunter auf dem Handy. Jede Reihe aus Hütchen, Fässern, Felsen und Lastern lässt mindestens eine Spur frei. Ein Treffer kostet ein Leben und den Großteil der Geschwindigkeit, danach bist du kurz geschützt. Blaue Kugeln zählen 50 Punkte, gelbe Pfeile geben zwei Sekunden Schub und brechen durch alles hindurch. Gras bremst. Jeder Meter zählt auch; der Tag wird zum Abend und dann zur Nacht, und derselbe Code legt dieselbe Straße.",
+      "easy": "Fünf Leben, gemächlichere Höchstgeschwindigkeit, Reihen weiter auseinander.",
+      "medium": "Drei Leben, schneller.",
+      "hard": "Drei Leben, die schnellste Straße, Reihen dicht hintereinander."
+    }
   }
 }
