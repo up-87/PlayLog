@@ -1,9 +1,9 @@
 import { sprite } from '../pixels'
-import { beds, DAY, FLOORS, SLOTS, type Critter, type Game, type Hat, type Room, type RoomKind } from './logic'
+import { beds, DAY, DIG, explorers, diggers, FLOORS, gateMax, OUT, SLOTS, type Critter, type Foe, type Game, type Hat, type Room, type RoomKind } from './logic'
 
 /*
  * Snug Vault drawn: the hill and its sky at the top, then the floors of the burrow, each a lift
- * shaft at the left and three rooms. All in pixels at 240 × 368.
+ * shaft at the left and three rooms, and the next floor being dug. All in pixels at 240 × 368.
  */
 
 export const W = 240
@@ -38,9 +38,9 @@ export type View = {
   walkers: Map<number, Walker>
   pops: Pop[]
   puffs: Puff[]
-  selected?: { kind: 'room'; id: number } | { kind: 'critter'; id: number } | { kind: 'slot'; floor: number; slot: number } | { kind: 'dig' }
+  selected?: { kind: 'room'; id: number } | { kind: 'critter'; id: number } | { kind: 'slot'; floor: number; slot: number } | { kind: 'dig' } | { kind: 'surface' }
   dragging?: { id: number; x: number; y: number }
-  banner?: { text: string; life: number }
+  banner?: { text: string; life: number; danger?: boolean }
   /** Where every napper is drawn: critter id → a beds room's id. */
   napRoom: Map<number, number>
 }
@@ -77,7 +77,7 @@ const HAT_ROWS: Record<Hat, { rows: string[]; colors: Record<string, string> }> 
   crown: { rows: ['Y..Y..Y.', 'YY.YY.YY', 'YYYYYYYY', 'YRYYBYYY'], colors: { Y: '#ffc83d', R: '#e3263a', B: '#4a7dff' } },
 }
 
-export type Icon = 'power' | 'water' | 'food' | 'hat' | 'acorn' | 'heart' | 'bed' | 'shovel'
+export type Icon = 'power' | 'water' | 'food' | 'hat' | 'acorn' | 'heart' | 'bed' | 'shovel' | 'twig' | 'pebble' | 'bandage' | 'sling' | 'alert'
 const ICONS: Record<Icon, { rows: string[]; colors: Record<string, string> }> = {
   power: { rows: ['...YY.', '..YY..', '.YYYY.', '...YY.', '..YY..', '.YY...', '.Y....'], colors: { Y: '#ffc400' } },
   water: { rows: ['..B...', '..B...', '.BBB..', 'BBLBB.', 'BBBBB.', '.BBB..'], colors: { B: '#2f9bff', L: '#bfe6ff' } },
@@ -87,6 +87,11 @@ const ICONS: Record<Icon, { rows: string[]; colors: Record<string, string> }> = 
   heart: { rows: ['.R.R.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'], colors: { R: '#ff4f81' } },
   bed: { rows: ['W.....', 'WPP...', 'WBBBBB', 'W....B'], colors: { W: '#8a5a2b', P: '#ffffff', B: '#7aa8ff' } },
   shovel: { rows: ['...W', '..W.', '.W..', 'GG..', 'GG..'], colors: { W: '#8a5a2b', G: '#c0c6d0' } },
+  twig: { rows: ['....W.', '...W..', '.WWG..', 'W.W...', '.W....', 'W.....'], colors: { W: '#8a5a2b', G: '#3bb54a' } },
+  pebble: { rows: ['.GGG..', 'GLGGG.', 'GGGGD.', '.GDD..'], colors: { G: '#a7a29a', L: '#dcd8d0', D: '#77726a' } },
+  bandage: { rows: ['.WWWW.', 'WWRWWW', 'WRRRWW', 'WWRWWW', '.WWWW.'], colors: { W: '#fff4e0', R: '#ff3b5c' } },
+  sling: { rows: ['W...W', 'W...W', '.WRW.', '..W..', '..W..', '..W..'], colors: { W: '#8a5a2b', R: '#ff7043' } },
+  alert: { rows: ['.R.', 'RRR', 'RRR', '.R.', '...', '.R.'], colors: { R: '#ff3b3b' } },
 }
 
 export function icon(context: CanvasRenderingContext2D, name: Icon, x: number, y: number) {
@@ -188,6 +193,14 @@ function drawSurface(context: CanvasRenderingContext2D, game: Game, view: View) 
   context.fill()
   context.fillStyle = '#c99a2a'
   context.fillRect(hx - 1, SURFACE - 8, 2, 8)
+  // A signpost to the wild, where explorers go.
+  context.fillStyle = '#8a5a2b'
+  context.fillRect(150, SURFACE - 16, 2, 14)
+  context.fillStyle = '#c99a6a'
+  context.fillRect(144, SURFACE - 17, 14, 5)
+  context.fillStyle = '#5c4632'
+  context.fillRect(156, SURFACE - 16, 3, 3)
+  icon(context, 'twig', 145, SURFACE - 24)
   // Who knocks.
   if (game.visitor) {
     const bounce = Math.floor(view.time * 4) % 2
@@ -218,7 +231,7 @@ function bubble(context: CanvasRenderingContext2D, x: number, y: number, what: I
 }
 
 const WALL: Record<RoomKind, string> = {
-  door: '#cfc6b8', power: '#ffe7a3', water: '#bfe3ff', garden: '#d5f5c8', beds: '#e8d5ff', lounge: '#ffd0e4', knit: '#ffe0c8',
+  door: '#cfc6b8', power: '#ffe7a3', water: '#bfe3ff', garden: '#d5f5c8', beds: '#e8d5ff', lounge: '#ffd0e4', knit: '#ffe0c8', infirmary: '#f4fbff', workshop: '#e6d2b5',
 }
 
 function drawDirt(context: CanvasRenderingContext2D) {
@@ -264,7 +277,7 @@ function drawRoom(context: CanvasRenderingContext2D, game: Game, view: View, roo
   context.fillStyle = '#5c4632'
   context.fillRect(x, y, w, 2)
   const floor = y + h - 4
-  const busy = room.bunnies === 0 && game.critters.some(c => c.room === room.id)
+  const busy = room.foes.length === 0 && room.fire === 0 && game.critters.some(c => c.room === room.id && c.down === undefined)
   const t = view.time
   switch (room.kind) {
     case 'door': {
@@ -289,6 +302,25 @@ function drawRoom(context: CanvasRenderingContext2D, game: Game, view: View, roo
       context.fillRect(x + 9, floor - 13, 6, 1)
       context.fillStyle = '#ff7ab8'
       context.fillRect(x + 30, floor - 1, 20, 1)
+      // The gate's strength, while bandits are about or it is mending.
+      const max = gateMax(game)
+      if (game.raid || game.gate < max) {
+        context.fillStyle = 'rgba(0,0,0,0.35)'
+        context.fillRect(x + 2, y + 9, 22, 3)
+        context.fillStyle = game.gate > max / 3 ? '#9be36b' : '#ff5c5c'
+        context.fillRect(x + 2, y + 9, Math.round((22 * game.gate) / max), 3)
+        if (game.gate <= 0) {
+          // Broken: cracks across it.
+          context.strokeStyle = '#2b2233'
+          context.beginPath()
+          context.moveTo(x + 3, floor - 26)
+          context.lineTo(x + 12, floor - 16)
+          context.lineTo(x + 8, floor - 8)
+          context.moveTo(x + 12, floor - 16)
+          context.lineTo(x + 21, floor - 20)
+          context.stroke()
+        }
+      }
       break
     }
     case 'power': {
@@ -413,6 +445,47 @@ function drawRoom(context: CanvasRenderingContext2D, game: Game, view: View, roo
       context.fillRect(x + w - 17, floor - 6, 2, 6)
       break
     }
+    case 'infirmary': {
+      // Two cots, a red cross, a shelf of bandages.
+      context.fillStyle = '#ff3b5c'
+      context.fillRect(x + w - 14, y + 6, 8, 2)
+      context.fillRect(x + w - 11, y + 3, 2, 8)
+      for (let i = 0; i < 2; i++) {
+        context.fillStyle = '#c0c6d0'
+        context.fillRect(x + 4 + i * 22, floor - 6, 18, 2)
+        context.fillRect(x + 4 + i * 22, floor - 4, 1, 4)
+        context.fillRect(x + 21 + i * 22, floor - 4, 1, 4)
+        context.fillStyle = '#ffffff'
+        context.fillRect(x + 5 + i * 22, floor - 8, 5, 2)
+      }
+      context.fillStyle = '#a77a4f'
+      context.fillRect(x + 6, y + 12, 22, 2)
+      for (let i = 0; i < 3; i++) icon(context, 'bandage', x + 6 + i * 7, y + 7)
+      if (busy) {
+        context.fillStyle = '#ff4f81'
+        context.fillRect(x + 40 + Math.round(Math.sin(t * 2) * 3), y + 16 - ((t * 6) % 6), 2, 2)
+      }
+      break
+    }
+    case 'workshop': {
+      // A bench, a saw on the wall, a slingshot being made.
+      context.fillStyle = '#8a5a2b'
+      context.fillRect(x + 6, floor - 10, 34, 3)
+      context.fillRect(x + 8, floor - 7, 2, 7)
+      context.fillRect(x + 36, floor - 7, 2, 7)
+      icon(context, 'sling', x + 18, floor - 16)
+      context.fillStyle = '#c0c6d0'
+      context.fillRect(x + w - 20, y + 8, 12, 4)
+      context.fillStyle = '#8a5a2b'
+      context.fillRect(x + w - 8, y + 8, 3, 4)
+      icon(context, 'pebble', x + w - 18, floor - 4)
+      if (busy && Math.floor(t * 4) % 2) {
+        context.fillStyle = '#ffe14a'
+        context.fillRect(x + 22, floor - 18, 1, 1)
+        context.fillRect(x + 26, floor - 17, 1, 1)
+      }
+      break
+    }
   }
   // Level pips.
   for (let i = 0; i < room.level; i++) {
@@ -436,28 +509,118 @@ function readyIcon(room: Room): Icon | undefined {
     case 'water': return 'water'
     case 'garden': return 'food'
     case 'knit': return 'hat'
-    case 'door': return 'acorn'
+    case 'infirmary': return 'bandage'
+    case 'workshop': return 'sling'
     default: return undefined
   }
 }
 
-function drawBunnies(context: CanvasRenderingContext2D, view: View, room: Room) {
-  const x = roomLeft(room.slot)
-  const floor = floorTop(room.floor) + FLOOR_H - 5
-  for (let i = 0; i < room.bunnies; i++) {
-    const bx = x + 8 + ((i * 17 + Math.floor(view.time * (6 + i))) % (ROOM_W - 16))
-    const hop = Math.abs(Math.sin(view.time * 6 + i * 1.7)) * 5
-    context.fillStyle = '#9a96a8'
-    context.beginPath()
-    context.arc(bx, floor - 3 - hop, 4, 0, Math.PI * 2)
-    context.fill()
-    context.fillStyle = '#c8c4d6'
-    context.fillRect(bx - 3, floor - 10 - hop, 2, 4)
-    context.fillRect(bx + 1, floor - 10 - hop, 2, 4)
+function drawFoe(context: CanvasRenderingContext2D, foe: Foe, x: number, floor: number, t: number) {
+  const hop = Math.round(Math.abs(Math.sin(t * 7)) * 2)
+  if (foe.kind === 'gnawer') {
+    // A grey gnawer with big front teeth and a long tail.
+    const y = floor - 6 - hop
+    context.fillStyle = '#6f6878'
+    context.fillRect(x - 4, y, 9, 5)
+    context.fillRect(x - 3, y - 1, 6, 1)
+    context.fillRect(x + 5, y + 1, 2, 3)
+    context.fillStyle = '#a39cb0'
+    context.fillRect(x - 3, y - 3, 2, 2)
+    context.fillRect(x + 1, y - 3, 2, 2)
+    context.fillStyle = '#ff3b3b'
+    context.fillRect(x + 5, y + 1, 1, 1)
+    context.fillStyle = '#ffffff'
+    context.fillRect(x + 6, y + 3, 1, 2)
+    context.fillStyle = '#c48a9a'
+    context.fillRect(x - 7, y + 3, 3, 1)
+    context.fillRect(x - 8, y + 2, 1, 1)
+  } else {
+    // A badger bandit: striped head, a mask, a sack.
+    const y = floor - 12 - hop
+    context.fillStyle = '#3d3a40'
+    context.fillRect(x - 5, y + 4, 11, 8)
+    context.fillStyle = '#f2f2f2'
+    context.fillRect(x - 4, y, 9, 5)
     context.fillStyle = '#2b2233'
-    context.fillRect(bx - 2, floor - 4 - hop, 1, 1)
-    context.fillRect(bx + 1, floor - 4 - hop, 1, 1)
+    context.fillRect(x - 2, y, 1, 5)
+    context.fillRect(x + 2, y, 1, 5)
+    context.fillStyle = '#e3263a'
+    context.fillRect(x - 4, y + 2, 9, 1)
+    context.fillStyle = '#ffe14a'
+    context.fillRect(x - 3, y + 2, 1, 1)
+    context.fillRect(x + 3, y + 2, 1, 1)
+    context.fillStyle = '#c9a26b'
+    context.fillRect(x - 9, y + 5, 4, 5)
+    context.fillRect(x - 8, y + 4, 2, 1)
   }
+  // Its strength.
+  context.fillStyle = 'rgba(0,0,0,0.4)'
+  context.fillRect(x - 4, floor - (foe.kind === 'bandit' ? 17 : 12), 8, 1)
+  context.fillStyle = '#ff5c5c'
+  context.fillRect(x - 4, floor - (foe.kind === 'bandit' ? 17 : 12), Math.max(1, Math.round((8 * foe.hp) / foe.max)), 1)
+}
+
+function drawFoes(context: CanvasRenderingContext2D, view: View, room: Room) {
+  const x = roomLeft(room.slot)
+  const floor = floorTop(room.floor) + FLOOR_H - 4
+  room.foes.slice(0, 6).forEach((foe, i) => {
+    const span = ROOM_W - 20
+    const fx = x + 10 + ((i * 23 + Math.floor(view.time * (8 + i * 2))) % span)
+    drawFoe(context, foe, fx, floor, view.time + i * 0.7)
+  })
+  if (room.foes.length > 6) {
+    context.fillStyle = '#ffffff'
+    context.font = 'bold 7px monospace'
+    context.fillText(`×${room.foes.length}`, x + ROOM_W - 16, floorTop(room.floor) + 12)
+  }
+}
+
+function drawFire(context: CanvasRenderingContext2D, view: View, room: Room) {
+  const x = roomLeft(room.slot) + 1
+  const top = floorTop(room.floor) + 1
+  const floor = top + FLOOR_H - 6
+  context.fillStyle = `rgba(255,90,20,${0.12 + room.fire * 0.08})`
+  context.fillRect(x, top, ROOM_W - 2, FLOOR_H - 2)
+  const flames = 3 + Math.round(room.fire * 3)
+  for (let i = 0; i < flames; i++) {
+    const fx = x + 5 + ((i * 29) % (ROOM_W - 12))
+    const flick = Math.sin(view.time * 12 + i * 2.1)
+    const height = 6 + room.fire * 5 + flick * 2
+    context.fillStyle = '#ff5a1f'
+    context.fillRect(fx, floor - height, 5, height)
+    context.fillStyle = '#ffb21f'
+    context.fillRect(fx + 1, floor - height * 0.7, 3, height * 0.7)
+    context.fillStyle = '#fff3a0'
+    context.fillRect(fx + 2, floor - height * 0.35, 1, height * 0.35)
+  }
+  // Smoke under the ceiling.
+  context.fillStyle = 'rgba(60,50,60,0.45)'
+  for (let i = 0; i < 4; i++) context.fillRect(x + ((i * 19 + Math.floor(view.time * 10)) % (ROOM_W - 14)), top + 2 + (i % 2) * 2, 12, 3)
+}
+
+/** Where a critter is on the screen: [x] the middle, [y] the floor it stands on. */
+export function critterSpot(game: Game, view: View, critter: Critter): { x: number; y: number; asleep: boolean; bunk: boolean } | undefined {
+  const walker = view.walkers.get(critter.id)
+  if (!walker) return undefined
+  if (critter.room === DIG) {
+    const index = diggers(game).indexOf(critter)
+    return { x: LIFT + index * ROOM_W + walker.x, y: floorTop(game.floors) + FLOOR_H - 5, asleep: false, bunk: false }
+  }
+  if (critter.room === OUT) {
+    const index = explorers(game).indexOf(critter)
+    return { x: 66 + index * 52 + walker.x * 0.55, y: SURFACE - 2, asleep: false, bunk: false }
+  }
+  const roomId = critter.room ?? view.napRoom.get(critter.id)
+  const room = game.rooms.find(r => r.id === roomId)
+  if (!room) return undefined
+  const floor = floorTop(room.floor) + FLOOR_H - 5
+  if (critter.room === undefined) {
+    // Nappers lie on the bunks, more on the floor.
+    const index = [...view.napRoom.entries()].filter(([, r]) => r === room.id).findIndex(([id]) => id === critter.id)
+    if (index < 8) return { x: roomLeft(room.slot) + 14 + (Math.floor(index / 2) % 4) * 8, y: floor - 3 - (index % 2 ? 16 : 0), asleep: true, bunk: true }
+    return { x: roomLeft(room.slot) + walker.x, y: floor, asleep: true, bunk: false }
+  }
+  return { x: roomLeft(room.slot) + walker.x, y: floor, asleep: critter.down !== undefined, bunk: false }
 }
 
 export function paint(context: CanvasRenderingContext2D, game: Game, view: View) {
@@ -470,12 +633,22 @@ export function paint(context: CanvasRenderingContext2D, game: Game, view: View)
     const top = floorTop(floor)
     if (floor >= game.floors) {
       if (floor === game.floors) {
+        // The tunnel dug so far, from the lift on.
+        const dug = Math.round((W - LIFT - 6) * game.digging)
+        context.fillStyle = '#4e3520'
+        context.fillRect(LIFT + 2, top + 8, dug, FLOOR_H - 12)
         context.strokeStyle = 'rgba(255,230,180,0.5)'
         context.setLineDash([3, 3])
         context.strokeRect(LIFT + 2.5, top + 4.5, W - LIFT - 6, FLOOR_H - 9)
         context.setLineDash([])
-        icon(context, 'shovel', W / 2 + 6, top + FLOOR_H / 2 - 3)
-        icon(context, 'acorn', W / 2 - 10, top + FLOOR_H / 2 - 3)
+        if (!diggers(game).length) {
+          icon(context, 'shovel', W / 2 + 6, top + FLOOR_H / 2 - 3)
+          icon(context, 'pebble', W / 2 - 10, top + FLOOR_H / 2 - 2)
+        } else if (Math.floor(view.time * 6) % 2) {
+          // Bits of earth flying off the end of the tunnel.
+          context.fillStyle = '#c99a6a'
+          context.fillRect(LIFT + 4 + dug, top + 14 + Math.floor(view.time * 30) % 12, 2, 2)
+        }
       }
       continue
     }
@@ -497,50 +670,64 @@ export function paint(context: CanvasRenderingContext2D, game: Game, view: View)
       }
     }
   }
+  for (const room of game.rooms) if (room.fire > 0) drawFire(context, view, room)
   // Critters.
   for (const critter of game.critters) {
     if (view.dragging?.id === critter.id) continue
     const walker = view.walkers.get(critter.id)
-    if (!walker) continue
-    const roomId = critter.room ?? view.napRoom.get(critter.id)
-    const room = game.rooms.find(r => r.id === roomId)
-    if (!room) continue
-    const floor = floorTop(room.floor) + FLOOR_H - 5
-    const asleep = critter.room === undefined
-    const glum = critter.mood < 30
-    const x = roomLeft(room.slot) + walker.x
-    if (asleep) {
-      // Nappers lie on the bunks, more on the floor.
-      const index = [...view.napRoom.entries()].filter(([, r]) => r === room.id).findIndex(([id]) => id === critter.id)
-      const bunk = index % 2 ? 16 : 0
-      const along = Math.floor(index / 2) % 4
-      const sx = roomLeft(room.slot) + 14 + along * 8
-      drawCritter(context, critter, index < 8 ? sx : x, index < 8 ? floor - 3 - bunk : floor, 0, index < 8)
-      if (index < 8 && Math.floor(view.time + critter.id) % 3 === 0) {
-        context.fillStyle = '#6a5acd'
-        context.font = 'bold 6px monospace'
-        context.fillText('z', sx + 3, floor - 10 - bunk - ((view.time * 4) % 4))
-      }
-    } else {
-      drawCritter(context, critter, x, floor, walker.step, false, glum)
+    const spot = critterSpot(game, view, critter)
+    if (!walker || !spot) continue
+    const { x, y } = spot
+    const down = critter.down !== undefined
+    drawCritter(context, critter, x, y, spot.asleep ? 0 : walker.step, spot.asleep, critter.mood < 30 || critter.health < 30)
+    if (spot.bunk && Math.floor(view.time + critter.id) % 3 === 0 && !down) {
+      context.fillStyle = '#6a5acd'
+      context.font = 'bold 6px monospace'
+      context.fillText('z', x + 3, y - 7 - ((view.time * 4) % 4))
     }
+    const head = y - (spot.asleep ? 9 : 13) - (critter.hat && !spot.asleep ? 4 : 0)
+    if (down) {
+      // Fainted: a blinking sign until a bandage comes.
+      if (Math.floor(view.time * 3) % 2) icon(context, 'alert', x - 1, head - 6)
+    } else if (critter.health < 100) {
+      context.fillStyle = 'rgba(0,0,0,0.4)'
+      context.fillRect(x - 4, head, 8, 1)
+      context.fillStyle = critter.health > 60 ? '#5ee06b' : critter.health > 30 ? '#ffc400' : '#ff3b3b'
+      context.fillRect(x - 4, head, Math.max(1, Math.round(critter.health / 12.5)), 1)
+    }
+    if (critter.room === DIG && !down) {
+      // A shovel going up and down.
+      const lift = Math.floor(view.time * 5 + critter.id) % 2 ? 2 : 0
+      icon(context, 'shovel', x + 4, y - 8 - lift)
+    }
+    if (critter.room === OUT && critter.trip) {
+      // A bundle on the back, bigger with more in it.
+      const haul = critter.trip.twigs + critter.trip.pebbles
+      if (haul) {
+        context.fillStyle = '#c9a26b'
+        const size = Math.min(6, 2 + Math.floor(haul / 4))
+        context.fillRect(x - 6 - size, y - 4 - size, size, size)
+      }
+      if (critter.trip.back !== undefined) icon(context, 'heart', x - 2, head - 7)
+    }
+    if (critter.sling && !spot.asleep) icon(context, 'sling', x + 4, y - 6)
     if (view.selected?.kind === 'critter' && view.selected.id === critter.id) {
       context.fillStyle = '#ffffff'
-      context.fillRect(x - 1, floor - 16 - (critter.hat ? 4 : 0), 3, 3)
+      context.fillRect(x - 1, head - 5, 3, 3)
       context.fillStyle = '#2b2233'
-      context.fillRect(x, floor - 15 - (critter.hat ? 4 : 0), 1, 1)
+      context.fillRect(x, head - 4, 1, 1)
     }
     if (walker.poof > 0) {
       context.fillStyle = `rgba(255,255,255,${walker.poof})`
       context.beginPath()
-      context.arc(x, floor - 5, 8 * (1.4 - walker.poof), 0, Math.PI * 2)
+      context.arc(x, y - 5, 8 * (1.4 - walker.poof), 0, Math.PI * 2)
       context.fill()
     }
   }
   for (const room of game.rooms) {
-    if (room.bunnies > 0) drawBunnies(context, view, room)
+    if (room.foes.length) drawFoes(context, view, room)
     const ready = readyIcon(room)
-    if (ready && room.progress >= 1 && room.bunnies === 0) {
+    if (ready && room.progress >= 1 && room.foes.length === 0 && room.fire === 0) {
       const bob = Math.round(Math.sin(view.time * 5 + room.id) * 1.5)
       bubble(context, roomLeft(room.slot) + ROOM_W - 16, floorTop(room.floor) + 4 + bob, ready)
     }
@@ -553,6 +740,7 @@ export function paint(context: CanvasRenderingContext2D, game: Game, view: View)
       const room = game.rooms.find(r => r.id === chosen.id)
       if (room) box = [roomLeft(room.slot), floorTop(room.floor), ROOM_W, FLOOR_H]
     } else if (chosen.kind === 'slot') box = [roomLeft(chosen.slot), floorTop(chosen.floor), ROOM_W, FLOOR_H]
+    else if (chosen.kind === 'surface') box = [0, 0, W, SURFACE]
     else box = [LIFT, floorTop(game.floors), W - LIFT, FLOOR_H]
     if (box) {
       context.strokeStyle = '#ffe14a'
@@ -591,9 +779,9 @@ export function paint(context: CanvasRenderingContext2D, game: Game, view: View)
     const bx = Math.round((W - width) / 2)
     context.fillStyle = '#2b2233'
     context.fillRect(bx + 2, 6, width, 15)
-    context.fillStyle = '#ffe14a'
+    context.fillStyle = view.banner.danger ? '#ff4b4b' : '#ffe14a'
     context.fillRect(bx, 4, width, 15)
-    context.fillStyle = '#2b2233'
+    context.fillStyle = view.banner.danger ? '#ffffff' : '#2b2233'
     context.fillText(view.banner.text, bx + 6, 7)
     context.globalAlpha = 1
   }
