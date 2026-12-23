@@ -332,6 +332,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'park', kind: 'strategy', seeded: true, saves: true, choices: PARK_CHOICES, load: () => import('./park/ParkGame.vue') },
   { id: 'delve', kind: 'strategy', seeded: true, saves: true, load: () => import('./delve/DelveGame.vue') },
   { id: 'hauler', kind: 'strategy', seeded: true, saves: true, load: () => import('./hauler/HaulerGame.vue') },
+  { id: 'ark', kind: 'strategy', seeded: true, saves: true, load: () => import('./ark/ArkGame.vue') },
   { id: 'brawl', kind: 'strategy', seeded: true, saves: true, load: () => import('./brawl/BrawlGame.vue') },
   { id: 'realms', kind: 'strategy', seeded: true, saves: true, load: () => import('./realms/RealmsGame.vue') },
   // Underline: underground lines drawn between the stations of a growing city; trains carry riders to stations of their shape.
