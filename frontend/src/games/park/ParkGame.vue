@@ -5,11 +5,13 @@ import { sfx } from '../audio'
 import { notForGame, useTouchScreen } from '../controls'
 import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
 import { useFixedLoop } from '../retro/loop'
-import { canAdd, COASTER_TYPES, COASTERS, type CoasterType, type LaidKind, pieceCost, piecesOf, sample } from './coaster'
+import { canAdd, COASTER_TYPES, COASTERS, completion, type CoasterType, coasterCost, endOf, ghostOf, isCurve, type LaidKind, newCoaster, pieceCost, piecesOf, readTrack, addPiece, sample } from './coaster'
+import { type Layout, LAYOUTS, layoutsOf } from './layouts'
+import PieceIcon from './PieceIcon.vue'
 import { clampView, drawPark, fitView, type Preview, project, thumbnail, tileAt, type View, zoomStep } from './draw'
 import { settle, STEP, stepPark } from './guests'
 import {
-  addTrack, borrow, onMap, SIZE, type Building, bulldoze, coasterGround, dayOf, fire, freeArea, GOALS, goalParts, hire, inPark, isRide, MAX_LOAN, monthOf, type Park, PATH_COST, PLAIN_LOOK, type Theme, THEMES,
+  addTrack, borrow, coasterChanged, onMap, placeLayout, SIZE, tryLayout, type Building, bulldoze, coasterGround, dayOf, fire, freeArea, GOALS, goalParts, hire, inPark, isRide, MAX_LOAN, monthOf, type Park, PATH_COST, PLAIN_LOOK, type Theme, THEMES,
   placePath, placeRide, placeScenery, placeStall, type Refusal, removeBuilding, removeTrack, repay, RIDES, type RideKind, SCENERY, type SceneryKind, SEASON, STAFF,
   type StaffKind, startCoaster, STALLS, type StallKind, valueOf, yearOf,
 } from './park'
@@ -38,8 +40,16 @@ function load(): Park {
   for (const b of saved.buildings) {
     // Parks saved before there were kinds of coaster have steel loopers.
     if (b.coaster && !b.coaster.type) b.coaster.type = 'looping'
+    // Track laid before it had pitch and bank is taken up for what it cost: the station stays, to build on.
+    if (b.coaster && b.coaster.pieces.some(p => p.pitch === undefined)) {
+      saved.cash += (b.coaster.pieces.length - 3) * COASTERS[b.coaster.type].track
+      Object.assign(b.coaster, { pieces: b.coaster.pieces.slice(0, 3).map(p => ({ ...p, pitch: 0, bank: 0 })), closed: false, test: undefined })
+      b.open = false
+      saved.building ??= b.id
+    }
     if (b.coaster?.closed) b.coaster.path = sample(b.coaster)
   }
+  for (const b of saved.buildings) if (b.coaster && !b.coaster.closed) coasterChanged(saved, b)
   return saved
 }
 const park = load()
@@ -59,15 +69,15 @@ function save() {
   })
 }
 
-type Tool = 'look' | 'path' | 'bulldoze' | { coaster: CoasterType } | { ride: RideKind } | { stall: StallKind } | { scenery: SceneryKind }
+type Tool = 'look' | 'path' | 'bulldoze' | { coaster: CoasterType; layout?: string } | { ride: RideKind } | { stall: StallKind } | { scenery: SceneryKind }
 const tool = ref<Tool>('look')
 const menu = ref<'rides' | 'stalls' | 'scenery' | 'staff' | 'money' | 'guests' | 'goal' | null>(null)
 const turn = ref(0)
 const speed = ref(briefing.value ? 0 : 1)
 const selected = ref<number>()
-const refusal = ref<Refusal>()
+const refusal = ref<Refusal | 'noWay'>()
 let refusalTimer = 0
-const toolKey = (each: Tool) => (typeof each === 'string' ? each : 'ride' in each ? `ride:${each.ride}` : 'stall' in each ? `stall:${each.stall}` : 'coaster' in each ? `coaster:${each.coaster}` : `scenery:${each.scenery}`)
+const toolKey = (each: Tool) => (typeof each === 'string' ? each : 'ride' in each ? `ride:${each.ride}` : 'stall' in each ? `stall:${each.stall}` : 'coaster' in each ? `coaster:${each.coaster}:${each.layout ?? ''}` : `scenery:${each.scenery}`)
 
 /** The figures shown, copied from the park a few times a second. */
 const hud = reactive({ cash: park.cash, guests: 0, rating: park.rating, month: 0, day: 1, year: 1, loan: park.loan, fee: park.entryFee, tick: 0 })
@@ -171,8 +181,20 @@ function footprint(x: number, y: number): { x: number; y: number; w: number; d: 
   return { x, y, w: 1, d: 1 }
 }
 
+/** The design the coaster tool builds, if it builds one whole. */
+const design = computed<Layout | undefined>(() => {
+  const each = tool.value
+  return typeof each !== 'string' && 'coaster' in each && each.layout ? LAYOUTS.find(l => l.id === each.layout) : undefined
+})
+/** Designs face the other way round. */
+const mirrored = ref(false)
+
 function previewAt(): Preview | undefined {
   if (!hover || tool.value === 'look' || buildingCoaster.value) return undefined
+  if (design.value) {
+    const trial = tryLayout(park, hover[0], hover[1], turn.value, design.value, mirrored.value)
+    return { tiles: trial.tiles, ok: !trial.refused }
+  }
   const area = footprint(hover[0], hover[1])
   if (!area) return undefined
   const tiles = []
@@ -185,7 +207,7 @@ function previewAt(): Preview | undefined {
 
 function draw() {
   if (!ctx) return
-  drawPark(ctx, { park, view, time: (performance.now() - started) / 1000, preview: previewAt(), selected: selected.value, building: buildingCoaster.value, thoughts: view.zoom * view.dpr >= 1 })
+  drawPark(ctx, { park, view, time: (performance.now() - started) / 1000, preview: previewAt(), selected: selected.value, building: buildingCoaster.value, ghost: ghostNow(), thoughts: view.zoom * view.dpr >= 1 })
 }
 useFixedLoop(frameStep, draw, computed(() => paused.value))
 
@@ -282,7 +304,7 @@ function wheel(event: WheelEvent) {
   clampView(view)
 }
 
-function refuse(why: Refusal) {
+function refuse(why: Refusal | 'noWay') {
   refusal.value = why
   sfx('wrong')
   window.clearTimeout(refusalTimer)
@@ -306,7 +328,13 @@ function act(x: number, y: number) {
   let result: unknown
   if (each === 'path') result = placePath(park, x, y)
   else if (each === 'bulldoze') result = bulldoze(park, x, y) ? undefined : 'none'
-  else if ('coaster' in each) {
+  else if ('coaster' in each && design.value) {
+    result = placeLayout(park, x, y, turn.value, design.value, mirrored.value)
+    if (typeof result === 'object') {
+      selected.value = (result as Building).id
+      tool.value = 'look'
+    }
+  } else if ('coaster' in each) {
     const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][turn.value]!
     // Started from the end the arrow points away from.
     const sx = dx! < 0 || dy! < 0 ? area!.x + area!.w - 1 : area!.x
@@ -336,6 +364,7 @@ function onKey(event: KeyboardEvent) {
   const key = event.key.toLowerCase()
   const pan = 40 / view.zoom
   if (key === 'r') turn.value = (turn.value + 1) % 4
+  else if (key === 'm') mirrored.value = !mirrored.value
   else if (key === 'escape') {
     tool.value = 'look'
     menu.value = null
@@ -369,7 +398,45 @@ function openGates() {
   sfx('click')
 }
 const STAFF_ICON: Record<StaffKind, string> = { handyman: '🧹', mechanic: '🔧', entertainer: '🤡' }
-const PIECE_ICON: Record<LaidKind, string> = { straight: '⬆️', left: '↰', right: '↱', up: '↗️', down: '↘️', steepUp: '⏫', steepDown: '⏬', loop: '➰', launch: '🚀' }
+/** The pieces of a coaster of [type], in the builder's groups. */
+function pieceGroups(type: CoasterType): { group: 'track' | 'turns' | 'bank' | 'special'; kinds: LaidKind[] }[] {
+  const all = piecesOf(type)
+  const groups = [
+    { group: 'track' as const, kinds: all.filter(k => k === 'straight' || k === 'up' || k === 'down') },
+    { group: 'turns' as const, kinds: all.filter(isCurve) },
+    { group: 'bank' as const, kinds: all.filter(k => k === 'bankLeft' || k === 'unbank' || k === 'bankRight') },
+    { group: 'special' as const, kinds: all.filter(k => ['loop', 'corkLeft', 'corkRight', 'launch', 'brakes'].includes(k)) },
+  ]
+  return groups.filter(g => g.kinds.length)
+}
+/** What a design costs to build whole on open land. */
+const designCost = (layout: Layout) => {
+  const coaster = newCoaster(0, 20, 0, layout.type)
+  for (const { kind, chain } of readTrack(layout.track)) addPiece(coaster, kind, chain, () => 'free')
+  return coasterCost(coaster)
+}
+const DESIGN_COST = Object.fromEntries(LAYOUTS.map(l => [l.id, designCost(l)]))
+/** What a coaster of [type] can do beyond plain track, as piece pictures. */
+const featuresOf = (type: CoasterType): string[] => {
+  const spec = COASTERS[type]
+  return [...(spec.bank ? ['bankRight'] : []), ...(spec.loop ? ['loop'] : []), ...(spec.cork ? ['corkRight'] : []), ...(spec.launch ? ['launch'] : []), ...(spec.chain ? ['chain'] : [])]
+}
+/** The piece pointed at in the builder, shown on the track before it is laid. */
+const ghostKind = ref<LaidKind>()
+function ghostNow() {
+  const b = buildingCoaster.value
+  const kind = ghostKind.value
+  if (!b || !kind) return undefined
+  return { samples: ghostOf(b.coaster!, kind), ok: !!canLay.value[kind] }
+}
+/** Where the track being built ends: its height, slope and bank. */
+const trackState = computed(() => {
+  void hud.tick
+  const b = buildingCoaster.value
+  if (!b) return ''
+  const end = endOf(b.coaster!)
+  return t('games.park.trackState', { h: Math.round(end.h), pitch: t(`games.park.pitches.${end.pitch}`), bank: t(`games.park.banks.${end.bank}`) })
+})
 const chain = ref(true)
 /** The flat rides, cheapest first. */
 const FLAT = (Object.keys(RIDES) as RideKind[]).sort((a, b) => RIDES[a].cost - RIDES[b].cost)
@@ -398,7 +465,19 @@ function lay(kind: LaidKind) {
   if (addTrack(park, b, kind, chain.value)) {
     sfx(b.coaster!.closed ? (b.coaster!.test?.ok ? 'win' : 'wrong') : 'place')
     if (b.coaster!.closed && b.coaster!.test?.ok) b.open = true
-  } else refuse(park.cash < pieceCost(b.coaster!.type, kind) ? 'cash' : 'blocked')
+  } else refuse(park.cash < pieceCost(b.coaster!.type, kind, endOf(b.coaster!).pitch) ? 'cash' : 'blocked')
+  if (!canLay.value[kind]) ghostKind.value = undefined
+  copyHud()
+}
+/** Lays the shortest track that brings the coaster back to its station, as far as the money goes. */
+function complete() {
+  const b = buildingCoaster.value
+  if (!b) return
+  const kinds = completion(b.coaster!, coasterGround(park, b))
+  if (!kinds) return refuse('noWay')
+  for (const kind of kinds) if (!addTrack(park, b, kind, chain.value && COASTERS[b.coaster!.type].chain)) return lay(kind)
+  sfx(b.coaster!.closed ? (b.coaster!.test?.ok ? 'win' : 'wrong') : 'place')
+  if (b.coaster!.closed && b.coaster!.test?.ok) b.open = true
   copyHud()
 }
 function unlay() {
@@ -527,14 +606,27 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
           <button type="button" class="ml-auto px-1" :aria-label="t('games.park.close')" @click="selected = undefined">✕</button>
         </div>
         <template v-if="buildingCoaster">
-          <p class="my-1 text-muted-foreground">{{ t(COASTERS[chosen.coaster!.type].chain ? 'games.park.trackHint' : 'games.park.trackHintLaunch', { cost: COASTERS[chosen.coaster!.type].track, top: COASTERS[chosen.coaster!.type].maxH }) }}</p>
-          <div class="grid grid-cols-5 gap-1" data-pieces>
-            <button v-for="kind in piecesOf(chosen.coaster!.type)" :key="kind" type="button" class="border-2 py-1 text-base disabled:opacity-30" :class="canLay[kind] ? 'border-foreground/60 bg-background' : 'border-foreground/20'" :disabled="!canLay[kind]" v-tooltip="`${t(`games.park.pieces.${kind}`)} · ${money(pieceCost(chosen.coaster!.type, kind))}`" :aria-label="t(`games.park.pieces.${kind}`)" :data-piece="kind" @click="lay(kind)">{{ PIECE_ICON[kind] }}</button>
+          <p class="my-1 text-[11px] leading-snug text-muted-foreground">{{ t(COASTERS[chosen.coaster!.type].chain ? 'games.park.trackHint' : 'games.park.trackHintLaunch') }}</p>
+          <p class="m-0 font-mono font-bold" data-track-state>{{ trackState }}</p>
+          <div class="mt-1 grid gap-1" data-pieces @mouseleave="ghostKind = undefined">
+            <div v-for="{ group, kinds } in pieceGroups(chosen.coaster!.type)" :key="group" class="flex items-center gap-1">
+              <span class="w-14 shrink-0 text-[10px] font-bold uppercase text-muted-foreground">{{ t(`games.park.pieceGroups.${group}`) }}</span>
+              <div class="flex flex-wrap gap-1">
+                <button
+                  v-for="kind in kinds" :key="kind" type="button" class="grid size-8 place-items-center border-2 disabled:opacity-30"
+                  :class="canLay[kind] ? 'border-foreground/60 bg-background hover:bg-primary/20' : 'border-foreground/20'" :disabled="!canLay[kind]"
+                  v-tooltip="`${t(`games.park.pieces.${kind}`)} · ${money(pieceCost(chosen.coaster!.type, kind, endOf(chosen.coaster!).pitch))}`"
+                  :aria-label="t(`games.park.pieces.${kind}`)" :data-piece="kind"
+                  @mouseenter="ghostKind = kind" @focus="ghostKind = kind" @blur="ghostKind = undefined" @click="lay(kind)"
+                ><PieceIcon :kind="kind" /></button>
+              </div>
+            </div>
           </div>
           <div class="mt-1 flex gap-1">
-            <button v-if="COASTERS[chosen.coaster!.type].chain" type="button" class="flex-1 border-2 px-1 py-0.5 font-bold" :class="chain ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30'" data-chain @click="chain = !chain">⛓️ {{ t('games.park.pieces.chain') }}</button>
+            <button v-if="COASTERS[chosen.coaster!.type].chain" type="button" class="flex flex-1 items-center justify-center gap-1 border-2 px-1 py-0.5 font-bold" :class="chain ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30'" :aria-pressed="chain" data-chain @click="chain = !chain"><PieceIcon kind="chain" />{{ t('games.park.pieces.chain') }}</button>
             <span v-else class="flex-1" />
-            <button type="button" class="border-2 border-foreground/40 px-2 py-0.5" v-tooltip="t('games.park.pieces.undo')" :aria-label="t('games.park.pieces.undo')" data-undo @click="unlay">⌫</button>
+            <button type="button" class="border-2 border-foreground/40 px-1.5 py-0.5" v-tooltip="t('games.park.pieces.complete')" :aria-label="t('games.park.pieces.complete')" data-complete @click="complete"><PieceIcon kind="complete" /></button>
+            <button type="button" class="border-2 border-foreground/40 px-1.5 py-0.5" v-tooltip="t('games.park.pieces.undo')" :aria-label="t('games.park.pieces.undo')" data-undo @click="unlay"><PieceIcon kind="undo" /></button>
           </div>
           <p class="mb-0 mt-1 text-muted-foreground">{{ t('games.park.pieceCount', { n: chosen.coaster!.pieces.length }) }}</p>
         </template>
@@ -576,10 +668,16 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
         <div v-if="menu === 'rides'" class="grid gap-1">
           <b>{{ t('games.park.coastersTitle') }}</b>
           <div class="grid grid-cols-2 gap-1">
-            <button v-for="type in COASTER_TYPES" :key="type" type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool({ coaster: type }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" :data-build="`coaster:${type}`" @click="pick({ coaster: type })">
-              <img :src="picture({ coaster: type })" alt="" class="h-10 w-14 shrink-0 object-contain" />
-              <span class="min-w-0 break-words leading-tight"><b>{{ t(`games.park.coasters.${type}`) }}</b><br><span class="font-mono">{{ money(COASTERS[type].station) }}+ · {{ COASTERS[type].maxH }} m</span><br><span class="text-[10px]">{{ COASTERS[type].extra.map(k => PIECE_ICON[k]).join(' ') }}</span></span>
-            </button>
+            <div v-for="type in COASTER_TYPES" :key="type" class="grid border-2" :class="isTool({ coaster: type }) || layoutsOf(type).some(l => isTool({ coaster: type, layout: l.id })) ? 'border-foreground bg-primary/10' : 'border-foreground/30'">
+              <button type="button" class="flex items-center gap-1 px-1 py-1 text-left" :data-build="`coaster:${type}`" @click="pick({ coaster: type })">
+                <img :src="picture({ coaster: type })" alt="" class="h-10 w-14 shrink-0 object-contain" />
+                <span class="min-w-0 break-words leading-tight"><b>{{ t(`games.park.coasters.${type}`) }}</b><br><span class="font-mono">{{ money(COASTERS[type].station) }}+ · {{ COASTERS[type].maxH }} m</span>
+                  <span class="mt-0.5 flex gap-0.5 text-muted-foreground" data-features><PieceIcon v-for="k in featuresOf(type)" :key="k" :kind="k" class="!size-3.5" /></span></span>
+              </button>
+              <div class="flex flex-wrap gap-0.5 border-t border-foreground/20 p-0.5">
+                <button v-for="l in layoutsOf(type)" :key="l.id" type="button" class="border px-1 text-[10px] leading-tight" :class="isTool({ coaster: type, layout: l.id }) ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30'" :data-design="l.id" @click="pick({ coaster: type, layout: l.id })">{{ t(`games.park.layouts.${l.id}`) }} <span class="font-mono">{{ money(DESIGN_COST[l.id]!) }}</span></button>
+              </div>
+            </div>
           </div>
           <b>{{ t('games.park.flatTitle') }}</b>
           <div class="grid grid-cols-2 gap-1">
@@ -672,6 +770,9 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
       <button type="button" class="tool" :class="{ on: tool === 'bulldoze' }" v-tooltip="t('games.park.tool.bulldoze')" :aria-label="t('games.park.tool.bulldoze')" data-tool="bulldoze" @click="pick('bulldoze')">💥</button>
       <button type="button" class="tool" v-tooltip="t('games.park.tool.turn')" :aria-label="t('games.park.tool.turn')" data-tool="turn" @click="turn = (turn + 1) % 4">
         <span class="inline-block transition-transform" :style="{ transform: `rotate(${turn * 90}deg)` }">➡️</span>
+      </button>
+      <button v-if="design" type="button" class="tool" :class="{ on: mirrored }" v-tooltip="t('games.park.mirror')" :aria-label="t('games.park.mirror')" :aria-pressed="mirrored" data-tool="mirror" @click="mirrored = !mirrored">
+        <svg viewBox="0 0 24 24" class="mx-auto block size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2" /><path d="M9 6L3 18h6zM15 6l6 12h-6z" /></svg>
       </button>
       <span class="mx-1 h-6 w-px bg-foreground/30" />
       <button type="button" class="tool" :class="{ on: menu === 'staff' }" v-tooltip="t('games.park.tool.staff')" :aria-label="t('games.park.tool.staff')" data-tool="staff" @click="toggleMenu('staff')">👷</button>

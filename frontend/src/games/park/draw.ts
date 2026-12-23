@@ -1,4 +1,4 @@
-import { addPiece, at, type Coaster, COASTERS, type CoasterType, endOf, type LaidKind, newCoaster, type Sample, sample } from './coaster'
+import { addPiece, at, type Coaster, COASTERS, type CoasterType, endOf, newCoaster, readTrack, type Sample, sample } from './coaster'
 import { type Building, type Guest, ON_PATH, onMap, type Park, RIDES, type RideKind, type Scenery, type SceneryKind, SIZE, STAFF, type Staff, STALLS, type StallKind, tileIndex } from './park'
 import { box, bubble, cyl, disc, face, flag, HH, HW, P, pen, person, pole, rider, seg, shadow, THOUGHT_ICON, top, ZPX } from './paint'
 import { css, dot, ellipse, ellipseShade, line, mix, Pixels, poly, polyBlend, rect, rgb, shade } from './pixels'
@@ -448,7 +448,7 @@ export function carPlaces(coaster: Coaster): number[] {
 type Item = { depth: number; draw: () => void }
 type Look = (typeof COASTERS)[CoasterType]['look']
 
-function drawCoaster(b: Building, add: (depth: number, draw: () => void) => void, riders: Rider[], selected: boolean, building: boolean) {
+function drawCoaster(b: Building, add: (depth: number, draw: () => void) => void, riders: Rider[], selected: boolean, building: boolean, ghost?: Scene['ghost']) {
   const coaster = b.coaster!
   const spec = COASTERS[coaster.type]
   const look = spec.look
@@ -482,17 +482,14 @@ function drawCoaster(b: Building, add: (depth: number, draw: () => void) => void
     const dx = c.x - a.x
     const dy = c.y - a.y
     const len = Math.hypot(dx, dy) || 1
-    // Across the rails: square to the heading, steady through a loop.
+    // Across the rails: square to the heading, steady through a loop, tipped by the bank.
     const nx = a.loop !== undefined ? -a.dy * 0.1 : (-dy / len) * 0.1
     const ny = a.loop !== undefined ? a.dx * 0.1 : (dx / len) * 0.1
     const az = railZ(a.h)
     const cz = railZ(c.h)
     add(a.x + a.y + 0.4 + (a.h > 0 ? 0.25 : 0), () => {
       drawSupport(a, i, path, nx, ny, az, look, support)
-      if (look.wood || i % 2 === 0) seg(a.x + nx * 1.7, a.y + ny * 1.7, az - 0.08, a.x - nx * 1.7, a.y - ny * 1.7, az - 0.08, tie)
-      if (look.spine !== undefined) seg(a.x, a.y, az - 0.28, c.x, c.y, cz - 0.28, rgb(look.spine), 2)
-      seg(a.x + nx, a.y + ny, az, c.x + nx, c.y + ny, cz, shade(rail, 0.8))
-      seg(a.x - nx, a.y - ny, az, c.x - nx, c.y - ny, cz, rail)
+      drawRails(a, c, nx, ny, az, cz, look, rail, tie, i)
       if (a.chain) seg(a.x, a.y, az + 0.02, c.x, c.y, cz + 0.02, (Math.floor(pen.clock * 10) + i) % 2 ? rgb(0x3a3a42) : rgb(0x9a9ea6))
       if (a.launch) {
         const [sx, sy] = P(a.x, a.y, az + 0.04)
@@ -522,7 +519,47 @@ function drawCoaster(b: Building, add: (depth: number, draw: () => void) => void
       seg(end.x + 0.5 - ddx! * 0.3, end.y + 0.5 - ddy! * 0.3, end.h + 0.4, end.x + 0.5 + ddx! * 0.35, end.y + 0.5 + ddy! * 0.35, end.h + 0.4, pulse, 3)
       if (end.h > 0) pole(end.x + 0.5, end.y + 0.5, 0, end.h, rgb(0xffe650))
     })
+    // The piece pointed at in the builder, see-through: yellow where it fits, red where it does not.
+    if (ghost) {
+      const color = ghost.ok ? rgb(0xffe650) : rgb(0xff4a4a)
+      const g = ghost.samples
+      for (let i = 0; i + 1 < g.length; i++) {
+        const a = g[i]!
+        const c = g[i + 1]!
+        const len = Math.hypot(c.x - a.x, c.y - a.y) || 1
+        const nx = a.loop !== undefined ? -a.dy * 0.1 : (-(c.y - a.y) / len) * 0.1
+        const ny = a.loop !== undefined ? a.dx * 0.1 : ((c.x - a.x) / len) * 0.1
+        add(a.x + a.y + 1.2 + (a.h > 0 ? 0.25 : 0), () => {
+          drawRails(a, c, nx, ny, railZ(a.h), railZ(c.h), { ...look, spine: undefined, wood: false }, color, shade(color, 0.6), i)
+          if (i % 6 === 0 && a.h > 0.5) pole(a.x, a.y, 0, railZ(a.h) - 0.3, shade(color, 0.7))
+        })
+      }
+    }
   }
+}
+
+/**
+ * Two rails from sample [a] to [c], their sleepers and spine, rolled by the bank: the rail on the
+ * outside of a banked turn rides high. [nx, ny] is half the gauge across, in tiles.
+ */
+function drawRails(a: Sample, c: Sample, nx: number, ny: number, az: number, cz: number, look: Look, rail: number, tie: number, i: number) {
+  const ca = Math.cos(a.roll)
+  const sa = Math.sin(a.roll) * 0.4
+  const cc = Math.cos(c.roll)
+  const sc = Math.sin(c.roll) * 0.4
+  // To the right (+n) and left (−n) of the middle: the right drops when it banks right.
+  const ra = [a.x + nx * ca, a.y + ny * ca, az - sa] as const
+  const la = [a.x - nx * ca, a.y - ny * ca, az + sa] as const
+  const rc = [c.x + nx * cc, c.y + ny * cc, cz - sc] as const
+  const lc = [c.x - nx * cc, c.y - ny * cc, cz + sc] as const
+  if (look.wood || i % 2 === 0) seg(a.x + nx * 1.7 * ca, a.y + ny * 1.7 * ca, az - 0.08 - sa * 1.7, a.x - nx * 1.7 * ca, a.y - ny * 1.7 * ca, az - 0.08 + sa * 1.7, tie)
+  if (look.spine !== undefined) {
+    // The spine hangs under the rails, on the side away from the riders.
+    const down = 0.28
+    seg(a.x - nx * Math.sin(a.roll) * 0.7, a.y - ny * Math.sin(a.roll) * 0.7, az - down * ca, c.x - nx * Math.sin(c.roll) * 0.7, c.y - ny * Math.sin(c.roll) * 0.7, cz - down * cc, rgb(look.spine), 2)
+  }
+  seg(ra[0], ra[1], ra[2], rc[0], rc[1], rc[2], shade(rail, 0.8))
+  seg(la[0], la[1], la[2], lc[0], lc[1], lc[2], rail)
 }
 
 function outline(pts: number[], c: number) {
@@ -565,9 +602,14 @@ function drawCar(type: CoasterType, k: number, here: Sample, fore: Sample, aft: 
   const hang = !!look.hangs
   const m = (s: Sample): V3 => [s.x * 4, s.y * 4, hang ? s.h + 2.6 : s.h + 0.4]
   const f = norm(sub(m(fore), m(aft)))
-  const l = norm([-here.dy, here.dx, 0])
-  let u = norm(cross(f, l))
-  if (!Number.isFinite(u[0])) u = [0, 0, 1]
+  const flatL = norm([-here.dy, here.dx, 0])
+  let flatU = norm(cross(f, flatL))
+  if (!Number.isFinite(flatU[0])) flatU = [0, 0, 1]
+  // Rolled with the track: banked into a turn, over in a corkscrew.
+  const ca = Math.cos(here.roll)
+  const sa = Math.sin(here.roll)
+  const l = norm(addV([flatL[0] * ca, flatL[1] * ca, flatL[2] * ca], flatU, -sa))
+  const u = norm(addV([flatU[0] * ca, flatU[1] * ca, flatU[2] * ca], flatL, sa))
   const len = carLength(type)
   const hf = len * 0.42
   const hl = look.mouse ? 0.7 : 0.6
@@ -708,6 +750,8 @@ export type Scene = {
   selected?: number
   /** The coaster being built, to show where its next piece goes. */
   building?: Building
+  /** The piece the builder points at, as it would lie, and whether it can go there. */
+  ghost?: { samples: Sample[]; ok: boolean }
   thoughts: boolean
 }
 
@@ -786,7 +830,7 @@ export function paintPark(px: Pixels, scene: Scene, ox: number, oy: number) {
 
   for (const b of park.buildings) {
     if (b.coaster) {
-      drawCoaster(b, add, ridersOf(b), b.id === scene.selected, scene.building === b)
+      drawCoaster(b, add, ridersOf(b), b.id === scene.selected, scene.building === b, scene.building === b ? scene.ghost : undefined)
       if (b.broken || (!b.open && b.coaster.closed) || !b.door) add(b.x + b.y + 3, () => status(b, b.x + 0.5, b.y + 0.5, 6))
     } else {
       const cx = b.x + b.w / 2
@@ -1054,11 +1098,8 @@ export function thumbnail(what: { ride: RideKind } | { stall: StallKind } | { co
     // A station and a hill or two, a train on it.
     const c = newCoaster(0, 1, 0, what.coaster)
     const spec = COASTERS[what.coaster]
-    const steps: [LaidKind, boolean][] = spec.extra.includes('launch') ? [['launch', false], ['steepUp', false]] : [['up', true], ['up', true]]
-    if (spec.maxH >= 12) steps.push(['up', true])
-    steps.push([spec.extra.includes('steepDown') ? 'steepDown' : 'down', false], ['down', false])
-    if (spec.extra.includes('loop')) steps.push(['loop', false])
-    for (const [kind, chain] of steps) addPiece(c, kind, chain, () => 'free')
+    const track = spec.launch ? 'x u u s d d d d' : spec.steep ? 'u u s d d d d' : 'u s d s d s u'
+    for (const { kind, chain } of readTrack(track)) addPiece(c, kind, chain, () => 'free')
     c.path = sample(c)
     c.closed = true
     c.train.s = 1

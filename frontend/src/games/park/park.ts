@@ -1,6 +1,7 @@
 import type { Level } from '../registry'
 import { Random } from '../random'
-import { addPiece, type Coaster, coasterCost, COASTERS, type CoasterType, type Ground, type LaidKind, newCoaster, pieceCost, removeLast, testRun, trackTiles } from './coaster'
+import { addPiece, type Coaster, coasterCost, COASTERS, type CoasterType, endOf, type Ground, type LaidKind, mirrorTrack, newCoaster, pieceCost, readTrack, removeLast, testRun, trackTiles } from './coaster'
+import type { Layout } from './layouts'
 
 /**
  * Thrill Acres: a park on a square of land dealt from the seed. Paths, rides, stalls, scenery and
@@ -496,7 +497,7 @@ export function coasterGround(park: Park, b: Building): Ground {
 /** Lays the next piece of [b]'s track, for its price; false when it cannot go there or there is no money. */
 export function addTrack(park: Park, b: Building, kind: LaidKind, chain: boolean): boolean {
   if (!b.coaster) return false
-  const cost = pieceCost(b.coaster.type, kind)
+  const cost = pieceCost(b.coaster.type, kind, endOf(b.coaster).pitch)
   if (park.cash < cost) return false
   if (!addPiece(b.coaster, kind, chain, coasterGround(park, b))) return false
   spend(park, 'building', cost)
@@ -505,10 +506,43 @@ export function addTrack(park: Park, b: Building, kind: LaidKind, chain: boolean
   return true
 }
 
+/**
+ * A designed coaster tried from its station at (x, y) facing [turn], without building it: the
+ * tiles it would cover, what it would cost, and why it cannot go there, if it cannot.
+ */
+export function tryLayout(park: Park, x: number, y: number, turn: number, layout: Layout, mirrored = false): { tiles: { x: number; y: number }[]; cost: number; refused?: Refusal } {
+  const coaster = newCoaster(x, y, turn, layout.type)
+  const track = mirrored ? mirrorTrack(layout.track) : layout.track
+  const ground = coasterGround(park, { id: -1 } as Building)
+  let refused: Refusal | undefined
+  const [dx, dy] = DIRS[turn]!
+  for (let k = 0; k < 3 && !refused; k++) refused = freeArea(park, x + dx * k, y + dy * k, 1, 1)
+  for (const { kind, chain } of readTrack(track)) {
+    if (addPiece(coaster, kind, chain, ground)) continue
+    refused ??= 'blocked'
+    break
+  }
+  const cost = coasterCost(coaster)
+  if (!refused && park.cash < cost) refused = 'cash'
+  return { tiles: trackTiles(coaster).map(t => ({ x: t.x, y: t.y })), cost, refused }
+}
+
+/** Builds a designed coaster whole from its station at (x, y) facing [turn], for its price, and opens it; [mirrored], turning the other way. */
+export function placeLayout(park: Park, x: number, y: number, turn: number, layout: Layout, mirrored = false): Building | Refusal {
+  const trial = tryLayout(park, x, y, turn, layout, mirrored)
+  if (trial.refused) return trial.refused
+  const b = startCoaster(park, x, y, turn, layout.type)
+  if (typeof b === 'string') return b
+  for (const { kind, chain } of readTrack(mirrored ? mirrorTrack(layout.track) : layout.track)) addTrack(park, b, kind, chain)
+  park.building = undefined
+  if (b.coaster!.test?.ok) b.open = true
+  return b
+}
+
 export function removeTrack(park: Park, b: Building): boolean {
   const last = b.coaster?.pieces.at(-1)
   if (!b.coaster || !last || !removeLast(b.coaster)) return false
-  park.cash += Math.round(pieceCost(b.coaster.type, last.kind) / 2)
+  park.cash += Math.round(pieceCost(b.coaster.type, last.kind, last.pitch) / 2)
   b.open = false
   coasterChanged(park, b)
   return true
@@ -579,7 +613,7 @@ export function goalParts(park: Park): GoalPart[] {
   if (goal.guests) part('guests', inPark(park), goal.guests)
   if (goal.rating) part('rating', park.rating, goal.rating)
   if (goal.coasters) part('coasters', coasters.filter(b => b.excitement >= goal.coasters!.excitement).length, goal.coasters.count, goal.coasters.excitement)
-  if (goal.tallest) part('tallest', Math.max(0, ...coasters.map(b => Math.max(...b.coaster!.pieces.map(p => p.h + (p.kind === 'up' ? 2 : p.kind === 'steepUp' ? 4 : 0))))), goal.tallest)
+  if (goal.tallest) part('tallest', Math.max(0, ...coasters.map(b => Math.max(...(b.coaster!.path ?? []).map(p => p.h), ...b.coaster!.pieces.map(p => p.h)))), goal.tallest)
   if (goal.themed) part('themed', park.buildings.filter(b => b.theme && isRide(b)).length, goal.themed)
   if (goal.themes) part('themes', new Set(park.buildings.filter(b => b.theme && isRide(b)).map(b => b.theme)).size, goal.themes)
   if (goal.value) part('value', valueOf(park), goal.value)

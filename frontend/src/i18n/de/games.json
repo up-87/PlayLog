@@ -8277,20 +8277,8 @@
       "entertainer": "Maskottchen: muntert Gäste auf"
     },
     "wage": "{wage} im Monat",
-    "pieces": {
-      "straight": "Gerade",
-      "left": "Links",
-      "right": "Rechts",
-      "up": "Hoch",
-      "down": "Runter",
-      "chain": "Kettenlift",
-      "undo": "Letztes Stück entfernen",
-      "steepUp": "Steil hoch",
-      "steepDown": "Steile Abfahrt",
-      "loop": "Looping (zwei Felder)",
-      "launch": "Abschussstrecke"
-    },
-    "trackHint": "Leg die Strecke vom Bahnhof aus, ab {cost} je Stück, bis {top} m hoch, und führ sie zurück in den Bahnhof, um sie zu schließen. Steigungen brauchen den Kettenlift.",
+    "pieces": {"straight": "Gerade", "up": "Nach oben neigen", "down": "Nach unten neigen", "leftS": "Enge Kurve links", "rightS": "Enge Kurve rechts", "leftM": "Mittlere Kurve links", "rightM": "Mittlere Kurve rechts", "leftL": "Weite Kurve links", "rightL": "Weite Kurve rechts", "bankLeft": "Überhöhung links", "bankRight": "Überhöhung rechts", "unbank": "Überhöhung aufheben", "loop": "Looping", "corkLeft": "Korkenzieher links", "corkRight": "Korkenzieher rechts", "launch": "Abschussstrecke", "brakes": "Bremsstrecke", "chain": "Kettenlift", "undo": "Letztes Stück entfernen", "complete": "Strecke zurück zum Bahnhof schließen"},
+    "trackHint": "Leg die Strecke vom Bahnhof aus und führ sie waagerecht und flach zurück in den Bahnhof, um sie zu schließen. Neige sie Schritt für Schritt hoch oder runter: jede Neigung rundet den Übergang, Kurven gehen auf waagerechter oder sanft geneigter Strecke, und die Überhöhung legt den Zug so weit in eine Kurve ihrer Seite, wie sein Tempo verlangt. Steigungen brauchen den Kettenlift. Zeig auf ein Stück, um zu sehen, wohin es führt.",
     "pieceCount": "{n} Stücke",
     "excitement": "Spannung",
     "intensity": "Intensität",
@@ -8318,6 +8306,7 @@
       "interest": "Zinsen"
     },
     "refused": {
+      "noWay": "Von hier führt kein Weg zurück zum Bahnhof",
       "cash": "Nicht genug Geld",
       "blocked": "Da steht etwas im Weg",
       "water": "Nicht auf dem Wasser",
@@ -8345,7 +8334,15 @@
     },
     "coastersTitle": "Achterbahnen",
     "flatTitle": "Fahrgeschäfte",
-    "trackHintLaunch": "Leg die Strecke vom Bahnhof aus, ab {cost} je Stück, bis {top} m hoch, und führ sie zurück in den Bahnhof, um sie zu schließen. Sie hat keinen Kettenlift: eine Abschussstrecke vor den Steigungen schießt den Zug hinauf.",
+    "trackHintLaunch": "Leg die Strecke vom Bahnhof aus und führ sie waagerecht und flach zurück in den Bahnhof, um sie zu schließen. Neige sie Schritt für Schritt hoch oder runter: jede Neigung rundet den Übergang, Kurven gehen auf waagerechter oder sanft geneigter Strecke, und die Überhöhung legt den Zug so weit in eine Kurve ihrer Seite, wie sein Tempo verlangt. Es gibt keinen Kettenlift: eine Abschussstrecke vor einer Steigung schießt den Zug hinauf. Zeig auf ein Stück, um zu sehen, wohin es führt.",
+    "pieceGroups": {"track": "Strecke", "turns": "Kurven", "bank": "Überhöhung", "special": "Elemente"},
+    "trackState": "{h} m · {pitch} · {bank}",
+    "pitches": {"-2": "steil abwärts", "-1": "abwärts", "0": "waagerecht", "1": "aufwärts", "2": "steil aufwärts"},
+    "banks": {"-1": "nach links geneigt", "0": "flach", "1": "nach rechts geneigt"},
+    "designsTitle": "Entwurf",
+    "custom": "Selbst bauen",
+    "mirror": "Entwurf spiegeln (M)",
+    "layouts": {"meadowHopper": "Wiesenhüpfer", "squirrelRun": "Eichhörnchenflitzer", "goldRush": "Goldrausch", "canyonExpress": "Canyon-Express", "zigzagAttic": "Zickzack-Dachboden", "cheeseChase": "Käsejagd", "timberTwister": "Holzwirbel", "lumberMill": "Sägewerk", "oldThunder": "Alter Donner", "corkscrewJunction": "Korkenzieher-Kreuz", "steelLoop": "Stahlschleife", "danglingDragon": "Baumelnder Drache", "freeFallFlyer": "Freifallflieger", "rocketRidge": "Raketengrat", "lightningLaunch": "Blitzstart", "skylineGiant": "Skyline-Riese", "skyShuttle": "Himmelsshuttle"},
     "choice": {
       "scenario": {
         "label": "Szenario",

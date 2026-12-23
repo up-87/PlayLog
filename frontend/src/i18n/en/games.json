@@ -8277,20 +8277,8 @@
       "entertainer": "Entertainer: cheers guests up"
     },
     "wage": "{wage} a month",
-    "pieces": {
-      "straight": "Straight",
-      "left": "Turn left",
-      "right": "Turn right",
-      "up": "Up",
-      "down": "Down",
-      "chain": "Chain lift",
-      "undo": "Take off the last piece",
-      "steepUp": "Steep up",
-      "steepDown": "Steep drop",
-      "loop": "Vertical loop (two tiles)",
-      "launch": "Launch track"
-    },
-    "trackHint": "Lay the track from the station, from {cost} a piece, up to {top} m high, and bring it back round into the station to close it. Climbs need the chain lift.",
+    "pieces": {"straight": "Straight", "up": "Tilt up", "down": "Tilt down", "leftS": "Small turn left", "rightS": "Small turn right", "leftM": "Medium turn left", "rightM": "Medium turn right", "leftL": "Large turn left", "rightL": "Large turn right", "bankLeft": "Bank left", "bankRight": "Bank right", "unbank": "Level out the bank", "loop": "Vertical loop", "corkLeft": "Corkscrew left", "corkRight": "Corkscrew right", "launch": "Launch track", "brakes": "Brake run", "chain": "Chain lift", "undo": "Take off the last piece", "complete": "Complete the circuit back to the station"},
+    "trackHint": "Lay the track from the station and bring it back into the station, level and flat, to close it. Tilt up or down step by step: each tilt rounds the slope, turns go where the track is level or gently sloping, and banking rolls the train into a turn of its side as far as its speed needs. Climbs need the chain lift. Point at a piece to see where it goes.",
     "pieceCount": "{n} pieces",
     "excitement": "Excitement",
     "intensity": "Intensity",
@@ -8318,6 +8306,7 @@
       "interest": "Interest"
     },
     "refused": {
+      "noWay": "No way back to the station from here",
       "cash": "Not enough money",
       "blocked": "Something is in the way",
       "water": "Not on water",
@@ -8345,7 +8334,15 @@
     },
     "coastersTitle": "Roller coasters",
     "flatTitle": "Rides",
-    "trackHintLaunch": "Lay the track from the station, from {cost} a piece, up to {top} m high, and bring it back round into the station to close it. It has no chain lift: put a launch track before the climbs to hurl the train up.",
+    "trackHintLaunch": "Lay the track from the station and bring it back into the station, level and flat, to close it. Tilt up or down step by step: each tilt rounds the slope, turns go where the track is level or gently sloping, and banking rolls the train into a turn of its side as far as its speed needs. There is no chain lift: put launch track before a climb to hurl the train up. Point at a piece to see where it goes.",
+    "pieceGroups": {"track": "Track", "turns": "Turns", "bank": "Banking", "special": "Specials"},
+    "trackState": "{h} m · {pitch} · {bank}",
+    "pitches": {"-2": "diving", "-1": "going down", "0": "level", "1": "climbing", "2": "climbing steeply"},
+    "banks": {"-1": "banked left", "0": "flat", "1": "banked right"},
+    "designsTitle": "Design",
+    "custom": "Build my own",
+    "mirror": "Mirror the design (M)",
+    "layouts": {"meadowHopper": "Meadow Hopper", "squirrelRun": "Squirrel Run", "goldRush": "Gold Rush", "canyonExpress": "Canyon Express", "zigzagAttic": "Zigzag Attic", "cheeseChase": "Cheese Chase", "timberTwister": "Timber Twister", "lumberMill": "Lumber Mill", "oldThunder": "Old Thunder", "corkscrewJunction": "Corkscrew Junction", "steelLoop": "Steel Loop", "danglingDragon": "Dangling Dragon", "freeFallFlyer": "Free Fall Flyer", "rocketRidge": "Rocket Ridge", "lightningLaunch": "Lightning Launch", "skylineGiant": "Skyline Giant", "skyShuttle": "Sky Shuttle"},
     "choice": {
       "scenario": {
         "label": "Scenario",

@@ -1,9 +1,9 @@
 import type { Level } from '../registry'
 import { Random } from '../random'
-import type { CoasterType, LaidKind } from './coaster'
+import { LAYOUTS } from './layouts'
 import {
-  addTrack, type Building, findDoors, type Goal, GOALS, type Look, newPark, type Park, placePath, placeRide, placeScenery, placeStall, PLAIN_LOOK, retheme, type RideKind,
-  type SceneryKind, SIZE, type StallKind, type Theme, type Tile, tileIndex, startCoaster,
+  type Building, findDoors, placeLayout, type Goal, GOALS, type Look, newPark, type Park, placePath, placeRide, placeScenery, placeStall, PLAIN_LOOK, retheme, type RideKind,
+  type SceneryKind, SIZE, type StallKind, type Theme, type Tile, tileIndex,
 } from './park'
 import type { ScenarioId } from './scenarioIds'
 
@@ -55,8 +55,6 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.path([11, 7], [11, 28])
       site.path([11, 7], [32, 7])
       site.path([32, 7], [32, 4])
-      site.coaster('wooden', 21, 34, 3, 'uuuuudddddsuud rr duuddssssssssssss rr')
-      site.coaster('mine', 19, 26, 3, 'uuuuuu l ddssdd l dduuddsss l ssssss l')
       site.ride('carousel', 16, 29)
       site.ride('swings', 12, 29)
       site.ride('wheel', 17, 33)
@@ -64,6 +62,8 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.stall('drinks', 21, 36)
       site.stall('icecream', 12, 8)
       site.stall('toilets', 21, 15)
+      site.coaster('timberTwister', 22, 33, 3)
+      site.coaster('canyonExpress', 24, 22, 1)
       for (let y = 10; y <= 30; y += 3) site.put('parasol', 8 + Math.round(Math.sin(y * 0.7) * 0.8), y)
       for (let x = 14; x <= 30; x += 4) site.put('parasol', x, 8)
       site.put('lighthouse', 33, 3)
@@ -87,7 +87,6 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.path([20, 39], [20, 4])
       site.path([8, 14], [31, 14])
       site.path([20, 30], [31, 30])
-      site.coaster('wooden', 19, 28, 3, 'uuuuudddds ll duuddssssssss ll')
       site.ride('swings', 21, 31)
       site.ride('ghost', 21, 25)
       site.ride('bumper', 21, 18)
@@ -96,6 +95,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.stall('icecream', 9, 20)
       site.stall('burger', 21, 37)
       site.stall('toilets', 21, 15)
+      site.coaster('lumberMill', 19, 27, 3, true)
       for (let y = 4; y <= 36; y += 4) site.put('hut', 6, y)
       for (let y = 6; y <= 34; y += 4) site.put('parasol', 7, y)
       site.put('anchor', 7, 38)
@@ -123,7 +123,6 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.path([30, 8], [30, 34])
       site.path([10, 34], [30, 34])
       site.path([10, 22], [10, 34])
-      site.coaster('wooden', 21, 20, 3, 'uuuuuuss r DDsuudd r ddssuuddsss r sssssss r')
       site.ride('swings', 17, 24)
       site.ride('tower', 21, 23)
       site.ride('carousel', 11, 23)
@@ -131,9 +130,10 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.stall('icecream', 19, 9)
       site.stall('drinks', 21, 35)
       site.stall('toilets', 19, 35)
+      site.coaster('lumberMill', 26, 21, 2)
       site.put('pagoda', 15, 19)
       site.put('pagoda', 18, 12)
-      for (const [x, y] of [[13, 19], [16, 20], [12, 11], [17, 18], [11, 18]] as const) site.put('blossom', x, y)
+      for (const [x, y] of [[13, 19], [16, 20], [12, 11], [11, 18]] as const) site.put('blossom', x, y)
       for (const [x, y] of [[16, 26], [16, 25], [17, 27], [18, 27], [19, 27]] as const) site.put('bamboo', x, y)
       for (let y = 10; y <= 38; y += 3) site.put('lantern', 20, y)
       for (let x = 12; x <= 30; x += 3) site.put('lantern', x, 22)
@@ -157,7 +157,6 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.path([1, 10], [38, 10])
       site.path([20, 39], [20, 11])
       site.path([6, 24], [33, 24])
-      site.coaster('wooden', 21, 22, 3, 'uuuuuus r DDduuddssss r dsuuddssss r sssssssssss r')
       site.ride('wheel', 17, 12)
       site.ride('tower', 8, 11)
       site.ride('carousel', 11, 11)
@@ -167,6 +166,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.stall('burger', 14, 11)
       site.stall('drinks', 19, 23)
       site.stall('toilets', 19, 30)
+      site.coaster('lumberMill', 21, 20, 3)
       for (let x = 2; x <= 37; x += 4) site.put('parasol', x, 7 + (x % 2))
       site.put('hut', 25, 9)
       site.put('hut', 30, 9)
@@ -192,12 +192,12 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       site.path([20, 39], [20, 9])
       site.path([6, 28], [34, 28])
       site.path([6, 9], [34, 9])
-      site.coaster('mine', 19, 26, 3, 'uuuuuusssddss l ddsuudssdds l dssuudsssdssssss l sssssssssss l')
       site.ride('ghost', 21, 24)
       site.ride('carousel', 21, 29)
       site.stall('burger', 19, 30)
       site.stall('drinks', 21, 33)
       site.stall('toilets', 21, 10)
+      site.coaster('goldRush', 19, 24, 3, true)
       for (const [x, y] of [[19, 32], [19, 34], [19, 36], [19, 38], [21, 35], [21, 37]] as const) site.put('saloon', x, y)
       for (const [x, y] of [[9, 13], [13, 20], [16, 15], [10, 22], [15, 24], [12, 17]] as const) site.put('cactus', x, y)
       site.put('windmill', 11, 14)
@@ -335,30 +335,14 @@ export class Site {
   }
 
   /**
-   * A coaster of [type] from its station at (x, y) heading [dir], its track in letters: s straight,
-   * l and r turns, u and d slopes, U and D steep ones, o a loop, x launch track (spaces ignored).
-   * The climbs before the first drop go up by the chain lift, as does one after a ^.
+   * The designed coaster [id] (see layouts.ts) from its station at (x, y) heading [dir], [mirrored]
+   * to turn the other way, built whole and opened.
    */
-  coaster(type: CoasterType, x: number, y: number, dir: number, track: string) {
-    const b = startCoaster(this.park, x, y, dir, type)
-    if (typeof b === 'string') return this.failed.push(`${type} ${x},${y}: ${b}`)
-    const KINDS: Record<string, LaidKind> = { s: 'straight', l: 'left', r: 'right', u: 'up', d: 'down', U: 'steepUp', D: 'steepDown', o: 'loop', x: 'launch' }
-    let lift = true
-    let chain = false
-    for (const c of track.replace(/\s/g, '')) {
-      if (c === '^') {
-        chain = true
-        continue
-      }
-      const kind = KINDS[c]!
-      if (kind === 'down' || kind === 'steepDown') lift = false
-      if (!addTrack(this.park, b, kind, lift || chain)) return this.failed.push(`${type} ${x},${y}: ${c} at ${b.coaster!.pieces.length}`)
-      if (kind === 'up' || kind === 'steepUp') chain = false
-    }
-    if (!b.coaster!.closed) return this.failed.push(`${type} ${x},${y}: open`)
-    if (!b.coaster!.test?.ok) return this.failed.push(`${type} ${x},${y}: test`)
-    b.open = true
-    this.park.building = undefined
+  coaster(id: string, x: number, y: number, dir: number, mirrored = false) {
+    const layout = LAYOUTS.find(each => each.id === id)!
+    const b = placeLayout(this.park, x, y, dir, layout, mirrored)
+    if (typeof b === 'string') return this.failed.push(`${id} ${x},${y}: ${b}`)
+    if (!b.coaster!.test?.ok) return this.failed.push(`${id} ${x},${y}: test`)
   }
 
   /** [n] trees about the park's free land, more of them near its edges. */

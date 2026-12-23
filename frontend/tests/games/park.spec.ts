@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addPiece, canAdd, COASTER_TYPES, COASTERS, type LaidKind, newCoaster, piecesOf, testRun } from '@/games/park/coaster'
+import { addPiece, canAdd, type Coaster, COASTER_TYPES, COASTERS, type CoasterType, completion, mirrorTrack, newCoaster, piecesOf, readTrack, sample, testRun } from '@/games/park/coaster'
+import { LAYOUTS, layoutsOf } from '@/games/park/layouts'
 import { paintPark } from '@/games/park/draw'
 import { Pixels } from '@/games/park/pixels'
 import { chosenScenario, SCENARIO_IDS, scenarioCode } from '@/games/park/scenarioIds'
@@ -9,11 +10,14 @@ import { STEP, stepPark } from '@/games/park/guests'
 import * as p from '@/games/park/park'
 
 const free = () => 'free' as const
-/** A loop: a chain lift up, round, down, back into the station. */
-const LOOP: [Parameters<typeof addPiece>[1], boolean][] = [
-  ['up', true], ['up', true], ['up', true], ['up', true], ['right', false], ['right', false],
-  ['down', false], ['down', false], ['down', false], ['down', false], ['straight', false], ['straight', false], ['straight', false], ['right', false], ['right', false],
-]
+/** A plain circuit: a chain lift up, a turn round, down, back into the station. */
+const LOOP = readTrack('u 3s d r2 r2 d 3s u 3s r2 r2')
+/** Lays [track] on open land from a station at (10, 10) heading east; false at the first piece that will not go. */
+function laid(track: string, type: CoasterType = 'looping', chain = true): Coaster {
+  const c = newCoaster(10, 10, 0, type)
+  for (const piece of readTrack(track)) expect(addPiece(c, piece.kind, piece.chain && chain, free), `${type} ${piece.kind}`).toBe(true)
+  return c
+}
 
 /** A park with a road up from the gate and a cross street, rides and stalls along it. */
 function builtPark() {
@@ -43,7 +47,7 @@ function builtPark() {
   p.placeScenery(park, 'bin', 15, 20)
   for (let x = 6; x < 34; x += 2) p.placeScenery(park, 'flowers', x, 22 + (x % 4 ? 0 : 0))
   const coaster = p.startCoaster(park, 10, 10, 0) as p.Building
-  for (const [kind, chain] of LOOP) expect(p.addTrack(park, coaster, kind, chain)).toBe(true)
+  for (const { kind, chain } of LOOP) expect(p.addTrack(park, coaster, kind, chain)).toBe(true)
   coaster.open = true
   return { park, coaster }
 }
@@ -79,22 +83,114 @@ describe('Thrill Acres', () => {
   })
 
   it('builds a coaster that closes into its station, runs round and is rated; a climb without a chain stalls', () => {
-    const coaster = newCoaster(10, 10, 0)
-    for (const [kind, chain] of LOOP) expect(addPiece(coaster, kind, chain, free)).toBe(true)
+    const coaster = laid('u 3s d r2 r2 d 3s u 3s r2 r2')
     expect(coaster.closed).toBe(true)
     const result = testRun(coaster)
     expect(result.ok).toBe(true)
     expect(result.drops).toBeGreaterThanOrEqual(1)
-    expect(result.excitement).toBeGreaterThan(4)
+    expect(result.excitement).toBeGreaterThan(2)
     expect(result.intensity).toBeGreaterThan(2)
     expect(result.intensity).toBeLessThan(9)
     // Nothing more once closed; no going down below the ground.
     expect(canAdd(coaster, 'straight', free)).toBe(false)
     expect(canAdd(newCoaster(10, 10, 0), 'down', free)).toBe(false)
-    // The same loop with no chain lift: the train rolls back.
-    const flat = newCoaster(10, 10, 0)
-    for (const [kind] of LOOP) addPiece(flat, kind, false, free)
-    expect(testRun(flat).ok).toBe(false)
+    // The same circuit with no chain lift: the train rolls back.
+    expect(testRun(laid('u 3s d r2 r2 d 3s u 3s r2 r2', 'looping', false)).ok).toBe(false)
+  })
+
+  it('eases the slopes step by step, turns only where the track is not steep, and banks into the turn', () => {
+    const c = newCoaster(10, 10, 0, 'looping')
+    // A turn may climb gently, not steeply; a loop wants level track.
+    expect(canAdd(c, 'up', free)).toBe(true)
+    addPiece(c, 'up', true, free)
+    expect(canAdd(c, 'rightM', free)).toBe(true)
+    expect(canAdd(c, 'loop', free)).toBe(false)
+    addPiece(c, 'up', true, free)
+    expect(canAdd(c, 'rightM', free)).toBe(false)
+    expect(canAdd(c, 'up', free)).toBe(false)
+    // A family coaster has no steep slopes, and tops out low.
+    const low = newCoaster(10, 10, 0, 'family')
+    addPiece(low, 'up', true, free)
+    expect(canAdd(low, 'up', free)).toBe(false)
+    for (let k = 0; k < 4; k++) addPiece(low, 'straight', true, free)
+    expect(canAdd(low, 'straight', free)).toBe(false)
+    // Banked right, the track turns right, not left, and levels out before it climbs steeply.
+    const banked = laid('u u 2s d d br', 'looping')
+    expect(canAdd(banked, 'rightL', free)).toBe(true)
+    expect(canAdd(banked, 'leftL', free)).toBe(false)
+    expect(canAdd(banked, 'loop', free)).toBe(false)
+    expect(canAdd(banked, 'unbank', free)).toBe(true)
+    // The turns are round, of one radius all through: a medium turn's is three fifths of a large one's.
+    const turn = sample(laid('r2'))
+    const curved = turn.filter(s => s.r)
+    expect(curved.length).toBeGreaterThan(5)
+    for (const s of curved) expect(Math.abs(s.r)).toBeCloseTo(Math.abs(curved[0]!.r), 5)
+    expect(Math.abs(curved[0]!.r) / Math.abs(sample(laid('r3')).find(s => s.r)!.r)).toBeCloseTo(1.5 / 2.5, 5)
+  })
+
+  it('banks its turns as far as the speed through them asks, which eases the push sideways', () => {
+    const banked = laid('u u 2s d d d d 2s u u o br r3 r3 bn cr cl u d d u 11s br r3 r3 bn')
+    const flat = laid('u u 2s d d d d 2s u u o s r3 r3 s cr cl u d d u 11s s r3 r3 s')
+    const a = testRun(banked)
+    const b = testRun(flat)
+    expect(a.ok && b.ok).toBe(true)
+    expect(a.maxLateral).toBeLessThan(1.5)
+    expect(b.maxLateral).toBeGreaterThan(a.maxLateral + 0.5)
+    // The track rolls on its banked turns, no further than the coaster may.
+    const rolled = banked.path!.filter(s => s.bank && s.r)
+    expect(rolled.length).toBeGreaterThan(10)
+    for (const s of rolled) {
+      expect(Math.abs(s.roll)).toBeGreaterThan(0.2)
+      expect(Math.abs(s.roll)).toBeLessThanOrEqual((COASTERS.looping.bank * Math.PI) / 180 + 1e-9)
+    }
+    // A wild mouse turns flat.
+    expect(piecesOf('mouse')).not.toContain('bankRight')
+  })
+
+  it('finds the way back to the station from wherever the track has got to', () => {
+    const c = laid('u 3s d r2 r2 d 2s u')
+    expect(c.closed).toBe(false)
+    const rest = completion(c, free)!
+    expect(rest.length).toBeGreaterThan(0)
+    for (const kind of rest) expect(addPiece(c, kind, false, free), kind).toBe(true)
+    expect(c.closed).toBe(true)
+    expect(testRun(c).ok).toBe(true)
+  })
+
+  it('has designs ready to build for every kind, which close, run and rate as their kind should, either way round', () => {
+    for (const type of COASTER_TYPES) expect(layoutsOf(type).length, type).toBeGreaterThanOrEqual(2)
+    const rated: Record<string, number> = {}
+    for (const layout of LAYOUTS) {
+      for (const track of [layout.track, mirrorTrack(layout.track)]) {
+        const c = laid(track, layout.type)
+        expect(c.closed, layout.id).toBe(true)
+        const result = testRun(c)
+        expect(result.ok, layout.id).toBe(true)
+        expect(result.intensity, layout.id).toBeLessThan(9.5)
+        rated[layout.id] = result.excitement
+      }
+    }
+    // The big coasters thrill more than the little ones.
+    expect(rated.rocketRidge!).toBeGreaterThan(rated.meadowHopper! + 3)
+    expect(rated.danglingDragon!).toBeGreaterThan(rated.goldRush!)
+    // Built in a park: the whole track for its price, opened when it runs.
+    const park = p.newPark('K7F3Q2', 'medium')
+    park.cash = 1e6
+    for (let y = 2; y < 38; y++) for (let x = 2; x < 38; x++) {
+      const k = p.tileIndex(x, y)
+      if (park.tiles[k] !== 'out') park.tiles[k] = 'grass'
+      park.taken[k] = 0
+    }
+    park.scenery = []
+    const layout = LAYOUTS.find(l => l.id === 'corkscrewJunction')!
+    const trial = p.tryLayout(park, 8, 8, 0, layout)
+    expect(trial.refused).toBeUndefined()
+    const b = p.placeLayout(park, 8, 8, 0, layout) as p.Building
+    expect(typeof b).toBe('object')
+    expect(b.coaster!.closed && b.open).toBe(true)
+    expect(park.cash).toBe(1e6 - trial.cost)
+    // Where it will not fit, nothing is built.
+    expect(p.tryLayout(park, 9, 9, 0, layout).refused).toBe('blocked')
   })
 
   it('brings guests in who ride, eat and pay; litter is swept, months are paid for', () => {
@@ -130,49 +226,30 @@ describe('Thrill Acres', () => {
   })
 
   it('has eight kinds of coaster, each with its own pieces, that close, run and rate differently', () => {
-    const plain = (type: (typeof COASTER_TYPES)[number]) => {
-      const c = newCoaster(10, 10, 0, type)
-      for (const [kind, chain] of LOOP) expect(addPiece(c, kind, chain, free), `${type} ${kind}`).toBe(true)
-      return c
-    }
-    const results = Object.fromEntries(COASTER_TYPES.filter(type => COASTERS[type].chain).map(type => [type, testRun(plain(type))]))
+    const results = Object.fromEntries(COASTER_TYPES.map(type => [type, testRun(laid(layoutsOf(type)[0]!.track, type))]))
     for (const [type, result] of Object.entries(results)) expect(result.ok, type).toBe(true)
     expect(results.family!.intensity).toBeLessThan(results.looping!.intensity)
     expect(results.mine!.intensity).toBeLessThan(results.wooden!.intensity)
-    // Only some have loops; the family coaster tops out low.
+    // Only some have loops; only the big ones have the wide turns, only the small ones the tight.
     expect(piecesOf('family')).not.toContain('loop')
     expect(piecesOf('inverted')).toContain('loop')
+    expect(piecesOf('inverted')).toContain('corkLeft')
     expect(piecesOf('launched')).toContain('launch')
-    const low = newCoaster(10, 10, 0, 'family')
-    for (let k = 0; k < 4; k++) addPiece(low, 'up', true, free)
-    expect(canAdd(low, 'up', free)).toBe(false)
+    expect(piecesOf('hyper')).not.toContain('rightS')
+    expect(piecesOf('mouse')).toContain('rightS')
     // The launched coaster has no chain: its climbs need the launch.
-    const climb: [LaidKind, boolean][] = [['steepUp', true], ['steepUp', true], ['right', false], ['right', false], ['steepDown', false], ['steepDown', false], ['straight', false], ['straight', false], ['straight', false], ['right', false], ['right', false]]
-    const without = newCoaster(10, 10, 0, 'launched')
-    for (const [kind, chain] of climb) expect(addPiece(without, kind, chain, free)).toBe(true)
-    expect(without.closed).toBe(true)
-    expect(testRun(without).ok).toBe(false)
-    const launched = newCoaster(10, 10, 0, 'launched')
-    for (const [kind, chain] of [['launch', false], ['launch', false], ...climb.slice(0, 7), ['straight', false], ['straight', false], ['straight', false], ['straight', false], ['right', false], ['right', false]] as [LaidKind, boolean][]) {
-      expect(addPiece(launched, kind, chain, free), kind).toBe(true)
-    }
-    expect(launched.closed).toBe(true)
-    expect(testRun(launched).ok).toBe(true)
+    const launch = layoutsOf('launched')[1]!.track
+    expect(testRun(laid(launch, 'launched')).ok).toBe(true)
+    expect(testRun(laid(launch.replace('3x', '3s'), 'launched')).ok).toBe(false)
   })
 
   it('runs a loop only when the train comes into it fast enough, and rates the inversion', () => {
-    const high: [LaidKind, boolean][] = [['steepUp', true], ['steepUp', true], ['steepUp', true], ['steepUp', true], ['right', false], ['right', false], ['steepDown', false], ['steepDown', false], ['steepDown', false], ['steepDown', false], ['loop', false], ['straight', false], ['right', false], ['right', false]]
-    const fast = newCoaster(10, 10, 0, 'looping')
-    for (const [kind, chain] of high) expect(addPiece(fast, kind, chain, free), kind).toBe(true)
-    const result = testRun(fast)
+    const result = testRun(laid('u u 2s d d br r3 r3 bn d d 2s u u o s br r3 r3 bn'))
     expect(result.ok).toBe(true)
     expect(result.inversions).toBe(1)
     expect(result.minVertical).toBeLessThan(0.5)
     // Out of a low hill the train falls out of the loop.
-    const slow = newCoaster(10, 10, 0, 'looping')
-    for (const [kind, chain] of [['up', true], ['up', true], ['right', false], ['right', false], ['down', false], ['down', false], ['loop', false], ['straight', false], ['right', false], ['right', false]] as [LaidKind, boolean][]) {
-      expect(addPiece(slow, kind, chain, free), kind).toBe(true)
-    }
+    const slow = laid('u s d br r3 r3 bn d s u o s br r3 r3 bn')
     expect(slow.closed).toBe(true)
     expect(testRun(slow).ok).toBe(false)
   })
