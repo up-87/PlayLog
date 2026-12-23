@@ -8,6 +8,26 @@ import type { CardGameId, Options } from '../engine/types'
 export type Preset = { key: string; options: Options }
 
 export const PRESETS: Partial<Record<CardGameId, readonly Preset[]>> = {
+  ludo: [
+    // As in Germany: the cross of 40, three tries with the yard full, the start cleared, taking a must, no jumping in the home row.
+    { key: 'german', options: {} },
+    // As in Malta, after the British board: the Ludo board, a third six forfeits, two pieces block, the start squares safe, a take rolls again.
+    { key: 'maltese', options: { board: 'ludo', threeSixes: true, clearStart: false, mustCapture: false, blocks: true, safe: 'starts', captureBonus: true } },
+    // The British box's rules: blocks, safe stars, an extra roll for a take and for a piece home.
+    { key: 'classic', options: { board: 'ludo', threeTries: false, threeSixes: true, clearStart: false, mustCapture: false, blocks: true, safe: 'stars', captureBonus: true, homeBonus: true } },
+    // Quick: a piece already out, ones bring pieces out too.
+    { key: 'quick', options: { enter: 'sixOne', startPiece: true, mustCapture: false } },
+  ],
+  estate: [
+    { key: 'classic', options: {} },
+    { key: 'jackpot', options: { jackpot: true, startDouble: true } },
+    { key: 'short', options: { start: 1000, rounds: 20 } },
+  ],
+  resort: [
+    { key: 'classic', options: {} },
+    { key: 'builders', options: { permit: 'always', start: 16000 } },
+    { key: 'long', options: { rounds: 0 } },
+  ],
   colormatch: [
     // PlayLog's own rules, as they were tuned at this table: the game's defaults, nothing changed.
     { key: 'pieper', options: {} },

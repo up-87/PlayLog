@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+import { CARD_GAMES } from '@/games/cards/games'
+import { cryptoRng } from '@/games/cards/engine/card-engine'
+import type { CardGameId, Options, Seat } from '@/games/cards/engine/types'
+import { goalOf, legalMoves, squareOf, type LudoState } from '@/games/cards/games/ludo'
+import { CLASSIC, dealBoard, walk } from '@/games/cards/games/ladders'
+import { hopTo } from '@/games/cards/games/bunny'
+import { groupOf, SQUARES, streetRent } from '@/games/cards/games/estate'
+import { ROAD as RESORT_ROAD } from '@/games/cards/games/resort'
+import { ROAD as LIFE_ROAD } from '@/games/cards/games/life'
+import { PRESETS } from '@/games/cards/games/presets'
+
+const seatsOf = (count: number): Seat[] => Array.from({ length: count }, (_, n) => ({ id: `s${n}`, name: `Bot ${n}`, bot: true }))
+
+/** A whole game bot against bot. */
+async function botGame(id: CardGameId, players: number, level: 'easy' | 'medium' | 'hard' = 'medium', options: Options = {}, limit = 20000) {
+  const game = CARD_GAMES[id]
+  const state = game.setup(seatsOf(players), options, { rng: cryptoRng, now: 0, botLevel: level })
+  for (let step = 0; step < limit && !game.ended(state); step++) {
+    const seat = game.waiting(state)[0]
+    expect(seat, `${id} waits for nobody`).toBeDefined()
+    const action = await game.bot(state, seat!, level, cryptoRng)
+    expect(action, `${id}: no bot move at ${JSON.stringify(state).slice(0, 300)}`).toBeDefined()
+    expect(game.act(state, seat!, action, cryptoRng, 0), `${id}: ${JSON.stringify(action)}`).toBeUndefined()
+  }
+  return game.ended(state)
+}
+
+describe('Ludo', () => {
+  it('maps each colour onto the board a quarter further', () => {
+    expect(squareOf('cross', 1, 0)).toBe(10)
+    expect(squareOf('ludo', 3, 0)).toBe(39)
+    expect(squareOf('ludo', 1, 50)).toBe(11)
+    expect(squareOf('cross', 0, 40)).toBe(-1)
+    expect(goalOf('ludo')).toBe(56)
+  })
+  it('makes a six bring a piece out and the start square be cleared (German)', () => {
+    const state = CARD_GAMES.ludo.setup(seatsOf(2), {}, { rng: cryptoRng, now: 0 }) as LudoState
+    expect(legalMoves(state, 0, 5)).toHaveLength(0)
+    expect(legalMoves(state, 0, 6)).toEqual([{ piece: 0, from: -1, to: 0 }])
+    state.pieces[0] = [0, 7, -1, -1]
+    expect(legalMoves(state, 0, 3).map(move => move.piece)).toEqual([0])
+    // Taking is a must: the piece that can take moves (seat 1 plays colour 2, its start is square 20).
+    state.pieces[0] = [17, 12, 30, 31]
+    state.pieces[1] = [-1, -1, -1, 0]
+    expect(legalMoves(state, 0, 3).map(move => move.piece)).toEqual([0])
+    expect(legalMoves(state, 0, 3)[0]!.captures).toEqual({ seat: 1, piece: 3 })
+  })
+  it('lets blocks bar the way on the Ludo board', () => {
+    const state = CARD_GAMES.ludo.setup(seatsOf(2), { board: 'ludo', blocks: true, mustCapture: false, clearStart: false }, { rng: cryptoRng, now: 0 }) as LudoState
+    // Seat 1 is colour 2: its place 0 is square 26; two pieces there.
+    state.pieces[1] = [0, 0, -1, -1]
+    state.pieces[0] = [24, -1, -1, -1]
+    expect(legalMoves(state, 0, 1)).toHaveLength(1)
+    expect(legalMoves(state, 0, 2)).toHaveLength(0)
+    expect(legalMoves(state, 0, 4)).toHaveLength(0)
+  })
+  it.each(['german', 'maltese', 'classic', 'quick'])('plays the %s preset to the end', async (key) => {
+    const options = PRESETS.ludo!.find(preset => preset.key === key)!.options
+    for (const players of [2, 3, 4]) expect((await botGame('ludo', players, 'medium', options))?.winners).toHaveLength(1)
+  })
+  it('plays on for every place', async () => {
+    const end = await botGame('ludo', 4, 'hard', { end: 'all' })
+    expect(end?.ranking).toHaveLength(4)
+  })
+})
+
+describe('Snakes and Ladders', () => {
+  it('climbs, slides and bounces', () => {
+    const state = { options: { finish: 'bounce' }, jumps: [...CLASSIC] }
+    expect(walk(state, 0, 3)).toEqual({ walked: 3, to: 22 })
+    expect(walk(state, 15, 2)).toEqual({ walked: 17, to: 4 })
+    expect(walk(state, 97, 6).walked).toBe(97)
+    expect(walk({ ...state, options: { finish: 'exact' } }, 97, 6).walked).toBe(97)
+    expect(walk({ ...state, options: { finish: 'over' } }, 97, 6).walked).toBe(100)
+  })
+  it('deals boards whose squares are used once', () => {
+    for (let n = 0; n < 50; n++) {
+      const jumps = dealBoard(cryptoRng)
+      const ends = jumps.flatMap(jump => [jump.from, jump.to])
+      expect(new Set(ends).size).toBe(ends.length)
+      expect(ends).not.toContain(100)
+    }
+  })
+  it('plays to the end', async () => {
+    expect((await botGame('ladders', 4))?.winners).toHaveLength(1)
+    expect((await botGame('ladders', 1, 'easy', { board: 'dealt', finish: 'exact' }))?.winners).toHaveLength(1)
+  })
+})
+
+describe('Bunny Hill', () => {
+  it('does not count squares with a bunny', () => {
+    expect(hopTo({ bunnies: [[2, 3], [-1, 5]] }, 1, 2)).toBe(6)
+    expect(hopTo({ bunnies: [[-1]] }, -1, 1)).toBe(1)
+    expect(hopTo({ bunnies: [[23, 24]] }, 23, 3)).toBe(25)
+  })
+  it('plays to the end', async () => {
+    for (const players of [2, 4]) expect(await botGame('bunny', players, 'hard')).toBeDefined()
+    expect(await botGame('bunny', 3, 'easy', { burrows: 2, deck: 'wild', bunnies: 2 })).toBeDefined()
+  })
+})
+
+describe('Resort Row', () => {
+  it('has three squares beside each lot', () => {
+    expect(RESORT_ROAD).toHaveLength(32)
+    for (let lot = 0; lot < 8; lot++) expect(RESORT_ROAD.filter(square => square.lot === lot)).toHaveLength(3)
+  })
+  it('plays to the end', async () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) expect((await botGame('resort', 3, level))?.winners).toHaveLength(1)
+    expect((await botGame('resort', 2, 'hard', { rounds: 0 }, 60000))?.winners).toHaveLength(1)
+  })
+})
+
+describe('Landlord', () => {
+  it('has eight colours and rents that grow', () => {
+    expect(SQUARES).toHaveLength(40)
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map(group => groupOf(group).length)).toEqual([2, 3, 3, 3, 3, 3, 3, 2])
+    for (let houses = 1; houses <= 5; houses++) expect(streetRent(200, houses)).toBeGreaterThan(streetRent(200, houses - 1))
+  })
+  it('plays to the end', async () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) expect((await botGame('estate', 4, level, { rounds: 40 }))?.winners).toHaveLength(1)
+    expect((await botGame('estate', 2, 'hard', {}, 60000))?.winners).toHaveLength(1)
+  })
+})
+
+describe('Life’s Road', () => {
+  it('joins every square to the end', () => {
+    const end = LIFE_ROAD.findIndex(square => square.kind === 'retire')
+    for (const [index, square] of LIFE_ROAD.entries()) if (index !== end) expect(square.next.length, `square ${index}`).toBeGreaterThan(0)
+    const cells = new Set(LIFE_ROAD.map(square => `${square.row}:${square.col}`))
+    expect(cells.size).toBe(LIFE_ROAD.length)
+  })
+  it('plays to the end', async () => {
+    for (const players of [1, 3, 6]) expect((await botGame('life', players, 'medium'))?.ranking).toHaveLength(players)
+  })
+})

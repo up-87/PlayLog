@@ -84,9 +84,9 @@ describe('the table', () => {
 
   it('lists each card game in the menu on its own', () => {
     const ids = GAMES.map(game => game.id)
-    expect(ids).toEqual(expect.arrayContaining(['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'bingo', 'skat', 'doppelkopf', 'liarsdice', 'fivedice', 'dots', 'sketch']))
+    expect(ids).toEqual(expect.arrayContaining(['blackjack', 'holdem', 'draw', 'brag', 'colormatch', 'president', 'palace', 'hearts', 'bombdraw', 'bingo', 'skat', 'doppelkopf', 'liarsdice', 'fivedice', 'dots', 'sketch', 'ludo', 'ladders', 'bunny', 'resort', 'estate', 'life']))
     expect(ids).not.toContain('cards')
-    expect(GAMES.filter(game => game.table)).toHaveLength(16)
+    expect(GAMES.filter(game => game.table)).toHaveLength(22)
   })
 
   it('deals a card game’s page at once, solo against bots, under the account’s name, over the whole page', async () => {

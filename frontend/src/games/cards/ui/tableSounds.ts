@@ -20,6 +20,13 @@ const EVENT_SOUNDS: Record<string, SoundName> = {
   'cards.events.stole': 'alarm', 'cards.events.sunk': 'boom', 'cards.events.swapped': 'flip', 'cards.events.swappedCards': 'flip',
   'cards.events.takesPot': 'coin', 'cards.events.took': 'place', 'cards.events.wins': 'match', 'cards.events.winsWith': 'match',
   'cards.events.wonBid': 'key', 'cards.events.wordWas': 'talk',
+  'ludo.events.captured': 'hit', 'ludo.events.home': 'item', 'ludo.events.threeSixes': 'wrong', 'ludo.events.noMove': 'tick',
+  'ladders.events.ladder': 'power', 'ladders.events.snake': 'fall', 'ladders.events.won': 'match',
+  'bunny.events.mole': 'push', 'bunny.events.fell': 'fall', 'bunny.events.top': 'match',
+  'resort.events.stay': 'coin', 'resort.events.built': 'place', 'resort.events.refused': 'wrong', 'resort.events.broke': 'fall', 'resort.events.bought': 'key',
+  'estate.events.rent': 'coin', 'estate.events.bought': 'key', 'estate.events.built': 'place', 'estate.events.lockup': 'alarm', 'estate.events.broke': 'fall',
+  'estate.events.card': 'flip', 'estate.events.jackpot': 'item', 'estate.events.traded': 'match',
+  'life.events.payday': 'coin', 'life.events.baby': 'heart', 'life.events.wedding': 'heart', 'life.events.retired': 'item', 'life.events.sued': 'hit',
 }
 /** The sounds that win over the others when several things are noted at once. */
 const LOUD = new Set<SoundName>(['boom', 'secret', 'item', 'alarm', 'power', 'fall', 'hurt', 'clear', 'match', 'over'])
@@ -28,6 +35,7 @@ const LOUD = new Set<SoundName>(['boom', 'secret', 'item', 'alarm', 'power', 'fa
 const MOVE_SOUNDS: Partial<Record<CardGameId, SoundName>> = {
   four: 'drop', chess: 'place', fleet: 'drop', ttt: 'place', checkers: 'place', reversi: 'place', mill: 'place', backgammon: 'place',
   liarsdice: 'flip', fivedice: 'flip', dots: 'click',
+  ludo: 'place', ladders: 'place', bunny: 'place', resort: 'coin', estate: 'coin', life: 'click',
 }
 const NO_MOVE_SOUND = new Set<CardGameId>(['bingo', 'sketch'])
 
