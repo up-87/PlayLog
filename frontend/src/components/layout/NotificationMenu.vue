@@ -76,7 +76,7 @@ function matchOf(notification: Notification) {
   const outcome = notification.type === 'MATCH_RESULT' ? rest.shift() : ''
   rest.shift()
   const name = rest.join(' ')
-  return { id, text: `🎲 ${outcome ? t(`matchResultNotification.${outcome}`, { name }) : t('matchTurnNotification', { name })}` }
+  return { id, text: outcome ? t(`matchResultNotification.${outcome}`, { name }) : t('matchTurnNotification', { name }) }
 }
 
 function closeOnOutsideClick(event: PointerEvent) {

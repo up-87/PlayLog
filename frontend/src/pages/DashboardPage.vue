@@ -10,6 +10,7 @@ import { useAuth } from '../composables/useAuth'
 import { Banner } from '../components/ui/banner'
 import { MENU_GAMES as GAMES, KINDS, lastPlayed, playersOf, type GameInfo } from '../games/registry'
 import { openTable } from '../games/table-door'
+import GameLogo from '../games/GameLogo.vue'
 import { usePlayLog } from '../composables/usePlayLog'
 
 const { t, locale } = useI18n()
@@ -47,6 +48,16 @@ const grouping = ref<Grouping>(storedGrouping())
 watch(grouping, value => { try { localStorage.setItem(GROUPING_KEY, value) } catch { /* Then for this visit. */ } })
 
 const nameOf = (game: GameInfo) => t(`games.${game.id}.name`)
+/** What a card names beyond the game itself: how many play it, unless alone, and what it keeps. */
+function badgesOf(game: GameInfo): string[] {
+  const players = playersOf(game)
+  return [
+    ...(players === 'solo' ? [] : [players]),
+    ...(game.highScores ? ['highScores'] : []),
+    ...(game.saves ? ['saves'] : []),
+    ...(game.editor ? ['editor'] : []),
+  ]
+}
 /** The groups to show, each with its title (none when the games are one list) and its games. */
 const groups = computed<{ key: string; title?: string; games: GameInfo[] }[]>(() => {
   if (grouping.value === 'kind') return KINDS.map(kind => ({ key: kind, title: t(`games.menu.kinds.${kind}`), games: GAMES.filter(game => game.kind === kind) }))
@@ -113,7 +124,7 @@ onBeforeUnmount(() => { welcomed = props.username })
         data-lobby-open
         @click="openTable()"
       >
-        <span class="text-4xl leading-none" aria-hidden="true">🛋️</span>
+        <GameLogo game="lobby" class="size-14 border-2 border-foreground" />
         <span class="grid gap-1">
           <strong class="text-lg font-black">{{ t('games.cards.lobbyEntry') }}</strong>
           <span class="text-sm">{{ t('games.cards.lobbyEntryHint') }}</span>
@@ -126,7 +137,7 @@ onBeforeUnmount(() => { welcomed = props.username })
         class="flex w-full gap-4 border-2 border-foreground bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5 hover:border-primary"
         data-quiz-open
       >
-        <span class="text-4xl leading-none" aria-hidden="true">⚔️</span>
+        <GameLogo game="quiz" class="size-14 border-2 border-foreground" />
         <span class="grid gap-1">
           <strong class="text-lg font-black">{{ t('games.quiz.tile') }}</strong>
           <span class="text-sm text-muted-foreground">{{ t('games.quiz.tileHint') }}</span>
@@ -152,15 +163,19 @@ onBeforeUnmount(() => { welcomed = props.username })
     <h3 v-if="group.title" class="mt-0 mb-3 text-lg font-black">{{ group.title }} <span class="text-sm font-bold text-muted-foreground">{{ group.games.length }}</span></h3>
     <ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3" data-games>
       <li v-for="game in group.games" :key="game.id">
+        <!-- A card: the game's logo, its name and what it is, and what it offers beyond playing. -->
         <a
           :href="`/play/${game.id}`"
-          class="flex h-full gap-4 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5 hover:border-primary"
+          class="group flex h-full gap-3.5 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)] transition hover:-translate-y-0.5 hover:border-foreground hover:shadow-[6px_6px_0_var(--hard-shadow)]"
           :data-game="game.id"
         >
-          <span class="text-4xl leading-none" aria-hidden="true">{{ game.icon }}</span>
-          <span class="grid gap-1">
-            <strong class="text-lg font-black">{{ t(`games.${game.id}.name`) }}</strong>
-            <span class="text-sm text-muted-foreground">{{ t(`games.${game.id}.description`) }}</span>
+          <GameLogo :game="game.id" class="size-20 border-2 border-foreground shadow-[2px_2px_0_var(--hard-shadow)] transition-transform group-hover:-rotate-3 sm:size-[5.5rem]" />
+          <span class="flex min-w-0 flex-1 flex-col gap-1">
+            <strong class="text-lg leading-tight font-black">{{ t(`games.${game.id}.name`) }}</strong>
+            <span class="line-clamp-3 text-sm text-muted-foreground">{{ t(`games.${game.id}.description`) }}</span>
+            <span v-if="badgesOf(game).length" class="mt-auto flex flex-wrap gap-1 pt-1" data-badges>
+              <span v-for="badge in badgesOf(game)" :key="badge" class="border border-foreground/25 bg-muted px-1.5 text-[0.7rem] leading-5 font-bold text-muted-foreground uppercase">{{ t(`games.menu.badges.${badge}`) }}</span>
+            </span>
           </span>
         </a>
       </li>

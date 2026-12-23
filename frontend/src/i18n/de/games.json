@@ -2187,6 +2187,7 @@
   "fullscreenExit": "Vollbild verlassen",
   "tryAgain": "Nochmal versuchen",
   "menu": {
+    "badges": { "two": "Zu zweit", "group": "Runde", "highScores": "Bestenliste", "saves": "Speichert", "editor": "Editor" },
     "groupBy": "Gruppieren nach",
     "by": {
       "kind": "Art",

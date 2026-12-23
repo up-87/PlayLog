@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameLogo from '../games/GameLogo.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -40,7 +41,6 @@ onMounted(load)
 watch(version, () => { void load() })
 
 const name = (game: string) => (gameById(game) ? t(`games.${game}.name`) : game)
-const icon = (game: string) => gameById(game)?.icon ?? '🎲'
 /** A game again: by its seed, or at the table for its games, which are dealt anew each time. */
 const replay = (session: { game: string; level: string; seed: string; language?: string | null }) => (gameById(session.game)?.table
   ? `/play/${session.game}`
@@ -58,7 +58,7 @@ const replay = (session: { game: string; level: string; seed: string; language?:
       <p v-if="!stats.length" class="text-muted-foreground" data-empty>{{ t('games.nothingPlayed') }} <a href="/" class="font-bold text-primary underline">{{ t('games.chooseGame') }}</a></p>
       <ul v-else class="m-0 mb-10 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3" data-stats>
         <li v-for="row in stats" :key="row.game" class="border border-border bg-card p-4" :data-stats-game="row.game">
-          <p class="m-0 mb-2 text-lg font-black">{{ icon(row.game) }} {{ name(row.game) }}</p>
+          <p class="m-0 mb-2 flex items-center gap-2 text-lg font-black"><GameLogo :game="row.game" class="size-8 border-2 border-foreground/80" />{{ name(row.game) }}</p>
           <dl class="m-0 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
             <dt class="text-muted-foreground">{{ t('games.timePlayed') }}</dt><dd class="m-0 font-bold">{{ formatTotal(row.seconds) }}</dd>
             <dt class="text-muted-foreground">{{ t('games.gamesPlayed') }}</dt><dd class="m-0 font-bold">{{ row.played }}</dd>
@@ -71,7 +71,7 @@ const replay = (session: { game: string; level: string; seed: string; language?:
         <h2 class="text-xl font-black">{{ t('games.recent') }}</h2>
         <ul class="m-0 grid list-none gap-1 p-0" data-sessions>
           <li v-for="session in sessions" :key="session.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm">
-            <span class="w-40 font-bold">{{ icon(session.game) }} {{ name(session.game) }}</span>
+            <span class="flex w-40 items-center gap-2 font-bold"><GameLogo :game="session.game" class="size-5 border border-foreground/60" />{{ name(session.game) }}</span>
             <span class="text-muted-foreground">{{ formatDate(session.endedAt.slice(0, 10), 'DAY', locale) }}</span>
             <span>{{ t(`games.levels.${session.level}`) }}</span>
             <span>{{ t(`games.outcomes.${session.outcome}`) }}<template v-if="session.score !== undefined && session.score !== null"> · {{ session.score }}</template></span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameLogo from '../games/GameLogo.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -141,7 +142,7 @@ watch(() => props.duelId, id => { if (!id) void load() })
           v-tooltip="duelId && !visitor ? t('games.quiz.allDuels') : t('games.backToGames')"
           data-back
         >←</a>
-        <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">⚔️ {{ t('games.quiz.name') }}</h1>
+        <h1 class="m-0 mr-auto flex min-w-0 items-center gap-2 text-lg font-black sm:text-xl"><GameLogo game="quiz" class="size-7 border-2 border-foreground/80" /><span class="truncate">{{ t('games.quiz.name') }}</span></h1>
         <FullscreenButton />
       </header>
       <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">

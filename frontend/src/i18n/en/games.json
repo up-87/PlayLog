@@ -2187,6 +2187,7 @@
   "fullscreenExit": "Leave full screen",
   "tryAgain": "Try again",
   "menu": {
+    "badges": { "two": "2 players", "group": "Group", "highScores": "High scores", "saves": "Saves", "editor": "Editor" },
     "groupBy": "Group by",
     "by": {
       "kind": "Kind",

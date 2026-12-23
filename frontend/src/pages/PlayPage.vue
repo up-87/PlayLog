@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameLogo from '../games/GameLogo.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, defineAsyncComponent, onBeforeUnmount, provide, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -495,7 +496,7 @@ const resultText = computed(() => {
         <a v-if="titleShown" href="/" class="grid size-8 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" v-tooltip="t('games.backToGames')" data-back>←</a>
         <!-- In a game, back is to its title screen. -->
         <button v-else type="button" class="grid size-8 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" v-tooltip="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
-        <h1 class="m-0 mr-auto truncate text-base font-black sm:text-lg">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
+        <h1 class="m-0 mr-auto flex min-w-0 items-center gap-2 text-base font-black sm:text-lg"><GameLogo :game="info.id" class="size-7 border-2 border-foreground/80" /><span class="truncate">{{ t(`games.${info.id}.name`) }}</span></h1>
         <span v-if="!titleShown" class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
         <!-- The stages, the high scores and how to play are big buttons on the title screen: the bar repeats none of them. -->
         <FullscreenButton />
@@ -525,7 +526,7 @@ const resultText = computed(() => {
         <HighScoresPanel v-else :key="`${level}-${board}`" :game="info.id" :level="level" :board="board" :board-label="boardLabel" :variants="info.scoreVariants" />
         <!-- The game it goes on as once won keeps high scores of its own, shown here, as it has no menu entry. -->
         <template v-if="overlay === 'scores' && isAuthenticated && sequel">
-          <strong class="mt-2 text-base" data-sequel-scores>{{ sequel.icon }} {{ t(`games.${sequel.id}.name`) }}</strong>
+          <strong class="mt-2 flex items-center gap-2 text-base" data-sequel-scores><GameLogo :game="sequel.id" class="size-6 border-2 border-foreground/80" />{{ t(`games.${sequel.id}.name`) }}</strong>
           <HighScoresPanel :key="`${sequel.id}-${level}`" :game="sequel.id" :level="level" />
         </template>
       </div>

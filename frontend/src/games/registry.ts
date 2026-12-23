@@ -66,8 +66,8 @@ export type GameProps = { seed: string; level: Level; language: string }
 export type GameInfo = {
   /** As it is kept and sent to MediaLog; never renamed. */
   id: string
-  /** A sign for the menu. */
-  icon: string
+  /** No longer shown: a game's sign is its logo in logos.svg (see GameLogo.vue). */
+  icon?: string
   /** Whether more of it is hidden in a seed than the level: then sharing the seed shares the game. */
   seeded: boolean
   /** The languages of a game with words, which the address names, as the seed deals another word in each. */
@@ -223,128 +223,128 @@ export function setGameSwitch(game: string, name: string, on: boolean) {
 
 /** The games, in the menu's order; their names and descriptions are in games.json under their id. */
 export const GAMES: readonly GameInfo[] = [
-  { id: 'codebreaker', kind: 'puzzle', icon: '🔐', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
-  { id: 'sudoku', kind: 'puzzle', icon: '🔢', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
-  { id: 'words', kind: 'puzzle', icon: '🔤', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
+  { id: 'codebreaker', kind: 'puzzle', seeded: true, load: () => import('./codebreaker/CodeBreaker.vue') },
+  { id: 'sudoku', kind: 'puzzle', seeded: true, load: () => import('./sudoku/SudokuGame.vue') },
+  { id: 'words', kind: 'puzzle', seeded: true, languages: ['en', 'de'], load: () => import('./words/WordGuess.vue') },
   // A grid laid from the clue file of the address's language; a grid begun is kept.
-  { id: 'crossword', kind: 'puzzle', icon: '✏️', seeded: true, languages: ['en', 'de'], saves: true, load: () => import('./crossword/CrosswordGame.vue') },
-  { id: 'runner', kind: 'action', icon: '🏃', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
-  { id: 'runner2', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./runner/Runner2.vue') },
-  { id: 'bits', kind: 'puzzle', icon: '💾', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },
-  { id: 'rogue', kind: 'puzzle', icon: '♣️', seeded: true, highScores: true, saves: true, load: () => import('./rogue/PokerRogue.vue') },
+  { id: 'crossword', kind: 'puzzle', seeded: true, languages: ['en', 'de'], saves: true, load: () => import('./crossword/CrosswordGame.vue') },
+  { id: 'runner', kind: 'action', seeded: true, highScores: true, load: () => import('./runner/RunnerGame.vue') },
+  { id: 'runner2', kind: 'action', seeded: true, highScores: true, load: () => import('./runner/Runner2.vue') },
+  { id: 'bits', kind: 'puzzle', seeded: true, highScores: true, load: () => import('./bits/BitMerge.vue') },
+  { id: 'rogue', kind: 'puzzle', seeded: true, highScores: true, saves: true, load: () => import('./rogue/PokerRogue.vue') },
   // A Poker Rogue run won, played on without a last floor: its high score is the best single hand.
-  { id: 'rogue-endless', of: 'rogue', kind: 'puzzle', icon: '♾️', seeded: true, highScores: true, saves: true, load: () => endlessRogue() },
-  { id: 'jam', kind: 'puzzle', icon: '🚦', seeded: true, editor: true, load: () => import('./jam/PacketJam.vue') },
-  { id: 'push', kind: 'puzzle', icon: '🕳️', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
-  { id: 'breaker', kind: 'action', icon: '🧱', seeded: true, editor: true, highScores: true, load: () => import('./breaker/ByteBreaker.vue') },
-  { id: 'swarm', kind: 'action', icon: '👾', seeded: true, editor: true, highScores: true, load: () => import('./swarm/BugSwarm.vue') },
-  { id: 'mines', kind: 'puzzle', icon: '🚩', seeded: true, load: () => import('./mines/MineField.vue') },
-  { id: 'pipes', kind: 'puzzle', icon: '🔌', seeded: true, load: () => import('./pipes/CableLink.vue') },
-  { id: 'nonogram', kind: 'puzzle', icon: '🖼️', seeded: true, load: () => import('./nonogram/PixelLogic.vue') },
-  { id: 'memory', kind: 'puzzle', icon: '🧠', seeded: true, load: () => import('./memory/MemoryGame.vue') },
-  { id: 'worm', kind: 'action', icon: '🐛', seeded: true, highScores: true, load: () => import('./worm/DataWorm.vue') },
-  { id: 'blocks', kind: 'action', icon: '🟦', seeded: true, highScores: true, load: () => import('./blocks/BlockDrop.vue') },
-  { id: 'crossing', kind: 'action', icon: '📦', seeded: true, highScores: true, load: () => import('./crossing/PacketCrossing.vue') },
-  { id: 'captcha', kind: 'puzzle', icon: '🤖', seeded: true, highScores: true, load: () => import('./captcha/CaptchaGame.vue') },
-  { id: 'stonks', kind: 'action', icon: '📈', seeded: true, highScores: true, load: () => import('./stonks/StonksGame.vue') },
-  { id: 'cat', kind: 'action', icon: '🐈', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./cat/CatKeyboard.vue') },
-  { id: 'spam', kind: 'action', icon: '📧', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./spam/SpamSiege.vue') },
-  { id: 'defense', kind: 'strategy', icon: '🛡️', seeded: true, highScores: true, choices: DEFENSE_CHOICES, load: () => import('./defense/DefenseGame.vue') },
+  { id: 'rogue-endless', of: 'rogue', kind: 'puzzle', seeded: true, highScores: true, saves: true, load: () => endlessRogue() },
+  { id: 'jam', kind: 'puzzle', seeded: true, editor: true, load: () => import('./jam/PacketJam.vue') },
+  { id: 'push', kind: 'puzzle', seeded: true, editor: true, load: () => import('./push/PortPush.vue') },
+  { id: 'breaker', kind: 'action', seeded: true, editor: true, highScores: true, load: () => import('./breaker/ByteBreaker.vue') },
+  { id: 'swarm', kind: 'action', seeded: true, editor: true, highScores: true, load: () => import('./swarm/BugSwarm.vue') },
+  { id: 'mines', kind: 'puzzle', seeded: true, load: () => import('./mines/MineField.vue') },
+  { id: 'pipes', kind: 'puzzle', seeded: true, load: () => import('./pipes/CableLink.vue') },
+  { id: 'nonogram', kind: 'puzzle', seeded: true, load: () => import('./nonogram/PixelLogic.vue') },
+  { id: 'memory', kind: 'puzzle', seeded: true, load: () => import('./memory/MemoryGame.vue') },
+  { id: 'worm', kind: 'action', seeded: true, highScores: true, load: () => import('./worm/DataWorm.vue') },
+  { id: 'blocks', kind: 'action', seeded: true, highScores: true, load: () => import('./blocks/BlockDrop.vue') },
+  { id: 'crossing', kind: 'action', seeded: true, highScores: true, load: () => import('./crossing/PacketCrossing.vue') },
+  { id: 'captcha', kind: 'puzzle', seeded: true, highScores: true, load: () => import('./captcha/CaptchaGame.vue') },
+  { id: 'stonks', kind: 'action', seeded: true, highScores: true, load: () => import('./stonks/StonksGame.vue') },
+  { id: 'cat', kind: 'action', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./cat/CatKeyboard.vue') },
+  { id: 'spam', kind: 'action', seeded: true, languages: ['en', 'de'], highScores: true, load: () => import('./spam/SpamSiege.vue') },
+  { id: 'defense', kind: 'strategy', seeded: true, highScores: true, choices: DEFENSE_CHOICES, load: () => import('./defense/DefenseGame.vue') },
   // A course of 18 holes, and holes of one's own kept on the device; up to four take turns.
-  { id: 'golf', kind: 'action', icon: '⛳', seeded: false, load: () => import('./golf/GolfGame.vue') },
-  { id: 'pinball', kind: 'action', icon: '🪩', seeded: false, highScores: true, load: () => import('./pinball/PinballGame.vue') },
+  { id: 'golf', kind: 'action', seeded: false, load: () => import('./golf/GolfGame.vue') },
+  { id: 'pinball', kind: 'action', seeded: false, highScores: true, load: () => import('./pinball/PinballGame.vue') },
   // Sweets to swap into lines of three or more, for as many points as the moves allow.
-  { id: 'swap', kind: 'puzzle', icon: '🍬', seeded: true, editor: true, highScores: true, load: () => import('./swap/SwapGame.vue') },
+  { id: 'swap', kind: 'puzzle', seeded: true, editor: true, highScores: true, load: () => import('./swap/SwapGame.vue') },
   // A shooting gallery: ducks at three distances over a meadow wider than the screen.
-  { id: 'fowl', kind: 'action', icon: '🦆', seeded: true, highScores: true, switches: ['carnage'], choices: FOWL_CHOICES, load: () => import('./fowl/FowlGame.vue') },
+  { id: 'fowl', kind: 'action', seeded: true, highScores: true, switches: ['carnage'], choices: FOWL_CHOICES, load: () => import('./fowl/FowlGame.vue') },
   // A city seen from above: cars to take, jobs for two gangs and a fixer, the police after you.
-  { id: 'city', kind: 'action', icon: '🚓', seeded: true, highScores: true, switches: ['fixedCamera'], load: () => import('./city/CityGame.vue') },
+  { id: 'city', kind: 'action', seeded: true, highScores: true, switches: ['fixedCamera'], load: () => import('./city/CityGame.vue') },
   // An island seen from above, a room at a time: three flames in three dungeons, built by hand, kept at every door.
-  { id: 'lantern', kind: 'action', icon: '🏮', seeded: false, saves: true, load: () => import('./lantern/LanternGame.vue') },
+  { id: 'lantern', kind: 'action', seeded: false, saves: true, load: () => import('./lantern/LanternGame.vue') },
   // The same kind of journey inside a computer: three chips of the Kernel in three sectors under the Grid, built by hand, kept at every door.
-  { id: 'kernel', kind: 'action', icon: '💾', seeded: false, saves: true, load: () => import('./kernel/KernelGame.vue') },
+  { id: 'kernel', kind: 'action', seeded: false, saves: true, load: () => import('./kernel/KernelGame.vue') },
   // A journey of four young keepers after the seals of the four Wells: towns, dungeons with field arts, turn-based battles, wisps and summons; kept on the device.
-  { id: 'wells', kind: 'action', icon: '🔮', seeded: false, saves: true, load: () => import('./wells/WellsGame.vue') },
+  { id: 'wells', kind: 'action', seeded: false, saves: true, load: () => import('./wells/WellsGame.vue') },
   // Vegas Heat: a week on the strip with a goal, blackjack by each house's rules, heat, costumes, hiding and running from security.
-  { id: 'vegas', kind: 'action', icon: '🎲', seeded: false, saves: true, load: () => import('./vegas/VegasGame.vue') },
+  { id: 'vegas', kind: 'action', seeded: false, saves: true, load: () => import('./vegas/VegasGame.vue') },
   // Lucky Reels: three one-armed bandits and a cup of coins.
-  { id: 'reels', kind: 'action', icon: '🍒', seeded: false, saves: true, load: () => import('./reels/ReelsGame.vue') },
+  { id: 'reels', kind: 'action', seeded: false, saves: true, load: () => import('./reels/ReelsGame.vue') },
   // A station under the ice, explored screen by screen: upgrades open the way, save stations keep it.
-  { id: 'deep', kind: 'action', icon: '🛰️', seeded: false, saves: true, load: () => import('./deep/DeepGame.vue') },
+  { id: 'deep', kind: 'action', seeded: false, saves: true, load: () => import('./deep/DeepGame.vue') },
   // A keep climbed in one night, stage by stage, with a whip: lives, continues, and points.
-  { id: 'vigil', kind: 'action', icon: '🦇', seeded: false, highScores: true, saves: true, load: () => import('./vigil/VigilGame.vue') },
+  { id: 'vigil', kind: 'action', seeded: false, highScores: true, saves: true, load: () => import('./vigil/VigilGame.vue') },
   // Data packets from a slingshot at firewalls of glass, circuit boards and steel, to squash the bugs in them; snowballs at snow forts with its switch.
-  { id: 'siege', kind: 'action', icon: '🐞', seeded: true, highScores: true, switches: ['snow'], load: () => import('./siege/SiegeGame.vue') },
+  { id: 'siege', kind: 'action', seeded: true, highScores: true, switches: ['snow'], load: () => import('./siege/SiegeGame.vue') },
   // A squad steered left and right through gates that grow or shrink it, firing by itself at ever bigger swarms: the ads' game.
-  { id: 'rush', kind: 'action', icon: '🔫', seeded: true, highScores: true, load: () => import('./rush/RushGame.vue') },
+  { id: 'rush', kind: 'action', seeded: true, highScores: true, load: () => import('./rush/RushGame.vue') },
   // A burrow of round critters under a hill: rooms to build, work to share out, dust bunnies to shoo; kept on the device.
-  { id: 'vault', kind: 'strategy', icon: '🐹', seeded: true, saves: true, load: () => import('./vault/VaultGame.vue') },
+  { id: 'vault', kind: 'strategy', seeded: true, saves: true, load: () => import('./vault/VaultGame.vue') },
   // A dollhouse to explore without hurry or end: things to tap, a family to move about, stickers to find; kept on the device.
-  { id: 'dollhouse', kind: 'puzzle', icon: '🏠', seeded: false, saves: true, load: () => import('./dollhouse/DollhouseGame.vue') },
+  { id: 'dollhouse', kind: 'puzzle', seeded: false, saves: true, load: () => import('./dollhouse/DollhouseGame.vue') },
   // Three armies fighting in real time over a map of bases that fill up with soldiers: blue against red and yellow.
-  { id: 'takeover', kind: 'strategy', icon: '🚩', seeded: true, load: () => import('./takeover/TakeoverGame.vue') },
+  { id: 'takeover', kind: 'strategy', seeded: true, load: () => import('./takeover/TakeoverGame.vue') },
   // Forty warehouses built by hand, crates to push onto spots; warehouses of one's own laid in its editor and kept on the device.
-  { id: 'crates', kind: 'puzzle', icon: '📦', seeded: false, load: () => import('./crates/CratesGame.vue') },
+  { id: 'crates', kind: 'puzzle', seeded: false, load: () => import('./crates/CratesGame.vue') },
   // Stones stacked in layers, two free ones of a sign taken at a time; every deal can be cleared, kept on the device.
-  { id: 'pairs', kind: 'puzzle', icon: '🪨', seeded: true, saves: true, load: () => import('./pairs/PairsGame.vue') },
+  { id: 'pairs', kind: 'puzzle', seeded: true, saves: true, load: () => import('./pairs/PairsGame.vue') },
   // A sprout running and jumping through six levels built by hand; levels of one's own laid in its editor, kept on the device.
-  { id: 'leap', kind: 'action', icon: '🌱', seeded: false, highScores: true, saves: true, load: () => import('./leap/LeapGame.vue') },
+  { id: 'leap', kind: 'action', seeded: false, highScores: true, saves: true, load: () => import('./leap/LeapGame.vue') },
   // Little cars seen from above racing for cups of four tracks, in a car of the player's choosing; each cup keeps its own high scores.
-  { id: 'laps', kind: 'action', icon: '🏎️', seeded: true, highScores: true, scoreVariants: ['meadow', 'dune', 'frost', 'lava', 'code'], load: () => import('./laps/LapsGame.vue') },
+  { id: 'laps', kind: 'action', seeded: true, highScores: true, scoreVariants: ['meadow', 'dune', 'frost', 'lava', 'code'], load: () => import('./laps/LapsGame.vue') },
   // An island of blocks seen through the player's eyes: dig, build, craft, and the shades at night; kept on the device.
-  { id: 'haven', kind: 'action', icon: '⛏️', seeded: true, saves: true, load: () => import('./haven/HavenGame.vue') },
+  { id: 'haven', kind: 'action', seeded: true, saves: true, load: () => import('./haven/HavenGame.vue') },
   // A battle royale on an island: jump from the blimp, loot chests, build walls, floors and ramps, stay out of the closing haze; the last one standing wins.
-  { id: 'isle', kind: 'action', icon: '🪂', seeded: true, highScores: true, load: () => import('./isle/IsleGame.vue') },
+  { id: 'isle', kind: 'action', seeded: true, highScores: true, load: () => import('./isle/IsleGame.vue') },
   // A road to the horizon drawn as a ground plane line by line: it steers itself, the car only dodges left and right.
-  { id: 'horizon', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./horizon/HorizonGame.vue') },
+  { id: 'horizon', kind: 'action', seeded: true, highScores: true, load: () => import('./horizon/HorizonGame.vue') },
   // Tap to lift a bee through gaps between bamboo stalks; items only with the switch.
-  { id: 'bumble', kind: 'action', icon: '🐝', seeded: true, highScores: true, switches: ['items'], scoreVariants: ['plain', 'items'], load: () => import('./bumble/BumbleGame.vue') },
+  { id: 'bumble', kind: 'action', seeded: true, highScores: true, switches: ['items'], scoreVariants: ['plain', 'items'], load: () => import('./bumble/BumbleGame.vue') },
   // A side-scrolling shooter through a ring station: a charged lance and a pod that clamps to nose or tail.
-  { id: 'lance', kind: 'action', icon: '🚀', seeded: true, highScores: true, load: () => import('./lance/LanceGame.vue') },
+  { id: 'lance', kind: 'action', seeded: true, highScores: true, load: () => import('./lance/LanceGame.vue') },
   // A silly side-scrolling shooter: a teapot, a toaster or a duck against cakes, soap and a moon with headphones.
-  { id: 'teacup', kind: 'action', icon: '🫖', seeded: true, highScores: true, load: () => import('./teacup/TeacupGame.vue') },
+  { id: 'teacup', kind: 'action', seeded: true, highScores: true, load: () => import('./teacup/TeacupGame.vue') },
   // A 3D shooter on rails, in low-poly: steer the ship about while it flies on, through three stages and their bosses.
-  { id: 'wing', kind: 'action', icon: '☄️', seeded: true, highScores: true, switches: ['invert'], load: () => import('./wing/WingGame.vue') },
+  { id: 'wing', kind: 'action', seeded: true, highScores: true, switches: ['invert'], load: () => import('./wing/WingGame.vue') },
   // A 3D adventure with sword and shield: a village, a meadow, a dungeon under a great tree and its boss; kept on the device.
-  { id: 'vale', kind: 'action', icon: '🗡️', seeded: false, saves: true, load: () => import('./vale/ValeGame.vue') },
+  { id: 'vale', kind: 'action', seeded: false, saves: true, load: () => import('./vale/ValeGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
-  { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
-  { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },
-  { id: 'front', kind: 'strategy', icon: '🪖', seeded: true, saves: true, load: () => import('./front/FrontGame.vue') },
-  ...(['klondike', 'freecell', 'spider'] as const).map((id): GameInfo => ({ id, kind: 'cards', players: 'solo', icon: { klondike: '🂡', freecell: '🗃️', spider: '🕷️' }[id], seeded: true, load: () => solitaire(id) })),
-  { id: 'four', kind: 'board', icon: '🟡', seeded: false, load: () => import('./four/FourInARow.vue') },
-  { id: 'fleet', kind: 'board', icon: '🚢', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
-  { id: 'chess', kind: 'board', icon: '♟️', seeded: false, load: () => import('./chess/ChessGame.vue') },
-  { id: 'ttt', kind: 'board', icon: '❌', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
-  { id: 'checkers', kind: 'board', icon: '⛀', seeded: false, load: () => import('./checkers/CheckersGame.vue') },
-  { id: 'reversi', kind: 'board', icon: '⚫', seeded: false, load: () => import('./reversi/ReversiGame.vue') },
-  { id: 'mill', kind: 'board', icon: '⭕', seeded: false, load: () => import('./mill/MillGame.vue') },
-  { id: 'backgammon', kind: 'board', icon: '🎲', seeded: false, load: () => import('./backgammon/BackgammonGame.vue') },
-  { id: 'mancala', kind: 'board', icon: '🫘', seeded: false, load: () => import('./mancala/MancalaGame.vue') },
-  { id: 'hex', kind: 'board', icon: '🔷', seeded: false, load: () => import('./hex/HexGame.vue') },
-  { id: 'go', kind: 'board', icon: '⚪', seeded: false, switches: ['big'], load: () => import('./go/GoGame.vue') },
-  { id: 'halma', kind: 'board', icon: '⭐', seeded: false, load: () => import('./halma/HalmaGame.vue') },
-  { id: 'dominoes', kind: 'board', icon: '⚃', seeded: false, switches: ['block'], load: () => import('./dominoes/DominoesGame.vue') },
-  { id: 'xiangqi', kind: 'board', icon: '🐘', seeded: false, load: () => import('./xiangqi/XiangqiGame.vue') },
-  { id: 'hedges', kind: 'board', icon: '🌿', seeded: false, load: () => import('./hedges/HedgesGame.vue') },
-  { id: 'borough', kind: 'strategy', icon: '🏙️', seeded: true, saves: true, load: () => import('./borough/BoroughGame.vue') },
+  { id: 'manager', kind: 'strategy', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
+  { id: 'colony', kind: 'strategy', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },
+  { id: 'front', kind: 'strategy', seeded: true, saves: true, load: () => import('./front/FrontGame.vue') },
+  ...(['klondike', 'freecell', 'spider'] as const).map((id): GameInfo => ({ id, kind: 'cards', players: 'solo', seeded: true, load: () => solitaire(id) })),
+  { id: 'four', kind: 'board', seeded: false, load: () => import('./four/FourInARow.vue') },
+  { id: 'fleet', kind: 'board', seeded: false, load: () => import('./fleet/SeaBattle.vue') },
+  { id: 'chess', kind: 'board', seeded: false, load: () => import('./chess/ChessGame.vue') },
+  { id: 'ttt', kind: 'board', seeded: false, load: () => import('./ttt/TicTacToe.vue') },
+  { id: 'checkers', kind: 'board', seeded: false, load: () => import('./checkers/CheckersGame.vue') },
+  { id: 'reversi', kind: 'board', seeded: false, load: () => import('./reversi/ReversiGame.vue') },
+  { id: 'mill', kind: 'board', seeded: false, load: () => import('./mill/MillGame.vue') },
+  { id: 'backgammon', kind: 'board', seeded: false, load: () => import('./backgammon/BackgammonGame.vue') },
+  { id: 'mancala', kind: 'board', seeded: false, load: () => import('./mancala/MancalaGame.vue') },
+  { id: 'hex', kind: 'board', seeded: false, load: () => import('./hex/HexGame.vue') },
+  { id: 'go', kind: 'board', seeded: false, switches: ['big'], load: () => import('./go/GoGame.vue') },
+  { id: 'halma', kind: 'board', seeded: false, load: () => import('./halma/HalmaGame.vue') },
+  { id: 'dominoes', kind: 'board', seeded: false, switches: ['block'], load: () => import('./dominoes/DominoesGame.vue') },
+  { id: 'xiangqi', kind: 'board', seeded: false, load: () => import('./xiangqi/XiangqiGame.vue') },
+  { id: 'hedges', kind: 'board', seeded: false, load: () => import('./hedges/HedgesGame.vue') },
+  { id: 'borough', kind: 'strategy', seeded: true, saves: true, load: () => import('./borough/BoroughGame.vue') },
   // Thrill Acres: a theme park to build, paths, rides, stalls and roller coasters laid piece by piece.
-  { id: 'park', kind: 'strategy', icon: '🎢', seeded: true, saves: true, choices: PARK_CHOICES, load: () => import('./park/ParkGame.vue') },
-  { id: 'delve', kind: 'strategy', icon: '🗝️', seeded: true, saves: true, load: () => import('./delve/DelveGame.vue') },
-  { id: 'hauler', kind: 'strategy', icon: '🪐', seeded: true, saves: true, load: () => import('./hauler/HaulerGame.vue') },
-  { id: 'ark', kind: 'strategy', icon: '🛸', seeded: true, saves: true, load: () => import('./ark/ArkGame.vue') },
-  { id: 'brawl', kind: 'strategy', icon: '🧸', seeded: true, saves: true, load: () => import('./brawl/BrawlGame.vue') },
-  { id: 'realms', kind: 'strategy', icon: '🏯', seeded: true, saves: true, load: () => import('./realms/RealmsGame.vue') },
+  { id: 'park', kind: 'strategy', seeded: true, saves: true, choices: PARK_CHOICES, load: () => import('./park/ParkGame.vue') },
+  { id: 'delve', kind: 'strategy', seeded: true, saves: true, load: () => import('./delve/DelveGame.vue') },
+  { id: 'hauler', kind: 'strategy', seeded: true, saves: true, load: () => import('./hauler/HaulerGame.vue') },
+  { id: 'ark', kind: 'strategy', seeded: true, saves: true, load: () => import('./ark/ArkGame.vue') },
+  { id: 'brawl', kind: 'strategy', seeded: true, saves: true, load: () => import('./brawl/BrawlGame.vue') },
+  { id: 'realms', kind: 'strategy', seeded: true, saves: true, load: () => import('./realms/RealmsGame.vue') },
   // Underline: underground lines drawn between the stations of a growing city; trains carry riders to stations of their shape.
-  { id: 'underline', kind: 'strategy', icon: '🚇', seeded: true, highScores: true, load: () => import('./underline/UnderlineGame.vue') },
+  { id: 'underline', kind: 'strategy', seeded: true, highScores: true, load: () => import('./underline/UnderlineGame.vue') },
   // Commute: roads laid on a grid between houses and workplaces of their colour; cars drive by themselves, queueing at crossings.
-  { id: 'commute', kind: 'strategy', icon: '🚗', seeded: true, highScores: true, load: () => import('./commute/CommuteGame.vue') },
+  { id: 'commute', kind: 'strategy', seeded: true, highScores: true, load: () => import('./commute/CommuteGame.vue') },
   ...([
-    ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
-    ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],
-    ['skat', '♣️'], ['doppelkopf', '👸'], ['liarsdice', '🎲'], ['fivedice', '🎯'], ['dots', '🔳'], ['sketch', '🎨'],
-    ['ludo', '🟥'], ['ladders', '🪜'], ['bunny', '🐰'], ['resort', '🏨'], ['estate', '🏘️'], ['life', '🎡'],
-  ] as const).map(([id, icon]): GameInfo => ({ id, kind: 'cards', icon, seeded: false, table: true, load: () => cardTable(id) })),
+    'blackjack', 'holdem', 'draw', 'brag', 'colormatch',
+    'president', 'palace', 'hearts', 'bombdraw', 'bingo',
+    'skat', 'doppelkopf', 'liarsdice', 'fivedice', 'dots', 'sketch',
+    'ludo', 'ladders', 'bunny', 'resort', 'estate', 'life',
+  ] as const).map((id): GameInfo => ({ id, kind: 'cards', seeded: false, table: true, load: () => cardTable(id) })),
 ]
 
 /**

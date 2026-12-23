@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiIcon from '../components/common/UiIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -123,7 +124,7 @@ onMounted(() => { void load() })
             v-tooltip="t('games.stages.up', { count: stage.up })" :aria-label="t('games.stages.up', { count: stage.up })"
             data-vote="UP"
             @click="vote(stage, 'UP')"
-          >👍 {{ stage.up }}</button>
+          ><UiIcon name="thumbUp" /> {{ stage.up }}</button>
           <button
             type="button"
             class="h-7 border-2 px-2 font-bold disabled:opacity-50"
@@ -133,7 +134,7 @@ onMounted(() => { void load() })
             v-tooltip="t('games.stages.down', { count: stage.down })" :aria-label="t('games.stages.down', { count: stage.down })"
             data-vote="DOWN"
             @click="vote(stage, 'DOWN')"
-          >👎 {{ stage.down }}</button>
+          ><UiIcon name="thumbDown" /> {{ stage.down }}</button>
           <span class="mr-auto" />
           <button v-if="isStaff" type="button" class="h-7 border-2 border-foreground/40 px-2 text-xs font-bold" :aria-pressed="stage.curated" data-curate @click="curate(stage)">{{ stage.curated ? t('games.stages.uncurate') : t('games.stages.curate') }}</button>
           <button v-if="!stage.mine && reported !== stage.id" type="button" class="h-7 border-2 border-foreground/40 px-2 text-xs font-bold" data-report @click="reporting = reporting === stage.id ? undefined : stage.id">⚑ {{ t('games.stages.report') }}</button>

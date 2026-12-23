@@ -54,7 +54,8 @@ watch(variant, async (shown) => {
     <p v-else-if="table && !table.top.length" class="m-0 text-sm" data-high-scores-empty>{{ t('games.highScores.empty') }}</p>
     <ol v-if="table?.top.length" class="m-0 grid list-none gap-1 p-0 font-mono text-sm">
       <li v-for="entry in table.top" :key="entry.rank + entry.username" class="flex gap-2 border-2 px-2 py-1" :class="entry.mine ? 'border-primary bg-primary/15 font-bold' : 'border-foreground/20'" :data-rank="entry.rank">
-        <span class="w-6 text-right tabular-nums">{{ entry.rank <= 3 ? ['🥇', '🥈', '🥉'][entry.rank - 1] : entry.rank + '.' }}</span>
+        <span v-if="entry.rank <= 3" class="grid size-5 place-items-center self-center rounded-full border-2 border-foreground/70 text-[0.7rem] font-black text-[#1b1a17]" :class="['bg-[#ffd84d]', 'bg-[#ced4da]', 'bg-[#e0a370]'][entry.rank - 1]" data-medal>{{ entry.rank }}</span>
+        <span v-else class="w-5 text-right tabular-nums">{{ entry.rank }}.</span>
         <span class="mr-auto truncate">{{ entry.username }}</span>
         <span class="tabular-nums">{{ n(entry.score) }}</span>
       </li>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GameLogo from './GameLogo.vue'
+import UiIcon from '../components/common/UiIcon.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { musicOn, sfxOn, toggleMusic, toggleSfx } from './audio'
@@ -103,7 +105,7 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
 <template>
   <div class="title mx-auto grid w-full max-w-lg content-start gap-4 py-3 short:max-w-3xl short:grid-cols-2 short:gap-x-6 short:py-1 lg:min-h-full lg:max-w-4xl lg:grid-cols-2 lg:content-center lg:gap-x-10 lg:py-6" data-title-screen>
     <div class="grid content-start justify-items-center gap-2 text-center short:row-span-2 short:self-center lg:row-span-2 lg:self-center">
-      <span class="title-icon grid size-24 place-items-center border-2 border-foreground bg-primary text-6xl shadow-[6px_6px_0_var(--hard-shadow)] sm:size-28 short:size-20 short:text-5xl" aria-hidden="true">{{ info.icon }}</span>
+      <GameLogo :game="info.id" class="title-icon size-24 border-2 border-foreground shadow-[6px_6px_0_var(--hard-shadow)] sm:size-28 short:size-20" />
       <h2 class="m-0 mt-2 text-3xl font-black tracking-tight sm:text-4xl short:text-2xl">{{ t(`games.${info.id}.name`) }}</h2>
       <p class="m-0 max-w-sm text-sm text-muted-foreground">{{ t(`games.${info.id}.description`) }}</p>
       <!-- The board's code, to pass on: sharing sends the link that deals it. -->
@@ -201,26 +203,26 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
       <button v-if="goOn" type="button" class="h-11 border-2 border-foreground/70 bg-card px-2 font-black hover:border-primary" data-title-go-on @click="emit('goOn')">
         ▶ {{ t('games.title.goOn', goOn) }}
       </button>
-      <p v-if="replacesSave && !onHold" class="m-0 text-center text-xs text-muted-foreground" data-replaces-save>💾 {{ t('games.title.replacesSave') }}</p>
+      <p v-if="replacesSave && !onHold" class="m-0 text-center text-xs text-muted-foreground" data-replaces-save><UiIcon name="save" /> {{ t('games.title.replacesSave') }}</p>
 
       <div v-if="effects || music" class="grid gap-2 text-sm font-bold" :class="effects && music ? 'grid-cols-2' : ''" data-title-sound>
         <button v-if="effects" type="button" class="flex h-10 items-center justify-center gap-1.5 border-2 bg-card px-2" :class="sfxOn ? 'border-foreground shadow-[3px_3px_0_var(--hard-shadow)]' : 'border-foreground/30 text-muted-foreground'" :aria-pressed="sfxOn" data-title-effects @click="toggleSfx">
-          <span aria-hidden="true">{{ sfxOn ? '🔊' : '🔇' }}</span> {{ t('games.title.effects') }}
+          <UiIcon :name="sfxOn ? 'soundOn' : 'soundOff'" /> {{ t('games.title.effects') }}
         </button>
         <button v-if="music" type="button" class="flex h-10 items-center justify-center gap-1.5 border-2 bg-card px-2" :class="musicOn ? 'border-foreground shadow-[3px_3px_0_var(--hard-shadow)]' : 'border-foreground/30 text-muted-foreground'" :aria-pressed="musicOn" data-title-music @click="toggleMusic">
-          <span aria-hidden="true" :class="musicOn ? '' : 'line-through opacity-60'">🎵</span> {{ t('games.title.music') }}
+          <UiIcon name="music" :class="musicOn ? '' : 'opacity-50'" /> {{ t('games.title.music') }}
         </button>
       </div>
 
       <div class="grid grid-cols-2 gap-2 text-sm font-bold sm:grid-cols-3">
         <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-help @click="emit('open', 'help')">? {{ t('games.howToPlay') }}</button>
         <template v-if="info.table">
-          <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-rules @click="emit('rules')">⚙ {{ t('games.title.rules') }}</button>
-          <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-together @click="emit('together')">👥 {{ t('games.title.together') }}</button>
+          <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-rules @click="emit('rules')"><UiIcon name="gear" /> {{ t('games.title.rules') }}</button>
+          <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-together @click="emit('together')"><UiIcon name="people" /> {{ t('games.title.together') }}</button>
         </template>
-        <button v-if="info.highScores" type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-scores @click="emit('open', 'scores')">🏆 {{ t('games.highScores.title') }}</button>
-        <button v-if="info.editor" type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-stages @click="emit('open', 'stages')">🗂️ {{ t('games.stages.title') }}</button>
-        <button v-if="controls" type="button" class="h-10 border-2 bg-card px-2 hover:border-primary" :class="controlsOpen ? 'border-primary' : 'border-foreground/70'" :aria-expanded="controlsOpen" data-title-controls-open @click="controlsOpen = !controlsOpen">🎮 {{ t('games.title.controls') }}</button>
+        <button v-if="info.highScores" type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-scores @click="emit('open', 'scores')"><UiIcon name="trophy" /> {{ t('games.highScores.title') }}</button>
+        <button v-if="info.editor" type="button" class="h-10 border-2 border-foreground/70 bg-card px-2 hover:border-primary" data-title-stages @click="emit('open', 'stages')"><UiIcon name="stack" /> {{ t('games.stages.title') }}</button>
+        <button v-if="controls" type="button" class="h-10 border-2 bg-card px-2 hover:border-primary" :class="controlsOpen ? 'border-primary' : 'border-foreground/70'" :aria-expanded="controlsOpen" data-title-controls-open @click="controlsOpen = !controlsOpen"><UiIcon name="pad" /> {{ t('games.title.controls') }}</button>
         <button v-if="info.seeded" type="button" class="h-10 border-2 bg-card px-2 hover:border-primary" :class="codeOpen ? 'border-primary' : 'border-foreground/70'" :aria-expanded="codeOpen" data-title-code @click="codeOpen = !codeOpen"># {{ t('games.enterCode') }}</button>
       </div>
       <p v-if="controls && controlsOpen" class="m-0 border-2 border-dashed border-foreground/40 px-2.5 py-1.5 text-xs" data-title-controls>{{ controls }}</p>
