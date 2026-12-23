@@ -8714,5 +8714,94 @@
       "bells": "Golden Bells",
       "sevens": "Lucky Sevens"
     }
+  },
+  "underline": {
+    "name": "Underline",
+    "description": "A city grows station by station. Draw underground lines between them with a finger; trains run them, and riders change where your network lets them. Keep every station moving as long as you can.",
+    "controls": "Drag from station to station to draw a line · drag a line's end to lengthen it · drag a track onto a station to add it · Space pauses, 1 and 2 set the speed",
+    "best": "Best {score}",
+    "result": "{score} riders carried in {week} weeks",
+    "week": "Week {week}",
+    "speed": {
+      "0": "Pause",
+      "1": "Normal speed",
+      "2": "Fast"
+    },
+    "lineN": "Line {n}",
+    "remove": "Take line away",
+    "pool": {
+      "train": "Spare trains: tap, then a line",
+      "carriage": "Spare carriages: tap, then a line",
+      "hub": "Spare interchanges: tap, then a station",
+      "tunnel": "Tunnels left under the river"
+    },
+    "place": {
+      "train": "Tap a line below to put the train on it.",
+      "carriage": "Tap a line below to couple the carriage to its train.",
+      "hub": "Tap a station to make it an interchange."
+    },
+    "newWeek": "Week {week}",
+    "gotTrain": "A new train is in the depot. Choose one more:",
+    "reward": {
+      "line": "New line",
+      "carriage": "Carriage",
+      "tunnel": "2 tunnels",
+      "hub": "Interchange"
+    },
+    "rewardHint": {
+      "line": "One more colour to draw",
+      "carriage": "Six more seats on a train",
+      "tunnel": "Two more crossings under the river",
+      "hub": "A station holds twice as many and changes quicker"
+    },
+    "guide": {
+      "goal": "Carry as many riders as you can before a station is crowded too long.",
+      "how": "Every rider is a small shape waiting beside a station: it wants to reach any station of that shape. Drag from one station across others to draw a line; a train comes with it. Drag the stub at a line's end to lengthen or shorten it, drag back to its first station to close a loop, or drag a track onto a station to put it in between. Tap a line's dot below to pick it: then tap one of its stations to take it off, or take the whole line away. Riders find their own way and change lines where they meet. Crossing the river takes a tunnel. More than six riders crowd a station and a grey wedge fills round it; when it closes, the game is over. Each week brings a new train and a gift to choose: a line, a carriage, tunnels or an interchange. Pause any time to plan.",
+      "easy": "Four tunnels, a slow city, a minute before a crowded station closes.",
+      "medium": "Three tunnels, a busier city, 42 seconds of crowding.",
+      "hard": "Two tunnels, stations and riders quicker, 30 seconds of crowding."
+    }
+  },
+  "commute": {
+    "name": "Commute",
+    "description": "Houses and workplaces spring up across a town. Lay the roads between them; the cars drive by themselves, from each house to the workplaces of its colour and back. Mind the crossings, keep every workplace staffed.",
+    "controls": "Drag to lay road · 🧽 or a right-drag erases · Space pauses, 1 and 2 set the speed, E erases",
+    "best": "Best {score}",
+    "result": "{score} trips in {week} weeks",
+    "week": "Week {week}",
+    "speed": {
+      "0": "Pause",
+      "1": "Normal speed",
+      "2": "Fast"
+    },
+    "tool": {
+      "road": "Road",
+      "erase": "Erase"
+    },
+    "stock": {
+      "roads": "Road left",
+      "bridges": "Bridge pieces left (one per water cell)",
+      "roundabouts": "Roundabouts: tap, then a crossing"
+    },
+    "placeRoundabout": "Tap a road cell to put the roundabout there.",
+    "newWeek": "Week {week}",
+    "gotRoads": "{count} more road. Choose one more:",
+    "reward": {
+      "roads": "{count} road",
+      "bridge": "2 bridge pieces",
+      "roundabout": "Roundabout"
+    },
+    "rewardHint": {
+      "roads": "More to lay",
+      "bridge": "Two more cells of road over water",
+      "roundabout": "Cars pass a crossing four at a time"
+    },
+    "guide": {
+      "goal": "Make as many trips as you can before a workplace waits too long.",
+      "how": "A workplace asks for people with white pins. A car from a house of the same colour drives there over your roads, takes a pin and drives home again. Drag across the town to lay road from a house or a workplace's dark door; roads can go straight or on the diagonal, and cars never drive through buildings. Every cell of road comes from your stock, a cell over water takes a bridge piece. Erase with 🧽 or a right-drag to get road back. Where three roads or more meet, one car crosses at a time: queues grow there, unless a roundabout lets four through. More than six pins and a grey wedge fills round the workplace; when it closes, the game is over. Each week brings more road and a gift to choose. Pause any time to plan.",
+      "easy": "More road and bridges, workplaces slower to ask, 50 seconds of waiting.",
+      "medium": "Less road, busier workplaces, 40 seconds of waiting.",
+      "hard": "Little road, one bridge piece, demanding workplaces, 30 seconds of waiting."
+    }
   }
 }

@@ -335,6 +335,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'ark', kind: 'strategy', icon: '🛸', seeded: true, saves: true, load: () => import('./ark/ArkGame.vue') },
   { id: 'brawl', kind: 'strategy', icon: '🧸', seeded: true, saves: true, load: () => import('./brawl/BrawlGame.vue') },
   { id: 'realms', kind: 'strategy', icon: '🏯', seeded: true, saves: true, load: () => import('./realms/RealmsGame.vue') },
+  // Underline: underground lines drawn between the stations of a growing city; trains carry riders to stations of their shape.
+  { id: 'underline', kind: 'strategy', icon: '🚇', seeded: true, highScores: true, load: () => import('./underline/UnderlineGame.vue') },
+  // Commute: roads laid on a grid between houses and workplaces of their colour; cars drive by themselves, queueing at crossings.
+  { id: 'commute', kind: 'strategy', icon: '🚗', seeded: true, highScores: true, load: () => import('./commute/CommuteGame.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],

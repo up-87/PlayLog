@@ -97,7 +97,7 @@ class HighScores(private val dsl: DSLContext, private val userStore: UserStore) 
         /** The beginning of a code that a table of its own is kept for. */
         private val BOARD = Regex("[A-Z2-9]{1,4}")
 
-        val SCORED_GAMES = setOf("runner", "runner2", "bits", "rogue", "rogue-endless", "breaker", "swarm", "worm", "blocks", "crossing", "captcha", "stonks", "cat", "spam", "city", "defense", "pinball", "swap", "fowl", "vigil", "siege", "rush", "leap", "laps", "horizon", "bumble", "lance", "teacup", "wing", "isle")
+        val SCORED_GAMES = setOf("runner", "runner2", "bits", "rogue", "rogue-endless", "breaker", "swarm", "worm", "blocks", "crossing", "captcha", "stonks", "cat", "spam", "city", "defense", "pinball", "swap", "fowl", "vigil", "siege", "rush", "leap", "laps", "horizon", "bumble", "lance", "teacup", "wing", "isle", "underline", "commute")
     }
 }
 

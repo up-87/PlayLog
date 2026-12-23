@@ -8714,5 +8714,94 @@
       "bells": "Golden Bells",
       "sevens": "Lucky Sevens"
     }
+  },
+  "underline": {
+    "name": "U-Linie",
+    "description": "Eine Stadt wächst Station um Station. Zieh mit dem Finger U-Bahn-Linien zwischen ihnen; Züge fahren sie ab, und die Fahrgäste steigen um, wo dein Netz es zulässt. Halte jede Station so lange wie möglich in Bewegung.",
+    "controls": "Von Station zu Station ziehen zeichnet eine Linie · das Ende einer Linie ziehen verlängert sie · ein Gleis auf eine Station ziehen nimmt sie auf · Leertaste hält an, 1 und 2 stellen das Tempo",
+    "best": "Bestwert {score}",
+    "result": "{score} Fahrgäste in {week} Wochen",
+    "week": "Woche {week}",
+    "speed": {
+      "0": "Anhalten",
+      "1": "Normales Tempo",
+      "2": "Schnell"
+    },
+    "lineN": "Linie {n}",
+    "remove": "Linie entfernen",
+    "pool": {
+      "train": "Freie Züge: antippen, dann eine Linie",
+      "carriage": "Freie Wagen: antippen, dann eine Linie",
+      "hub": "Freie Umsteigeknoten: antippen, dann eine Station",
+      "tunnel": "Übrige Tunnel unter dem Fluss"
+    },
+    "place": {
+      "train": "Tippe unten eine Linie an, um den Zug auf sie zu setzen.",
+      "carriage": "Tippe unten eine Linie an, um den Wagen an ihren Zug zu hängen.",
+      "hub": "Tippe eine Station an, um sie zum Umsteigeknoten zu machen."
+    },
+    "newWeek": "Woche {week}",
+    "gotTrain": "Ein neuer Zug steht im Depot. Wähle noch etwas:",
+    "reward": {
+      "line": "Neue Linie",
+      "carriage": "Wagen",
+      "tunnel": "2 Tunnel",
+      "hub": "Umsteigeknoten"
+    },
+    "rewardHint": {
+      "line": "Eine Farbe mehr zum Zeichnen",
+      "carriage": "Sechs Plätze mehr in einem Zug",
+      "tunnel": "Zwei Querungen mehr unter dem Fluss",
+      "hub": "Eine Station fasst doppelt so viele und man steigt schneller um"
+    },
+    "guide": {
+      "goal": "Bring so viele Fahrgäste ans Ziel wie möglich, bevor eine Station zu lange überfüllt ist.",
+      "how": "Jeder Fahrgast ist eine kleine Form neben einer Station: Er will zu irgendeiner Station dieser Form. Zieh von einer Station über andere, um eine Linie zu zeichnen; ein Zug kommt mit. Zieh den Stummel am Ende einer Linie, um sie zu verlängern oder zu kürzen, zurück zu ihrer ersten Station für einen Ring, oder ein Gleis auf eine Station, um sie dazwischen aufzunehmen. Tippe unten den Punkt einer Linie an, um sie zu wählen: Dann nimmt ein Tipp auf eine ihrer Stationen diese heraus, oder du entfernst die ganze Linie. Fahrgäste finden ihren Weg selbst und steigen um, wo Linien sich treffen. Unter dem Fluss braucht es einen Tunnel. Mehr als sechs Fahrgäste überfüllen eine Station, und ein grauer Keil füllt sich um sie; schließt er sich, ist das Spiel aus. Jede Woche bringt einen neuen Zug und ein Geschenk zur Wahl: eine Linie, einen Wagen, Tunnel oder einen Umsteigeknoten. Halte jederzeit an, um zu planen.",
+      "easy": "Vier Tunnel, eine ruhige Stadt, eine Minute, bis eine überfüllte Station schließt.",
+      "medium": "Drei Tunnel, eine belebtere Stadt, 42 Sekunden Gedränge.",
+      "hard": "Zwei Tunnel, Stationen und Fahrgäste schneller, 30 Sekunden Gedränge."
+    }
+  },
+  "commute": {
+    "name": "Pendelverkehr",
+    "description": "Häuser und Arbeitsstätten entstehen überall in der Stadt. Leg die Straßen zwischen ihnen; die Autos fahren von selbst, von jedem Haus zu den Arbeitsstätten seiner Farbe und zurück. Achte auf die Kreuzungen und lass keine Arbeitsstätte warten.",
+    "controls": "Ziehen legt Straße · 🧽 oder Ziehen mit rechts radiert · Leertaste hält an, 1 und 2 stellen das Tempo, E radiert",
+    "best": "Bestwert {score}",
+    "result": "{score} Fahrten in {week} Wochen",
+    "week": "Woche {week}",
+    "speed": {
+      "0": "Anhalten",
+      "1": "Normales Tempo",
+      "2": "Schnell"
+    },
+    "tool": {
+      "road": "Straße",
+      "erase": "Radieren"
+    },
+    "stock": {
+      "roads": "Übrige Straße",
+      "bridges": "Übrige Brückenteile (eins je Wasserfeld)",
+      "roundabouts": "Kreisverkehre: antippen, dann eine Kreuzung"
+    },
+    "placeRoundabout": "Tippe ein Straßenfeld an, um den Kreisverkehr dort zu bauen.",
+    "newWeek": "Woche {week}",
+    "gotRoads": "{count} Straße mehr. Wähle noch etwas:",
+    "reward": {
+      "roads": "{count} Straße",
+      "bridge": "2 Brückenteile",
+      "roundabout": "Kreisverkehr"
+    },
+    "rewardHint": {
+      "roads": "Mehr zum Legen",
+      "bridge": "Zwei Felder Straße mehr über Wasser",
+      "roundabout": "Autos fahren zu viert über eine Kreuzung"
+    },
+    "guide": {
+      "goal": "Schaffe so viele Fahrten wie möglich, bevor eine Arbeitsstätte zu lange wartet.",
+      "how": "Eine Arbeitsstätte ruft mit weißen Nadeln nach Leuten. Ein Auto von einem Haus derselben Farbe fährt über deine Straßen hin, nimmt eine Nadel und fährt wieder heim. Zieh über die Stadt, um Straße von einem Haus oder der dunklen Tür einer Arbeitsstätte zu legen; Straßen gehen gerade oder schräg, und Autos fahren nie durch Gebäude. Jedes Straßenfeld kommt aus deinem Vorrat, ein Feld über Wasser braucht ein Brückenteil. Radiere mit 🧽 oder Ziehen mit rechts, um Straße zurückzubekommen. Wo drei Straßen oder mehr sich treffen, fährt immer nur ein Auto über die Kreuzung: Dort staut es sich, außer ein Kreisverkehr lässt vier durch. Mehr als sechs Nadeln, und ein grauer Keil füllt sich um die Arbeitsstätte; schließt er sich, ist das Spiel aus. Jede Woche bringt mehr Straße und ein Geschenk zur Wahl. Halte jederzeit an, um zu planen.",
+      "easy": "Mehr Straße und Brücken, Arbeitsstätten rufen langsamer, 50 Sekunden Warten.",
+      "medium": "Weniger Straße, belebtere Arbeitsstätten, 40 Sekunden Warten.",
+      "hard": "Wenig Straße, ein Brückenteil, fordernde Arbeitsstätten, 30 Sekunden Warten."
+    }
   }
 }
