@@ -1,6 +1,6 @@
 import { dispatch, runTrain, seatsOf } from './coaster'
 import {
-  type Building, DAY, DIRS, earn, endMonth, findDoors, GOALS, type Guest, goalMet, inPark, isRide, isStall, MONTH_DAYS, monthOf, onMap, type Park, rand, rate,
+  type Building, DAY, DIRS, earn, endMonth, findDoors, type Guest, goalMet, inPark, isRide, isStall, MONTH_DAYS, monthOf, onMap, type Park, rand, rate, thrillOf,
   RIDES, type RideKind, SCENERY, SEASON, SIZE, type Staff, STALLS, type StallKind, tileIndex,
 } from './park'
 
@@ -115,8 +115,10 @@ export function stepPark(park: Park) {
 }
 
 function checkGoal(park: Park, monthEnded: number) {
-  const goal = GOALS[park.level]
-  if (monthEnded + 1 >= goal.year * SEASON) park.outcome = goalMet(park) ? 'WON' : 'LOST'
+  const goal = park.goal
+  // A scenario is won the month its goal is met; open land at the end of its last season.
+  if (park.scenario !== 'free' && goalMet(park)) park.outcome = 'WON'
+  else if (monthEnded + 1 >= goal.year * SEASON) park.outcome = goalMet(park) ? 'WON' : 'LOST'
   else if (park.cash < -5000 && park.loan >= 30000) park.outcome = 'LOST'
 }
 
@@ -127,7 +129,7 @@ export function arrivalRate(park: Park) {
   for (const b of park.buildings) {
     if (!b.open || b.broken) continue
     if (isRide(b)) {
-      pull += b.excitement * (b.kind === 'coaster' ? 1.6 : 1)
+      pull += thrillOf(b) * (b.kind === 'coaster' ? 1.6 : 1)
       room += (b.coaster ? seatsOf(b.coaster) : RIDES[b.kind as RideKind].capacity) * 6
     } else pull += 0.6
   }
@@ -290,12 +292,12 @@ function decide(park: Park, g: Guest) {
     if (g.ridden.slice(-2).includes(b.id)) continue
     if (b.intensity > g.likes[1] + 0.5 || b.intensity < g.likes[0] - 2) continue
     if (b.nausea > 6 && g.nausea > 0.4) continue
-    const worth = b.excitement * 1.6 + 1
+    const worth = thrillOf(b) * 1.6 + 1
     if (b.price > worth || b.price > g.cash) {
       tooDear = true
       continue
     }
-    const score = b.excitement - b.queue.length * 0.12 - d * 0.03 + rand(park) * 1.5
+    const score = thrillOf(b) - b.queue.length * 0.12 - d * 0.03 + rand(park) * 1.5
     if (score > bestScore) {
       bestScore = score
       best = b
@@ -419,10 +421,11 @@ function leaveRide(park: Park, g: Guest, b: Building, rode: boolean) {
   g.ridden.push(b.id)
   if (g.ridden.length > 6) g.ridden.shift()
   const fits = b.intensity >= g.likes[0] - 1 && b.intensity <= g.likes[1]
-  g.happiness = Math.max(0, Math.min(1, g.happiness + (fits ? 0.05 + b.excitement * 0.025 : -0.05)))
+  g.happiness = Math.max(0, Math.min(1, g.happiness + (fits ? 0.05 + thrillOf(b) * 0.025 : -0.05)))
   g.energy = Math.max(0, g.energy - 0.04)
   g.nausea = Math.min(1, g.nausea + b.nausea * 0.07)
-  if (fits && b.excitement > 5) think(park, g, '😄')
+  if (fits && b.theme && rand(park) < 0.5) think(park, g, '😍')
+  else if (fits && b.excitement > 5) think(park, g, '😄')
   if (g.nausea > 0.72 && rand(park) < 0.6) {
     const k = tileIndex(g.x, g.y)
     park.mess[k] = Math.min(6, (park.mess[k] ?? 0) + 2)

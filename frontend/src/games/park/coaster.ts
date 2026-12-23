@@ -423,7 +423,8 @@ export function testRun(coaster: Coaster): TestResult {
   const intensity = clamp(
     (maxLateral * 0.7 + Math.max(0, Math.min(4.5, maxVertical) - 1) * 0.9 + Math.max(0, -minVertical) * 1.5 + maxSpeed * 0.05 + inversions * 0.4) * spec.intensity,
   )
-  let excitement = 1.2 + spec.thrill + maxSpeed * 0.22 + drops * 0.55 + Math.min(airtime, 6) * 0.4 + path.length / 110 + fastTurns * 0.15 + Math.min(inversions, 4) * 0.6 + launches * 0.5
+  // Each thing counts less past a point: a long track of many little dips is no wilder for it.
+  let excitement = 1.2 + spec.thrill + maxSpeed * 0.22 + Math.min(drops, 7) * 0.5 + Math.min(airtime, 6) * 0.4 + Math.min(path.length, 360) / 120 + Math.min(fastTurns, 10) * 0.12 + Math.min(inversions, 4) * 0.6 + launches * 0.5
   if (intensity > 9) excitement *= 0.7
   const nausea = clamp((turns * 0.07 + maxLateral * 0.5 + intensity * 0.22 + inversions * 0.4) * spec.nausea)
   const ok = ended === 'lap' && !fell

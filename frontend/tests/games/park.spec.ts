@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { addPiece, canAdd, COASTER_TYPES, COASTERS, type LaidKind, newCoaster, piecesOf, testRun } from '@/games/park/coaster'
 import { paintPark } from '@/games/park/draw'
 import { Pixels } from '@/games/park/pixels'
+import { chosenScenario, SCENARIO_IDS, scenarioCode } from '@/games/park/scenarioIds'
+import { buildScenario } from '@/games/park/scenarios'
+import { normalizeSeed } from '@/games/random'
 import { STEP, stepPark } from '@/games/park/guests'
 import * as p from '@/games/park/park'
 
@@ -117,6 +120,7 @@ describe('Thrill Acres', () => {
     expect(empty.outcome).toBe('LOST')
     const { park } = builtPark()
     park.level = 'easy'
+    park.goal = p.GOALS.easy
     park.clock = p.DAY * p.MONTH_DAYS * p.SEASON - 1
     for (let k = 0; k < 300; k++) park.guests.push({ ...park.guests[0] ?? fakeGuest(park), id: 10000 + k, happiness: 1 })
     park.rating = 900
@@ -196,6 +200,89 @@ describe('Thrill Acres', () => {
     paintPark(px, { park, view: { x: 0, y: 0, zoom: 1, want: 1, width: 400, height: 300, dpr: 1 }, time: 2, thoughts: true }, -200, 100)
     const colours = new Set(px.data)
     expect(colours.size).toBeGreaterThan(40)
+  })
+
+  it('deals each scenario by its code, and builds it whole: its land, paths, rides at their doors, coasters that run', () => {
+    for (const id of SCENARIO_IDS) {
+      const code = scenarioCode(id, 'K7F3Q2')
+      // A code the address keeps as it is, which brings its scenario back.
+      expect(normalizeSeed(code), id).toBe(code)
+      expect(chosenScenario(code)).toBe(id)
+      if (id === 'free') continue
+      const { park, failed } = buildScenario(id, code, 'medium')
+      expect(failed, id).toEqual([])
+      expect(park.scenario).toBe(id)
+      expect(park.cash, id).toBeGreaterThan(0)
+      expect(p.goalParts(park).length, id).toBeGreaterThan(1)
+      expect(p.goalMet(park), id).toBe(false)
+      const rides = park.buildings.filter(p.isRide)
+      expect(rides.length, id).toBeGreaterThan(2)
+      for (const b of park.buildings) expect(b.door, `${id} ${b.kind}`).toBeDefined()
+      for (const b of park.buildings.filter(b => b.coaster)) {
+        expect(b.coaster!.closed && b.coaster!.test?.ok, `${id} ${b.coaster!.type}`).toBe(true)
+        expect(b.open || b.broken).toBe(true)
+      }
+      // The gate's path is in, and leads somewhere.
+      expect(park.tiles[p.tileIndex(park.entrance.x, park.entrance.y)]).toBe('path')
+      expect(park.tiles.filter(t => t === 'path').length, id).toBeGreaterThan(40)
+      // More money on easy, less on hard.
+      expect(buildScenario(id, code, 'easy').park.cash).toBeGreaterThan(park.cash)
+      expect(buildScenario(id, code, 'hard').park.cash).toBeLessThan(park.cash)
+      const px = new Pixels(320, 240)
+      paintPark(px, { park, view: { x: 0, y: 0, zoom: 1, want: 1, width: 320, height: 240, dpr: 1 }, time: 1, thoughts: true }, -160, 200)
+      expect(new Set(px.data).size, id).toBeGreaterThan(30)
+    }
+    // Painting each scenario's ground takes a while on a slow machine.
+  }, 30000)
+
+  it('themes a ride with three pieces of one theme round it, which guests find more exciting', () => {
+    const park = p.newPark('K7F3Q2', 'easy')
+    park.cash = 1e6
+    park.tiles = park.tiles.map(t => (t === 'water' ? 'grass' : t))
+    park.scenery = []
+    park.taken = park.taken.map(() => 0)
+    const ship = p.placeRide(park, 'ship', 10, 10, 0) as p.Building
+    expect(ship.theme).toBeUndefined()
+    expect(p.thrillOf(ship)).toBe(ship.excitement)
+    p.placeScenery(park, 'palm', 9, 10)
+    p.placeScenery(park, 'cannon', 13, 11)
+    expect(ship.theme).toBeUndefined()
+    // Another theme's piece does not count with them.
+    p.placeScenery(park, 'rocket', 11, 15)
+    expect(ship.theme).toBeUndefined()
+    p.placeScenery(park, 'chest', 11, 14)
+    expect(ship.theme).toBe('pirate')
+    expect(p.thrillOf(ship)).toBeGreaterThan(ship.excitement)
+    // Too far off, it does not.
+    const far = p.placeRide(park, 'carousel', 25, 25, 0) as p.Building
+    expect(far.theme).toBeUndefined()
+    // Taken away, the theme goes.
+    p.bulldoze(park, 11, 14)
+    expect(ship.theme).toBeUndefined()
+    // Lanterns stand on paths, the rest on the land.
+    expect(p.placeScenery(park, 'lantern', 3, 3)).toBe('blocked')
+    expect(p.placeScenery(park, 'pagoda', 3, 3)).not.toBe('blocked')
+  })
+
+  it('wins a scenario the month its mission is met, and counts the parts of it', () => {
+    const { park } = buildScenario('kingdom', scenarioCode('kingdom', 'K7F3Q2'), 'medium')
+    const parts = () => Object.fromEntries(p.goalParts(park).map(part => [part.key, part]))
+    expect(parts().themes!.have).toBe(2)
+    expect(parts().themes!.want).toBe(4)
+    // Theme two rides more: a rocket's and a saloon's worth.
+    park.cash = 1e6
+    const space = p.placeRide(park, 'tower', 30, 26, 0)
+    expect(typeof space).toBe('object')
+    for (const [x, y] of [[29, 26], [32, 26], [30, 28]] as const) p.placeScenery(park, 'crystal', x, y)
+    const west = p.placeRide(park, 'scrambler', 8, 26, 0)
+    expect(typeof west).toBe('object')
+    for (const [x, y] of [[7, 26], [11, 27], [9, 29]] as const) p.placeScenery(park, 'cactus', x, y)
+    expect(parts().themes!.done).toBe(true)
+    for (let k = 0; k < 800; k++) park.guests.push({ ...fakeGuest(park), id: 20000 + k, happiness: 1 })
+    park.rating = 900
+    park.clock = p.DAY * p.MONTH_DAYS - 0.5
+    for (let i = 0; i < 2 / STEP && !park.outcome; i++) stepPark(park)
+    expect(park.outcome).toBe('WON')
   })
 })
 

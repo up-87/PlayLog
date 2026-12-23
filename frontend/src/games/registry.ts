@@ -1,6 +1,7 @@
 import { defineComponent, h, inject, ref, type Component, type InjectionKey, type Ref } from 'vue'
 import { chosenStage, STAGE_IDS, STAGES, stageCode, type StageId } from './defense/stages'
 import { chosenBy, codeFor, DAYTIMES, PLACES, type Daytime, type Place } from './fowl/choices'
+import { chosenScenario, SCENARIO_ICONS, SCENARIO_IDS, scenarioCode, type ScenarioId } from './park/scenarioIds'
 import { newSeed } from './random'
 
 /**
@@ -191,6 +192,16 @@ const DEFENSE_CHOICES: SeedChoices = {
   board: seed => (chosenStage(seed) ? seed[0] : undefined),
 }
 
+const PARK_CHOICES: SeedChoices = {
+  options: [{ name: 'scenario', values: SCENARIO_IDS, icons: SCENARIO_ICONS }],
+  read: seed => {
+    const scenario = chosenScenario(seed)
+    return scenario && { scenario }
+  },
+  deal: choice => scenarioCode(choice.scenario as ScenarioId, newSeed()),
+  board: () => undefined,
+}
+
 const switchesKey = (game: string) => `playlog.${game}.settings`
 
 /** Whether [game]'s switch [name] is on, as last set on this device. */
@@ -318,7 +329,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'hedges', kind: 'board', icon: '🌿', seeded: false, load: () => import('./hedges/HedgesGame.vue') },
   { id: 'borough', kind: 'strategy', icon: '🏙️', seeded: true, saves: true, load: () => import('./borough/BoroughGame.vue') },
   // Thrill Acres: a theme park to build, paths, rides, stalls and roller coasters laid piece by piece.
-  { id: 'park', kind: 'strategy', icon: '🎢', seeded: true, saves: true, load: () => import('./park/ParkGame.vue') },
+  { id: 'park', kind: 'strategy', icon: '🎢', seeded: true, saves: true, choices: PARK_CHOICES, load: () => import('./park/ParkGame.vue') },
   { id: 'delve', kind: 'strategy', icon: '🗝️', seeded: true, saves: true, load: () => import('./delve/DelveGame.vue') },
   { id: 'hauler', kind: 'strategy', icon: '🪐', seeded: true, saves: true, load: () => import('./hauler/HaulerGame.vue') },
   { id: 'ark', kind: 'strategy', icon: '🛸', seeded: true, saves: true, load: () => import('./ark/ArkGame.vue') },

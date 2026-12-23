@@ -138,7 +138,7 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
 
       <fieldset v-for="option in info.choices?.options ?? []" :key="option.name" class="m-0 grid gap-1.5 border-0 p-0" :data-title-choice="option.name">
         <legend class="mb-1.5 text-xs font-black tracking-wide text-muted-foreground uppercase">{{ t(`games.${info.id}.choice.${option.name}.label`) }}</legend>
-        <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${option.values.length}, minmax(0, 1fr))` }">
+        <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${option.values.length > 6 ? Math.ceil(option.values.length / 2) : option.values.length}, minmax(0, 1fr))` }">
           <button
             v-for="value in option.values"
             :key="value"

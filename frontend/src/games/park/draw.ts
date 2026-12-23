@@ -1,8 +1,9 @@
 import { addPiece, at, type Coaster, COASTERS, type CoasterType, endOf, type LaidKind, newCoaster, type Sample, sample } from './coaster'
-import { type Building, type Guest, onMap, type Park, RIDES, type RideKind, type Scenery, SIZE, STAFF, type Staff, STALLS, type StallKind, tileIndex } from './park'
+import { type Building, type Guest, ON_PATH, onMap, type Park, RIDES, type RideKind, type Scenery, type SceneryKind, SIZE, STAFF, type Staff, STALLS, type StallKind, tileIndex } from './park'
 import { box, bubble, cyl, disc, face, flag, HH, HW, P, pen, person, pole, rider, seg, shadow, THOUGHT_ICON, top, ZPX } from './paint'
 import { css, dot, ellipse, ellipseShade, line, mix, Pixels, poly, polyBlend, rect, rgb, shade } from './pixels'
 import { diamond, drawRide, drawStall, type Rider } from './ridedraw'
+import { cityStreet, drawGateStyle, drawThemed, house, rock } from './themedraw'
 
 /**
  * Thrill Acres in pixel art: the land seen from above at an angle, painted pixel by pixel into a
@@ -93,6 +94,8 @@ const GW = SIZE * HW * 2 + MARGIN * 2
 const GH = SIZE * HH * 2 + MARGIN * 2
 const ground = new Pixels()
 let groundKey = ''
+/** The colour past the painted ground. */
+let beyond = 0
 
 const GRASS = [0x4c9a3a, 0x56a640, 0x60b046, 0x6aba4c, 0x48903a].map(rgb)
 const WILD = [0x3e8030, 0x468a36, 0x3a7a2e, 0x50923a].map(rgb)
@@ -104,6 +107,13 @@ const WATER = [0x2a6ec0, 0x3078c8, 0x3a86d4].map(rgb)
 const FOAM = rgb(0xbfe4ff)
 const BANK = rgb(0x6a5032)
 const OUTSIDE = WILD[0]!
+const SAND = [0xe8d4a0, 0xdcc690, 0xf0dcac, 0xd4bc84].map(rgb)
+const DESERT = [0xd8a868, 0xcc9a5a, 0xe0b474, 0xc49050].map(rgb)
+const PLANKS = [0xa87a4a, 0x9a6e40, 0xb4875a, 0x8e6438].map(rgb)
+const COBBLE = [0xa8a4a0, 0x9a9690, 0xb8b4ae, 0x8e8a86].map(rgb)
+const DIRT = [0xb08858, 0xa47c4e, 0xbc9464, 0x9c7448].map(rgb)
+const ASPHALT = [0x4a4c54, 0x50525a, 0x464850].map(rgb)
+const SIDEWALK = rgb(0x9a9a9e)
 
 /** The tile, with its fraction, that a world pixel lies on. */
 function tileOfPixel(ax: number, ay: number): [number, number] {
@@ -113,7 +123,16 @@ function tileOfPixel(ax: number, ay: number): [number, number] {
 function paintGround(park: Park) {
   ground.resize(GW, GH)
   const d = ground.data
-  const tileOf = (x: number, y: number) => (onMap(x, y) ? park.tiles[tileIndex(x, y)]! : 'outside')
+  const look = park.look
+  beyond = look.surround === 'water' ? WATER[1]! : look.surround === 'desert' ? DESERT[0]! : look.surround === 'city' ? SIDEWALK : OUTSIDE
+  // Beyond the map, the land goes on as its edge: the sea or lake where that is water, else what lies beyond the fence.
+  const tileOf = (x: number, y: number) => {
+    if (onMap(x, y)) return park.tiles[tileIndex(x, y)] === 'out' ? 'outside' : park.tiles[tileIndex(x, y)]!
+    // Round a park in a lake, all is water but a causeway on from the gate.
+    if (look.surround === 'water') return y >= SIZE && Math.abs(x - park.entrance.x) <= 3 && x >= 0 && x < SIZE ? 'outside' : 'water'
+    const edge = park.tiles[tileIndex(Math.max(0, Math.min(SIZE - 1, x)), Math.max(0, Math.min(SIZE - 1, y)))]
+    return edge === 'water' ? 'water' : 'outside'
+  }
   for (let gy = 0; gy < GH; gy++) {
     for (let gx = 0; gx < GW; gx++) {
       const ax = gx + GX0
@@ -126,21 +145,23 @@ function paintGround(park: Park) {
       const tile = tileOf(ix, iy)
       const n = smooth(ax / 22, ay / 11) * 0.7 + hash(ax, ay) * 0.3
       let c: number
-      if (tile === 'outside') c = WILD[Math.min(3, Math.floor(n * 4.2))]!
-      else if (tile === 'grass') {
+      if (tile === 'outside') {
+        if (look.surround === 'desert') c = DESERT[Math.min(3, Math.floor(n * 4.2))]!
+        else if (look.surround === 'city') {
+          c = cityStreet(ix, iy) ? ASPHALT[Math.min(2, Math.floor(n * 3.2))]! : SIDEWALK
+          if (cityStreet(ix, iy) && ((ix % 6) + 6) % 6 === 0 && Math.abs(fx - 0.5) < 0.04 && Math.floor(fy * 6) % 2) c = rgb(0xe8e0a0)
+        } else c = WILD[Math.min(3, Math.floor(n * 4.2))]!
+      } else if (tile === 'sand') {
+        c = SAND[Math.min(3, Math.floor(n * 4.2))]!
+        if (Math.sin(ax * 0.12 + ay * 0.3 + smooth(ax / 40, ay / 20) * 5) > 0.92) c = shade(c, 0.92)
+        if (hash(ax * 5, ay * 3) > 0.99) c = rgb(0xffffff)
+      } else if (tile === 'grass') {
         c = GRASS[Math.min(4, Math.floor(n * 4.6))]!
         // Tufts: a dark blade here and there, a light one.
         if (hash(ax * 3, ay * 7) > 0.985) c = rgb(0x3a7a2a)
         else if (hash(ax * 3, ay * 7 + 1) > 0.992) c = rgb(0x8ad05a)
       } else if (tile === 'path') {
-        // Paving stones, a third of a tile each way, grout between, kerbs where the path stops.
-        const sx = Math.floor(fx * 3)
-        const sy = Math.floor(fy * 3)
-        c = PAVING[Math.floor(hash(ix * 3 + sx, iy * 3 + sy) * 4)]!
-        const gxEdge = Math.abs(fx * 3 - Math.round(fx * 3)) < 0.06
-        const gyEdge = Math.abs(fy * 3 - Math.round(fy * 3)) < 0.12
-        if (gxEdge || gyEdge) c = GROUT
-        if (hash(ax, ay) > 0.93) c = shade(c, 0.93)
+        c = pavingAt(look.paving, ix, iy, fx, fy, ax, ay)
         const edge = 0.07
         if (fy < edge && tileOf(ix, iy - 1) !== 'path') c = KERB
         if (fx < edge && tileOf(ix - 1, iy) !== 'path') c = KERB
@@ -166,21 +187,42 @@ function paintGround(park: Park) {
   pen.oy = GY0
   pen.time = 0
   const items: Item[] = []
-  for (let y = -8; y < SIZE + 8; y++) for (let x = -8; x < SIZE + 8; x++) {
-    if (onMap(x, y) || hash(x * 5 + 1, y * 3 + 2) < 0.55) continue
+  const reach = look.surround === 'city' ? 10 : 8
+  for (let y = -reach; y < SIZE + reach; y++) for (let x = -reach; x < SIZE + reach; x++) {
+    if (tileOf(x, y) !== 'outside') continue
+    if (look.surround === 'city') {
+      if (!cityStreet(x, y)) items.push({ depth: x + y + 1, draw: () => house(x, y) })
+      continue
+    }
+    if (hash(x * 5 + 1, y * 3 + 2) < (look.surround === 'desert' ? 0.8 : 0.55)) continue
     const tx = x + 0.2 + hash(x, y + 9) * 0.6
     const ty = y + 0.2 + hash(x + 9, y) * 0.6
     const k = Math.floor(hash(x + 3, y + 5) * 1000)
-    items.push({ depth: tx + ty, draw: () => (k % 3 ? leafyTree(tx, ty, k, false) : pineTree(tx, ty, k)) })
+    if (look.surround === 'desert') items.push({ depth: x + y + 1, draw: () => (k % 3 ? rock(x, y) : drawThemed('cactus', x, y, k)) })
+    else items.push({ depth: tx + ty, draw: () => (k % 3 ? leafyTree(tx, ty, k, false) : pineTree(tx, ty, k)) })
   }
-  const wood = rgb(0x8a5a30)
+  // The fence: wherever the park's land meets what is beyond it, but at the gate.
+  const wood = look.surround === 'city' ? rgb(0x2a2e36) : rgb(0x8a5a30)
   const gate = park.entrance
-  for (let k = 0; k < SIZE * 2; k++) {
-    const u = k / 2
-    items.push({ depth: u - 0.5, draw: () => fence(u, 0, u + 0.5, 0, wood) })
-    items.push({ depth: u - 0.5, draw: () => fence(0, u, 0, u + 0.5, wood) })
-    if (!(u >= gate.x - 0.5 && u <= gate.x + 1)) items.push({ depth: u + SIZE, draw: () => fence(u, SIZE, u + 0.5, SIZE, wood) })
-    items.push({ depth: u + SIZE, draw: () => fence(SIZE, u, SIZE, u + 0.5, wood) })
+  const land = (x: number, y: number) => {
+    const t = tileOf(x, y)
+    return t !== 'outside' && t !== 'water'
+  }
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    if (!land(x, y)) continue
+    const sides: [number, number, number, number, boolean][] = [
+      [x, y, x + 1, y, tileOf(x, y - 1) === 'outside'],
+      [x, y, x, y + 1, tileOf(x - 1, y) === 'outside'],
+      [x, y + 1, x + 1, y + 1, tileOf(x, y + 1) === 'outside' && !(x === gate.x && y === gate.y)],
+      [x + 1, y, x + 1, y + 1, tileOf(x + 1, y) === 'outside'],
+    ]
+    for (const [x0, y0, x1, y1, on] of sides) {
+      if (!on) continue
+      const mx = (x0 + x1) / 2
+      const my = (y0 + y1) / 2
+      items.push({ depth: x0 + y0 - 0.5, draw: () => fence(x0, y0, mx, my, wood) })
+      items.push({ depth: mx + my - 0.5, draw: () => fence(mx, my, x1, y1, wood) })
+    }
   }
   items.sort((a, b) => a.depth - b.depth)
   for (const item of items) item.draw()
@@ -196,7 +238,44 @@ function fence(x0: number, y0: number, x1: number, y1: number, c: number) {
 function groundKeyOf(park: Park) {
   let h = 0
   for (let k = 0; k < park.tiles.length; k++) h = (Math.imul(h, 31) + park.tiles[k]!.charCodeAt(0) * (k + 1)) | 0
-  return `${park.seed}:${h}`
+  return `${park.seed}:${park.scenario}:${h}`
+}
+
+/** A path's surface at a point of its tile: paving stones, boards, cobbles or beaten earth. */
+function pavingAt(paving: Park['look']['paving'], ix: number, iy: number, fx: number, fy: number, ax: number, ay: number): number {
+  if (paving === 'planks') {
+    // Boards across, gaps between, a nail at each end.
+    const b = Math.floor(fy * 5)
+    let c = PLANKS[Math.floor(hash(ix * 5 + b, iy) * 4)]!
+    if (Math.abs(fy * 5 - Math.round(fy * 5)) < 0.1) c = rgb(0x5a3a20)
+    else if (hash(ax, ay) > 0.9) c = shade(c, 0.9)
+    if ((Math.abs(fx - 0.1) < 0.03 || Math.abs(fx - 0.9) < 0.03) && Math.abs((fy * 5) % 1 - 0.5) < 0.12) c = rgb(0x3a3a3a)
+    return c
+  }
+  if (paving === 'cobble') {
+    const sx = fx * 5 + (Math.floor(fy * 5) % 2) * 0.5
+    const sy = fy * 5
+    const cx = sx - Math.floor(sx) - 0.5
+    const cy = sy - Math.floor(sy) - 0.5
+    if (cx * cx + cy * cy * 2.2 > 0.2) return rgb(0x6a6660)
+    const c = COBBLE[Math.floor(hash(Math.floor(sx) + ix * 7, Math.floor(sy) + iy * 7) * 4)]!
+    return cx + cy < -0.35 ? shade(c, 1.15) : c
+  }
+  if (paving === 'dirt') {
+    let c = DIRT[Math.floor(hash(ax >> 1, ay >> 1) * 4)]!
+    if (Math.abs(fx - 0.3) < 0.04 || Math.abs(fx - 0.7) < 0.04) c = shade(c, 0.88)
+    if (hash(ax * 3, ay * 5) > 0.985) c = rgb(0x8a8078)
+    return c
+  }
+  // Paving stones, a third of a tile each way, grout between.
+  const sx = Math.floor(fx * 3)
+  const sy = Math.floor(fy * 3)
+  let c = PAVING[Math.floor(hash(ix * 3 + sx, iy * 3 + sy) * 4)]!
+  const gxEdge = Math.abs(fx * 3 - Math.round(fx * 3)) < 0.06
+  const gyEdge = Math.abs(fy * 3 - Math.round(fy * 3)) < 0.12
+  if (gxEdge || gyEdge) c = GROUT
+  if (hash(ax, ay) > 0.93) c = shade(c, 0.93)
+  return c
 }
 
 // ── Trees and the rest of the scenery ────────────────────────────────────────
@@ -233,6 +312,11 @@ function pineTree(x: number, y: number, k: number) {
     dot(px, ax - 2, by - 2, rgb(0x5aa05a))
   }
 }
+
+const WALLED = new Set<string>(['wall', 'turret'])
+/** The kind of scenery on each tile of the park being painted, for walls to see which way they run. */
+let sceneryAt: Map<number, string> = new Map()
+const sceneryKindAt = (x: number, y: number) => sceneryAt.get(tileIndex(x, y)) ?? ''
 
 function drawScenery(s: Scenery) {
   const cx = s.x + 0.5
@@ -296,6 +380,11 @@ function drawScenery(s: Scenery) {
         const [sx, sy] = P(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z)
         dot(px, sx, sy, k % 3 ? rgb(0xcfeaff) : rgb(0xffffff))
       }
+      break
+    }
+    default: {
+      const walled = (x: number, y: number) => onMap(x, y) && WALLED.has(sceneryKindAt(x, y))
+      drawThemed(s.kind, s.x, s.y, s.id, walled(s.x, s.y - 1) || walled(s.x, s.y + 1) ? 'y' : 'x')
       break
     }
     case 'hedge': {
@@ -674,14 +763,14 @@ export function paintPark(px: Pixels, scene: Scene, ox: number, oy: number) {
     const gy = oy + y - GY0
     const row = y * bw
     if (gy < 0 || gy >= GH) {
-      d.fill(OUTSIDE, row, row + bw)
+      d.fill(beyond, row, row + bw)
       continue
     }
     const gx0 = ox - GX0
     const from = Math.max(0, -gx0)
     const to = Math.min(bw, GW - gx0)
-    if (from > 0) d.fill(OUTSIDE, row, row + Math.min(bw, from))
-    if (to < bw) d.fill(OUTSIDE, row + Math.max(0, to), row + bw)
+    if (from > 0) d.fill(beyond, row, row + Math.min(bw, from))
+    if (to < bw) d.fill(beyond, row + Math.max(0, to), row + bw)
     if (to > from) d.set(ground.data.subarray(gy * GW + gx0 + from, gy * GW + gx0 + to), row + from)
   }
   drawGroundLife(park)
@@ -692,7 +781,8 @@ export function paintPark(px: Pixels, scene: Scene, ox: number, oy: number) {
   for (const g of park.guests) guests.set(g.id, g)
   const ridersOf = (b: Building): Rider[] => b.riding.map(id => guests.get(id)).filter((g): g is Guest => !!g).map(g => ({ id: g.id, shirt: css(g.shirt) }))
 
-  for (const sc of park.scenery) add(sc.x + sc.y + (sc.kind === 'bench' || sc.kind === 'bin' || sc.kind === 'lamp' ? 0.6 : 1), () => drawScenery(sc))
+  sceneryAt = new Map(park.scenery.map(sc => [tileIndex(sc.x, sc.y), sc.kind]))
+  for (const sc of park.scenery) add(sc.x + sc.y + (ON_PATH.includes(sc.kind) ? 0.6 : 1), () => drawScenery(sc))
 
   for (const b of park.buildings) {
     if (b.coaster) {
@@ -791,6 +881,7 @@ function ants(b: Building) {
 
 function drawGate(park: Park) {
   const e = park.entrance
+  if (park.look.gate !== 'classic') return drawGateStyle(park.look.gate, e.x, e.y)
   const red = rgb(0xc0392b)
   const yellow = rgb(0xffd23f)
   const px = pen.px
@@ -932,8 +1023,8 @@ function drawSky(park: Park) {
 
 const thumbs = new Map<string, string>()
 
-/** A picture of a ride, a stall or a kind of coaster, painted as in the park, as a data URL. */
-export function thumbnail(what: { ride: RideKind } | { stall: StallKind } | { coaster: CoasterType }): string {
+/** A picture of a ride, a stall, a kind of coaster or of scenery, painted as in the park, as a data URL. */
+export function thumbnail(what: { ride: RideKind } | { stall: StallKind } | { coaster: CoasterType } | { scenery: SceneryKind }): string {
   const key = JSON.stringify(what)
   const kept = thumbs.get(key)
   if (kept !== undefined) return kept
@@ -954,7 +1045,12 @@ export function thumbnail(what: { ride: RideKind } | { stall: StallKind } | { co
     pen.ox = Math.round((x - y) * HW - px.w / 2)
     pen.oy = Math.round((x + y) * HH - z * ZPX - px.h / 2)
   }
-  if ('coaster' in what) {
+  if ('scenery' in what) {
+    aim(0.5, 0.5, 2.5)
+    pen.time = 0.4
+    poly(px, diamond(0, 0), ON_PATH.includes(what.scenery) ? PAVING[0]! : GRASS[2]!)
+    drawScenery({ id: 5, kind: what.scenery, x: 0, y: 0 })
+  } else if ('coaster' in what) {
     // A station and a hill or two, a train on it.
     const c = newCoaster(0, 1, 0, what.coaster)
     const spec = COASTERS[what.coaster]

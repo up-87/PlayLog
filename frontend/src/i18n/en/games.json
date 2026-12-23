@@ -8168,7 +8168,7 @@
   },
   "park": {
     "name": "Thrill Acres",
-    "description": "Build a theme park on open land in pixel art: lay paths from the gate, put down fourteen kinds of flat ride, stalls and flower beds, design roller coasters of eight kinds piece by piece, from a gentle family coaster to a launched looper and a hyper coaster, and keep the guests happy enough to come in crowds.",
+    "description": "Build a theme park in pixel art, on open land or in one of six scenarios after famous real parks – a peninsula of coasters in a great lake, a pleasure beach between the sea and the town, a lantern-lit garden in a city, a run-down beach boardwalk, a gold-rush town in a desert, a kingdom round a castle – each with its rides already standing, its theme and a mission. Lay paths, put down fourteen kinds of flat ride, stalls and themed scenery, design roller coasters of eight kinds piece by piece, and keep the guests coming.",
     "keys": "Click to build or pick · drag a path or bulldoze across tiles · R turns · drag the map to move it · wheel or + − zooms in pixel steps · WASD or the arrows pan · Space pauses · Esc puts the tool down",
     "hint": "R turns · wheel zooms · Space pauses",
     "tools": "Tools",
@@ -8177,7 +8177,7 @@
       "path": "Path ({cost} a tile), dragged",
       "rides": "Rides and roller coasters",
       "stalls": "Food, drink, balloons and toilets",
-      "scenery": "Trees, flowers, benches, bins",
+      "scenery": "Scenery and theming",
       "bulldoze": "Bulldoze (half the price back)",
       "turn": "Turn what you build",
       "staff": "Staff",
@@ -8227,7 +8227,31 @@
       "bin": "Bin (on a path)",
       "lamp": "Lamp (on a path)",
       "fountain": "Fountain",
-      "hedge": "Hedge"
+      "hedge": "Hedge",
+      "palm": "Palm tree",
+      "cannon": "Cannon",
+      "chest": "Treasure chest",
+      "mast": "Ship's mast",
+      "cactus": "Cactus",
+      "wagon": "Covered wagon",
+      "saloon": "Saloon",
+      "windmill": "Windpump",
+      "wall": "Castle wall",
+      "turret": "Turret",
+      "banner": "Banner",
+      "knight": "Knight's statue",
+      "rocket": "Rocket",
+      "dish": "Radar dish",
+      "crystal": "Crystals",
+      "planet": "Ringed planet",
+      "pagoda": "Pagoda",
+      "lantern": "Lantern (on a path)",
+      "blossom": "Cherry tree",
+      "bamboo": "Bamboo",
+      "parasol": "Beach parasol",
+      "lighthouse": "Lighthouse",
+      "anchor": "Anchor",
+      "hut": "Beach hut"
     },
     "staff": {
       "handyman": "Handyman: sweeps litter",
@@ -8286,10 +8310,10 @@
     "lost": "The season is over at {guests} guests and a rating of {rating}.",
     "guide": {
       "goal": "By the end of the level's last season (October), have enough guests in the park and a good enough park rating. The score is what the park is worth.",
-      "how": "Guests come in at the gate at the bottom and walk only on paths. Lay paths with the path tool, dragging across tiles, then put rides and stalls beside them: their door is the path tile next to them (on the side the arrow points to, if there is a path there).\nEach ride has its excitement, intensity and nausea. Guests like rides that suit them, pay its price, and come off happier; if the price is too high for what it gives, they walk past. Stalls feed them and quench their thirst, and toilets are needed too. Litter dropped on the paths makes them unhappy: bins and handymen help. Rides wear and break down; mechanics mend them. Flowers, trees and fountains near paths cheer guests up, and so do entertainers.\nThere are eight kinds of roller coaster: a family coaster, a mine train and a wild mouse with its sharp flat turns for the timid; a wooden coaster; a looping coaster and an inverted one, its train hanging under the rail, with vertical loops; a launched coaster with no chain lift but a launch track; and a hyper coaster up to 46 m tall. Each starts as a station three tiles long; lay track piece by piece from its end (turns, climbs, drops, steep ones, loops on the kinds that have them) and bring it back to the station level, into its start, to close the loop. Then a test run rates it. Climbs need the chain lift (or the launch), or the train stalls; a loop needs speed, or the train falls out of it. Track may cross a path when it runs high enough over it.\nMore and better rides, a good rating and a fair entry fee bring more guests. Wages and running costs are paid at each month's end. You may borrow up to 30,000.",
-      "easy": "250 guests and a rating of 550 by the end of the first season; 16,000 to start.",
-      "medium": "450 guests and a rating of 600 by the end of the second season; 12,000 to start.",
-      "hard": "700 guests and a rating of 650 by the end of the second season; 9,000 to start."
+      "how": "Guests come in at the gate at the bottom and walk only on paths. Lay paths with the path tool, dragging across tiles, then put rides and stalls beside them: their door is the path tile next to them (on the side the arrow points to, if there is a path there).\nEach ride has its excitement, intensity and nausea. Guests like rides that suit them, pay its price, and come off happier; if the price is too high for what it gives, they walk past. Stalls feed them and quench their thirst, and toilets are needed too. Litter dropped on the paths makes them unhappy: bins and handymen help. Rides wear and break down; mechanics mend them. Flowers, trees and fountains near paths cheer guests up, and so do entertainers.\nThere are eight kinds of roller coaster: a family coaster, a mine train and a wild mouse with its sharp flat turns for the timid; a wooden coaster; a looping coaster and an inverted one, its train hanging under the rail, with vertical loops; a launched coaster with no chain lift but a launch track; and a hyper coaster up to 46 m tall. Each starts as a station three tiles long; lay track piece by piece from its end (turns, climbs, drops, steep ones, loops on the kinds that have them) and bring it back to the station level, into its start, to close the loop. Then a test run rates it. Climbs need the chain lift (or the launch), or the train stalls; a loop needs speed, or the train falls out of it. Track may cross a path when it runs high enough over it.\nMore and better rides, a good rating and a fair entry fee bring more guests. Wages and running costs are paid at each month's end. You may borrow up to 30,000.\nScenarios: each has its land, rides already standing, money and a mission (shown with 🎯), won the month the mission is met, lost if the last season ends without it. Themed scenery (pirates, the Wild West, a castle, space, a garden, the seaside) placed round a ride themes it once there are three pieces of one theme within two tiles of it: guests find it more exciting, and themed rides raise the park's rating.",
+      "easy": "Open land: 250 guests and a rating of 550 by the end of the first season, 16,000 to start. A scenario: its mission, with a third more money and a fifth fewer guests.",
+      "medium": "Open land: 450 guests and a rating of 600 by the end of the second season, 12,000 to start. A scenario: its mission as it stands.",
+      "hard": "Open land: 700 guests and a rating of 650 by the end of the second season, 9,000 to start. A scenario: its mission, with a quarter less money and a fifth more guests."
     },
     "coasters": {
       "family": "Family coaster",
@@ -8303,7 +8327,52 @@
     },
     "coastersTitle": "Roller coasters",
     "flatTitle": "Rides",
-    "trackHintLaunch": "Lay the track from the station, from {cost} a piece, up to {top} m high, and bring it back round into the station to close it. It has no chain lift: put a launch track before the climbs to hurl the train up."
+    "trackHintLaunch": "Lay the track from the station, from {cost} a piece, up to {top} m high, and bring it back round into the station to close it. It has no chain lift: put a launch track before the climbs to hurl the train up.",
+    "choice": {
+      "scenario": {
+        "label": "Scenario",
+        "free": "Open land",
+        "lakeshore": "Lakeshore Point",
+        "pier": "Seafront Sands",
+        "gardens": "Lantern Gardens",
+        "boardwalk": "Surfside Island",
+        "frontier": "Gold Gulch",
+        "kingdom": "Crown Kingdom"
+      }
+    },
+    "stories": {
+      "free": "Open land and a gate: build what you like.",
+      "lakeshore": "A long peninsula in a great lake, a sandy beach along it and a lighthouse at its tip, reached by a causeway. An old wooden out-and-back and a mine train stand by the gate. Make it the coaster capital of the world: coasters, more coasters, and one taller than any.",
+      "pier": "A narrow strip of land between the sea and the town, a promenade along the sands. The old wooden dipper, the flying machines and the ghost train have stood here for a century. Squeeze in a giant along the edge and make the place worth a fortune.",
+      "gardens": "A walled garden in the middle of a city, round an old lake with a pagoda on its shore. An old scenic railway, a swing tower and a drop tower stand among the flower beds and the lanterns. Keep it the most beautiful park there is.",
+      "boardwalk": "A beach and its boardwalk at the edge of a great city, run down: a famous old wooden twister, a big wheel, a parachute tower, litter on the planks and a loan at the bank. Bring the crowds back and pay off the loan.",
+      "frontier": "A gold-rush town in a desert gulch, a river along its top. A mine train runs among the cacti, and a main street of saloons leads up from the fort's gate. Make the whole park the Wild West.",
+      "kingdom": "A kingdom in a forest, round a castle in its moat. A main street leads up to it, and paths go out from it to its lands: the pirates' lake with its ship, the knights' carousel. Give four lands each a ride of its theme."
+    },
+    "goalTitle": "Mission",
+    "openGates": "Open the gates",
+    "goal": {
+      "guests": "{want} guests in the park",
+      "rating": "A park rating of {want}",
+      "coasters": "{want} roller coasters of excitement {at} or more",
+      "tallest": "A roller coaster {want} m tall",
+      "themed": "{want} themed rides",
+      "themes": "Themed rides of {want} different themes",
+      "value": "A park worth {want}",
+      "noLoan": "The loan paid off",
+      "by": "By the end of season {year}"
+    },
+    "themes": {
+      "plain": "Plain",
+      "pirate": "Pirates",
+      "western": "Wild West",
+      "castle": "Castle",
+      "space": "Space",
+      "garden": "Garden",
+      "seaside": "Seaside"
+    },
+    "themeHint": "{n} pieces of one theme within two tiles of a ride theme it: guests find it more exciting, and the park's rating rises.",
+    "themedRide": "{theme} theme: +{bonus}% excitement"
   },
   "ark": {
     "name": "Ark Runner",

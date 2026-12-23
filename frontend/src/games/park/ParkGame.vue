@@ -9,10 +9,12 @@ import { canAdd, COASTER_TYPES, COASTERS, type CoasterType, type LaidKind, piece
 import { clampView, drawPark, fitView, type Preview, project, thumbnail, tileAt, type View, zoomStep } from './draw'
 import { settle, STEP, stepPark } from './guests'
 import {
-  addTrack, borrow, onMap, SIZE, type Building, bulldoze, coasterGround, dayOf, fire, freeArea, GOALS, hire, inPark, isRide, MAX_LOAN, monthOf, newPark, type Park, PATH_COST,
+  addTrack, borrow, onMap, SIZE, type Building, bulldoze, coasterGround, dayOf, fire, freeArea, GOALS, goalParts, hire, inPark, isRide, MAX_LOAN, monthOf, type Park, PATH_COST, PLAIN_LOOK, type Theme, THEMES,
   placePath, placeRide, placeScenery, placeStall, type Refusal, removeBuilding, removeTrack, repay, RIDES, type RideKind, SCENERY, type SceneryKind, SEASON, STAFF,
   type StaffKind, startCoaster, STALLS, type StallKind, valueOf, yearOf,
 } from './park'
+import { chosenScenario } from './scenarioIds'
+import { SCENARIOS, scenarioPark } from './scenarios'
 
 /**
  * Thrill Acres: a theme park on the canvas, the tools below it, figures above. Lay paths from the
@@ -28,7 +30,11 @@ const keeper = useGameSave<Park>()
 
 function load(): Park {
   const saved = keeper.restored
-  if (!saved || saved.v !== 1) return newPark(props.seed, props.level)
+  if (!saved || saved.v !== 1) return scenarioPark(chosenScenario(props.seed) ?? 'free', props.seed, props.level)
+  // Parks saved before there were scenarios are on open land.
+  saved.scenario ??= 'free'
+  saved.goal ??= GOALS[saved.level]
+  saved.look ??= PLAIN_LOOK
   for (const b of saved.buildings) {
     // Parks saved before there were kinds of coaster have steel loopers.
     if (b.coaster && !b.coaster.type) b.coaster.type = 'looping'
@@ -38,7 +44,10 @@ function load(): Park {
 }
 const park = load()
 settle(park)
-const goal = GOALS[props.level]
+const goal = park.goal
+const scenario = park.scenario as keyof typeof SCENARIOS
+/** A scenario's story and mission, shown before its gates open. */
+const briefing = ref(park.scenario !== 'free' && park.clock === 0)
 
 function save() {
   // The coaster paths are found again on loading.
@@ -52,9 +61,9 @@ function save() {
 
 type Tool = 'look' | 'path' | 'bulldoze' | { coaster: CoasterType } | { ride: RideKind } | { stall: StallKind } | { scenery: SceneryKind }
 const tool = ref<Tool>('look')
-const menu = ref<'rides' | 'stalls' | 'scenery' | 'staff' | 'money' | 'guests' | null>(null)
+const menu = ref<'rides' | 'stalls' | 'scenery' | 'staff' | 'money' | 'guests' | 'goal' | null>(null)
 const turn = ref(0)
-const speed = ref(1)
+const speed = ref(briefing.value ? 0 : 1)
 const selected = ref<number>()
 const refusal = ref<Refusal>()
 let refusalTimer = 0
@@ -347,7 +356,18 @@ function onKey(event: KeyboardEvent) {
 // ── Panels ──
 
 const STALL_ICON: Record<StallKind, string> = { burger: '🍔', drinks: '🥤', icecream: '🍦', balloons: '🎈', toilets: '🚻' }
-const SCENERY_ICON: Record<SceneryKind, string> = { tree: '🌳', pine: '🌲', flowers: '🌷', bench: '🪑', bin: '🗑️', lamp: '💡', fountain: '⛲', hedge: '🟩' }
+/** The scenery by theme, the scenario's own first, the plain kinds before them all. */
+const SCENERY_GROUPS = computed(() => {
+  const own = SCENARIOS[scenario]?.theme
+  const themes: (Theme | 'plain')[] = ['plain', ...(own ? [own] : []), ...THEMES.filter(theme => theme !== own)]
+  return themes.map(theme => ({ theme, kinds: (Object.keys(SCENERY) as SceneryKind[]).filter(kind => (SCENERY[kind].theme ?? 'plain') === theme) }))
+})
+const parts = computed(() => (void hud.tick, goalParts(park)))
+function openGates() {
+  briefing.value = false
+  speed.value = 1
+  sfx('click')
+}
 const STAFF_ICON: Record<StaffKind, string> = { handyman: '🧹', mechanic: '🔧', entertainer: '🤡' }
 const PIECE_ICON: Record<LaidKind, string> = { straight: '⬆️', left: '↰', right: '↱', up: '↗️', down: '↘️', steepUp: '⏫', steepDown: '⏬', loop: '➰', launch: '🚀' }
 const chain = ref(true)
@@ -452,9 +472,12 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
     <!-- Figures -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-2 border-foreground/80 bg-card px-2 py-1 font-mono text-xs font-bold shadow-[3px_3px_0_var(--hard-shadow)]">
       <span :class="hud.cash < 0 ? 'text-destructive' : ''" data-cash>💰 {{ money(hud.cash) }}</span>
-      <span data-guests>👥 {{ hud.guests }}<span class="text-muted-foreground">/{{ goal.guests }}</span></span>
-      <span data-rating>⭐ {{ hud.rating }}<span class="text-muted-foreground">/{{ goal.rating }}</span></span>
+      <span data-guests>👥 {{ hud.guests }}<span v-if="goal.guests" class="text-muted-foreground">/{{ goal.guests }}</span></span>
+      <span data-rating>⭐ {{ hud.rating }}<span v-if="goal.rating" class="text-muted-foreground">/{{ goal.rating }}</span></span>
       <span>📅 {{ t(`games.park.months.${hud.month}`) }} {{ hud.day }} · {{ t('games.park.year', { year: hud.year, of: goal.year }) }}</span>
+      <button type="button" class="border-2 px-1 font-black" :class="menu === 'goal' ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card'" v-tooltip="t('games.park.goalTitle')" :aria-label="t('games.park.goalTitle')" data-goal-button @click="toggleMenu('goal')">
+        🎯 {{ parts.filter(p => p.done).length }}/{{ parts.length }}
+      </button>
       <span class="ml-auto flex gap-0.5">
         <button v-for="(each, i) in SPEEDS" :key="i" type="button" class="min-w-7 border-2 px-1 font-black" :class="speed === i ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card'" :data-speed="i" @click="speed = i">{{ each ? '▶'.repeat(i) : '⏸' }}</button>
       </span>
@@ -481,6 +504,19 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
         <p class="m-0 border-2 border-foreground bg-card px-4 py-3 text-center text-lg font-black shadow-[4px_4px_0_var(--hard-shadow)]">
           {{ park.outcome === 'WON' ? '🏆 ' + t('games.park.won', { guests: hud.guests, rating: hud.rating }) : '😞 ' + t('games.park.lost', { guests: hud.guests, rating: hud.rating }) }}
         </p>
+      </div>
+
+      <div v-if="briefing" class="absolute inset-0 z-10 grid place-items-center bg-black/45 p-2" data-briefing>
+        <div class="w-96 max-w-full border-2 border-foreground bg-card p-3 text-sm shadow-[4px_4px_0_var(--hard-shadow)]">
+          <h2 class="m-0 text-lg font-black">{{ t(`games.park.choice.scenario.${scenario}`) }}</h2>
+          <p class="mb-2 mt-1 text-muted-foreground">{{ t(`games.park.stories.${scenario}`) }}</p>
+          <b class="text-xs uppercase tracking-wide">{{ t('games.park.goalTitle') }}</b>
+          <ul class="mb-2 mt-1 grid gap-0.5 pl-0">
+            <li v-for="part in parts" :key="part.key" class="flex list-none gap-1">🎯 {{ t(`games.park.goal.${part.key}`, { want: part.key === 'value' ? money(part.want) : part.want, at: part.at, year: goal.year }) }}</li>
+            <li class="flex list-none gap-1">📅 {{ t('games.park.goal.by', { year: goal.year }) }}</li>
+          </ul>
+          <button type="button" class="w-full border-2 border-foreground bg-primary px-2 py-1 font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]" data-open-gates @click="openGates">🎟️ {{ t('games.park.openGates') }}</button>
+        </div>
       </div>
 
       <!-- A ride, a stall, or a coaster being built -->
@@ -515,6 +551,7 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
               <div class="h-2 border border-foreground/50 bg-background"><div class="h-full" :class="what === 'excitement' ? 'bg-amber-400' : what === 'intensity' ? 'bg-rose-500' : 'bg-lime-500'" :style="{ width: ratingPercent(chosen[what]) }" /></div>
               <span class="text-right font-mono">{{ chosen[what].toFixed(1) }}</span>
             </div>
+            <p v-if="chosen.theme" class="m-0 font-bold text-amber-600" data-themed>🎭 {{ t('games.park.themedRide', { theme: t(`games.park.themes.${chosen.theme}`), bonus: Math.round((chosen.themeBonus ?? 0) * 100) }) }}</p>
             <p v-if="chosen.coaster?.test" class="m-0 font-mono text-[10px] text-muted-foreground">
               {{ t('games.park.test', { speed: Math.round(chosen.coaster.test.maxSpeed * 3.6), drop: Math.round(chosen.coaster.test.highestDrop), g: chosen.coaster.test.maxVertical.toFixed(1) }) }}
             </p>
@@ -559,10 +596,27 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
             <span><b>{{ t(`games.park.stalls.${kind}`) }}</b><br><span class="font-mono">{{ money(spec.cost) }}</span></span>
           </button>
         </div>
-        <div v-else-if="menu === 'scenery'" class="grid grid-cols-4 gap-1">
-          <button v-for="(spec, kind) in SCENERY" :key="kind" type="button" class="grid justify-items-center border-2 px-1 py-1" :class="isTool({ scenery: kind }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" v-tooltip="t(`games.park.scenery.${kind}`)" :aria-label="t(`games.park.scenery.${kind}`)" :data-build="kind" @click="pick({ scenery: kind })">
-            <span class="text-xl">{{ SCENERY_ICON[kind] }}</span><span class="font-mono">{{ money(spec.cost) }}</span>
-          </button>
+        <div v-else-if="menu === 'scenery'" class="grid gap-1">
+          <p class="m-0 text-muted-foreground">{{ t('games.park.themeHint', { n: 3 }) }}</p>
+          <template v-for="group in SCENERY_GROUPS" :key="group.theme">
+            <b>{{ t(`games.park.themes.${group.theme}`) }}</b>
+            <div class="grid grid-cols-4 gap-1 sm:grid-cols-8">
+              <button v-for="kind in group.kinds" :key="kind" type="button" class="grid justify-items-center border-2 px-0.5 py-1" :class="isTool({ scenery: kind }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" v-tooltip="t(`games.park.scenery.${kind}`)" :aria-label="t(`games.park.scenery.${kind}`)" :data-build="kind" @click="pick({ scenery: kind })">
+                <img v-if="picture({ scenery: kind })" :src="picture({ scenery: kind })" alt="" class="h-9 w-9 object-contain" />
+                <span v-else class="text-xl">🌳</span>
+                <span class="font-mono text-[10px]">{{ money(SCENERY[kind].cost) }}</span>
+              </button>
+            </div>
+          </template>
+        </div>
+        <div v-else-if="menu === 'goal'" class="grid gap-1" data-goal>
+          <b>{{ scenario === 'free' ? t('games.park.goalTitle') : t(`games.park.choice.scenario.${scenario}`) }}</b>
+          <div v-for="part in parts" :key="part.key" class="flex items-center gap-1" :data-part="part.key">
+            <span>{{ part.done ? '✅' : '⬜' }}</span>
+            <span class="flex-1">{{ t(`games.park.goal.${part.key}`, { want: part.key === 'value' ? money(part.want) : part.want, at: part.at, year: goal.year }) }}</span>
+            <span v-if="part.key !== 'noLoan'" class="font-mono">{{ part.key === 'value' ? money(part.have) : part.have }}</span>
+          </div>
+          <p class="m-0 text-muted-foreground">📅 {{ t('games.park.goal.by', { year: goal.year }) }}</p>
         </div>
         <div v-else-if="menu === 'staff'" class="grid gap-1">
           <div v-for="(spec, kind) in STAFF" :key="kind" class="flex items-center gap-1" :data-staff="kind">

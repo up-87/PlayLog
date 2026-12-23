@@ -8168,7 +8168,7 @@
   },
   "park": {
     "name": "Thrill Acres",
-    "description": "Bau einen Freizeitpark auf freiem Land, in Pixelgrafik: Wege vom Tor aus, vierzehn Arten von Fahrgeschäften, Buden und Blumenbeete, Achterbahnen von acht Arten Stück für Stück – von der sanften Familienachterbahn bis zum Katapult-Looper und zur Hyper-Achterbahn – und halte die Gäste froh, damit sie in Scharen kommen.",
+    "description": "Bau einen Freizeitpark in Pixelgrafik, auf freiem Land oder in einem von sechs Szenarien nach berühmten echten Parks – eine Halbinsel voller Achterbahnen in einem großen See, ein Vergnügungsstrand zwischen Meer und Stadt, ein Laternengarten mitten in einer Stadt, eine heruntergekommene Strandpromenade, eine Goldgräberstadt in der Wüste, ein Königreich um ein Schloss – jedes mit seinen Fahrgeschäften, seinem Thema und einer Mission. Leg Wege, stell vierzehn Arten von Fahrgeschäften, Buden und thematische Deko auf, bau Achterbahnen von acht Arten Stück für Stück und halte die Gäste bei Laune.",
     "keys": "Klicken baut oder wählt · Weg und Abriss über Felder ziehen · R dreht · Karte ziehen verschiebt sie · Mausrad oder + − zoomt in Pixelstufen · WASD oder Pfeile schieben · Leertaste hält an · Esc legt das Werkzeug weg",
     "hint": "R dreht · Mausrad zoomt · Leertaste hält an",
     "tools": "Werkzeuge",
@@ -8177,7 +8177,7 @@
       "path": "Weg ({cost} je Feld), gezogen",
       "rides": "Fahrgeschäfte und Achterbahnen",
       "stalls": "Essen, Trinken, Ballons und Toiletten",
-      "scenery": "Bäume, Blumen, Bänke, Mülleimer",
+      "scenery": "Deko und Thema",
       "bulldoze": "Abreißen (halber Preis zurück)",
       "turn": "Drehen, was du baust",
       "staff": "Personal",
@@ -8227,7 +8227,31 @@
       "bin": "Mülleimer (auf dem Weg)",
       "lamp": "Laterne (auf dem Weg)",
       "fountain": "Brunnen",
-      "hedge": "Hecke"
+      "hedge": "Hecke",
+      "palm": "Palme",
+      "cannon": "Kanone",
+      "chest": "Schatztruhe",
+      "mast": "Schiffsmast",
+      "cactus": "Kaktus",
+      "wagon": "Planwagen",
+      "saloon": "Saloon",
+      "windmill": "Windrad",
+      "wall": "Burgmauer",
+      "turret": "Turm",
+      "banner": "Banner",
+      "knight": "Ritterstatue",
+      "rocket": "Rakete",
+      "dish": "Radarschüssel",
+      "crystal": "Kristalle",
+      "planet": "Ringplanet",
+      "pagoda": "Pagode",
+      "lantern": "Laterne (auf einen Weg)",
+      "blossom": "Kirschbaum",
+      "bamboo": "Bambus",
+      "parasol": "Sonnenschirm",
+      "lighthouse": "Leuchtturm",
+      "anchor": "Anker",
+      "hut": "Strandhütte"
     },
     "staff": {
       "handyman": "Hausmeister: fegt Müll",
@@ -8286,10 +8310,10 @@
     "lost": "Die Saison ist vorbei, mit {guests} Gästen und einer Bewertung von {rating}.",
     "guide": {
       "goal": "Hab bis zum Ende der letzten Saison der Stufe (Oktober) genug Gäste im Park und eine gute Parkbewertung. Die Punkte sind, was der Park wert ist.",
-      "how": "Gäste kommen unten durchs Tor und gehen nur auf Wegen. Leg Wege mit dem Wegwerkzeug, über die Felder gezogen, und stell Fahrgeschäfte und Buden daneben: ihr Eingang ist das Wegfeld neben ihnen (auf der Seite, auf die der Pfeil zeigt, wenn dort ein Weg ist).\nJedes Fahrgeschäft hat Spannung, Intensität und Übelkeit. Gäste mögen, was zu ihnen passt, zahlen den Preis und steigen froher aus; ist der Preis zu hoch für das, was es bietet, gehen sie vorbei. Buden machen satt und stillen den Durst, und Toiletten braucht es auch. Müll auf den Wegen verdirbt die Laune: Mülleimer und Hausmeister helfen. Fahrgeschäfte nutzen sich ab und gehen kaputt; Mechaniker reparieren sie. Blumen, Bäume und Brunnen an den Wegen heitern die Gäste auf, Maskottchen auch.\nEs gibt acht Arten von Achterbahn: Familienachterbahn, Grubenbahn und Wilde Maus mit ihren scharfen flachen Kurven für Zaghafte; die Holzachterbahn; Looping- und Hängeachterbahn – deren Zug unter der Schiene hängt – mit Loopings; die Katapultachterbahn ohne Kettenlift, aber mit Abschussstrecke; und die Hyper-Achterbahn bis 46 m hoch. Jede beginnt als Bahnhof von drei Feldern; leg vom Ende aus Stück für Stück Strecke (Kurven, Steigungen, Abfahrten, steile Stücke, Loopings, wo es sie gibt) und führ sie auf Bahnhofshöhe in seinen Anfang zurück, um die Runde zu schließen. Dann bewertet sie eine Testfahrt. Steigungen brauchen den Kettenlift (oder den Abschuss), sonst bleibt der Zug stehen; ein Looping braucht Tempo, sonst fällt der Zug heraus. Die Strecke darf einen Weg kreuzen, wenn sie hoch genug darüber läuft.\nMehr und bessere Fahrgeschäfte, eine gute Bewertung und ein fairer Eintritt bringen mehr Gäste. Löhne und Betriebskosten werden am Monatsende bezahlt. Du kannst bis zu 30.000 leihen.",
-      "easy": "250 Gäste und Bewertung 550 bis zum Ende der ersten Saison; 16.000 zum Start.",
-      "medium": "450 Gäste und Bewertung 600 bis zum Ende der zweiten Saison; 12.000 zum Start.",
-      "hard": "700 Gäste und Bewertung 650 bis zum Ende der zweiten Saison; 9.000 zum Start."
+      "how": "Gäste kommen unten durchs Tor und gehen nur auf Wegen. Leg Wege mit dem Wegwerkzeug, über die Felder gezogen, und stell Fahrgeschäfte und Buden daneben: ihr Eingang ist das Wegfeld neben ihnen (auf der Seite, auf die der Pfeil zeigt, wenn dort ein Weg ist).\nJedes Fahrgeschäft hat Spannung, Intensität und Übelkeit. Gäste mögen, was zu ihnen passt, zahlen den Preis und steigen froher aus; ist der Preis zu hoch für das, was es bietet, gehen sie vorbei. Buden machen satt und stillen den Durst, und Toiletten braucht es auch. Müll auf den Wegen verdirbt die Laune: Mülleimer und Hausmeister helfen. Fahrgeschäfte nutzen sich ab und gehen kaputt; Mechaniker reparieren sie. Blumen, Bäume und Brunnen an den Wegen heitern die Gäste auf, Maskottchen auch.\nEs gibt acht Arten von Achterbahn: Familienachterbahn, Grubenbahn und Wilde Maus mit ihren scharfen flachen Kurven für Zaghafte; die Holzachterbahn; Looping- und Hängeachterbahn – deren Zug unter der Schiene hängt – mit Loopings; die Katapultachterbahn ohne Kettenlift, aber mit Abschussstrecke; und die Hyper-Achterbahn bis 46 m hoch. Jede beginnt als Bahnhof von drei Feldern; leg vom Ende aus Stück für Stück Strecke (Kurven, Steigungen, Abfahrten, steile Stücke, Loopings, wo es sie gibt) und führ sie auf Bahnhofshöhe in seinen Anfang zurück, um die Runde zu schließen. Dann bewertet sie eine Testfahrt. Steigungen brauchen den Kettenlift (oder den Abschuss), sonst bleibt der Zug stehen; ein Looping braucht Tempo, sonst fällt der Zug heraus. Die Strecke darf einen Weg kreuzen, wenn sie hoch genug darüber läuft.\nMehr und bessere Fahrgeschäfte, eine gute Bewertung und ein fairer Eintritt bringen mehr Gäste. Löhne und Betriebskosten werden am Monatsende bezahlt. Du kannst bis zu 30.000 leihen.\nSzenarien: Jedes hat sein Land, schon stehende Fahrgeschäfte, Geld und eine Mission (unter 🎯), gewonnen im Monat, in dem die Mission erfüllt ist, verloren, wenn die letzte Saison ohne sie endet. Thematische Deko (Piraten, Wilder Westen, Burg, Weltraum, Garten, Strand) um ein Fahrgeschäft gibt ihm das Thema, sobald drei Stücke eines Themas bis zwei Felder um es stehen: Gäste finden es spannender, und thematisierte Fahrgeschäfte heben die Parkbewertung.",
+      "easy": "Freies Land: 250 Gäste und Bewertung 550 bis zum Ende der ersten Saison, 16.000 zum Start. Ein Szenario: seine Mission, mit einem Drittel mehr Geld und einem Fünftel weniger Gästen.",
+      "medium": "Freies Land: 450 Gäste und Bewertung 600 bis zum Ende der zweiten Saison, 12.000 zum Start. Ein Szenario: seine Mission, wie sie ist.",
+      "hard": "Freies Land: 700 Gäste und Bewertung 650 bis zum Ende der zweiten Saison, 9.000 zum Start. Ein Szenario: seine Mission, mit einem Viertel weniger Geld und einem Fünftel mehr Gästen."
     },
     "coasters": {
       "family": "Familienachterbahn",
@@ -8303,7 +8327,52 @@
     },
     "coastersTitle": "Achterbahnen",
     "flatTitle": "Fahrgeschäfte",
-    "trackHintLaunch": "Leg die Strecke vom Bahnhof aus, ab {cost} je Stück, bis {top} m hoch, und führ sie zurück in den Bahnhof, um sie zu schließen. Sie hat keinen Kettenlift: eine Abschussstrecke vor den Steigungen schießt den Zug hinauf."
+    "trackHintLaunch": "Leg die Strecke vom Bahnhof aus, ab {cost} je Stück, bis {top} m hoch, und führ sie zurück in den Bahnhof, um sie zu schließen. Sie hat keinen Kettenlift: eine Abschussstrecke vor den Steigungen schießt den Zug hinauf.",
+    "choice": {
+      "scenario": {
+        "label": "Szenario",
+        "free": "Freies Land",
+        "lakeshore": "Lakeshore Point",
+        "pier": "Seafront Sands",
+        "gardens": "Laternengarten",
+        "boardwalk": "Surfside Island",
+        "frontier": "Gold Gulch",
+        "kingdom": "Kronenreich"
+      }
+    },
+    "stories": {
+      "free": "Freies Land und ein Tor: bau, was du willst.",
+      "lakeshore": "Eine lange Halbinsel in einem großen See, ein Sandstrand an ihr entlang und ein Leuchtturm an ihrer Spitze, über einen Damm zu erreichen. Eine alte Holz-Out-and-Back-Bahn und eine Grubenbahn stehen am Tor. Mach sie zur Achterbahn-Hauptstadt der Welt: Achterbahnen, noch mehr Achterbahnen, und eine höher als alle.",
+      "pier": "Ein schmaler Streifen Land zwischen Meer und Stadt, eine Promenade am Strand entlang. Die alte Holzachterbahn, die fliegenden Maschinen und die Geisterbahn stehen hier seit einem Jahrhundert. Zwäng einen Riesen am Rand entlang hinein und mach den Ort ein Vermögen wert.",
+      "gardens": "Ein ummauerter Garten mitten in einer Stadt, um einen alten See mit einer Pagode am Ufer. Eine alte Szenerie-Bahn, ein Kettenkarussell und ein Fallturm stehen zwischen Blumenbeeten und Laternen. Halte ihn den schönsten Park, den es gibt.",
+      "boardwalk": "Ein Strand und seine Holzpromenade am Rand einer großen Stadt, heruntergekommen: ein berühmter alter Holz-Twister, ein Riesenrad, ein Fallschirmturm, Müll auf den Planken und ein Kredit bei der Bank. Hol die Massen zurück und zahl den Kredit ab.",
+      "frontier": "Eine Goldgräberstadt in einer Wüstenschlucht, oben ein Fluss. Eine Grubenbahn fährt zwischen den Kakteen, und eine Hauptstraße voller Saloons führt vom Tor des Forts hinauf. Mach den ganzen Park zum Wilden Westen.",
+      "kingdom": "Ein Königreich im Wald, um ein Schloss in seinem Graben. Eine Hauptstraße führt hinauf, und Wege gehen von dort zu seinen Ländern: dem Piratensee mit seinem Schiff, dem Karussell der Ritter. Gib vier Ländern je ein Fahrgeschäft ihres Themas."
+    },
+    "goalTitle": "Mission",
+    "openGates": "Tore öffnen",
+    "goal": {
+      "guests": "{want} Gäste im Park",
+      "rating": "Eine Parkbewertung von {want}",
+      "coasters": "{want} Achterbahnen mit Spannung {at} oder mehr",
+      "tallest": "Eine Achterbahn von {want} m Höhe",
+      "themed": "{want} thematisierte Fahrgeschäfte",
+      "themes": "Thematisierte Fahrgeschäfte in {want} verschiedenen Themen",
+      "value": "Ein Park im Wert von {want}",
+      "noLoan": "Der Kredit abbezahlt",
+      "by": "Bis zum Ende der Saison {year}"
+    },
+    "themes": {
+      "plain": "Schlicht",
+      "pirate": "Piraten",
+      "western": "Wilder Westen",
+      "castle": "Burg",
+      "space": "Weltraum",
+      "garden": "Garten",
+      "seaside": "Strand"
+    },
+    "themeHint": "{n} Stücke eines Themas bis zwei Felder um ein Fahrgeschäft geben ihm das Thema: Gäste finden es spannender, und die Parkbewertung steigt.",
+    "themedRide": "Thema {theme}: +{bonus} % Spannung"
   },
   "ark": {
     "name": "Archenflug",

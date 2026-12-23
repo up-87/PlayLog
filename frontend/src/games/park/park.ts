@@ -11,11 +11,21 @@ import { addPiece, type Coaster, coasterCost, COASTERS, type CoasterType, type G
 
 export const SIZE = 40
 
-export type Tile = 'grass' | 'path' | 'water'
+/** Grass and sand to build on, paths, water, and land beyond the park's fence ('out'). */
+export type Tile = 'grass' | 'sand' | 'path' | 'water' | 'out'
 
 export type RideKind = 'carousel' | 'wheel' | 'cups' | 'bumper' | 'swings' | 'ghost' | 'slide' | 'ship' | 'octopus' | 'scrambler' | 'sky' | 'flipper' | 'pendulum' | 'tower'
 export type StallKind = 'burger' | 'drinks' | 'icecream' | 'balloons' | 'toilets'
-export type SceneryKind = 'tree' | 'pine' | 'flowers' | 'bench' | 'bin' | 'lamp' | 'fountain' | 'hedge'
+export type Theme = 'pirate' | 'western' | 'castle' | 'space' | 'garden' | 'seaside'
+export const THEMES: Theme[] = ['pirate', 'western', 'castle', 'space', 'garden', 'seaside']
+export type SceneryKind =
+  | 'tree' | 'pine' | 'flowers' | 'bench' | 'bin' | 'lamp' | 'fountain' | 'hedge'
+  | 'palm' | 'cannon' | 'chest' | 'mast'
+  | 'cactus' | 'wagon' | 'saloon' | 'windmill'
+  | 'wall' | 'turret' | 'banner' | 'knight'
+  | 'rocket' | 'dish' | 'crystal' | 'planet'
+  | 'pagoda' | 'lantern' | 'blossom' | 'bamboo'
+  | 'parasol' | 'lighthouse' | 'anchor' | 'hut'
 export type StaffKind = 'handyman' | 'mechanic' | 'entertainer'
 
 export type RideSpec = { w: number; d: number; cost: number; price: number; capacity: number; cycle: number; excitement: number; intensity: number; nausea: number; running: number; colors: [string, string] }
@@ -43,10 +53,20 @@ export const STALLS: Record<StallKind, StallSpec> = {
   balloons: { cost: 300, price: 2, running: 15, color: '#ff4a4a', litter: false },
   toilets: { cost: 500, price: 0, need: 'bladder', running: 30, color: '#8ac4d0', litter: false },
 }
-export const SCENERY: Record<SceneryKind, { cost: number; beauty: number }> = {
+export const SCENERY: Record<SceneryKind, { cost: number; beauty: number; theme?: Theme }> = {
   tree: { cost: 30, beauty: 2 }, pine: { cost: 30, beauty: 2 }, flowers: { cost: 20, beauty: 3 }, bench: { cost: 40, beauty: 1 },
   bin: { cost: 30, beauty: 0 }, lamp: { cost: 40, beauty: 1 }, fountain: { cost: 250, beauty: 6 }, hedge: { cost: 15, beauty: 1 },
+  palm: { cost: 50, beauty: 3, theme: 'pirate' }, cannon: { cost: 80, beauty: 2, theme: 'pirate' }, chest: { cost: 60, beauty: 2, theme: 'pirate' }, mast: { cost: 120, beauty: 3, theme: 'pirate' },
+  cactus: { cost: 40, beauty: 2, theme: 'western' }, wagon: { cost: 90, beauty: 2, theme: 'western' }, saloon: { cost: 200, beauty: 4, theme: 'western' }, windmill: { cost: 140, beauty: 3, theme: 'western' },
+  wall: { cost: 40, beauty: 1, theme: 'castle' }, turret: { cost: 220, beauty: 4, theme: 'castle' }, banner: { cost: 60, beauty: 2, theme: 'castle' }, knight: { cost: 90, beauty: 2, theme: 'castle' },
+  rocket: { cost: 240, beauty: 4, theme: 'space' }, dish: { cost: 120, beauty: 2, theme: 'space' }, crystal: { cost: 70, beauty: 3, theme: 'space' }, planet: { cost: 150, beauty: 3, theme: 'space' },
+  pagoda: { cost: 260, beauty: 5, theme: 'garden' }, lantern: { cost: 50, beauty: 2, theme: 'garden' }, blossom: { cost: 60, beauty: 4, theme: 'garden' }, bamboo: { cost: 30, beauty: 2, theme: 'garden' },
+  parasol: { cost: 40, beauty: 2, theme: 'seaside' }, lighthouse: { cost: 300, beauty: 5, theme: 'seaside' }, anchor: { cost: 70, beauty: 2, theme: 'seaside' }, hut: { cost: 110, beauty: 3, theme: 'seaside' },
 }
+/** Scenery that is plants, cleared without asking by what is built over it. */
+export const PLANTS: SceneryKind[] = ['tree', 'pine', 'flowers', 'palm', 'cactus', 'blossom', 'bamboo']
+/** Scenery that stands on paths. */
+export const ON_PATH: SceneryKind[] = ['bench', 'bin', 'lamp', 'lantern']
 export const STAFF: Record<StaffKind, { wage: number; color: string }> = {
   handyman: { wage: 50, color: '#3ddc84' }, mechanic: { wage: 80, color: '#4aa8ff' }, entertainer: { wage: 60, color: '#ff9fd6' },
 }
@@ -81,6 +101,9 @@ export type Building = {
   excitement: number
   intensity: number
   nausea: number
+  /** The theme of the scenery round it, when there is enough of one, and what that adds to the excitement (a fraction). */
+  theme?: Theme
+  themeBonus?: number
 }
 
 export type Scenery = { id: number; kind: SceneryKind; x: number; y: number }
@@ -119,7 +142,25 @@ export type Staff = { id: number; kind: StaffKind; x: number; y: number; tx: num
 
 export type Month = { income: Record<string, number>; spent: Record<string, number> }
 
-export type Goal = { guests: number; rating: number; year: number }
+/**
+ * What a park must reach: by the end of season [year] (or before, in a scenario), all that is set of
+ * guests in the park, the rating, coasters of an excitement, a coaster as tall as [tallest] metres,
+ * rides themed, themes with a themed ride each, the park's value, the loan paid off.
+ */
+export type Goal = {
+  year: number
+  guests?: number
+  rating?: number
+  coasters?: { count: number; excitement: number }
+  tallest?: number
+  themed?: number
+  themes?: number
+  value?: number
+  noLoan?: boolean
+}
+/** How a park looks: what lies beyond its fence, its paths, its gate. */
+export type Look = { surround: 'forest' | 'city' | 'desert' | 'water'; paving: 'stone' | 'planks' | 'cobble' | 'dirt'; gate: 'classic' | 'castle' | 'fort' | 'arch' | 'pagoda' }
+export const PLAIN_LOOK: Look = { surround: 'forest', paving: 'stone', gate: 'classic' }
 export const GOALS: Record<Level, Goal> = {
   easy: { guests: 250, rating: 550, year: 1 },
   medium: { guests: 450, rating: 600, year: 2 },
@@ -161,6 +202,10 @@ export type Park = {
   /** The coaster being built, if any. */
   building?: number
   randomState: number
+  /** The scenario played ('free' for open land), its goal and its look. */
+  scenario: string
+  goal: Goal
+  look: Look
 }
 
 export const tileIndex = (x: number, y: number) => x + y * SIZE
@@ -182,7 +227,7 @@ export function newPark(seed: string, level: Level): Park {
   const park: Park = {
     v: 1, seed, level, tiles, taken: tiles.map(() => 0), buildings: [], scenery: [], guests: [], staff: [], mess: {}, cash: START_CASH[level], loan: 0,
     entryFee: 8, clock: 0, month: { income: {}, spent: {} }, history: [], rating: 500, nextId: 1, entrance: { x: SIZE / 2, y: SIZE - 1 }, visitors: 0,
-    randomState: random.int(2 ** 31),
+    randomState: random.int(2 ** 31), scenario: 'free', goal: GOALS[level], look: PLAIN_LOOK,
   }
   // A pond or two.
   for (let p = 0; p < 1 + random.int(2); p++) {
@@ -238,10 +283,11 @@ export function freeArea(park: Park, x: number, y: number, w: number, d: number,
   for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) {
     if (!onMap(i, j) || j >= SIZE - 1) return 'edge'
     const k = tileIndex(i, j)
+    if (park.tiles[k] === 'out') return 'edge'
     if (park.tiles[k] === 'water') return 'water'
     if (park.tiles[k] === 'path' && !allowPath) return 'blocked'
     const taken = park.taken[k]
-    if (taken && !park.scenery.some(s => s.id === taken && (s.kind === 'tree' || s.kind === 'pine' || s.kind === 'flowers'))) return 'blocked'
+    if (taken && !park.scenery.some(s => s.id === taken && PLANTS.includes(s.kind))) return 'blocked'
   }
   return undefined
 }
@@ -261,6 +307,7 @@ export function placePath(park: Park, x: number, y: number): Refusal | undefined
   if (!onMap(x, y)) return 'edge'
   const k = tileIndex(x, y)
   if (park.tiles[k] === 'path') return undefined
+  if (park.tiles[k] === 'out') return 'edge'
   if (park.tiles[k] === 'water') return 'water'
   if (park.taken[k] && !freeArea(park, x, y, 1, 1)) clearScenery(park, x, y, 1, 1)
   else if (park.taken[k]) return 'blocked'
@@ -303,6 +350,7 @@ function building(park: Park, kind: Building['kind'], x: number, y: number, w: n
   park.buildings.push(b)
   for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) park.taken[tileIndex(i, j)] = b.id
   findDoor(park, b)
+  themeOne(park, b)
   return b
 }
 
@@ -310,9 +358,9 @@ export function placeScenery(park: Park, kind: SceneryKind, x: number, y: number
   if (!onMap(x, y) || y >= SIZE - 1) return 'edge'
   const k = tileIndex(x, y)
   const onPath = park.tiles[k] === 'path'
-  // Benches, bins and lamps go on paths; the rest on grass.
-  const pathThing = kind === 'bench' || kind === 'bin' || kind === 'lamp'
-  if (pathThing !== onPath) return 'blocked'
+  // Benches, bins, lamps and lanterns go on paths; the rest on the land.
+  if (park.tiles[k] === 'out') return 'edge'
+  if (ON_PATH.includes(kind) !== onPath) return 'blocked'
   if (park.tiles[k] === 'water' || park.taken[k]) return 'blocked'
   const cost = SCENERY[kind].cost
   if (park.cash < cost) return 'cash'
@@ -320,6 +368,7 @@ export function placeScenery(park: Park, kind: SceneryKind, x: number, y: number
   const s: Scenery = { id: park.nextId++, kind, x, y }
   park.scenery.push(s)
   park.taken[k] = s.id
+  retheme(park)
   return s
 }
 
@@ -338,6 +387,7 @@ export function bulldoze(park: Park, x: number, y: number): boolean {
     park.scenery = park.scenery.filter(o => o !== s)
     park.taken[k] = 0
     park.cash += Math.round(SCENERY[s.kind].cost / 2)
+    retheme(park)
     return true
   }
   if (park.tiles[k] === 'path' && !(Math.abs(x - park.entrance.x) < 1 && y === park.entrance.y)) {
@@ -427,6 +477,7 @@ export function coasterChanged(park: Park, b: Building) {
     b.coaster!.test = result
     if (result.ok) Object.assign(b, { excitement: result.excitement, intensity: result.intensity, nausea: result.nausea, price: Math.max(2, Math.round(result.excitement * 1.4)) })
   } else b.coaster!.test = undefined
+  themeOne(park, b)
 }
 
 /** What lies under a coaster's next piece, as the track sees it. */
@@ -435,8 +486,9 @@ export function coasterGround(park: Park, b: Building): Ground {
     if (!onMap(x, y) || y >= SIZE - 1) return 'edge'
     const k = tileIndex(x, y)
     if (park.tiles[k] === 'water') return 'water'
+    if (park.tiles[k] === 'out') return 'edge'
     const id = park.taken[k]
-    if (id && id !== b.id && !park.scenery.some(s => s.id === id && (s.kind === 'tree' || s.kind === 'pine' || s.kind === 'flowers'))) return 'taken'
+    if (id && id !== b.id && !park.scenery.some(s => s.id === id && PLANTS.includes(s.kind))) return 'taken'
     return park.tiles[k] === 'path' ? 'path' : 'free'
   }
 }
@@ -512,15 +564,71 @@ export function rate(park: Park): number {
   const mess = Object.values(park.mess).reduce((a, b) => a + b, 0)
   const broken = park.buildings.filter(b => b.broken).length
   const beauty = park.scenery.reduce((s, o) => s + SCENERY[o.kind].beauty, 0)
-  const score = 180 + happy * 520 + Math.min(rides, 12) * 18 + Math.min(beauty, 200) * 0.35 - mess * 3 - broken * 40 - (park.cash < 0 ? 100 : 0)
+  const themed = park.buildings.filter(b => b.theme).length
+  const score = 180 + happy * 520 + Math.min(rides, 12) * 18 + Math.min(beauty, 240) * 0.35 + Math.min(themed, 8) * 9 - mess * 3 - broken * 40 - (park.cash < 0 ? 100 : 0)
   return Math.max(0, Math.min(999, Math.round(score)))
 }
 
+/** Each part of the park's goal: what it has, what it wants, whether that is met. */
+export type GoalPart = { key: 'guests' | 'rating' | 'coasters' | 'tallest' | 'themed' | 'themes' | 'value' | 'noLoan'; have: number; want: number; at?: number; done: boolean }
+export function goalParts(park: Park): GoalPart[] {
+  const goal = park.goal
+  const parts: GoalPart[] = []
+  const part = (key: GoalPart['key'], have: number, want: number, at?: number) => parts.push({ key, have, want, at, done: have >= want })
+  const coasters = park.buildings.filter(b => b.coaster?.test?.ok)
+  if (goal.guests) part('guests', inPark(park), goal.guests)
+  if (goal.rating) part('rating', park.rating, goal.rating)
+  if (goal.coasters) part('coasters', coasters.filter(b => b.excitement >= goal.coasters!.excitement).length, goal.coasters.count, goal.coasters.excitement)
+  if (goal.tallest) part('tallest', Math.max(0, ...coasters.map(b => Math.max(...b.coaster!.pieces.map(p => p.h + (p.kind === 'up' ? 2 : p.kind === 'steepUp' ? 4 : 0))))), goal.tallest)
+  if (goal.themed) part('themed', park.buildings.filter(b => b.theme && isRide(b)).length, goal.themed)
+  if (goal.themes) part('themes', new Set(park.buildings.filter(b => b.theme && isRide(b)).map(b => b.theme)).size, goal.themes)
+  if (goal.value) part('value', valueOf(park), goal.value)
+  if (goal.noLoan) parts.push({ key: 'noLoan', have: park.loan, want: 0, done: park.loan === 0 })
+  return parts
+}
 /** Whether the goal is met now. */
 export function goalMet(park: Park) {
-  const goal = GOALS[park.level]
-  return inPark(park) >= goal.guests && park.rating >= goal.rating
+  return goalParts(park).every(p => p.done)
 }
+
+// ── Theming ──────────────────────────────────────────────────────────────────
+
+/** How many pieces of one theme round a ride make it themed, and what each adds to its excitement. */
+export const THEME_MIN = 3
+const THEME_EACH = 0.04
+const THEME_MAX = 0.3
+/** The tiles a building stands on (a coaster's whole track). */
+function footprint(b: Building): { x: number; y: number }[] {
+  if (b.coaster) return trackTiles(b.coaster)
+  const out: { x: number; y: number }[] = []
+  for (let j = b.y; j < b.y + b.d; j++) for (let i = b.x; i < b.x + b.w; i++) out.push({ x: i, y: j })
+  return out
+}
+/** Gives [b] the theme most of the scenery within two tiles of it has, if there is enough. */
+export function themeOne(park: Park, b: Building) {
+  b.theme = undefined
+  b.themeBonus = undefined
+  if (!isRide(b)) return
+  const near = new Set<number>()
+  for (const t of footprint(b)) for (let j = t.y - 2; j <= t.y + 2; j++) for (let i = t.x - 2; i <= t.x + 2; i++) if (onMap(i, j)) near.add(tileIndex(i, j))
+  const counts = new Map<Theme, number>()
+  for (const s of park.scenery) {
+    const theme = SCENERY[s.kind].theme
+    if (theme && near.has(tileIndex(s.x, s.y))) counts.set(theme, (counts.get(theme) ?? 0) + 1)
+  }
+  let best: Theme | undefined
+  let most = 0
+  for (const [theme, n] of counts) if (n > most) [best, most] = [theme, n]
+  if (best && most >= THEME_MIN) {
+    b.theme = best
+    b.themeBonus = Math.min(THEME_MAX, most * THEME_EACH)
+  }
+}
+export function retheme(park: Park) {
+  for (const b of park.buildings) themeOne(park, b)
+}
+/** A ride's excitement as guests feel it: its own, and more for its theming. */
+export const thrillOf = (b: Building) => b.excitement * (1 + (b.themeBonus ?? 0))
 
 /** What the park is worth: its rides and stalls at cost, plus cash, less the loan; the score. */
 export function valueOf(park: Park) {

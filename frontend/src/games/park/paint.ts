@@ -267,7 +267,7 @@ export function icon(name: keyof typeof ICONS | string): Pixels {
 /** What a guest's thought (kept as an emoji) looks like in pixels. */
 export const THOUGHT_ICON: Record<string, string> = {
   '😄': 'happy', '😞': 'sad', '😠': 'angry', '🤢': 'sick', '😴': 'sleepy', '❓': 'lost', '💸': 'money', '🗑️': 'trash',
-  '🍔': 'burger', '🥤': 'drink', '🚻': 'toilet', '🎈': 'balloon',
+  '🍔': 'burger', '🥤': 'drink', '🚻': 'toilet', '🎈': 'balloon', '😍': 'heart',
 }
 
 /** A white bubble with an icon in it, its tail pointing down to (sx, sy). */
