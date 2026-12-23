@@ -7290,5 +7290,123 @@
       "medium": "Four ships; fortune cookies may be daft.",
       "hard": "Three ships, faster bullets and more of them, tougher bosses."
     }
+  },
+  "halma": {
+    "name": "Star Halma",
+    "description": "Race your ten pieces across the star into the point opposite, hopping over everyone’s pieces in long chains. For two to six.",
+    "board": "Halma star",
+    "hole": "Hole",
+    "howMany": "How many play?",
+    "seatsHint": "Tap a colour to switch between a person and the computer. People take turns on this device.",
+    "person": "Person",
+    "computer": "Computer",
+    "start": "Start",
+    "thinking": "{player} is moving…",
+    "botWon": "{player} got home first.",
+    "colors": {
+      "yellow": "Yellow",
+      "blue": "Blue",
+      "red": "Red",
+      "green": "Green",
+      "purple": "Purple",
+      "orange": "Orange"
+    },
+    "controls": "Tap one of your pieces, then a lit hole it can reach.",
+    "guide": {
+      "goal": "Be the first to bring all ten of your pieces into the point of the star straight across from yours.",
+      "how": "Take turns moving one piece. It steps to an empty hole next to it, or jumps over one piece next to it (yours or anyone’s) onto the empty hole right behind, and may jump on from there as long as it can; nobody’s pieces are taken. Tap a piece to see every hole it can reach, then tap one. Pieces left in your target point by another can’t stop you: once that point is full with at least one of yours in it, you are home. Two to six can play, each a person on this device or the computer; the bottom point is the first player’s.",
+      "easy": "The computer moves forward but often picks a move at random.",
+      "medium": "It moves to bring all its pieces closer, the last ones too.",
+      "hard": "It also plans its next move: building ladders to jump along."
+    }
+  },
+  "dominoes": {
+    "you": "You",
+    "name": "Dominoes",
+    "description": "Match the numbers at the ends of the line, go out first, and score what is left in the other’s hand.",
+    "computer": "Computer",
+    "line": "The line of dominoes",
+    "empty": "Lay the first tile",
+    "tile": "Domino {a} and {b}",
+    "boneyard": "{count} in the boneyard",
+    "blockGame": "Block game: no drawing",
+    "onLeft": "On the {pips}",
+    "onRight": "On the {pips}",
+    "draw": "Draw a tile",
+    "pass": "Pass",
+    "drew": "drew",
+    "passed": "passed",
+    "handOver": "{player}: take the device.",
+    "showHand": "Show my tiles",
+    "wonRound": "{player} went out: {points} points.",
+    "blockedRound": "Blocked: {player} has the lighter hand, {points} points.",
+    "drawnRound": "Blocked with equal hands: no points.",
+    "hands": "Left in hand: {a} and {b} pips",
+    "nextRound": "Next round",
+    "controls": "Tap a tile that fits; if it fits both ends, choose the end.",
+    "switches": {
+      "block": {
+        "name": "Block game",
+        "hint": "No boneyard to draw from: who can’t play passes, and games are often blocked."
+      }
+    },
+    "guide": {
+      "goal": "Be the first to 50 points. Going out (laying your last tile) scores the pips left in the other’s hand.",
+      "how": "Each of you gets seven of the 28 double-six tiles. Take turns laying a tile at one end of the line, its number touching the same number; doubles stand across. If you can’t lay one, draw from the boneyard until you can (in the block game you pass). When neither can play, the line is blocked, and the lighter hand scores the difference. The first round opens with the strongest tile; after that, the winner of a round leads. Against the computer you play from the bottom; two players take turns on this device, the tiles hidden until the next one asks to see theirs.",
+      "easy": "The computer lays any tile that fits.",
+      "medium": "It gets rid of its heaviest tiles and doubles first.",
+      "hard": "It keeps a spread of numbers and leaves ends it saw you lack."
+    }
+  },
+  "xiangqi": {
+    "name": "Xiangqi",
+    "description": "Chinese chess: chariots, horses, cannons that jump to take, and a general who never leaves his palace.",
+    "board": "Xiangqi board",
+    "point": "Point",
+    "red": "Red",
+    "black": "Black",
+    "river": "river",
+    "check": "Check!",
+    "mate": "Checkmate.",
+    "stuck": "No move left.",
+    "pieces": {
+      "general": "general",
+      "advisor": "advisor",
+      "elephant": "elephant",
+      "horse": "horse",
+      "chariot": "chariot",
+      "cannon": "cannon",
+      "soldier": "soldier"
+    },
+    "controls": "Tap one of your pieces, then a lit point.",
+    "guide": {
+      "goal": "Checkmate the other general, or leave the other side with no move at all: either wins.",
+      "how": "Pieces stand on the crossings. The general (帥/將) and his advisors (仕/士) stay in the palace, the box with the cross; the general steps one point along a line, the advisors one point on the slant. Elephants (相/象) go two points on the slant, never over the river and not past a piece in between. Horses (傌/馬) go one point straight and one on the slant, but not if a piece stands on the straight step. Chariots (俥/車) run any distance along a line. Cannons (炮/砲) run like chariots but take only by jumping over exactly one piece. Soldiers (兵/卒) step forward; over the river they may step sideways too. The two generals may never face each other on an open file. 120 moves without a take are a draw. Red starts. Against the computer, which side you play is drawn, and your side is below; two players can also take turns on this device.",
+      "easy": "The computer looks only at the move it makes, and not always for the best.",
+      "medium": "It looks three moves ahead.",
+      "hard": "It looks up to five moves ahead, as far as time allows."
+    }
+  },
+  "hedges": {
+    "name": "Hedge Run",
+    "description": "Race your pawn across the field while planting hedges in the other’s way – but never shut anyone in.",
+    "board": "The field",
+    "cell": "Cell",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "toGo": "{steps} to go",
+    "plant": "Plant a hedge",
+    "cancel": "Walk instead",
+    "turn": "Turn",
+    "place": "Plant",
+    "plantHint": "Tap a cell to move the hedge to its lower right corner; tap it again or press Plant.",
+    "controls": "Tap a lit cell to step. To plant a hedge, press the hedge button, tap where it goes, turn it if needed, and plant.",
+    "guide": {
+      "goal": "Be the first to bring your pawn to the far side of the field, the row in your colour.",
+      "how": "On your turn, do one thing: step your pawn one cell straight, or plant one of your ten hedges. A hedge is two cells long and lies in the grooves between cells; pawns can’t pass it. Hedges may not cross or overlap, and may never shut a pawn off from its goal completely. When the pawns stand face to face, you may jump over the other; if a hedge or the edge is behind it, step beside it instead. The numbers show how many steps each still needs. Yellow starts. Against the computer, which colour you play is drawn, and your pawn starts below; two players can also take turns on this device.",
+      "easy": "The computer mostly walks its shortest way and now and then plants a hedge.",
+      "medium": "It looks two moves ahead, walking or cutting your way.",
+      "hard": "It looks three moves ahead and saves its hedges for when they hurt."
+    }
   }
 }

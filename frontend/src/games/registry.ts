@@ -300,6 +300,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'mancala', kind: 'board', icon: '🫘', seeded: false, load: () => import('./mancala/MancalaGame.vue') },
   { id: 'hex', kind: 'board', icon: '🔷', seeded: false, load: () => import('./hex/HexGame.vue') },
   { id: 'go', kind: 'board', icon: '⚪', seeded: false, switches: ['big'], load: () => import('./go/GoGame.vue') },
+  { id: 'halma', kind: 'board', icon: '⭐', seeded: false, load: () => import('./halma/HalmaGame.vue') },
+  { id: 'dominoes', kind: 'board', icon: '⚃', seeded: false, switches: ['block'], load: () => import('./dominoes/DominoesGame.vue') },
+  { id: 'xiangqi', kind: 'board', icon: '🐘', seeded: false, load: () => import('./xiangqi/XiangqiGame.vue') },
+  { id: 'hedges', kind: 'board', icon: '🌿', seeded: false, load: () => import('./hedges/HedgesGame.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],

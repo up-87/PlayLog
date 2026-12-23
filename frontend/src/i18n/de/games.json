@@ -7290,5 +7290,123 @@
       "medium": "Vier Schiffe; Glückskekse können albern sein.",
       "hard": "Drei Schiffe, schnellere und mehr Kugeln, zähere Bosse."
     }
+  },
+  "halma": {
+    "name": "Stern-Halma",
+    "description": "Bring deine zehn Figuren quer über den Stern in die Spitze gegenüber und springe dabei in langen Ketten über alle Figuren. Für zwei bis sechs.",
+    "board": "Halma-Stern",
+    "hole": "Loch",
+    "howMany": "Wie viele spielen?",
+    "seatsHint": "Tippe eine Farbe an, um zwischen Mensch und Computer zu wechseln. Menschen spielen abwechselnd an diesem Gerät.",
+    "person": "Mensch",
+    "computer": "Computer",
+    "start": "Los",
+    "thinking": "{player} zieht…",
+    "botWon": "{player} war zuerst im Ziel.",
+    "colors": {
+      "yellow": "Gelb",
+      "blue": "Blau",
+      "red": "Rot",
+      "green": "Grün",
+      "purple": "Lila",
+      "orange": "Orange"
+    },
+    "controls": "Tippe eine deiner Figuren an, dann ein leuchtendes Loch, das sie erreicht.",
+    "guide": {
+      "goal": "Bring als Erste oder Erster alle zehn Figuren in die Spitze des Sterns, die deiner genau gegenüberliegt.",
+      "how": "Zieht abwechselnd eine Figur. Sie zieht auf ein leeres Nachbarloch oder springt über eine Figur daneben (deine oder eine fremde) auf das leere Loch direkt dahinter und darf von dort weiterspringen, solange es geht; geschlagen wird nicht. Tippe eine Figur an, um alle Löcher zu sehen, die sie erreicht, dann tippe eins an. Figuren eines anderen in deiner Zielspitze halten dich nicht auf: Ist die Spitze voll und mindestens eine deiner Figuren darin, bist du im Ziel. Zwei bis sechs können spielen, jeder ein Mensch an diesem Gerät oder der Computer; die untere Spitze gehört dem ersten Spieler.",
+      "easy": "Der Computer zieht nach vorn, nimmt aber oft einen zufälligen Zug.",
+      "medium": "Er zieht so, dass alle seine Figuren näher kommen, auch die letzten.",
+      "hard": "Er plant auch seinen nächsten Zug und baut sich Leitern zum Springen."
+    }
+  },
+  "dominoes": {
+    "you": "Du",
+    "name": "Domino",
+    "description": "Leg passende Zahlen an die Enden der Schlange, werde deine Steine zuerst los und kassiere, was der andere noch hält.",
+    "computer": "Computer",
+    "line": "Die Dominoschlange",
+    "empty": "Leg den ersten Stein",
+    "tile": "Dominostein {a} und {b}",
+    "boneyard": "{count} im Talon",
+    "blockGame": "Blockspiel: kein Nachziehen",
+    "onLeft": "An die {pips}",
+    "onRight": "An die {pips}",
+    "draw": "Stein ziehen",
+    "pass": "Passen",
+    "drew": "zieht",
+    "passed": "passt",
+    "handOver": "{player}: Nimm das Gerät.",
+    "showHand": "Meine Steine zeigen",
+    "wonRound": "Draußen: {player}, {points} Punkte.",
+    "blockedRound": "Blockiert: Die leichtere Hand hat {player}, {points} Punkte.",
+    "drawnRound": "Blockiert mit gleichen Händen: keine Punkte.",
+    "hands": "Noch in der Hand: {a} und {b} Augen",
+    "nextRound": "Nächste Runde",
+    "controls": "Tippe einen passenden Stein an; passt er an beide Enden, wähle das Ende.",
+    "switches": {
+      "block": {
+        "name": "Blockspiel",
+        "hint": "Kein Talon zum Nachziehen: Wer nicht legen kann, passt, und Runden blockieren oft."
+      }
+    },
+    "guide": {
+      "goal": "Erreiche zuerst 50 Punkte. Wer seinen letzten Stein legt, bekommt die Augen, die der andere noch hält.",
+      "how": "Jeder bekommt sieben der 28 Steine des Doppel-Sechs-Spiels. Legt abwechselnd einen Stein an ein Ende der Schlange, gleiche Zahl an gleiche Zahl; Doppelsteine stehen quer. Kannst du nicht legen, ziehst du aus dem Talon, bis du kannst (im Blockspiel passt du). Kann keiner mehr legen, ist die Schlange blockiert, und die leichtere Hand bekommt den Unterschied. Die erste Runde eröffnet der stärkste Stein; danach beginnt, wer die Runde gewonnen hat. Gegen den Computer spielst du von unten; zwei Spieler wechseln sich an diesem Gerät ab, die Steine verdeckt, bis der Nächste seine sehen will.",
+      "easy": "Der Computer legt irgendeinen passenden Stein.",
+      "medium": "Er wird zuerst seine schwersten Steine und Doppelsteine los.",
+      "hard": "Er hält verschiedene Zahlen und lässt Enden offen, die dir fehlen."
+    }
+  },
+  "xiangqi": {
+    "name": "Xiangqi",
+    "description": "Chinesisches Schach: Wagen, Pferde, Kanonen, die springend schlagen, und ein General, der seinen Palast nie verlässt.",
+    "board": "Xiangqi-Brett",
+    "point": "Punkt",
+    "red": "Rot",
+    "black": "Schwarz",
+    "river": "Fluss",
+    "check": "Schach!",
+    "mate": "Schachmatt.",
+    "stuck": "Kein Zug mehr.",
+    "pieces": {
+      "general": "General",
+      "advisor": "Berater",
+      "elephant": "Elefant",
+      "horse": "Pferd",
+      "chariot": "Wagen",
+      "cannon": "Kanone",
+      "soldier": "Soldat"
+    },
+    "controls": "Tippe eine deiner Figuren an, dann einen leuchtenden Punkt.",
+    "guide": {
+      "goal": "Setze den anderen General matt oder lass die andere Seite ganz ohne Zug: Beides gewinnt.",
+      "how": "Die Figuren stehen auf den Schnittpunkten. Der General (帥/將) und seine Berater (仕/士) bleiben im Palast, dem Kasten mit dem Kreuz; der General zieht einen Punkt entlang einer Linie, die Berater einen Punkt schräg. Elefanten (相/象) ziehen zwei Punkte schräg, nie über den Fluss und nicht an einer Figur dazwischen vorbei. Pferde (傌/馬) ziehen einen Punkt gerade und einen schräg, aber nicht, wenn auf dem geraden Schritt eine Figur steht. Wagen (俥/車) fahren beliebig weit entlang einer Linie. Kanonen (炮/砲) fahren wie Wagen, schlagen aber nur, indem sie über genau eine Figur springen. Soldaten (兵/卒) ziehen vorwärts; jenseits des Flusses dürfen sie auch seitwärts. Die zwei Generäle dürfen sich nie auf offener Linie gegenüberstehen. 120 Züge ohne Schlagen sind ein Remis. Rot beginnt. Gegen den Computer wird ausgelost, welche Seite du spielst, und deine Seite ist unten; zwei Spieler können sich auch an diesem Gerät abwechseln.",
+      "easy": "Der Computer schaut nur auf seinen eigenen Zug, und nicht immer auf den besten.",
+      "medium": "Er denkt drei Züge voraus.",
+      "hard": "Er denkt bis zu fünf Züge voraus, soweit die Zeit reicht."
+    }
+  },
+  "hedges": {
+    "name": "Heckenlauf",
+    "description": "Lauf mit deiner Figur übers Feld und pflanz dem anderen Hecken in den Weg – aber sperr nie jemanden ganz ein.",
+    "board": "Das Feld",
+    "cell": "Feld",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "toGo": "noch {steps}",
+    "plant": "Hecke pflanzen",
+    "cancel": "Lieber laufen",
+    "turn": "Drehen",
+    "place": "Pflanzen",
+    "plantHint": "Tippe ein Feld an, um die Hecke an seine untere rechte Ecke zu setzen; tippe es noch einmal an oder drück Pflanzen.",
+    "controls": "Tippe ein leuchtendes Feld an, um zu ziehen. Für eine Hecke drück den Heckenknopf, tippe an, wo sie hin soll, dreh sie bei Bedarf und pflanz sie.",
+    "guide": {
+      "goal": "Bring als Erste oder Erster deine Figur auf die andere Seite des Felds, in die Reihe in deiner Farbe.",
+      "how": "In deinem Zug tust du eins: Du ziehst deine Figur ein Feld gerade oder pflanzt eine deiner zehn Hecken. Eine Hecke ist zwei Felder lang und liegt in den Rillen zwischen den Feldern; Figuren kommen nicht an ihr vorbei. Hecken dürfen sich nicht kreuzen oder überlappen und eine Figur nie ganz von ihrem Ziel abschneiden. Stehen sich die Figuren gegenüber, darfst du über die andere springen; steht dahinter eine Hecke oder der Rand, ziehst du stattdessen neben sie. Die Zahlen zeigen, wie viele Schritte jeder noch braucht. Gelb beginnt. Gegen den Computer wird ausgelost, welche Farbe du spielst, und deine Figur startet unten; zwei Spieler können sich auch an diesem Gerät abwechseln.",
+      "easy": "Der Computer läuft meist seinen kürzesten Weg und pflanzt ab und zu eine Hecke.",
+      "medium": "Er denkt zwei Züge voraus, läuft oder schneidet dir den Weg ab.",
+      "hard": "Er denkt drei Züge voraus und hebt seine Hecken auf, bis sie wehtun."
+    }
   }
 }
