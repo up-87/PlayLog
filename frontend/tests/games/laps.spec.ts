@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import * as r from '@/games/laps/logic'
-import { Random } from '@/games/random'
 
 const IDLE: r.Input = { steer: 0, brake: false, drift: false, use: false }
 
@@ -13,11 +12,17 @@ function driver(race: r.Race): r.Input {
   return { steer: Math.max(-1, Math.min(1, off * 2.6)), brake: Math.abs(off) > 0.9 && car.speed > 60, drift: false, use: !!car.item }
 }
 
+const ALL_TRACKS = [
+  ...(['meadow', 'dune', 'frost', 'lava'] as const).flatMap(cup => [0, 1, 2, 3].map(i => r.cupTrack({ cup, seed: '' }, i))),
+  ...['AAAA', 'K7F3Q2', 'ZZZZ9', 'RACE22', 'MNPQ'].flatMap(seed => [0, 1, 2, 3].map(i => r.cupTrack({ cup: 'code', seed }, i))),
+]
+
 describe('Lap Rush', () => {
-  it('deals the same track for the same seed, a loop that never crosses itself and stays in the world', () => {
-    for (const seed of ['AAAA', 'K7F3Q2', 'ZZZZ9', 'RACE22', 'MNPQ']) {
-      const track = r.makeTrack(new Random(seed, 'laps:track'))
-      expect(track).toEqual(r.makeTrack(new Random(seed, 'laps:track')))
+  it('deals the same track for the same name, a loop that never crosses itself and stays in the world, in every cup', () => {
+    for (const where of ALL_TRACKS) {
+      const seed = where.track
+      const track = r.trackOf(where)
+      expect(track).toEqual(r.trackOf(where))
       expect(track.points).toHaveLength(r.SAMPLES)
       for (const p of track.points) {
         expect(p.x).toBeGreaterThan(r.ROAD)
@@ -37,12 +42,12 @@ describe('Lap Rush', () => {
       expect(track.pads.length).toBe(3)
       expect(track.boxes.length).toBe(9)
     }
-  })
+  }, 30_000)
 
   it('lines the cars up behind the start, more of them on harder levels, and holds them for the countdown', () => {
-    expect(r.newRace('GRID', 'easy').cars).toHaveLength(4)
-    expect(r.newRace('GRID', 'hard').cars).toHaveLength(6)
-    const race = r.newRace('GRID', 'medium')
+    expect(r.quickRace('GRID', 'easy').cars).toHaveLength(4)
+    expect(r.quickRace('GRID', 'hard').cars).toHaveLength(6)
+    const race = r.quickRace('GRID', 'medium')
     expect(race.cars.every(car => car.lap === 0 && car.progress < 0)).toBe(true)
     const x = race.cars[1]!.x
     for (let i = 0; i < 120; i++) r.step(race, IDLE)
@@ -54,7 +59,7 @@ describe('Lap Rush', () => {
 
   it('runs a whole race: the bots and a fair driver all finish three laps, and the player gets a place and lap times', () => {
     for (const level of ['easy', 'hard'] as const) {
-      const race = r.newRace('K7F3Q2', level)
+      const race = r.quickRace('K7F3Q2', level)
       for (let i = 0; i < 60 * 300 && race.phase !== 'done'; i++) r.step(race, driver(race))
       expect(race.phase).toBe('done')
       expect(race.laps).toHaveLength(r.LAPS)
@@ -64,12 +69,11 @@ describe('Lap Rush', () => {
       expect(race.cars.every(car => car.finished !== undefined)).toBe(true)
       const place = r.placeOf(race, r.PLAYER)
       expect(place).toBeGreaterThanOrEqual(1)
-      expect(r.scoreOf(race)).toBeGreaterThan(0)
     }
   }, 60_000)
 
   it('slows on the grass', () => {
-    const race = r.newRace('GRASS', 'easy')
+    const race = r.quickRace('GRASS', 'easy')
     race.phase = 'race'
     const car = race.cars[r.PLAYER]!
     car.x = 15
@@ -77,11 +81,11 @@ describe('Lap Rush', () => {
     car.speed = r.SPEED.road
     for (let i = 0; i < 60; i++) r.step(race, IDLE)
     expect(car.offRoad).toBe(true)
-    expect(car.speed).toBeLessThanOrEqual(r.SPEED.grass + 1)
+    expect(car.speed).toBeLessThanOrEqual(r.THEMES.meadow.offRoad + 1)
   })
 
   it('gives a boost for a long drift', () => {
-    const race = r.newRace('DRIFT', 'easy')
+    const race = r.quickRace('DRIFT', 'easy')
     race.phase = 'race'
     const car = race.cars[r.PLAYER]!
     car.speed = 150
@@ -93,7 +97,7 @@ describe('Lap Rush', () => {
   })
 
   it('spins a car out on oil, and zaps the car ahead', () => {
-    const race = r.newRace('ITEMS', 'easy')
+    const race = r.quickRace('ITEMS', 'easy')
     race.phase = 'race'
     const [me, other] = race.cars as [r.Car, r.Car]
     race.oils.push({ x: other.x, y: other.y, life: 10, owner: me.id })
@@ -115,6 +119,79 @@ describe('Lap Rush', () => {
     expect(third.spin).toBeGreaterThan(0)
   })
 
+  it('spins a car round whole turns while it slides on the way it was going, out of control, and lets go facing forward', () => {
+    const race = r.quickRace('SPIN', 'easy')
+    race.phase = 'race'
+    const car = race.cars[r.PLAYER]!
+    for (const other of race.cars.slice(1)) Object.assign(other, { x: 15, y: 15 })
+    car.speed = 160
+    const course = car.course
+    const heading = car.heading
+    const x = car.x
+    const y = car.y
+    r.spinOut(race, car, 1.1)
+    let turned = 0
+    let last = car.heading
+    for (let i = 0; i < 30; i++) {
+      r.step(race, { steer: 1, brake: true, drift: false, use: false })
+      turned += Math.abs(car.heading - last)
+      last = car.heading
+    }
+    expect(turned).toBeGreaterThan(Math.PI)
+    // Still going forward, not stopped and not turned by the camera's lead: the course veers only a little.
+    expect(car.speed).toBeGreaterThan(60)
+    expect(Math.abs(Math.atan2(Math.sin(car.course - course), Math.cos(car.course - course)))).toBeLessThan(0.6)
+    expect((car.x - x) * Math.cos(course) + (car.y - y) * Math.sin(course)).toBeGreaterThan(40)
+    for (let i = 0; i < 60 && car.spin > 0; i++) r.step(race, { steer: 0, brake: false, drift: false, use: false })
+    expect(car.spin).toBe(0)
+    expect(Math.abs(Math.atan2(Math.sin(car.heading - heading), Math.cos(car.heading - heading)))).toBeLessThan(0.01)
+  })
+
+  it('races a cup of four: points by place, the leader starts last, a trophy for the top three, the next cup opened by it', () => {
+    localStorage.clear()
+    const run = r.newCup('meadow', 'medium', 3, 'SEED')
+    expect(run.models).toHaveLength(5)
+    expect(run.models[0]).toBe(3)
+    expect(new Set(run.models).size).toBe(5)
+    expect(r.newCup('meadow', 'medium', 3, 'OTHER').models).toEqual(run.models)
+    const first = r.cupRace(run)
+    expect(first.grid!.at(-1)).toBe(r.PLAYER)
+    expect(first.track).toBe('MILL')
+    for (let index = 0; index < r.RACES; index++) {
+      const race = r.newRace(r.cupRace(run))
+      // Everyone finishes in id order: the player wins each race.
+      race.cars.forEach((car, i) => (car.finished = 60 + i))
+      const earned = r.addResult(run, race)
+      expect(earned[r.PLAYER]).toBe(r.POINTS[0])
+      if (!r.cupOver(run)) expect(r.cupRace(run).grid!.at(-1)).toBe(r.PLAYER)
+    }
+    expect(r.cupOver(run)).toBe(true)
+    expect(r.cupPlace(run)).toBe(1)
+    expect(run.points[r.PLAYER]).toBe(40)
+    expect(r.cupScore(run)).toBe(40 * 250 + 4 * 90 * 5)
+    const garage = r.loadGarage()
+    expect(r.cupOpen(garage, 'dune')).toBe(false)
+    expect(r.cupOpen(garage, 'code')).toBe(true)
+    r.award(garage, run)
+    r.saveGarage(garage)
+    expect(r.cupOpen(r.loadGarage(), 'dune')).toBe(true)
+    expect(r.cupOpen(r.loadGarage(), 'frost')).toBe(false)
+    expect(r.loadGarage().trophies.meadow?.medium).toBe(1)
+    // The code cup deals its tracks from the code, a land each.
+    expect(r.cupTrack({ cup: 'code', seed: 'AB' }, 1)).toEqual({ track: 'AB:2', theme: 'dune', wiggle: 1 })
+  })
+
+  it('pushes a light car further than a heavy one', () => {
+    const race = r.quickRace('BUMP', 'easy')
+    race.phase = 'race'
+    const [a, b] = race.cars as [r.Car, r.Car]
+    for (const other of race.cars.slice(2)) Object.assign(other, { x: 15, y: 15 })
+    Object.assign(a, { model: 5, x: 600, y: 500, speed: 0 })
+    Object.assign(b, { model: 3, x: 606, y: 500, speed: 0 })
+    r.step(race, { steer: 0, brake: true, drift: false, use: false })
+    expect(Math.abs(b.x - 606)).toBeGreaterThan(Math.abs(a.x - 600))
+  })
+
   it('keeps the fastest ghost lap per track and replays it', () => {
     localStorage.clear()
     const ghost: r.Ghost = { time: 30, path: [0, 0, 0, 10, 0, 0, 20, 0, 0] }
@@ -123,7 +200,7 @@ describe('Lap Rush', () => {
     expect(r.ghostOf('T1')?.time).toBe(30)
     expect(r.ghostAt(ghost, 0.15)).toEqual({ x: 15, y: 0, heading: 0 })
     expect(r.ghostAt(ghost, 5)).toBeUndefined()
-    for (let i = 0; i < 8; i++) r.offerGhost(`S${i}`, ghost)
+    for (let i = 0; i < 26; i++) r.offerGhost(`S${i}`, ghost)
     expect(r.ghostOf('T1')).toBeUndefined()
   })
 

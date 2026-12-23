@@ -6603,26 +6603,98 @@
   },
   "laps": {
     "name": "Rundenjagd",
-    "description": "Kleine Autos von oben fahren drei Runden auf einer Strecke, die der Code ausgibt: drifte für Schub, schnapp dir Itemkisten, bleib vom Gras weg und schlag deinen eigenen Geist.",
+    "description": "Kleine Autos von oben fahren um Pokale: je vier Strecken auf Wiese, Wüste, Schnee und Lava, im Auto deiner Wahl. Drifte für Schub, schnapp dir Itemkisten, bleib auf der Straße und schlag deinen eigenen Geist.",
     "laps": "{n} Runden",
     "bestLap": "Beste Runde {time}",
     "newBest": "Neue beste Runde!",
-    "result": "Platz {place} von {of} · {time}",
+    "result": "{cup}: Platz {place} von {of} · {points} Punkte",
     "you": "Du",
-    "bots": {
-      "1": "Rot",
-      "2": "Blau",
-      "3": "Grün",
-      "4": "Lila",
-      "5": "Orange"
-    },
     "brake": "Bremsen",
     "drift": "Driften",
     "item": "Item benutzen",
     "keys": "←→ lenken · ↓ bremsen · X oder Umschalt beim Lenken halten: driften · Leertaste Item",
+    "menuKeys": "↑↓ Zeile · ←→ wählen · Leertaste los",
+    "chooseCup": "Pokal",
+    "chooseCar": "Auto",
+    "start": "{cup} starten",
+    "continue": "Weiter: Rennen {n} von {of}",
+    "locked": "Ein Pokalplatz im {cup} öffnet diesen Pokal.",
+    "trophies": "Bester Platz auf leicht, mittel und schwer",
+    "raceOf": "Rennen {n}/{of}",
+    "next": "Nächstes Rennen",
+    "final": "Pokalwertung",
+    "done": "Fertig",
+    "points": "{n} Pkt.",
+    "cupPlace": "Platz {place} im {cup}",
+    "cupPoints": "Pokalpunkte bisher",
+    "codeTrack": "Code-Strecke {n}",
+    "cups": {
+      "meadow": "Wiesen-Pokal",
+      "dune": "Dünen-Pokal",
+      "frost": "Frost-Pokal",
+      "lava": "Lava-Pokal",
+      "code": "Code-Pokal"
+    },
+    "tracks": {
+      "MILL": "Mühlenrunde",
+      "ORCHARD": "Obstgartenweg",
+      "CLOVER": "Kleekurven",
+      "BROOK": "Bachlauf-Hatz",
+      "CANYON": "Schluchtpiste",
+      "DUSTDEVIL": "Staubteufel",
+      "OASIS": "Oasenring",
+      "MIRAGE": "Fata-Morgana-Schleife",
+      "GLACIER": "Gletscherbogen",
+      "BLIZZARD": "Schneesturmpass",
+      "AURORA": "Polarlichtkurve",
+      "PINE": "Tannenwirbel",
+      "BASALT": "Basaltkehre",
+      "MAGMA": "Magma-Meile",
+      "CRATER": "Kraterrand",
+      "EMBER": "Glutspirale"
+    },
+    "cars": {
+      "sunny": {
+        "name": "Sonni",
+        "hint": "Kann alles ein bisschen."
+      },
+      "blaze": {
+        "name": "Flamme",
+        "hint": "Auf der Geraden die Schnellste, aber träge beim Anfahren und weit in den Kurven."
+      },
+      "breeze": {
+        "name": "Brise",
+        "hint": "Lenkt scharf und klebt an der Straße, sogar auf Eis."
+      },
+      "sprout": {
+        "name": "Spross",
+        "hint": "Schießt los wie nichts, ist aber leicht: Rempler werfen ihn herum."
+      },
+      "viper": {
+        "name": "Viper",
+        "hint": "Flott, und seine Drifts laden schneller für frühen Schub."
+      },
+      "tank": {
+        "name": "Brummer",
+        "hint": "Schwer: kommt langsam in Fahrt, schiebt die anderen beiseite und schleudert kürzer."
+      }
+    },
+    "stats": {
+      "speed": "Tempo",
+      "accel": "Antritt",
+      "handling": "Lenkung",
+      "weight": "Gewicht"
+    },
+    "variants": {
+      "meadow": "🌼 Wiesen-Pokal",
+      "dune": "🌵 Dünen-Pokal",
+      "frost": "❄️ Frost-Pokal",
+      "lava": "🌋 Lava-Pokal",
+      "code": "🎲 Code-Pokal"
+    },
     "guide": {
-      "goal": "Fahre drei Runden vor den anderen Autos ins Ziel.",
-      "how": "Dein Auto (gelb) beschleunigt von selbst: lenke mit ← und → und bremse mit ↓. Halte X oder Umschalt beim Lenken in voller Fahrt, um zu driften: die Funken werden erst blau, dann orange, und beim Loslassen gibt es kurzen oder langen Schub. Gelbe Pfeilfelder geben auch Schub, Gras bremst stark. Fahr durch eine ?-Kiste für ein Item und benutze es mit der Leertaste: Nitro für einen Schub, Öl hinter dir oder einen Blitz, der die Strecke entlang zum Auto vor dir läuft. Öl und Blitze bringen ein Auto ins Schleudern. Wer führt, bekommt eher Öl, wer hinten liegt, eher Nitro und Blitze. Deine beste Runde auf jeder Strecke bleibt auf diesem Gerät und fährt als Geist mit. Punkte gibt es für Platz und Zeit; derselbe Code gibt dieselbe Strecke.",
+      "goal": "Gewinne Pokale: vier Rennen zu je drei Runden, Punkte für jeden Platz.",
+      "how": "Wähle einen Pokal und ein Auto. Jedes Auto hat sein eigenes Tempo, seinen Antritt, seine Lenkung und sein Gewicht; die anderen fahren die übrigen Autos. Dein Auto beschleunigt von selbst: lenke mit ← und → und bremse mit ↓. Halte X oder Umschalt beim Lenken in voller Fahrt, um zu driften: die Funken werden erst blau, dann orange, und beim Loslassen gibt es kurzen oder langen Schub. Gelbe Pfeilfelder geben auch Schub; Sand, Schnee oder Asche neben der Straße bremsen stark, und im Frost-Pokal ist die Straße glatt. Fahr durch eine ?-Kiste für ein Item und benutze es mit der Leertaste: Nitro für einen Schub, Öl hinter dir oder einen Blitz, der die Strecke entlang zum Auto vor dir läuft. Öl und Blitze bringen ein Auto ins Schleudern: es dreht sich und rutscht einen Moment lang hilflos weiter. Jedes Rennen gibt nach Platz 10, 7, 5, 3, 2 und 1 Punkte; wer im Pokal führt, startet das nächste Rennen von hinten. Die ersten drei gewinnen einen Pokal, der für jede Stufe auf diesem Gerät bleibt, und ein Pokalplatz öffnet den nächsten Pokal. Der Code-Pokal gibt vier Strecken aus dem Code des Spiels aus. Einen halb gefahrenen Pokal kannst du später fortsetzen. Deine beste Runde auf jeder Strecke fährt als Geist mit. Punkte: 250 für jeden Pokalpunkt und etwas für jedes schnelle Rennen; jeder Pokal hat seine eigene Bestenliste.",
       "easy": "Drei Autos, sanfte Fahrer.",
       "medium": "Vier Autos, schnellere Fahrer.",
       "hard": "Fünf Autos, so schnell wie du."

@@ -274,8 +274,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'pairs', kind: 'puzzle', icon: '🪨', seeded: true, saves: true, load: () => import('./pairs/PairsGame.vue') },
   // A sprout running and jumping through six levels built by hand; levels of one's own laid in its editor, kept on the device.
   { id: 'leap', kind: 'action', icon: '🌱', seeded: false, highScores: true, saves: true, load: () => import('./leap/LeapGame.vue') },
-  // Little cars seen from above, three laps round a track dealt from the seed against bots; the best lap kept as a ghost.
-  { id: 'laps', kind: 'action', icon: '🏎️', seeded: true, highScores: true, load: () => import('./laps/LapsGame.vue') },
+  // Little cars seen from above racing for cups of four tracks, in a car of the player's choosing; each cup keeps its own high scores.
+  { id: 'laps', kind: 'action', icon: '🏎️', seeded: true, highScores: true, scoreVariants: ['meadow', 'dune', 'frost', 'lava', 'code'], load: () => import('./laps/LapsGame.vue') },
   // A road to the horizon drawn as a ground plane line by line: it steers itself, the car only dodges left and right.
   { id: 'horizon', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./horizon/HorizonGame.vue') },
   // Tap to lift a bee through gaps between bamboo stalks; items only with the switch.

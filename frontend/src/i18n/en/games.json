@@ -6603,26 +6603,98 @@
   },
   "laps": {
     "name": "Lap Rush",
-    "description": "Little cars seen from above race three laps round a track dealt from the code: drift for boosts, grab item boxes, keep off the grass, and beat your own ghost.",
+    "description": "Little cars seen from above race for cups: four tracks each, meadow, desert, snow and lava, in a car of your choosing. Drift for boosts, grab item boxes, keep off the rough, and beat your own ghost.",
     "laps": "{n} laps",
     "bestLap": "Best lap {time}",
     "newBest": "New best lap!",
-    "result": "Place {place} of {of} · {time}",
+    "result": "{cup}: place {place} of {of} · {points} points",
     "you": "You",
-    "bots": {
-      "1": "Red",
-      "2": "Blue",
-      "3": "Green",
-      "4": "Purple",
-      "5": "Orange"
-    },
     "brake": "Brake",
     "drift": "Drift",
     "item": "Use item",
     "keys": "←→ steer · ↓ brake · X or Shift held while turning: drift · Space use item",
+    "menuKeys": "↑↓ row · ←→ choose · Space start",
+    "chooseCup": "Cup",
+    "chooseCar": "Car",
+    "start": "Start the {cup}",
+    "continue": "Go on: race {n} of {of}",
+    "locked": "A trophy in the {cup} opens this cup.",
+    "trophies": "Best place on easy, medium and hard",
+    "raceOf": "Race {n}/{of}",
+    "next": "Next race",
+    "final": "Cup standings",
+    "done": "Done",
+    "points": "{n} pts",
+    "cupPlace": "Place {place} in the {cup}",
+    "cupPoints": "Points in the cup so far",
+    "codeTrack": "Code track {n}",
+    "cups": {
+      "meadow": "Meadow Cup",
+      "dune": "Dune Cup",
+      "frost": "Frost Cup",
+      "lava": "Lava Cup",
+      "code": "Code Cup"
+    },
+    "tracks": {
+      "MILL": "Mill Loop",
+      "ORCHARD": "Orchard Lane",
+      "CLOVER": "Clover Bends",
+      "BROOK": "Brookside Dash",
+      "CANYON": "Canyon Run",
+      "DUSTDEVIL": "Dust Devil",
+      "OASIS": "Oasis Ring",
+      "MIRAGE": "Mirage Coil",
+      "GLACIER": "Glacier Sweep",
+      "BLIZZARD": "Blizzard Pass",
+      "AURORA": "Aurora Arc",
+      "PINE": "Pine Twister",
+      "BASALT": "Basalt Bend",
+      "MAGMA": "Magma Mile",
+      "CRATER": "Crater Rim",
+      "EMBER": "Ember Coil"
+    },
+    "cars": {
+      "sunny": {
+        "name": "Sunny",
+        "hint": "Good at everything, best at nothing."
+      },
+      "blaze": {
+        "name": "Blaze",
+        "hint": "The fastest on a straight, slow off the line and wide in the bends."
+      },
+      "breeze": {
+        "name": "Breeze",
+        "hint": "Turns sharp and holds the road, even on ice."
+      },
+      "sprout": {
+        "name": "Sprout",
+        "hint": "Off the line like a shot, but light: bumps throw it about."
+      },
+      "viper": {
+        "name": "Viper",
+        "hint": "Quick, and its drifts charge faster for an early boost."
+      },
+      "tank": {
+        "name": "Hauler",
+        "hint": "Heavy: slow to get going, shoves the others aside and spins out for less long."
+      }
+    },
+    "stats": {
+      "speed": "Speed",
+      "accel": "Pick-up",
+      "handling": "Handling",
+      "weight": "Weight"
+    },
+    "variants": {
+      "meadow": "🌼 Meadow Cup",
+      "dune": "🌵 Dune Cup",
+      "frost": "❄️ Frost Cup",
+      "lava": "🌋 Lava Cup",
+      "code": "🎲 Code Cup"
+    },
     "guide": {
-      "goal": "Finish three laps ahead of the other cars.",
-      "how": "Your car (yellow) speeds up by itself: steer with ← and → and brake with ↓. Hold X or Shift while turning at speed to drift: the sparks turn blue and then orange, and letting go gives a short or a long boost. Yellow arrow pads boost you too, and the grass slows you right down. Drive through a ? box for an item and use it with Space: nitro for a burst of speed, oil dropped behind you, or a zap that runs along the track to the car ahead. Oil and zaps spin a car out. The leader gets more oil, those behind more nitro and zaps. The best lap you drove on each track is kept on this device and races with you as a ghost. Points come from your place and your time; the same code deals the same track.",
+      "goal": "Win cups: four races of three laps each, points for every place.",
+      "how": "Pick a cup and a car. Each car has its own speed, pick-up, handling and weight; the others drive the cars you left. Your car speeds up by itself: steer with ← and → and brake with ↓. Hold X or Shift while turning at speed to drift: the sparks turn blue and then orange, and letting go gives a short or a long boost. Yellow arrow pads boost you too; the sand, snow or ash beside the road slows you right down, and the Frost Cup's road is slippery. Drive through a ? box for an item and use it with Space: nitro for a burst of speed, oil dropped behind you, or a zap that runs along the track to the car ahead. Oil and zaps send a car spinning: it whirls round and slides on out of control for a moment. Every race gives 10, 7, 5, 3, 2 and 1 points by place; the cup's leader starts the next race at the back. The top three win a trophy, kept on this device for each level, and a trophy in one cup opens the next. The Code Cup deals four tracks from the game's code. A cup left halfway can be gone on with. Your best lap on each track races with you as a ghost. Points: 250 for every cup point and a little for each quick race; each cup keeps its own high scores.",
       "easy": "Three cars to beat, gentle drivers.",
       "medium": "Four cars, quicker drivers.",
       "hard": "Five cars, as fast as you."
