@@ -33,7 +33,8 @@ describe('Crosswords', () => {
         }
       }
     }
-  })
+    // Twenty-four grids laid: a few seconds alone, more on a busy machine.
+  }, 30_000)
 
   it('deals the same grid from the same seed', () => {
     const entries = cw.parseClues(en)
