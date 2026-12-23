@@ -7077,5 +7077,72 @@
       "payday": "{who}: payday +{amount}k",
       "sued": "{who} sues {target}: {amount}k"
     }
+  },
+  "mancala": {
+    "name": "Mancala",
+    "description": "Sow seeds round the board, pit by pit, and bring more of them home to your store.",
+    "board": "Mancala board",
+    "pit": "Pit with {seeds} seeds",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "again": "In the store – go again!",
+    "controls": "Tap one of your pits to sow its seeds.",
+    "guide": {
+      "goal": "Have more seeds in your store (the big hollow at your end) than the other when the board runs empty.",
+      "how": "Your pits are the row on your side, marked in your colour; your store is to their right. Tap a pit: its seeds are sown one by one into the pits after it, counter-clockwise, into your own store too but never the other’s. Is the last seed in your store, you move again. Does it land in an empty pit of your own while the pit across holds seeds, both go to your store. When one row is empty, each keeps what is left on their side, and the game is over. Yellow starts. Against the computer, which side you play is drawn; two players can also take turns on this device.",
+      "easy": "The computer often sows a pit at random.",
+      "medium": "It looks four moves ahead.",
+      "hard": "It looks nine moves ahead and hardly misses a capture."
+    }
+  },
+  "hex": {
+    "name": "Hex",
+    "description": "Join your two sides of the board with an unbroken chain of stones before the other joins theirs.",
+    "board": "Hex board",
+    "cell": "Cell {cell}",
+    "stone": "Stone of {player}",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "goal1": "top to bottom",
+    "goal2": "left to right",
+    "controls": "Tap an empty cell to place a stone.",
+    "guide": {
+      "goal": "Join your two edges of the board (yellow top and bottom, blue left and right) with a chain of your stones.",
+      "how": "Take turns placing a stone of your colour on any empty cell. Stones touching side by side form a chain; they never move and are never taken. The first to join their two edges wins, and since the edges cut each other off, someone always does: there are no draws. A good trick is the bridge: two stones with two empty cells between them can’t be cut, for if one is taken you place on the other. Yellow starts. Against the computer, which colour you play is drawn; two players can also take turns on this device.",
+      "easy": "A small board of 7 × 7; the computer often places near the stones at random.",
+      "medium": "9 × 9; it places where its way is shortest and yours longest.",
+      "hard": "The full board of 11 × 11; it also weighs your best answers."
+    }
+  },
+  "go": {
+    "name": "Go",
+    "description": "Surround more of the board than the other with your stones, and take the stones you shut in.",
+    "board": "Go board",
+    "point": "Point row {row}, column {col}",
+    "black": "Black",
+    "white": "White",
+    "pass": "Pass",
+    "passed": "{player} passed.",
+    "notAllowed": "Not allowed there: no liberty, or the same position again.",
+    "captured": "{count} taken",
+    "counting": "Both passed: the count.",
+    "countHint": "Faded stones are counted as dead. Tap a group to change that.",
+    "count": "Count",
+    "playOn": "Play on",
+    "by": "By {points} points.",
+    "controls": "Tap a point to place a stone. Pass when nothing is left to gain.",
+    "switches": {
+      "big": {
+        "name": "Big board",
+        "hint": "13 × 13 lines instead of 9 × 9: a longer game, and the computer thinks longer."
+      }
+    },
+    "guide": {
+      "goal": "When both have passed, have more points than the other: your stones on the board and the empty points they surround. White gets 7.5 points for moving second.",
+      "how": "Take turns placing a stone on an empty crossing; black starts. Stones side by side along the lines form a group, and the empty crossings next to a group are its liberties. Take a group’s last liberty and it is taken off the board. You may not place a stone with no liberty unless it takes, nor bring back a position there was before (so a ko can’t be taken back at once). When nothing is left to gain, pass; two passes in a row end the game. Then stones that could not live are counted as dead: the game suggests which, and you can tap a group to change it, or play on. Against the computer, which colour you play is drawn; two players can also take turns on this device. The Big board switch plays on 13 × 13.",
+      "easy": "The computer plays quickly and often picks one of its second-best ideas.",
+      "medium": "It tries each move in a few thousand quick games played to the end.",
+      "hard": "It thinks about three times as long, and makes fewer mistakes."
+    }
   }
 }

@@ -7077,5 +7077,72 @@
       "payday": "{who}: Zahltag +{amount}k",
       "sued": "{who} verklagt {target}: {amount}k"
     }
+  },
+  "mancala": {
+    "name": "Mancala",
+    "description": "Säe Bohnen Mulde für Mulde ums Brett und bring mehr davon in dein Haus.",
+    "board": "Mancala-Brett",
+    "pit": "Mulde mit {seeds} Bohnen",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "again": "Im Haus – noch mal!",
+    "controls": "Tippe eine deiner Mulden an, um ihre Bohnen zu säen.",
+    "guide": {
+      "goal": "Hab mehr Bohnen in deinem Haus (der großen Mulde an deinem Ende) als der andere, wenn das Brett leer ist.",
+      "how": "Deine Mulden sind die Reihe auf deiner Seite, in deiner Farbe markiert; dein Haus liegt rechts davon. Tippe eine Mulde an: Ihre Bohnen werden einzeln in die folgenden Mulden gesät, gegen den Uhrzeigersinn, auch in dein eigenes Haus, aber nie in das des anderen. Landet die letzte Bohne in deinem Haus, ziehst du noch einmal. Landet sie in einer leeren eigenen Mulde und liegen gegenüber Bohnen, kommen beide in dein Haus. Ist eine Reihe leer, behält jeder, was auf seiner Seite liegt, und das Spiel ist aus. Gelb beginnt. Gegen den Computer wird ausgelost, welche Seite du spielst; zwei Spieler können sich auch an diesem Gerät abwechseln.",
+      "easy": "Der Computer sät oft eine zufällige Mulde.",
+      "medium": "Er denkt vier Züge voraus.",
+      "hard": "Er denkt neun Züge voraus und lässt kaum einen Fang aus."
+    }
+  },
+  "hex": {
+    "name": "Hex",
+    "description": "Verbinde deine zwei Seiten des Bretts mit einer lückenlosen Kette von Steinen, bevor der andere seine verbindet.",
+    "board": "Hex-Brett",
+    "cell": "Feld {cell}",
+    "stone": "Stein von {player}",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "goal1": "oben nach unten",
+    "goal2": "links nach rechts",
+    "controls": "Tippe ein leeres Feld an, um einen Stein zu setzen.",
+    "guide": {
+      "goal": "Verbinde deine zwei Ränder des Bretts (Gelb oben und unten, Blau links und rechts) mit einer Kette deiner Steine.",
+      "how": "Setzt abwechselnd einen Stein eurer Farbe auf ein beliebiges leeres Feld. Steine, die sich mit einer Seite berühren, bilden eine Kette; sie ziehen nie und werden nie geschlagen. Wer zuerst seine zwei Ränder verbindet, gewinnt, und weil sich die Wege gegenseitig abschneiden, schafft es immer einer: Ein Remis gibt es nicht. Ein guter Kniff ist die Brücke: Zwei Steine mit zwei leeren Feldern dazwischen lassen sich nicht trennen, denn nimmt der andere eins, setzt du aufs andere. Gelb beginnt. Gegen den Computer wird ausgelost, welche Farbe du spielst; zwei Spieler können sich auch an diesem Gerät abwechseln.",
+      "easy": "Ein kleines Brett mit 7 × 7; der Computer setzt oft zufällig neben die Steine.",
+      "medium": "9 × 9; er setzt, wo sein Weg am kürzesten und deiner am längsten wird.",
+      "hard": "Das volle Brett mit 11 × 11; er wägt auch deine besten Antworten ab."
+    }
+  },
+  "go": {
+    "name": "Go",
+    "description": "Umschließe mit deinen Steinen mehr vom Brett als der andere und nimm die Steine, die du einschließt.",
+    "board": "Go-Brett",
+    "point": "Punkt Reihe {row}, Spalte {col}",
+    "black": "Schwarz",
+    "white": "Weiß",
+    "pass": "Passen",
+    "passed": "{player} hat gepasst.",
+    "notAllowed": "Dort nicht erlaubt: keine Freiheit, oder dieselbe Stellung noch einmal.",
+    "captured": "{count} gefangen",
+    "counting": "Beide haben gepasst: Es wird gezählt.",
+    "countHint": "Blasse Steine zählen als tot. Tippe eine Gruppe an, um das zu ändern.",
+    "count": "Zählen",
+    "playOn": "Weiterspielen",
+    "by": "Mit {points} Punkten.",
+    "controls": "Tippe einen Punkt an, um einen Stein zu setzen. Passe, wenn nichts mehr zu holen ist.",
+    "switches": {
+      "big": {
+        "name": "Großes Brett",
+        "hint": "13 × 13 Linien statt 9 × 9: ein längeres Spiel, und der Computer denkt länger."
+      }
+    },
+    "guide": {
+      "goal": "Hab, wenn beide gepasst haben, mehr Punkte als der andere: deine Steine auf dem Brett und die leeren Punkte, die sie umschließen. Weiß bekommt 7,5 Punkte, weil es als Zweites zieht.",
+      "how": "Setzt abwechselnd einen Stein auf einen leeren Schnittpunkt; Schwarz beginnt. Steine, die entlang der Linien nebeneinanderliegen, bilden eine Gruppe, und die leeren Punkte neben einer Gruppe sind ihre Freiheiten. Nimmst du einer Gruppe die letzte Freiheit, wird sie vom Brett genommen. Du darfst keinen Stein ohne Freiheit setzen, außer er schlägt, und keine Stellung wiederholen, die es schon gab (ein Ko lässt sich also nicht sofort zurückschlagen). Ist nichts mehr zu holen, passe; zweimal Passen nacheinander beendet das Spiel. Dann zählen Steine, die nicht leben konnten, als tot: Das Spiel schlägt vor, welche, und du kannst eine Gruppe antippen, um das zu ändern, oder weiterspielen. Gegen den Computer wird ausgelost, welche Farbe du spielst; zwei Spieler können sich auch an diesem Gerät abwechseln. Mit dem Schalter Großes Brett spielt ihr auf 13 × 13.",
+      "easy": "Der Computer spielt schnell und nimmt oft eine seiner zweitbesten Ideen.",
+      "medium": "Er probiert jeden Zug in ein paar Tausend schnellen Partien bis zum Ende aus.",
+      "hard": "Er denkt etwa dreimal so lange und macht weniger Fehler."
+    }
   }
 }

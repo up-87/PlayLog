@@ -293,6 +293,9 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'reversi', kind: 'board', icon: '⚫', seeded: false, load: () => import('./reversi/ReversiGame.vue') },
   { id: 'mill', kind: 'board', icon: '⭕', seeded: false, load: () => import('./mill/MillGame.vue') },
   { id: 'backgammon', kind: 'board', icon: '🎲', seeded: false, load: () => import('./backgammon/BackgammonGame.vue') },
+  { id: 'mancala', kind: 'board', icon: '🫘', seeded: false, load: () => import('./mancala/MancalaGame.vue') },
+  { id: 'hex', kind: 'board', icon: '🔷', seeded: false, load: () => import('./hex/HexGame.vue') },
+  { id: 'go', kind: 'board', icon: '⚪', seeded: false, switches: ['big'], load: () => import('./go/GoGame.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],

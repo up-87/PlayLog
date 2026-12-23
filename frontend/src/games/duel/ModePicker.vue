@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n'
 import type { Level } from '../registry'
 import { rememberedMode, rememberMode, type Mode } from './duel'
 
-/** Before a game of two: against the computer, at the level's strength, two players on this device, or a friend elsewhere by correspondence. Two phones meet in the lobby on the home page. */
-const props = defineProps<{ level: Level; game: string }>()
+/** Before a game of two: against the computer, at the level's strength, two players on this device, or (where [online]) a friend elsewhere by correspondence. Two phones meet in the lobby on the home page. */
+const props = withDefaults(defineProps<{ level: Level; game: string; online?: boolean }>(), { online: true })
 const emit = defineEmits<{ choose: [mode: Mode] }>()
 const { t } = useI18n()
 /** How to play this match, remembered for the next. */
@@ -33,7 +33,7 @@ onMounted(() => {
       <span class="text-sm text-muted-foreground">{{ t('games.duel.localHint') }}</span>
     </button>
     <!-- A friend elsewhere: the game kept on the server, each moving when they like. -->
-    <RouterLink :to="`/match?game=${game}`" class="grid gap-1 border-2 border-foreground/80 bg-card p-4 text-left text-foreground no-underline shadow-[4px_4px_0_var(--hard-shadow)] hover:border-primary" data-mode="online">
+    <RouterLink v-if="online" :to="`/match?game=${game}`" class="grid gap-1 border-2 border-foreground/80 bg-card p-4 text-left text-foreground no-underline shadow-[4px_4px_0_var(--hard-shadow)] hover:border-primary" data-mode="online">
       <span class="text-lg font-black">🌐 {{ t('games.duel.online') }}</span>
       <span class="text-sm text-muted-foreground">{{ t('games.duel.onlineHint') }}</span>
     </RouterLink>
