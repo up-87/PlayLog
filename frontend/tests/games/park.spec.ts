@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { addPiece, canAdd, newCoaster, testRun } from '@/games/park/coaster'
+import { addPiece, canAdd, COASTER_TYPES, COASTERS, type LaidKind, newCoaster, piecesOf, testRun } from '@/games/park/coaster'
+import { paintPark } from '@/games/park/draw'
+import { Pixels } from '@/games/park/pixels'
 import { STEP, stepPark } from '@/games/park/guests'
 import * as p from '@/games/park/park'
 
@@ -121,6 +123,79 @@ describe('Thrill Acres', () => {
     for (let i = 0; i < 2 / STEP && !park.outcome; i++) stepPark(park)
     expect(park.outcome).toBe('WON')
     expect(p.valueOf(park)).toBeGreaterThan(0)
+  })
+
+  it('has eight kinds of coaster, each with its own pieces, that close, run and rate differently', () => {
+    const plain = (type: (typeof COASTER_TYPES)[number]) => {
+      const c = newCoaster(10, 10, 0, type)
+      for (const [kind, chain] of LOOP) expect(addPiece(c, kind, chain, free), `${type} ${kind}`).toBe(true)
+      return c
+    }
+    const results = Object.fromEntries(COASTER_TYPES.filter(type => COASTERS[type].chain).map(type => [type, testRun(plain(type))]))
+    for (const [type, result] of Object.entries(results)) expect(result.ok, type).toBe(true)
+    expect(results.family!.intensity).toBeLessThan(results.looping!.intensity)
+    expect(results.mine!.intensity).toBeLessThan(results.wooden!.intensity)
+    // Only some have loops; the family coaster tops out low.
+    expect(piecesOf('family')).not.toContain('loop')
+    expect(piecesOf('inverted')).toContain('loop')
+    expect(piecesOf('launched')).toContain('launch')
+    const low = newCoaster(10, 10, 0, 'family')
+    for (let k = 0; k < 4; k++) addPiece(low, 'up', true, free)
+    expect(canAdd(low, 'up', free)).toBe(false)
+    // The launched coaster has no chain: its climbs need the launch.
+    const climb: [LaidKind, boolean][] = [['steepUp', true], ['steepUp', true], ['right', false], ['right', false], ['steepDown', false], ['steepDown', false], ['straight', false], ['straight', false], ['straight', false], ['right', false], ['right', false]]
+    const without = newCoaster(10, 10, 0, 'launched')
+    for (const [kind, chain] of climb) expect(addPiece(without, kind, chain, free)).toBe(true)
+    expect(without.closed).toBe(true)
+    expect(testRun(without).ok).toBe(false)
+    const launched = newCoaster(10, 10, 0, 'launched')
+    for (const [kind, chain] of [['launch', false], ['launch', false], ...climb.slice(0, 7), ['straight', false], ['straight', false], ['straight', false], ['straight', false], ['right', false], ['right', false]] as [LaidKind, boolean][]) {
+      expect(addPiece(launched, kind, chain, free), kind).toBe(true)
+    }
+    expect(launched.closed).toBe(true)
+    expect(testRun(launched).ok).toBe(true)
+  })
+
+  it('runs a loop only when the train comes into it fast enough, and rates the inversion', () => {
+    const high: [LaidKind, boolean][] = [['steepUp', true], ['steepUp', true], ['steepUp', true], ['steepUp', true], ['right', false], ['right', false], ['steepDown', false], ['steepDown', false], ['steepDown', false], ['steepDown', false], ['loop', false], ['straight', false], ['right', false], ['right', false]]
+    const fast = newCoaster(10, 10, 0, 'looping')
+    for (const [kind, chain] of high) expect(addPiece(fast, kind, chain, free), kind).toBe(true)
+    const result = testRun(fast)
+    expect(result.ok).toBe(true)
+    expect(result.inversions).toBe(1)
+    expect(result.minVertical).toBeLessThan(0.5)
+    // Out of a low hill the train falls out of the loop.
+    const slow = newCoaster(10, 10, 0, 'looping')
+    for (const [kind, chain] of [['up', true], ['up', true], ['right', false], ['right', false], ['down', false], ['down', false], ['loop', false], ['straight', false], ['right', false], ['right', false]] as [LaidKind, boolean][]) {
+      expect(addPiece(slow, kind, chain, free), kind).toBe(true)
+    }
+    expect(slow.closed).toBe(true)
+    expect(testRun(slow).ok).toBe(false)
+  })
+
+  it('builds every flat ride, and paints the whole park in pixels', () => {
+    const park = p.newPark('K7F3Q2', 'easy')
+    park.cash = 1e6
+    park.tiles = park.tiles.map(t => (t === 'water' ? 'grass' : t))
+    park.scenery = []
+    park.taken = park.taken.map(() => 0)
+    let x = 1
+    let y = 2
+    for (const kind of Object.keys(p.RIDES) as p.RideKind[]) {
+      if (x + 4 > p.SIZE) {
+        x = 1
+        y += 5
+      }
+      const ride = p.placeRide(park, kind, x, y, 0)
+      expect(typeof ride, kind).toBe('object')
+      ;(ride as p.Building).cycle = 5
+      x += 5
+    }
+    for (const type of COASTER_TYPES) expect(typeof p.startCoaster(park, 2 + COASTER_TYPES.indexOf(type) * 4, 28, 0, type), type).toBe('object')
+    const px = new Pixels(400, 300)
+    paintPark(px, { park, view: { x: 0, y: 0, zoom: 1, want: 1, width: 400, height: 300, dpr: 1 }, time: 2, thoughts: true }, -200, 100)
+    const colours = new Set(px.data)
+    expect(colours.size).toBeGreaterThan(40)
   })
 })
 

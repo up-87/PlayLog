@@ -8168,8 +8168,8 @@
   },
   "park": {
     "name": "Thrill Acres",
-    "description": "Bau einen Freizeitpark auf freiem Land: Wege vom Tor aus, Fahrgeschäfte, Buden und Blumenbeete, Achterbahnen Stück für Stück – und halte die Gäste froh, damit sie in Scharen kommen.",
-    "keys": "Klicken baut oder wählt · Weg und Abriss über Felder ziehen · R dreht · Karte ziehen verschiebt sie · Mausrad oder + − zoomt · WASD oder Pfeile schieben · Leertaste hält an · Esc legt das Werkzeug weg",
+    "description": "Bau einen Freizeitpark auf freiem Land, in Pixelgrafik: Wege vom Tor aus, vierzehn Arten von Fahrgeschäften, Buden und Blumenbeete, Achterbahnen von acht Arten Stück für Stück – von der sanften Familienachterbahn bis zum Katapult-Looper und zur Hyper-Achterbahn – und halte die Gäste froh, damit sie in Scharen kommen.",
+    "keys": "Klicken baut oder wählt · Weg und Abriss über Felder ziehen · R dreht · Karte ziehen verschiebt sie · Mausrad oder + − zoomt in Pixelstufen · WASD oder Pfeile schieben · Leertaste hält an · Esc legt das Werkzeug weg",
     "hint": "R dreht · Mausrad zoomt · Leertaste hält an",
     "tools": "Werkzeuge",
     "tool": {
@@ -8202,7 +8202,15 @@
       "cups": "Teetassen",
       "bumper": "Autoscooter",
       "ship": "Schiffschaukel",
-      "tower": "Freifallturm"
+      "tower": "Freifallturm",
+      "swings": "Kettenkarussell",
+      "ghost": "Geisterhaus",
+      "slide": "Wendelrutsche",
+      "octopus": "Krake",
+      "scrambler": "Wirbler",
+      "sky": "Aussichtsturm",
+      "flipper": "Überschlag",
+      "pendulum": "Riesenpendel"
     },
     "stalls": {
       "burger": "Burgerbude",
@@ -8234,15 +8242,19 @@
       "up": "Hoch",
       "down": "Runter",
       "chain": "Kettenlift",
-      "undo": "Letztes Stück entfernen"
+      "undo": "Letztes Stück entfernen",
+      "steepUp": "Steil hoch",
+      "steepDown": "Steile Abfahrt",
+      "loop": "Looping (zwei Felder)",
+      "launch": "Abschussstrecke"
     },
-    "trackHint": "Leg die Strecke vom Bahnhof aus, {cost} je Stück, und führ sie zurück in den Bahnhof, um sie zu schließen. Steigungen brauchen den Kettenlift.",
+    "trackHint": "Leg die Strecke vom Bahnhof aus, ab {cost} je Stück, bis {top} m hoch, und führ sie zurück in den Bahnhof, um sie zu schließen. Steigungen brauchen den Kettenlift.",
     "pieceCount": "{n} Stücke",
     "excitement": "Spannung",
     "intensity": "Intensität",
     "nausea": "Übelkeit",
     "test": "Höchstens {speed} km/h · Abfahrt {drop} m · {g} g",
-    "stalled": "Der Zug schafft die Runde nicht: Kettenlift dazu oder Hügel niedriger.",
+    "stalled": "Der Zug schafft die Runde nicht: Kettenlift oder Abschuss dazu, Hügel niedriger, oder schneller in den Looping.",
     "open": "Offen",
     "closed": "Geschlossen",
     "broken": "Kaputt",
@@ -8274,11 +8286,24 @@
     "lost": "Die Saison ist vorbei, mit {guests} Gästen und einer Bewertung von {rating}.",
     "guide": {
       "goal": "Hab bis zum Ende der letzten Saison der Stufe (Oktober) genug Gäste im Park und eine gute Parkbewertung. Die Punkte sind, was der Park wert ist.",
-      "how": "Gäste kommen unten durchs Tor und gehen nur auf Wegen. Leg Wege mit dem Wegwerkzeug, über die Felder gezogen, und stell Fahrgeschäfte und Buden daneben: ihr Eingang ist das Wegfeld neben ihnen (auf der Seite, auf die der Pfeil zeigt, wenn dort ein Weg ist).\nJedes Fahrgeschäft hat Spannung, Intensität und Übelkeit. Gäste mögen, was zu ihnen passt, zahlen den Preis und steigen froher aus; ist der Preis zu hoch für das, was es bietet, gehen sie vorbei. Buden machen satt und stillen den Durst, und Toiletten braucht es auch. Müll auf den Wegen verdirbt die Laune: Mülleimer und Hausmeister helfen. Fahrgeschäfte nutzen sich ab und gehen kaputt; Mechaniker reparieren sie. Blumen, Bäume und Brunnen an den Wegen heitern die Gäste auf, Maskottchen auch.\nEine Achterbahn beginnt als Bahnhof von drei Feldern; leg vom Ende aus Stück für Stück Strecke (Kurven, Steigungen, Abfahrten) und führ sie auf Bahnhofshöhe in seinen Anfang zurück, um die Runde zu schließen. Dann bewertet sie eine Testfahrt. Steigungen brauchen den Kettenlift, sonst bleibt der Zug stehen. Die Strecke darf einen Weg kreuzen, wenn sie hoch genug darüber läuft.\nMehr und bessere Fahrgeschäfte, eine gute Bewertung und ein fairer Eintritt bringen mehr Gäste. Löhne und Betriebskosten werden am Monatsende bezahlt. Du kannst bis zu 30.000 leihen.",
+      "how": "Gäste kommen unten durchs Tor und gehen nur auf Wegen. Leg Wege mit dem Wegwerkzeug, über die Felder gezogen, und stell Fahrgeschäfte und Buden daneben: ihr Eingang ist das Wegfeld neben ihnen (auf der Seite, auf die der Pfeil zeigt, wenn dort ein Weg ist).\nJedes Fahrgeschäft hat Spannung, Intensität und Übelkeit. Gäste mögen, was zu ihnen passt, zahlen den Preis und steigen froher aus; ist der Preis zu hoch für das, was es bietet, gehen sie vorbei. Buden machen satt und stillen den Durst, und Toiletten braucht es auch. Müll auf den Wegen verdirbt die Laune: Mülleimer und Hausmeister helfen. Fahrgeschäfte nutzen sich ab und gehen kaputt; Mechaniker reparieren sie. Blumen, Bäume und Brunnen an den Wegen heitern die Gäste auf, Maskottchen auch.\nEs gibt acht Arten von Achterbahn: Familienachterbahn, Grubenbahn und Wilde Maus mit ihren scharfen flachen Kurven für Zaghafte; die Holzachterbahn; Looping- und Hängeachterbahn – deren Zug unter der Schiene hängt – mit Loopings; die Katapultachterbahn ohne Kettenlift, aber mit Abschussstrecke; und die Hyper-Achterbahn bis 46 m hoch. Jede beginnt als Bahnhof von drei Feldern; leg vom Ende aus Stück für Stück Strecke (Kurven, Steigungen, Abfahrten, steile Stücke, Loopings, wo es sie gibt) und führ sie auf Bahnhofshöhe in seinen Anfang zurück, um die Runde zu schließen. Dann bewertet sie eine Testfahrt. Steigungen brauchen den Kettenlift (oder den Abschuss), sonst bleibt der Zug stehen; ein Looping braucht Tempo, sonst fällt der Zug heraus. Die Strecke darf einen Weg kreuzen, wenn sie hoch genug darüber läuft.\nMehr und bessere Fahrgeschäfte, eine gute Bewertung und ein fairer Eintritt bringen mehr Gäste. Löhne und Betriebskosten werden am Monatsende bezahlt. Du kannst bis zu 30.000 leihen.",
       "easy": "250 Gäste und Bewertung 550 bis zum Ende der ersten Saison; 16.000 zum Start.",
       "medium": "450 Gäste und Bewertung 600 bis zum Ende der zweiten Saison; 12.000 zum Start.",
       "hard": "700 Gäste und Bewertung 650 bis zum Ende der zweiten Saison; 9.000 zum Start."
-    }
+    },
+    "coasters": {
+      "family": "Familienachterbahn",
+      "mine": "Grubenbahn",
+      "wooden": "Holzachterbahn",
+      "mouse": "Wilde Maus",
+      "looping": "Looping-Achterbahn",
+      "inverted": "Hängeachterbahn",
+      "launched": "Katapultachterbahn",
+      "hyper": "Hyper-Achterbahn"
+    },
+    "coastersTitle": "Achterbahnen",
+    "flatTitle": "Fahrgeschäfte",
+    "trackHintLaunch": "Leg die Strecke vom Bahnhof aus, ab {cost} je Stück, bis {top} m hoch, und führ sie zurück in den Bahnhof, um sie zu schließen. Sie hat keinen Kettenlift: eine Abschussstrecke vor den Steigungen schießt den Zug hinauf."
   },
   "ark": {
     "name": "Archenflug",

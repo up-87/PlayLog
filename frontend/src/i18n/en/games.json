@@ -8168,8 +8168,8 @@
   },
   "park": {
     "name": "Thrill Acres",
-    "description": "Build a theme park on open land: lay paths from the gate, put down rides, stalls and flower beds, design roller coasters piece by piece, and keep the guests happy enough to come in crowds.",
-    "keys": "Click to build or pick · drag a path or bulldoze across tiles · R turns · drag the map to move it · wheel or + − zooms · WASD or the arrows pan · Space pauses · Esc puts the tool down",
+    "description": "Build a theme park on open land in pixel art: lay paths from the gate, put down fourteen kinds of flat ride, stalls and flower beds, design roller coasters of eight kinds piece by piece, from a gentle family coaster to a launched looper and a hyper coaster, and keep the guests happy enough to come in crowds.",
+    "keys": "Click to build or pick · drag a path or bulldoze across tiles · R turns · drag the map to move it · wheel or + − zooms in pixel steps · WASD or the arrows pan · Space pauses · Esc puts the tool down",
     "hint": "R turns · wheel zooms · Space pauses",
     "tools": "Tools",
     "tool": {
@@ -8202,7 +8202,15 @@
       "cups": "Spinning cups",
       "bumper": "Bumper cars",
       "ship": "Swinging ship",
-      "tower": "Drop tower"
+      "tower": "Drop tower",
+      "swings": "Chair swing",
+      "ghost": "Ghost house",
+      "slide": "Helter skelter",
+      "octopus": "Octopus",
+      "scrambler": "Scrambler",
+      "sky": "Sky tower",
+      "flipper": "Flipper",
+      "pendulum": "Giant pendulum"
     },
     "stalls": {
       "burger": "Burger stand",
@@ -8234,15 +8242,19 @@
       "up": "Up",
       "down": "Down",
       "chain": "Chain lift",
-      "undo": "Take off the last piece"
+      "undo": "Take off the last piece",
+      "steepUp": "Steep up",
+      "steepDown": "Steep drop",
+      "loop": "Vertical loop (two tiles)",
+      "launch": "Launch track"
     },
-    "trackHint": "Lay the track from the station, {cost} a piece, and bring it back round into the station to close it. Climbs need the chain lift.",
+    "trackHint": "Lay the track from the station, from {cost} a piece, up to {top} m high, and bring it back round into the station to close it. Climbs need the chain lift.",
     "pieceCount": "{n} pieces",
     "excitement": "Excitement",
     "intensity": "Intensity",
     "nausea": "Nausea",
     "test": "Top speed {speed} km/h · drop {drop} m · {g} g",
-    "stalled": "The train does not make it round: add a chain lift or lower the hills.",
+    "stalled": "The train does not make it round: add a chain lift or a launch, lower the hills, or come into the loop faster.",
     "open": "Open",
     "closed": "Closed",
     "broken": "Broken down",
@@ -8274,11 +8286,24 @@
     "lost": "The season is over at {guests} guests and a rating of {rating}.",
     "guide": {
       "goal": "By the end of the level's last season (October), have enough guests in the park and a good enough park rating. The score is what the park is worth.",
-      "how": "Guests come in at the gate at the bottom and walk only on paths. Lay paths with the path tool, dragging across tiles, then put rides and stalls beside them: their door is the path tile next to them (on the side the arrow points to, if there is a path there).\nEach ride has its excitement, intensity and nausea. Guests like rides that suit them, pay its price, and come off happier; if the price is too high for what it gives, they walk past. Stalls feed them and quench their thirst, and toilets are needed too. Litter dropped on the paths makes them unhappy: bins and handymen help. Rides wear and break down; mechanics mend them. Flowers, trees and fountains near paths cheer guests up, and so do entertainers.\nA roller coaster starts as a station three tiles long; lay track piece by piece from its end (turns, climbs, drops) and bring it back to the station level, into its start, to close the loop. Then a test run rates it. Climbs need the chain lift, or the train stalls. Track may cross a path when it runs high enough over it.\nMore and better rides, a good rating and a fair entry fee bring more guests. Wages and running costs are paid at each month's end. You may borrow up to 30,000.",
+      "how": "Guests come in at the gate at the bottom and walk only on paths. Lay paths with the path tool, dragging across tiles, then put rides and stalls beside them: their door is the path tile next to them (on the side the arrow points to, if there is a path there).\nEach ride has its excitement, intensity and nausea. Guests like rides that suit them, pay its price, and come off happier; if the price is too high for what it gives, they walk past. Stalls feed them and quench their thirst, and toilets are needed too. Litter dropped on the paths makes them unhappy: bins and handymen help. Rides wear and break down; mechanics mend them. Flowers, trees and fountains near paths cheer guests up, and so do entertainers.\nThere are eight kinds of roller coaster: a family coaster, a mine train and a wild mouse with its sharp flat turns for the timid; a wooden coaster; a looping coaster and an inverted one, its train hanging under the rail, with vertical loops; a launched coaster with no chain lift but a launch track; and a hyper coaster up to 46 m tall. Each starts as a station three tiles long; lay track piece by piece from its end (turns, climbs, drops, steep ones, loops on the kinds that have them) and bring it back to the station level, into its start, to close the loop. Then a test run rates it. Climbs need the chain lift (or the launch), or the train stalls; a loop needs speed, or the train falls out of it. Track may cross a path when it runs high enough over it.\nMore and better rides, a good rating and a fair entry fee bring more guests. Wages and running costs are paid at each month's end. You may borrow up to 30,000.",
       "easy": "250 guests and a rating of 550 by the end of the first season; 16,000 to start.",
       "medium": "450 guests and a rating of 600 by the end of the second season; 12,000 to start.",
       "hard": "700 guests and a rating of 650 by the end of the second season; 9,000 to start."
-    }
+    },
+    "coasters": {
+      "family": "Family coaster",
+      "mine": "Mine train",
+      "wooden": "Wooden coaster",
+      "mouse": "Wild mouse",
+      "looping": "Looping coaster",
+      "inverted": "Inverted coaster",
+      "launched": "Launched coaster",
+      "hyper": "Hyper coaster"
+    },
+    "coastersTitle": "Roller coasters",
+    "flatTitle": "Rides",
+    "trackHintLaunch": "Lay the track from the station, from {cost} a piece, up to {top} m high, and bring it back round into the station to close it. It has no chain lift: put a launch track before the climbs to hurl the train up."
   },
   "ark": {
     "name": "Ark Runner",

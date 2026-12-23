@@ -1,4 +1,4 @@
-import { dispatch, runTrain } from './coaster'
+import { dispatch, runTrain, seatsOf } from './coaster'
 import {
   type Building, DAY, DIRS, earn, endMonth, findDoors, GOALS, type Guest, goalMet, inPark, isRide, isStall, MONTH_DAYS, monthOf, onMap, type Park, rand, rate,
   RIDES, type RideKind, SCENERY, SEASON, SIZE, type Staff, STALLS, type StallKind, tileIndex,
@@ -128,7 +128,7 @@ export function arrivalRate(park: Park) {
     if (!b.open || b.broken) continue
     if (isRide(b)) {
       pull += b.excitement * (b.kind === 'coaster' ? 1.6 : 1)
-      room += (b.kind === 'coaster' ? 12 : RIDES[b.kind as RideKind].capacity) * 6
+      room += (b.coaster ? seatsOf(b.coaster) : RIDES[b.kind as RideKind].capacity) * 6
     } else pull += 0.6
   }
   const fair = 4 + pull * 0.5
@@ -460,9 +460,10 @@ function runCoaster(park: Park, b: Building) {
   if (train.state === 'loading') {
     train.wait -= STEP
     // Board while the train waits.
-    if (b.riding.length < 12 && b.queue.length) {
+    const seats = seatsOf(coaster)
+    if (b.riding.length < seats && b.queue.length) {
       const before = b.riding.length
-      const take = b.queue.slice(0, 12 - before)
+      const take = b.queue.slice(0, seats - before)
       b.queue = b.queue.slice(take.length)
       for (const id of take) {
         const g = guest(park, id)
@@ -478,7 +479,7 @@ function runCoaster(park: Park, b: Building) {
         b.riding.push(g.id)
       }
     }
-    if (train.wait <= 0 && (b.riding.length >= 12 || train.wait < -8 || (b.riding.length && !b.queue.length))) dispatch(coaster)
+    if (train.wait <= 0 && (b.riding.length >= seats || train.wait < -8 || (b.riding.length && !b.queue.length))) dispatch(coaster)
     else if (train.wait <= 0 && !b.riding.length) train.wait = 0
     return
   }

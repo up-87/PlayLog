@@ -5,13 +5,13 @@ import { sfx } from '../audio'
 import { notForGame, useTouchScreen } from '../controls'
 import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
 import { useFixedLoop } from '../retro/loop'
-import { canAdd, type PieceKind, sample } from './coaster'
-import { clampView, drawPark, fitView, type Preview, project, tileAt, type View } from './draw'
+import { canAdd, COASTER_TYPES, COASTERS, type CoasterType, type LaidKind, pieceCost, piecesOf, sample } from './coaster'
+import { clampView, drawPark, fitView, type Preview, project, thumbnail, tileAt, type View, zoomStep } from './draw'
 import { settle, STEP, stepPark } from './guests'
 import {
   addTrack, borrow, onMap, SIZE, type Building, bulldoze, coasterGround, dayOf, fire, freeArea, GOALS, hire, inPark, isRide, MAX_LOAN, monthOf, newPark, type Park, PATH_COST,
   placePath, placeRide, placeScenery, placeStall, type Refusal, removeBuilding, removeTrack, repay, RIDES, type RideKind, SCENERY, type SceneryKind, SEASON, STAFF,
-  type StaffKind, startCoaster, STALLS, type StallKind, STATION_COST, TRACK_COST, valueOf, yearOf,
+  type StaffKind, startCoaster, STALLS, type StallKind, valueOf, yearOf,
 } from './park'
 
 /**
@@ -29,7 +29,11 @@ const keeper = useGameSave<Park>()
 function load(): Park {
   const saved = keeper.restored
   if (!saved || saved.v !== 1) return newPark(props.seed, props.level)
-  for (const b of saved.buildings) if (b.coaster?.closed) b.coaster.path = sample(b.coaster)
+  for (const b of saved.buildings) {
+    // Parks saved before there were kinds of coaster have steel loopers.
+    if (b.coaster && !b.coaster.type) b.coaster.type = 'looping'
+    if (b.coaster?.closed) b.coaster.path = sample(b.coaster)
+  }
   return saved
 }
 const park = load()
@@ -46,7 +50,7 @@ function save() {
   })
 }
 
-type Tool = 'look' | 'path' | 'bulldoze' | 'coaster' | { ride: RideKind } | { stall: StallKind } | { scenery: SceneryKind }
+type Tool = 'look' | 'path' | 'bulldoze' | { coaster: CoasterType } | { ride: RideKind } | { stall: StallKind } | { scenery: SceneryKind }
 const tool = ref<Tool>('look')
 const menu = ref<'rides' | 'stalls' | 'scenery' | 'staff' | 'money' | 'guests' | null>(null)
 const turn = ref(0)
@@ -54,7 +58,7 @@ const speed = ref(1)
 const selected = ref<number>()
 const refusal = ref<Refusal>()
 let refusalTimer = 0
-const toolKey = (each: Tool) => (typeof each === 'string' ? each : 'ride' in each ? `ride:${each.ride}` : 'stall' in each ? `stall:${each.stall}` : `scenery:${each.scenery}`)
+const toolKey = (each: Tool) => (typeof each === 'string' ? each : 'ride' in each ? `ride:${each.ride}` : 'stall' in each ? `stall:${each.stall}` : 'coaster' in each ? `coaster:${each.coaster}` : `scenery:${each.scenery}`)
 
 /** The figures shown, copied from the park a few times a second. */
 const hud = reactive({ cash: park.cash, guests: 0, rating: park.rating, month: 0, day: 1, year: 1, loan: park.loan, fee: park.entryFee, tick: 0 })
@@ -111,15 +115,19 @@ function resize() {
   const c = canvas.value
   if (!el || !c) return
   const rect = el.getBoundingClientRect()
-  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  const dpr = Math.min(3, window.devicePixelRatio || 1)
   c.width = Math.round(rect.width * dpr)
   c.height = Math.round(rect.height * dpr)
   const fresh = view.width === 800 && view.height === 500
+  if (fresh) view = fitView(rect.width, rect.height, dpr)
   view.width = rect.width
   view.height = rect.height
-  if (fresh) view = fitView(rect.width, rect.height)
+  if (view.dpr !== dpr) {
+    view.want = (view.want * view.dpr) / dpr
+    view.dpr = dpr
+    clampView(view)
+  }
   ctx = c.getContext('2d')
-  ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
 }
 let observer: ResizeObserver | undefined
 onMounted(() => {
@@ -141,12 +149,10 @@ const buildingCoaster = computed(() => {
 
 function footprint(x: number, y: number): { x: number; y: number; w: number; d: number } | undefined {
   const each = tool.value
-  if (typeof each === 'string') {
-    if (each === 'coaster') {
-      const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][turn.value]!
-      return { x: Math.min(x, x + dx! * 2), y: Math.min(y, y + dy! * 2), w: dx ? 3 : 1, d: dy ? 3 : 1 }
-    }
-    return each === 'look' ? undefined : { x, y, w: 1, d: 1 }
+  if (typeof each === 'string') return each === 'look' ? undefined : { x, y, w: 1, d: 1 }
+  if ('coaster' in each) {
+    const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][turn.value]!
+    return { x: Math.min(x, x + dx! * 2), y: Math.min(y, y + dy! * 2), w: dx ? 3 : 1, d: dy ? 3 : 1 }
   }
   if ('ride' in each) {
     const spec = RIDES[each.ride]
@@ -164,14 +170,13 @@ function previewAt(): Preview | undefined {
   for (let j = area.y; j < area.y + area.d; j++) for (let i = area.x; i < area.x + area.w; i++) tiles.push({ x: i, y: j })
   let ok = true
   const each = tool.value
-  if (typeof each !== 'string' && ('ride' in each || 'stall' in each)) ok = !freeArea(park, area.x, area.y, area.w, area.d)
-  if (each === 'coaster') ok = !freeArea(park, area.x, area.y, area.w, area.d)
+  if (typeof each !== 'string' && ('ride' in each || 'stall' in each || 'coaster' in each)) ok = !freeArea(park, area.x, area.y, area.w, area.d)
   return { tiles, ok }
 }
 
 function draw() {
   if (!ctx) return
-  drawPark(ctx, { park, view, time: (performance.now() - started) / 1000, preview: previewAt(), selected: selected.value, building: buildingCoaster.value, thoughts: view.zoom > 0.7 })
+  drawPark(ctx, { park, view, time: (performance.now() - started) / 1000, preview: previewAt(), selected: selected.value, building: buildingCoaster.value, thoughts: view.zoom * view.dpr >= 1 })
 }
 useFixedLoop(frameStep, draw, computed(() => paused.value))
 
@@ -197,7 +202,7 @@ function down(event: PointerEvent) {
   hover = tileAt(view, x, y)
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()]
-    pinch = { d: Math.hypot(a!.x - b!.x, a!.y - b!.y), zoom: view.zoom }
+    pinch = { d: Math.hypot(a!.x - b!.x, a!.y - b!.y), zoom: view.want }
     painting = false
     return
   }
@@ -214,7 +219,7 @@ function move(event: PointerEvent) {
   pointers.set(event.pointerId, { x, y })
   if (pinch && pointers.size === 2) {
     const [a, b] = [...pointers.values()]
-    view.zoom = pinch.zoom * (Math.hypot(a!.x - b!.x, a!.y - b!.y) / pinch.d)
+    view.want = pinch.zoom * (Math.hypot(a!.x - b!.x, a!.y - b!.y) / pinch.d)
     view.x -= (x - before.x) / 2 / view.zoom
     view.y -= (y - before.y) / 2 / view.zoom
     clampView(view)
@@ -260,7 +265,7 @@ function wheel(event: WheelEvent) {
   event.preventDefault()
   const [x, y] = local(event)
   const before = tileAt(view, x, y)
-  view.zoom *= Math.exp(-Math.max(-200, Math.min(200, event.deltaY)) * 0.0025)
+  view.want *= Math.exp(-Math.max(-200, Math.min(200, event.deltaY)) * 0.004)
   clampView(view)
   const [ax, ay] = project(view, before[0] + 0.5, before[1] + 0.5)
   view.x += (ax - x) / view.zoom
@@ -292,12 +297,12 @@ function act(x: number, y: number) {
   let result: unknown
   if (each === 'path') result = placePath(park, x, y)
   else if (each === 'bulldoze') result = bulldoze(park, x, y) ? undefined : 'none'
-  else if (each === 'coaster') {
+  else if ('coaster' in each) {
     const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][turn.value]!
     // Started from the end the arrow points away from.
     const sx = dx! < 0 || dy! < 0 ? area!.x + area!.w - 1 : area!.x
     const sy = dx! < 0 || dy! < 0 ? area!.y + area!.d - 1 : area!.y
-    result = startCoaster(park, sx, sy, turn.value)
+    result = startCoaster(park, sx, sy, turn.value, each.coaster)
     if (typeof result === 'object') {
       selected.value = (result as Building).id
       tool.value = 'look'
@@ -330,8 +335,8 @@ function onKey(event: KeyboardEvent) {
   else if (key === 'arrowright' || key === 'd') view.x += pan
   else if (key === 'arrowup' || key === 'w') view.y -= pan
   else if (key === 'arrowdown' || key === 's') view.y += pan
-  else if (key === '+' || key === '=') view.zoom *= 1.15
-  else if (key === '-') view.zoom /= 1.15
+  else if (key === '+' || key === '=') zoomStep(view, 1)
+  else if (key === '-') zoomStep(view, -1)
   else if (key === ' ') speed.value = speed.value ? 0 : 1
   else return
   clampView(view)
@@ -341,13 +346,15 @@ function onKey(event: KeyboardEvent) {
 
 // ── Panels ──
 
-const RIDE_ICON: Record<RideKind | 'coaster', string> = { carousel: '🎠', wheel: '🎡', cups: '☕', bumper: '🚗', ship: '⛵', tower: '🗼', coaster: '🎢' }
 const STALL_ICON: Record<StallKind, string> = { burger: '🍔', drinks: '🥤', icecream: '🍦', balloons: '🎈', toilets: '🚻' }
 const SCENERY_ICON: Record<SceneryKind, string> = { tree: '🌳', pine: '🌲', flowers: '🌷', bench: '🪑', bin: '🗑️', lamp: '💡', fountain: '⛲', hedge: '🟩' }
 const STAFF_ICON: Record<StaffKind, string> = { handyman: '🧹', mechanic: '🔧', entertainer: '🤡' }
-const PIECE_ICON: Record<Exclude<PieceKind, 'station'>, string> = { straight: '⬆️', left: '↰', right: '↱', up: '⤴️', down: '⤵️' }
-const PIECES: Exclude<PieceKind, 'station'>[] = ['left', 'straight', 'right', 'up', 'down']
+const PIECE_ICON: Record<LaidKind, string> = { straight: '⬆️', left: '↰', right: '↱', up: '↗️', down: '↘️', steepUp: '⏫', steepDown: '⏬', loop: '➰', launch: '🚀' }
 const chain = ref(true)
+/** The flat rides, cheapest first. */
+const FLAT = (Object.keys(RIDES) as RideKind[]).sort((a, b) => RIDES[a].cost - RIDES[b].cost)
+const picture = (what: Parameters<typeof thumbnail>[0]) => thumbnail(what)
+const pictureOf = (b: Building) => (b.coaster ? picture({ coaster: b.coaster.type }) : b.kind in RIDES ? picture({ ride: b.kind as RideKind }) : picture({ stall: b.kind as StallKind }))
 
 const chosen = computed(() => {
   void hud.tick
@@ -365,13 +372,13 @@ function toggleMenu(which: NonNullable<typeof menu.value>) {
 }
 const isTool = (each: Tool) => toolKey(each) === toolKey(tool.value)
 
-function lay(kind: Exclude<PieceKind, 'station'>) {
+function lay(kind: LaidKind) {
   const b = buildingCoaster.value
   if (!b) return
-  if (addTrack(park, b, kind, chain.value && kind === 'up')) {
+  if (addTrack(park, b, kind, chain.value)) {
     sfx(b.coaster!.closed ? (b.coaster!.test?.ok ? 'win' : 'wrong') : 'place')
     if (b.coaster!.closed && b.coaster!.test?.ok) b.open = true
-  } else refuse(park.cash < TRACK_COST ? 'cash' : 'blocked')
+  } else refuse(park.cash < pieceCost(b.coaster!.type, kind) ? 'cash' : 'blocked')
   copyHud()
 }
 function unlay() {
@@ -384,7 +391,7 @@ const canLay = computed(() => {
   const b = buildingCoaster.value
   if (!b) return {} as Record<string, boolean>
   const ground = coasterGround(park, b)
-  return Object.fromEntries(PIECES.map(kind => [kind, canAdd(b.coaster!, kind, ground)]))
+  return Object.fromEntries(piecesOf(b.coaster!.type).map(kind => [kind, canAdd(b.coaster!, kind, ground)]))
 })
 function setPrice(b: Building, change: number) {
   b.price = Math.max(0, Math.min(20, b.price + change))
@@ -436,8 +443,7 @@ const mood = computed(() => {
     thoughts: [...thoughts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
   }
 })
-const rideName = (b: Building) => (b.kind === 'coaster' ? t('games.park.coaster') : b.kind in RIDES ? t(`games.park.rides.${b.kind}`) : t(`games.park.stalls.${b.kind}`))
-const rideIcon = (b: Building) => (b.kind in STALLS ? STALL_ICON[b.kind as StallKind] : RIDE_ICON[b.kind as RideKind | 'coaster'])
+const rideName = (b: Building) => (b.coaster ? t(`games.park.coasters.${b.coaster.type}`) : b.kind in RIDES ? t(`games.park.rides.${b.kind}`) : t(`games.park.stalls.${b.kind}`))
 const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
 </script>
 
@@ -480,17 +486,18 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
       <!-- A ride, a stall, or a coaster being built -->
       <div v-if="chosen" class="absolute left-1 top-1 w-60 max-w-[85%] border-2 border-foreground bg-card p-2 text-xs shadow-[3px_3px_0_var(--hard-shadow)]" data-chosen>
         <div class="flex items-center gap-1 font-bold">
-          <span class="text-lg">{{ rideIcon(chosen) }}</span>
+          <img v-if="pictureOf(chosen)" :src="pictureOf(chosen)" alt="" class="h-8 w-10 object-contain" />
           <span>{{ rideName(chosen) }}</span>
           <button type="button" class="ml-auto px-1" :aria-label="t('games.park.close')" @click="selected = undefined">✕</button>
         </div>
         <template v-if="buildingCoaster">
-          <p class="my-1 text-muted-foreground">{{ t('games.park.trackHint', { cost: TRACK_COST }) }}</p>
+          <p class="my-1 text-muted-foreground">{{ t(COASTERS[chosen.coaster!.type].chain ? 'games.park.trackHint' : 'games.park.trackHintLaunch', { cost: COASTERS[chosen.coaster!.type].track, top: COASTERS[chosen.coaster!.type].maxH }) }}</p>
           <div class="grid grid-cols-5 gap-1" data-pieces>
-            <button v-for="kind in PIECES" :key="kind" type="button" class="border-2 py-1 text-base disabled:opacity-30" :class="canLay[kind] ? 'border-foreground/60 bg-background' : 'border-foreground/20'" :disabled="!canLay[kind]" v-tooltip="t(`games.park.pieces.${kind}`)" :aria-label="t(`games.park.pieces.${kind}`)" :data-piece="kind" @click="lay(kind)">{{ PIECE_ICON[kind] }}</button>
+            <button v-for="kind in piecesOf(chosen.coaster!.type)" :key="kind" type="button" class="border-2 py-1 text-base disabled:opacity-30" :class="canLay[kind] ? 'border-foreground/60 bg-background' : 'border-foreground/20'" :disabled="!canLay[kind]" v-tooltip="`${t(`games.park.pieces.${kind}`)} · ${money(pieceCost(chosen.coaster!.type, kind))}`" :aria-label="t(`games.park.pieces.${kind}`)" :data-piece="kind" @click="lay(kind)">{{ PIECE_ICON[kind] }}</button>
           </div>
           <div class="mt-1 flex gap-1">
-            <button type="button" class="flex-1 border-2 px-1 py-0.5 font-bold" :class="chain ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30'" data-chain @click="chain = !chain">⛓️ {{ t('games.park.pieces.chain') }}</button>
+            <button v-if="COASTERS[chosen.coaster!.type].chain" type="button" class="flex-1 border-2 px-1 py-0.5 font-bold" :class="chain ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30'" data-chain @click="chain = !chain">⛓️ {{ t('games.park.pieces.chain') }}</button>
+            <span v-else class="flex-1" />
             <button type="button" class="border-2 border-foreground/40 px-2 py-0.5" v-tooltip="t('games.park.pieces.undo')" :aria-label="t('games.park.pieces.undo')" data-undo @click="unlay">⌫</button>
           </div>
           <p class="mb-0 mt-1 text-muted-foreground">{{ t('games.park.pieceCount', { n: chosen.coaster!.pieces.length }) }}</p>
@@ -528,18 +535,28 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
       </div>
 
       <!-- Menus -->
-      <div v-if="menu" class="absolute bottom-1 left-1 right-1 max-h-[70%] overflow-y-auto border-2 border-foreground bg-card p-2 text-xs shadow-[3px_3px_0_var(--hard-shadow)] sm:right-auto sm:w-80" :data-menu="menu">
-        <div v-if="menu === 'rides'" class="grid grid-cols-2 gap-1">
-          <button type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool('coaster') ? 'border-foreground bg-primary/20' : 'border-foreground/30'" data-build="coaster" @click="pick('coaster')">
-            <span class="text-xl">🎢</span><span><b>{{ t('games.park.coaster') }}</b><br><span class="font-mono">{{ money(STATION_COST) }}+</span></span>
-          </button>
-          <button v-for="(spec, kind) in RIDES" :key="kind" type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool({ ride: kind }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" :data-build="kind" @click="pick({ ride: kind })">
-            <span class="text-xl">{{ RIDE_ICON[kind] }}</span><span><b>{{ t(`games.park.rides.${kind}`) }}</b><br><span class="font-mono">{{ money(spec.cost) }} · {{ spec.w }}×{{ spec.d }}</span></span>
-          </button>
+      <div v-if="menu" class="absolute bottom-1 left-1 right-1 max-h-[70%] overflow-y-auto border-2 border-foreground bg-card p-2 text-xs shadow-[3px_3px_0_var(--hard-shadow)] sm:right-auto sm:w-[30rem]" :data-menu="menu">
+        <div v-if="menu === 'rides'" class="grid gap-1">
+          <b>{{ t('games.park.coastersTitle') }}</b>
+          <div class="grid grid-cols-2 gap-1">
+            <button v-for="type in COASTER_TYPES" :key="type" type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool({ coaster: type }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" :data-build="`coaster:${type}`" @click="pick({ coaster: type })">
+              <img :src="picture({ coaster: type })" alt="" class="h-10 w-14 shrink-0 object-contain" />
+              <span class="min-w-0 break-words leading-tight"><b>{{ t(`games.park.coasters.${type}`) }}</b><br><span class="font-mono">{{ money(COASTERS[type].station) }}+ · {{ COASTERS[type].maxH }} m</span><br><span class="text-[10px]">{{ COASTERS[type].extra.map(k => PIECE_ICON[k]).join(' ') }}</span></span>
+            </button>
+          </div>
+          <b>{{ t('games.park.flatTitle') }}</b>
+          <div class="grid grid-cols-2 gap-1">
+            <button v-for="kind in FLAT" :key="kind" type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool({ ride: kind }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" :data-build="kind" @click="pick({ ride: kind })">
+              <img :src="picture({ ride: kind })" alt="" class="h-10 w-12 shrink-0 object-contain" />
+              <span class="min-w-0 break-words leading-tight"><b>{{ t(`games.park.rides.${kind}`) }}</b><br><span class="font-mono">{{ money(RIDES[kind].cost) }} · {{ RIDES[kind].w }}×{{ RIDES[kind].d }}</span></span>
+            </button>
+          </div>
         </div>
         <div v-else-if="menu === 'stalls'" class="grid grid-cols-2 gap-1">
           <button v-for="(spec, kind) in STALLS" :key="kind" type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool({ stall: kind }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" :data-build="kind" @click="pick({ stall: kind })">
-            <span class="text-xl">{{ STALL_ICON[kind] }}</span><span><b>{{ t(`games.park.stalls.${kind}`) }}</b><br><span class="font-mono">{{ money(spec.cost) }}</span></span>
+            <img v-if="picture({ stall: kind })" :src="picture({ stall: kind })" alt="" class="h-9 w-8 shrink-0 object-contain" />
+            <span v-else class="text-xl">{{ STALL_ICON[kind] }}</span>
+            <span><b>{{ t(`games.park.stalls.${kind}`) }}</b><br><span class="font-mono">{{ money(spec.cost) }}</span></span>
           </button>
         </div>
         <div v-else-if="menu === 'scenery'" class="grid grid-cols-4 gap-1">
@@ -595,7 +612,7 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
     <div class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t('games.park.tools')">
       <button type="button" class="tool" :class="{ on: tool === 'look' }" v-tooltip="t('games.park.tool.look')" :aria-label="t('games.park.tool.look')" data-tool="look" @click="pick('look')">👆</button>
       <button type="button" class="tool" :class="{ on: tool === 'path' }" v-tooltip="t('games.park.tool.path', { cost: PATH_COST })" :aria-label="t('games.park.tool.path', { cost: PATH_COST })" data-tool="path" @click="pick('path')">🟫</button>
-      <button type="button" class="tool" :class="{ on: menu === 'rides' || isTool('coaster') || (typeof tool !== 'string' && 'ride' in tool) }" v-tooltip="t('games.park.tool.rides')" :aria-label="t('games.park.tool.rides')" data-tool="rides" @click="toggleMenu('rides')">🎡</button>
+      <button type="button" class="tool" :class="{ on: menu === 'rides' || (typeof tool !== 'string' && ('ride' in tool || 'coaster' in tool)) }" v-tooltip="t('games.park.tool.rides')" :aria-label="t('games.park.tool.rides')" data-tool="rides" @click="toggleMenu('rides')">🎡</button>
       <button type="button" class="tool" :class="{ on: menu === 'stalls' || (typeof tool !== 'string' && 'stall' in tool) }" v-tooltip="t('games.park.tool.stalls')" :aria-label="t('games.park.tool.stalls')" data-tool="stalls" @click="toggleMenu('stalls')">🍔</button>
       <button type="button" class="tool" :class="{ on: menu === 'scenery' || (typeof tool !== 'string' && 'scenery' in tool) }" v-tooltip="t('games.park.tool.scenery')" :aria-label="t('games.park.tool.scenery')" data-tool="scenery" @click="toggleMenu('scenery')">🌷</button>
       <button type="button" class="tool" :class="{ on: tool === 'bulldoze' }" v-tooltip="t('games.park.tool.bulldoze')" :aria-label="t('games.park.tool.bulldoze')" data-tool="bulldoze" @click="pick('bulldoze')">💥</button>

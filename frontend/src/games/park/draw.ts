@@ -1,52 +1,612 @@
-import { at, endOf, sample } from './coaster'
-import { type Building, type Guest, onMap, type Park, RIDES, type RideKind, SIZE, STAFF, type Staff, STALLS, type StallKind, tileIndex } from './park'
+import { addPiece, at, type Coaster, COASTERS, type CoasterType, endOf, type LaidKind, newCoaster, type Sample, sample } from './coaster'
+import { type Building, type Guest, onMap, type Park, RIDES, type RideKind, type Scenery, SIZE, STAFF, type Staff, STALLS, type StallKind, tileIndex } from './park'
+import { box, bubble, cyl, disc, face, flag, HH, HW, P, pen, person, pole, rider, seg, shadow, THOUGHT_ICON, top, ZPX } from './paint'
+import { css, dot, ellipse, ellipseShade, line, mix, Pixels, poly, polyBlend, rect, rgb, shade } from './pixels'
+import { diamond, drawRide, drawStall, type Rider } from './ridedraw'
 
 /**
- * Thrill Acres drawn on a 2D canvas, the land seen from above at an angle: tiles as diamonds,
- * everything on them in boxes, discs and lines, painted back to front, rides turning while they run.
+ * Thrill Acres in pixel art: the land seen from above at an angle, painted pixel by pixel into a
+ * small picture and blown up on the screen without smoothing. The grass, paths and water are
+ * painted once and kept; trees, rides, coasters and people are painted over them each frame from
+ * the back to the front, the rides turning, the trains running, the guests walking.
  */
 
-const HW = 16
-const HH = 8
-/** Screen pixels to a metre up, at zoom 1. */
-const ZPX = 4.2
+// ── The view ─────────────────────────────────────────────────────────────────
 
-export type View = { x: number; y: number; zoom: number; width: number; height: number }
+/**
+ * Where the camera is ([x], [y]: the world's pixel at the centre), how big a pixel is on the screen
+ * ([zoom], in CSS pixels; [want] is where the wheel or pinch has got to), and the screen's size.
+ */
+export type View = { x: number; y: number; zoom: number; want: number; width: number; height: number; dpr: number }
 
-export function fitView(width: number, height: number): View {
-  const zoom = Math.max(0.5, Math.min(2.5, Math.min(width / (SIZE * HW * 2 * 0.95), height / (SIZE * HH * 2 * 0.95))))
-  return { x: 0, y: SIZE * HH, zoom, width, height }
+/** Screen pixels to a picture pixel: whole numbers, so the pixels stay square and sharp, and two below one. */
+const LEVELS = [0.5, 0.75, 1, 2, 3, 4, 5, 6]
+
+export function fitView(width: number, height: number, dpr = 1): View {
+  const level = Math.max(1, Math.round(dpr))
+  // Over the land just inside the gate.
+  const v: View = { x: -SIZE * HW * 0.2, y: SIZE * HH * 1.45, zoom: level / dpr, want: level / dpr, width, height, dpr }
+  clampView(v)
+  return v
 }
 
 export function project(v: View, x: number, y: number, z = 0): [number, number] {
   return [v.width / 2 + ((x - y) * HW - v.x) * v.zoom, v.height / 2 + ((x + y) * HH - z * ZPX - v.y) * v.zoom]
 }
 
-/** The tile under a point on the canvas. */
+/** The tile under a point on the screen. */
 export function tileAt(v: View, sx: number, sy: number): [number, number] {
   const wx = (sx - v.width / 2) / v.zoom + v.x
   const wy = (sy - v.height / 2) / v.zoom + v.y
   return [Math.floor((wx / HW + wy / HH) / 2), Math.floor((wy / HH - wx / HW) / 2)]
 }
 
-/** Keeps the camera over the park. */
+/** Keeps the camera over the park, and the zoom on a whole step. */
 export function clampView(v: View) {
-  v.zoom = Math.max(0.5, Math.min(3, v.zoom))
+  const lo = LEVELS[0]! / v.dpr
+  const hi = LEVELS.at(-1)! / v.dpr
+  v.want = Math.max(lo, Math.min(hi, v.want))
+  const want = v.want * v.dpr
+  let best = LEVELS[0]!
+  for (const level of LEVELS) if (Math.abs(Math.log(level / want)) < Math.abs(Math.log(best / want))) best = level
+  v.zoom = best / v.dpr
   v.x = Math.max(-SIZE * HW, Math.min(SIZE * HW, v.x))
   v.y = Math.max(0, Math.min(SIZE * HH * 2, v.y))
 }
 
-const shades = new Map<string, string>()
-function shade(hex: string, f: number): string {
-  const key = hex + f
-  let out = shades.get(key)
-  if (out) return out
-  const n = parseInt(hex.slice(1), 16)
-  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)))
-  out = `rgb(${c((n >> 16) & 255)},${c((n >> 8) & 255)},${c(n & 255)})`
-  shades.set(key, out)
-  return out
+/** One zoom step in or out. */
+export function zoomStep(v: View, by: number) {
+  const level = v.zoom * v.dpr
+  const i = LEVELS.findIndex(l => Math.abs(l - level) < 1e-6)
+  const next = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, (i < 0 ? 3 : i) + by))]!
+  v.want = next / v.dpr
+  clampView(v)
 }
+
+// ── Noise ────────────────────────────────────────────────────────────────────
+
+function hash(x: number, y: number): number {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+function smooth(x: number, y: number): number {
+  const ix = Math.floor(x)
+  const iy = Math.floor(y)
+  const fx = x - ix
+  const fy = y - iy
+  const u = fx * fx * (3 - 2 * fx)
+  const w = fy * fy * (3 - 2 * fy)
+  const a = hash(ix, iy)
+  const b = hash(ix + 1, iy)
+  const c = hash(ix, iy + 1)
+  const d = hash(ix + 1, iy + 1)
+  return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w
+}
+
+// ── The ground, painted once ─────────────────────────────────────────────────
+
+const MARGIN = 220
+const GX0 = -SIZE * HW - MARGIN
+const GY0 = -MARGIN
+const GW = SIZE * HW * 2 + MARGIN * 2
+const GH = SIZE * HH * 2 + MARGIN * 2
+const ground = new Pixels()
+let groundKey = ''
+
+const GRASS = [0x4c9a3a, 0x56a640, 0x60b046, 0x6aba4c, 0x48903a].map(rgb)
+const WILD = [0x3e8030, 0x468a36, 0x3a7a2e, 0x50923a].map(rgb)
+const PAVING = [0xcdb894, 0xc4ae88, 0xd6c29e, 0xbfa880].map(rgb)
+const GROUT = rgb(0x9c8866)
+const KERB = rgb(0xe8e0cc)
+const KERB_DARK = rgb(0x8a8070)
+const WATER = [0x2a6ec0, 0x3078c8, 0x3a86d4].map(rgb)
+const FOAM = rgb(0xbfe4ff)
+const BANK = rgb(0x6a5032)
+const OUTSIDE = WILD[0]!
+
+/** The tile, with its fraction, that a world pixel lies on. */
+function tileOfPixel(ax: number, ay: number): [number, number] {
+  return [(ax / HW + ay / HH) / 2, (ay / HH - ax / HW) / 2]
+}
+
+function paintGround(park: Park) {
+  ground.resize(GW, GH)
+  const d = ground.data
+  const tileOf = (x: number, y: number) => (onMap(x, y) ? park.tiles[tileIndex(x, y)]! : 'outside')
+  for (let gy = 0; gy < GH; gy++) {
+    for (let gx = 0; gx < GW; gx++) {
+      const ax = gx + GX0
+      const ay = gy + GY0
+      const [tx, ty] = tileOfPixel(ax + 0.5, ay + 0.5)
+      const ix = Math.floor(tx)
+      const iy = Math.floor(ty)
+      const fx = tx - ix
+      const fy = ty - iy
+      const tile = tileOf(ix, iy)
+      const n = smooth(ax / 22, ay / 11) * 0.7 + hash(ax, ay) * 0.3
+      let c: number
+      if (tile === 'outside') c = WILD[Math.min(3, Math.floor(n * 4.2))]!
+      else if (tile === 'grass') {
+        c = GRASS[Math.min(4, Math.floor(n * 4.6))]!
+        // Tufts: a dark blade here and there, a light one.
+        if (hash(ax * 3, ay * 7) > 0.985) c = rgb(0x3a7a2a)
+        else if (hash(ax * 3, ay * 7 + 1) > 0.992) c = rgb(0x8ad05a)
+      } else if (tile === 'path') {
+        // Paving stones, a third of a tile each way, grout between, kerbs where the path stops.
+        const sx = Math.floor(fx * 3)
+        const sy = Math.floor(fy * 3)
+        c = PAVING[Math.floor(hash(ix * 3 + sx, iy * 3 + sy) * 4)]!
+        const gxEdge = Math.abs(fx * 3 - Math.round(fx * 3)) < 0.06
+        const gyEdge = Math.abs(fy * 3 - Math.round(fy * 3)) < 0.12
+        if (gxEdge || gyEdge) c = GROUT
+        if (hash(ax, ay) > 0.93) c = shade(c, 0.93)
+        const edge = 0.07
+        if (fy < edge && tileOf(ix, iy - 1) !== 'path') c = KERB
+        if (fx < edge && tileOf(ix - 1, iy) !== 'path') c = KERB
+        if (fy > 1 - edge && tileOf(ix, iy + 1) !== 'path') c = KERB_DARK
+        if (fx > 1 - edge && tileOf(ix + 1, iy) !== 'path') c = KERB_DARK
+      } else {
+        const wave = Math.sin(ax * 0.18 + ay * 0.5 + smooth(ax / 30, ay / 15) * 6)
+        c = WATER[wave > 0.75 ? 2 : wave > -0.2 ? 1 : 0]!
+        const land = (x: number, y: number) => tileOf(x, y) !== 'water'
+        // Banks of earth at the far edges, foam at the near ones.
+        const backY = fy < 0.12 && land(ix, iy - 1)
+        const backX = fx < 0.12 && land(ix - 1, iy)
+        if (backY || backX) c = (backY && fy < 0.05) || (backX && fx < 0.05) ? shade(BANK, 1.25) : BANK
+        else if ((fy > 0.9 && land(ix, iy + 1)) || (fx > 0.9 && land(ix + 1, iy))) c = FOAM
+      }
+      d[gy * GW + gx] = c
+    }
+  }
+  // Woods round the park, and its fence.
+  const old = { px: pen.px, ox: pen.ox, oy: pen.oy, time: pen.time }
+  pen.px = ground
+  pen.ox = GX0
+  pen.oy = GY0
+  pen.time = 0
+  const items: Item[] = []
+  for (let y = -8; y < SIZE + 8; y++) for (let x = -8; x < SIZE + 8; x++) {
+    if (onMap(x, y) || hash(x * 5 + 1, y * 3 + 2) < 0.55) continue
+    const tx = x + 0.2 + hash(x, y + 9) * 0.6
+    const ty = y + 0.2 + hash(x + 9, y) * 0.6
+    const k = Math.floor(hash(x + 3, y + 5) * 1000)
+    items.push({ depth: tx + ty, draw: () => (k % 3 ? leafyTree(tx, ty, k, false) : pineTree(tx, ty, k)) })
+  }
+  const wood = rgb(0x8a5a30)
+  const gate = park.entrance
+  for (let k = 0; k < SIZE * 2; k++) {
+    const u = k / 2
+    items.push({ depth: u - 0.5, draw: () => fence(u, 0, u + 0.5, 0, wood) })
+    items.push({ depth: u - 0.5, draw: () => fence(0, u, 0, u + 0.5, wood) })
+    if (!(u >= gate.x - 0.5 && u <= gate.x + 1)) items.push({ depth: u + SIZE, draw: () => fence(u, SIZE, u + 0.5, SIZE, wood) })
+    items.push({ depth: u + SIZE, draw: () => fence(SIZE, u, SIZE, u + 0.5, wood) })
+  }
+  items.sort((a, b) => a.depth - b.depth)
+  for (const item of items) item.draw()
+  Object.assign(pen, old)
+}
+
+function fence(x0: number, y0: number, x1: number, y1: number, c: number) {
+  pole(x0, y0, 0, 1.1, shade(c, 0.8), 2)
+  seg(x0, y0, 0.9, x1, y1, 0.9, c)
+  seg(x0, y0, 0.45, x1, y1, 0.45, shade(c, 0.85))
+}
+
+function groundKeyOf(park: Park) {
+  let h = 0
+  for (let k = 0; k < park.tiles.length; k++) h = (Math.imul(h, 31) + park.tiles[k]!.charCodeAt(0) * (k + 1)) | 0
+  return `${park.seed}:${h}`
+}
+
+// ── Trees and the rest of the scenery ────────────────────────────────────────
+
+function leafyTree(x: number, y: number, k: number, sway = true) {
+  const px = pen.px
+  shadow(x + 0.15, y + 0.15, 0.36, 0.74)
+  pole(x, y, 0, 2.4, rgb(0x6b4426), 2)
+  const wob = sway ? Math.round(Math.sin(pen.time * 1.3 + k) * 0.7) : 0
+  const greens = k % 4 === 0 ? [0x2e6e2a, 0x3e8a35, 0x5aa84a, 0x86c862] : k % 4 === 1 ? [0x3a6e22, 0x4e8a2a, 0x6aa83a, 0x9ac85a] : [0x2a6a3a, 0x3a8448, 0x52a05a, 0x7ec07a]
+  const [sx, sy] = P(x, y, 4.2)
+  const big = 8 + (k % 3)
+  ellipse(px, sx + wob, sy + 2, big, big * 0.8, rgb(greens[0]!))
+  ellipse(px, sx - 2 + wob, sy, big - 2, big * 0.7, rgb(greens[1]!))
+  ellipse(px, sx - 3 + wob, sy - 2, big - 5, big * 0.5, rgb(greens[2]!))
+  for (let n = 0; n < 9; n++) {
+    const a = hash(k, n)
+    const b = hash(n, k)
+    dot(px, sx - big + 2 + a * (big * 1.6) + wob, sy - big * 0.6 + b * big * 1.1, rgb(n % 3 ? greens[3]! : greens[0]!))
+  }
+}
+
+function pineTree(x: number, y: number, k: number) {
+  const px = pen.px
+  shadow(x + 0.12, y + 0.12, 0.3, 0.74)
+  pole(x, y, 0, 1.4, rgb(0x5a3a20), 2)
+  const tall = 1 + (k % 3) * 0.12
+  for (let t = 0; t < 3; t++) {
+    const [ax, ay] = P(x, y, (2.6 + t * 1.7 + 2.1) * tall)
+    const [, by] = P(x, y, (0.9 + t * 1.7) * tall)
+    const half = 9 - t * 2
+    poly(px, [ax, ay, ax - half, by, ax, by + 2], rgb(0x3a8040))
+    poly(px, [ax, ay, ax + half, by, ax, by + 2], rgb(0x245a2c))
+    dot(px, ax - 2, by - 2, rgb(0x5aa05a))
+  }
+}
+
+function drawScenery(s: Scenery) {
+  const cx = s.x + 0.5
+  const cy = s.y + 0.5
+  const px = pen.px
+  switch (s.kind) {
+    case 'tree':
+      leafyTree(cx, cy, s.id)
+      break
+    case 'pine':
+      pineTree(cx, cy, s.id)
+      break
+    case 'flowers': {
+      top(s.x + 0.12, s.y + 0.12, s.x + 0.88, s.y + 0.88, 0.05, rgb(0x6a4a2a))
+      top(s.x + 0.18, s.y + 0.18, s.x + 0.82, s.y + 0.82, 0.06, rgb(0x7a5632))
+      const colors = [0xff6b9a, 0xffd23f, 0xffffff, 0x9b7bff, 0xff7a3a].map(rgb)
+      for (let k = 0; k < 14; k++) {
+        const [sx, sy] = P(s.x + 0.22 + hash(s.id, k) * 0.56, s.y + 0.22 + hash(k, s.id) * 0.56, 0.1)
+        dot(px, sx, sy, rgb(0x3a8a2a))
+        dot(px, sx, sy - 1, rgb(0x3a8a2a))
+        const c = colors[(s.id + k) % colors.length]!
+        dot(px, sx, sy - 2, c)
+        dot(px, sx - 1, sy - 2, shade(c, 0.85))
+        dot(px, sx + 1, sy - 2, shade(c, 0.85))
+        dot(px, sx, sy - 3, shade(c, 1.15))
+      }
+      break
+    }
+    case 'bench': {
+      const wood = rgb(0xa8743a)
+      pole(cx - 0.25, cy - 0.05, 0, 0.5, rgb(0x3a3a42))
+      pole(cx + 0.25, cy - 0.05, 0, 0.5, rgb(0x3a3a42))
+      box(cx - 0.3, cy - 0.12, cx + 0.3, cy + 0.1, 0.45, 0.6, wood, false)
+      box(cx - 0.3, cy - 0.14, cx + 0.3, cy - 0.08, 0.6, 1.15, shade(wood, 0.9), false)
+      break
+    }
+    case 'bin':
+      cyl(cx + 0.3, cy + 0.3, 0.1, 0, 0.9, rgb(0x4a6a4a))
+      disc(cx + 0.3, cy + 0.3, 0.11, 0.95, rgb(0x2a3a2a))
+      break
+    case 'lamp': {
+      pole(cx + 0.3, cy - 0.3, 0, 3.4, rgb(0x2a2e36), 1)
+      const [sx, sy] = P(cx + 0.3, cy - 0.3, 3.6)
+      rect(px, sx - 1, sy - 2, 3, 3, rgb(0xfff0b0))
+      rect(px, sx - 2, sy - 3, 5, 1, rgb(0x2a2e36))
+      dot(px, sx, sy + 1, rgb(0x2a2e36))
+      break
+    }
+    case 'fountain': {
+      cyl(cx, cy, 0.44, 0, 0.5, rgb(0xc0c4cc))
+      disc(cx, cy, 0.36, 0.5, rgb(0x4a98e0))
+      const [wx, wy] = P(cx, cy, 0.5)
+      for (let k = 0; k < 5; k++) dot(px, wx - 6 + hash(k, Math.floor(pen.time * 4)) * 12, wy - 2 + hash(Math.floor(pen.time * 4), k) * 4, FOAM)
+      cyl(cx, cy, 0.06, 0.5, 1.4, rgb(0xc0c4cc))
+      // Jets: drops thrown up and out, falling back.
+      for (let k = 0; k < 24; k++) {
+        const u = (pen.time * 0.8 + k / 24) % 1
+        const a = (k * Math.PI * 2) / 8
+        const r = u * 0.3
+        const z = 1.4 + u * 3.2 - u * u * 3.8
+        const [sx, sy] = P(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z)
+        dot(px, sx, sy, k % 3 ? rgb(0xcfeaff) : rgb(0xffffff))
+      }
+      break
+    }
+    case 'hedge': {
+      box(s.x + 0.06, s.y + 0.06, s.x + 0.94, s.y + 0.94, 0, 1.1, rgb(0x3c8a3a), false)
+      for (let k = 0; k < 26; k++) {
+        const [sx, sy] = P(s.x + 0.1 + hash(s.id, k) * 0.8, s.y + 0.1 + hash(k, s.id + 1) * 0.8, 1.1)
+        dot(px, sx, sy, k % 2 ? rgb(0x5aaa4a) : rgb(0x2a6a2a))
+      }
+      for (let k = 0; k < 14; k++) {
+        const [sx, sy] = P(s.x + 0.08 + hash(s.id + 2, k) * 0.86, s.y + 0.94, 0.1 + hash(k, s.id + 3) * 0.9)
+        dot(px, sx, sy, rgb(0x2e702e))
+      }
+      break
+    }
+  }
+}
+
+// ── Coasters ─────────────────────────────────────────────────────────────────
+
+type V3 = [number, number, number]
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const addV = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
+const neg = (a: V3): V3 => [-a[0], -a[1], -a[2]]
+const dotV = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const norm = (a: V3): V3 => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1
+  return [a[0] / l, a[1] / l, a[2] / l]
+}
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+/** Metres in the world (x and y four to a tile) to a point drawn. */
+const PM = (m: V3) => P(m[0] / 4, m[1] / 4, m[2])
+/** Toward the eye, and toward the light. */
+const VIEW: V3 = norm([1, 1, 1.25])
+const LIGHT_DIR: V3 = norm([-0.6, 0.3, 1])
+
+/** A box in any direction: [f] forward, [l] to the side, [u] up, and half its size along each. */
+function orientedBox(c: V3, f: V3, l: V3, u: V3, hf: number, hl: number, hu: number, color: number, topColor = color) {
+  const faces: [V3, V3, number, V3, number, V3, number][] = [
+    [u, f, hf, l, hl, u, hu], [neg(u), f, hf, l, hl, u, hu], [f, u, hu, l, hl, f, hf], [neg(f), u, hu, l, hl, f, hf], [l, f, hf, u, hu, l, hl], [neg(l), f, hf, u, hu, l, hl],
+  ]
+  for (const [n, a, ha, b, hb, , h] of faces) {
+    if (dotV(n, VIEW) <= 0) continue
+    const mid = addV(c, n, h)
+    const corners = [addV(addV(mid, a, ha), b, hb), addV(addV(mid, a, ha), b, -hb), addV(addV(mid, a, -ha), b, -hb), addV(addV(mid, a, -ha), b, hb)]
+    const light = 0.72 + 0.38 * Math.max(0, dotV(n, LIGHT_DIR))
+    const pts: number[] = []
+    for (const m of corners) pts.push(...PM(m))
+    poly(pen.px, pts, shade(n === u ? topColor : color, light))
+  }
+}
+
+const carLength = (type: CoasterType) => (COASTERS[type].look.mouse ? 2.4 : 1.8)
+
+/** Where on the track the train's cars are: their middles, front car first. */
+export function carPlaces(coaster: Coaster): number[] {
+  const spec = COASTERS[coaster.type]
+  const len = carLength(coaster.type)
+  return Array.from({ length: spec.cars }, (_, k) => coaster.train.s + 0.8 + (spec.cars - k - 0.5) * len)
+}
+
+type Item = { depth: number; draw: () => void }
+type Look = (typeof COASTERS)[CoasterType]['look']
+
+function drawCoaster(b: Building, add: (depth: number, draw: () => void) => void, riders: Rider[], selected: boolean, building: boolean) {
+  const coaster = b.coaster!
+  const spec = COASTERS[coaster.type]
+  const look = spec.look
+  const path = coaster.path ?? sample(coaster)
+  const n = path.length
+  const blink = selected && Math.floor(pen.time * 3) % 2 === 0
+  const rail = blink ? mix(rgb(look.rail), rgb(0xffffff), 0.55) : rgb(look.rail)
+  const tie = rgb(look.tie)
+  const support = rgb(look.support)
+  const hang = !!look.hangs
+  const railZ = (h: number) => (hang ? h + 2.6 : h + 0.4)
+  // The station: a platform, posts and a roof.
+  const roofZ = hang ? 5.4 : 3.8
+  const roofColor = look.mine ? rgb(0x6a4426) : rgb(look.car)
+  const post = look.mine ? rgb(0x6a4426) : rgb(0x7a7e86)
+  for (const p of coaster.pieces.slice(0, 3)) {
+    add(p.x + p.y + 0.85, () => {
+      box(p.x + 0.04, p.y + 0.04, p.x + 0.96, p.y + 0.96, 0, 0.35, look.mine ? rgb(0x8a6a4a) : rgb(0xb8b0a0), false)
+      pole(p.x + 0.08, p.y + 0.08, 0.35, roofZ, post, 2)
+    })
+    add(p.x + p.y + 1.7, () => {
+      pole(p.x + 0.92, p.y + 0.92, 0.35, roofZ, post, 2)
+      box(p.x - 0.02, p.y - 0.02, p.x + 1.02, p.y + 1.02, roofZ, roofZ + 0.35, roofColor)
+      for (let k = 0; k < 4; k++) seg(p.x + 0.05 + k * 0.25, p.y + 1.02, roofZ + 0.18, p.x + 0.15 + k * 0.25, p.y + 1.02, roofZ + 0.18, look.mine ? shade(roofColor, 0.7) : rgb(look.trim))
+    })
+  }
+  // The track, a piece a metre.
+  for (let i = 0; i < n - (coaster.closed ? 0 : 1); i++) {
+    const a = path[i]!
+    const c = path[(i + 1) % n]!
+    const dx = c.x - a.x
+    const dy = c.y - a.y
+    const len = Math.hypot(dx, dy) || 1
+    // Across the rails: square to the heading, steady through a loop.
+    const nx = a.loop !== undefined ? -a.dy * 0.1 : (-dy / len) * 0.1
+    const ny = a.loop !== undefined ? a.dx * 0.1 : (dx / len) * 0.1
+    const az = railZ(a.h)
+    const cz = railZ(c.h)
+    add(a.x + a.y + 0.4 + (a.h > 0 ? 0.25 : 0), () => {
+      drawSupport(a, i, path, nx, ny, az, look, support)
+      if (look.wood || i % 2 === 0) seg(a.x + nx * 1.7, a.y + ny * 1.7, az - 0.08, a.x - nx * 1.7, a.y - ny * 1.7, az - 0.08, tie)
+      if (look.spine !== undefined) seg(a.x, a.y, az - 0.28, c.x, c.y, cz - 0.28, rgb(look.spine), 2)
+      seg(a.x + nx, a.y + ny, az, c.x + nx, c.y + ny, cz, shade(rail, 0.8))
+      seg(a.x - nx, a.y - ny, az, c.x - nx, c.y - ny, cz, rail)
+      if (a.chain) seg(a.x, a.y, az + 0.02, c.x, c.y, cz + 0.02, (Math.floor(pen.clock * 10) + i) % 2 ? rgb(0x3a3a42) : rgb(0x9a9ea6))
+      if (a.launch) {
+        const [sx, sy] = P(a.x, a.y, az + 0.04)
+        dot(pen.px, sx, sy, (i + Math.floor(pen.time * 16)) % 3 ? rgb(0xc0c8d8) : rgb(0xff4ad8))
+      }
+    })
+  }
+  // The train.
+  if (coaster.closed && coaster.path) {
+    const thrill = coaster.train.state === 'running' && coaster.train.v > 9
+    carPlaces(coaster).forEach((s, k) => {
+      const here = at(path, s)
+      const fore = at(path, s + 0.6)
+      const aft = at(path, s - 0.6)
+      add(here.x + here.y + 0.6 + (here.h > 0 ? 0.3 : 0), () => drawCar(coaster.type, k, here, fore, aft, riders.slice(k * spec.seats, (k + 1) * spec.seats), thrill || here.slope < -0.3 || here.loop !== undefined))
+    })
+  }
+  // Where the next piece goes, while it is built.
+  if (building && !coaster.closed) {
+    const end = endOf(coaster)
+    add(end.x + end.y + 2, () => {
+      const pulse = Math.floor(pen.time * 4) % 2 ? rgb(0xffe650) : rgb(0xffffff)
+      const pts = diamond(end.x, end.y, end.h)
+      polyBlend(pen.px, pts, rgb(0xffe650), 0.3)
+      outline(pts, pulse)
+      const [ddx, ddy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][end.dir]!
+      seg(end.x + 0.5 - ddx! * 0.3, end.y + 0.5 - ddy! * 0.3, end.h + 0.4, end.x + 0.5 + ddx! * 0.35, end.y + 0.5 + ddy! * 0.35, end.h + 0.4, pulse, 3)
+      if (end.h > 0) pole(end.x + 0.5, end.y + 0.5, 0, end.h, rgb(0xffe650))
+    })
+  }
+}
+
+function outline(pts: number[], c: number) {
+  for (let k = 0; k < 4; k++) line(pen.px, pts[k * 2]!, pts[k * 2 + 1]!, pts[((k + 1) % 4) * 2]!, pts[((k + 1) % 4) * 2 + 1]!, c)
+}
+
+function drawSupport(a: Sample, i: number, path: Sample[], nx: number, ny: number, az: number, look: Look, support: number) {
+  if (a.station) return
+  // A loop stands on its own, but for a strut at its bottom.
+  if (a.loop !== undefined && !(Math.abs(Math.sin(a.loop)) < 0.2 && Math.cos(a.loop) > 0)) return
+  if (look.wood) {
+    if (i % 4 || a.h < 0.6) return
+    for (const side of [1, -1]) pole(a.x + nx * 2.4 * side, a.y + ny * 2.4 * side, 0, az - 0.1, support, 2)
+    for (let z = 1.6; z < az - 0.4; z += 1.8) seg(a.x + nx * 2.4, a.y + ny * 2.4, z, a.x - nx * 2.4, a.y - ny * 2.4, z, shade(support, 0.85))
+    // Crossed braces back to the bent before.
+    const back = path[(i - 4 + path.length) % path.length]!
+    if (back.h > 0.6 && back.loop === undefined) {
+      const bz = back.h + 0.3
+      seg(a.x - nx * 2.4, a.y - ny * 2.4, 0.2, back.x - nx * 2.4, back.y - ny * 2.4, bz, shade(support, 0.75))
+      seg(back.x - nx * 2.4, back.y - ny * 2.4, 0.2, a.x - nx * 2.4, a.y - ny * 2.4, az - 0.2, shade(support, 0.75))
+    }
+    return
+  }
+  if (i % 3 || a.h < 0.5) return
+  if (look.hangs) {
+    // A column beside the track and an arm out over it.
+    const ox = a.x + nx * 4
+    const oy = a.y + ny * 4
+    pole(ox, oy, 0, az + 0.6, support, 3)
+    seg(ox, oy, az + 0.6, a.x, a.y, az + 0.3, support, 2)
+    return
+  }
+  pole(a.x, a.y, 0, az - 0.3, support, look.mouse ? 1 : 2)
+  const [fx, fy] = P(a.x, a.y, 0)
+  rect(pen.px, fx - 2, fy - 1, 4, 2, rgb(0x8a8e96))
+}
+
+function drawCar(type: CoasterType, k: number, here: Sample, fore: Sample, aft: Sample, riders: Rider[], arms: boolean) {
+  const look = COASTERS[type].look
+  const hang = !!look.hangs
+  const m = (s: Sample): V3 => [s.x * 4, s.y * 4, hang ? s.h + 2.6 : s.h + 0.4]
+  const f = norm(sub(m(fore), m(aft)))
+  const l = norm([-here.dy, here.dx, 0])
+  let u = norm(cross(f, l))
+  if (!Number.isFinite(u[0])) u = [0, 0, 1]
+  const len = carLength(type)
+  const hf = len * 0.42
+  const hl = look.mouse ? 0.7 : 0.6
+  const hu = 0.32
+  const c = hang ? addV(m(here), u, -1.5) : addV(m(here), u, 0.42)
+  const color = k === 0 && look.mine ? rgb(0x3a3a42) : rgb(look.car)
+  const px = pen.px
+  if (hang) {
+    // Hung from the rail by a post.
+    const [ax, ay] = PM(addV(m(here), u, -0.1))
+    const [bx, by] = PM(addV(c, u, hu))
+    line(px, ax, ay, bx, by, rgb(0x5a5e66), 2)
+  }
+  orientedBox(c, f, l, u, hf, hl, hu, color, look.mine ? shade(color, 0.7) : color)
+  // A stripe of trim along its side.
+  const side = addV(addV(c, l, hl + 0.01), u, 0.05)
+  const [s0x, s0y] = PM(addV(side, f, -hf))
+  const [s1x, s1y] = PM(addV(side, f, hf))
+  line(px, s0x, s0y, s1x, s1y, rgb(look.trim))
+  if (k === 0) {
+    // The front car's face: a mouse's ears, a little engine's stack, a caterpillar's eyes.
+    const nose = addV(addV(c, f, hf), u, hu)
+    const [nx, ny] = PM(nose)
+    if (look.mouse) {
+      for (const s of [0.4, -0.4]) {
+        const [ex, ey] = PM(addV(addV(nose, l, s), u, 0.4))
+        ellipse(px, ex, ey, 2, 2, rgb(0x30303a))
+      }
+    } else if (look.mine) {
+      const [tx, ty] = PM(addV(nose, u, 0.9))
+      line(px, nx, ny, tx, ty, rgb(0x22252c), 2)
+      if (Math.floor(pen.time * 3) % 2) dot(px, tx, ty - 2, rgb(0xb0b0b8))
+    } else if (type === 'family') {
+      dot(px, nx - 1, ny - 1, rgb(0xffffff))
+      dot(px, nx + 1, ny - 1, rgb(0xffffff))
+      dot(px, nx - 1, ny, rgb(0x22201e))
+      dot(px, nx + 1, ny, rgb(0x22201e))
+    }
+  }
+  // Riders, two by two.
+  const upright = u[2] > -0.2
+  const rows = Math.max(1, Math.ceil(COASTERS[type].seats / 2))
+  riders.forEach((who, i) => {
+    const row = Math.floor(i / 2)
+    const along = rows === 1 ? 0 : (row / (rows - 1) - 0.5) * hf * 1.2
+    const head = addV(addV(addV(c, u, hang ? -hu - 0.1 : hu + 0.05), f, along), l, i % 2 ? 0.28 : -0.28)
+    const [sx, sy] = PM(head)
+    if (hang) {
+      // Seats under the car, feet dangling.
+      dot(px, sx, sy - 1, rgb(0xf2c79a))
+      dot(px, sx, sy + 1, who.shirt)
+      dot(px, sx, sy + 3, rgb(0x2a3a6a))
+      dot(px, sx, sy + 4, rgb(0x22201e))
+    } else if (upright) rider(sx, sy, who.id, who.shirt, arms)
+    else {
+      dot(px, sx, sy, who.shirt)
+      dot(px, sx, sy + 1, rgb(0xf2c79a))
+      dot(px, sx, sy + 2, rgb(0x2a1e16))
+    }
+  })
+}
+
+// ── People ───────────────────────────────────────────────────────────────────
+
+const STAFF_HAT: Record<string, number> = { handyman: rgb(0x2a8a4a), mechanic: rgb(0x2a5ab0) }
+
+/** Which way someone walking from one tile to the next faces on the screen. */
+function facing(dx: number, dy: number) {
+  // Down the screen is toward the eye; left on the screen is −x or +y.
+  return { away: dx < 0 || dy < 0, flip: dy > 0 || dx < 0 }
+}
+
+function drawGuest(g: Guest, gx: number, gy: number, thoughts: boolean) {
+  const [sx, sy] = P(gx, gy)
+  const w = facing(g.tx - g.x, g.ty - g.y)
+  const pose = g.state === 'sitting' ? 'sit' : g.state === 'queueing' ? 'stand' : 'walk'
+  const frame = pose === 'walk' ? Math.floor(g.along * 8) % 4 : 0
+  person(sx, sy, g.id, css(g.shirt), { pose, frame, away: w.away && pose === 'walk', flip: w.flip })
+  const px = pen.px
+  if (g.balloon) {
+    const bob = Math.round(Math.sin(pen.time * 2 + g.id))
+    const hand = w.flip ? -3 : 3
+    line(px, sx + hand, sy - 8, sx + hand + 1, sy - 18 + bob, rgb(0xdddddd))
+    const c = css(g.balloon)
+    ellipse(px, sx + hand + 1, sy - 21 + bob, 2, 3, c)
+    dot(px, sx + hand, sy - 22 + bob, shade(c, 1.4))
+  }
+  if (thoughts && g.thought) bubble(sx, sy - 15, THOUGHT_ICON[g.thought.icon] ?? 'lost')
+}
+
+function drawStaff(s: Staff) {
+  const gx = s.x + (s.tx - s.x) * s.along + 0.5
+  const gy = s.y + (s.ty - s.y) * s.along + 0.5
+  const [sx, sy] = P(gx, gy)
+  const w = facing(s.tx - s.x, s.ty - s.y)
+  const working = s.work > 0
+  const frame = working ? Math.floor(pen.time * 6) % 4 : Math.floor(s.along * 8) % 4
+  const shirt = css(STAFF[s.kind].color)
+  const px = pen.px
+  if (s.kind === 'entertainer') {
+    // A panda suit: a big round head, black ears and eyes, waving.
+    person(sx, sy, s.id, rgb(0x22252c), { pose: frame % 2 ? 'wave' : 'walk', frame, away: false, flip: w.flip, pants: rgb(0x22252c), skin: rgb(0xffffff), hair: rgb(0xffffff), hat: rgb(0xffffff) })
+    ellipse(px, sx, sy - 14, 3, 3, rgb(0xffffff))
+    dot(px, sx - 3, sy - 17, rgb(0x22252c))
+    dot(px, sx + 3, sy - 17, rgb(0x22252c))
+    dot(px, sx - 1, sy - 14, rgb(0x22252c))
+    dot(px, sx + 1, sy - 14, rgb(0x22252c))
+    return
+  }
+  person(sx, sy, s.id, shirt, { pose: working ? 'stand' : 'walk', frame, away: w.away && !working, flip: w.flip, hat: STAFF_HAT[s.kind], pants: shade(shirt, 0.6) })
+  if (s.kind === 'handyman') {
+    // A broom, swept back and forth over the litter.
+    const swing = working ? [-2, 0, 2, 0][frame]! : 0
+    const hx = sx + (w.flip ? -3 : 3)
+    line(px, hx, sy - 8, hx + swing + (w.flip ? -2 : 2), sy - 1, rgb(0x8a5a30))
+    rect(px, hx + swing + (w.flip ? -4 : 1), sy - 1, 4, 1, rgb(0xe0c050))
+  } else if (working) {
+    // A spanner going, sparks flying.
+    const hx = sx + (w.flip ? -4 : 4)
+    line(px, hx, sy - 9 + (frame % 2), hx + (w.flip ? -2 : 2), sy - 11 + (frame % 2) * 2, rgb(0xa0a4ac))
+    if (frame % 2) {
+      dot(px, hx + (w.flip ? -3 : 3), sy - 12, rgb(0xfff2a0))
+      dot(px, hx + (w.flip ? -4 : 4), sy - 11, rgb(0xffffff))
+    }
+  }
+}
+
+// ── The whole picture ────────────────────────────────────────────────────────
 
 export type Preview = { tiles: { x: number; y: number }[]; ok: boolean }
 
@@ -62,473 +622,389 @@ export type Scene = {
   thoughts: boolean
 }
 
-type Drawable = { depth: number; draw: () => void }
+const picture = new Pixels()
+let canvas: HTMLCanvasElement | undefined
 
 export function drawPark(ctx: CanvasRenderingContext2D, scene: Scene) {
-  const { park, view: v } = scene
-  ctx.fillStyle = '#2f6b3a'
-  ctx.fillRect(0, 0, v.width, v.height)
-  ctx.lineJoin = 'round'
-  const P = (x: number, y: number, z = 0) => project(v, x, y, z)
-  const z = v.zoom
+  const v = scene.view
+  const W = ctx.canvas.width
+  const H = ctx.canvas.height
+  const s = v.zoom * v.dpr
+  const bw = Math.ceil(W / s) + 2
+  const bh = Math.ceil(H / s) + 2
+  const ox = Math.floor(v.x - W / 2 / s)
+  const oy = Math.floor(v.y - H / 2 / s)
+  picture.resize(bw, bh)
+  paintPark(picture, scene, ox, oy)
+  // Onto the screen, each picture pixel a square of screen pixels.
+  if (!canvas) canvas = document.createElement('canvas')
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw
+    canvas.height = bh
+  }
+  if (picture.image) canvas.getContext('2d')?.putImageData(picture.image, 0, 0)
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.imageSmoothingEnabled = s < 1
+  const fx = (ox - (v.x - W / 2 / s)) * s
+  const fy = (oy - (v.y - H / 2 / s)) * s
+  ctx.drawImage(canvas, 0, 0, bw, bh, Math.round(fx), Math.round(fy), bw * s, bh * s)
+  ctx.restore()
+}
 
-  function poly(points: [number, number][], fill: string, stroke?: string) {
-    ctx.beginPath()
-    ctx.moveTo(points[0]![0], points[0]![1])
-    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i]![0], points[i]![1])
-    ctx.closePath()
-    ctx.fillStyle = fill
-    ctx.fill()
-    if (stroke) {
-      ctx.strokeStyle = stroke
-      ctx.lineWidth = Math.max(0.5, z * 0.6)
-      ctx.stroke()
-    }
-  }
-  function box(x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, color: string) {
-    poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], shade(color, 0.78))
-    poly([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], shade(color, 0.62))
-    poly([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], color)
-  }
-  function disc(cx: number, cy: number, r: number, zz: number, fill: string, stroke?: string) {
-    const [sx, sy] = P(cx, cy, zz)
-    ctx.beginPath()
-    ctx.ellipse(sx, sy, r * HW * Math.SQRT2 * z, r * HH * Math.SQRT2 * z, 0, 0, Math.PI * 2)
-    ctx.fillStyle = fill
-    ctx.fill()
-    if (stroke) {
-      ctx.strokeStyle = stroke
-      ctx.lineWidth = Math.max(0.5, z * 0.6)
-      ctx.stroke()
-    }
-  }
-  function cylinder(cx: number, cy: number, r: number, z0: number, z1: number, color: string) {
-    const [sx, sy0] = P(cx, cy, z0)
-    const [, sy1] = P(cx, cy, z1)
-    const rx = r * HW * Math.SQRT2 * z
-    const ry = r * HH * Math.SQRT2 * z
-    ctx.fillStyle = shade(color, 0.7)
-    ctx.beginPath()
-    ctx.ellipse(sx, sy0, rx, ry, 0, 0, Math.PI)
-    ctx.lineTo(sx - rx, sy1)
-    ctx.ellipse(sx, sy1, rx, ry, 0, Math.PI, 0, true)
-    ctx.closePath()
-    ctx.fill()
-    disc(cx, cy, r, z1, color)
-  }
-  function line(a: [number, number], b: [number, number], color: string, width: number) {
-    ctx.strokeStyle = color
-    ctx.lineWidth = Math.max(0.6, width * z)
-    ctx.beginPath()
-    ctx.moveTo(a[0], a[1])
-    ctx.lineTo(b[0], b[1])
-    ctx.stroke()
-  }
-  function icon(text: string, x: number, y: number, zz: number, size: number) {
-    const [sx, sy] = P(x, y, zz)
-    ctx.font = `${Math.round(size * z)}px system-ui, sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, sx, sy)
-  }
-  function bubble(text: string, x: number, y: number, zz: number) {
-    const [sx, sy] = P(x, y, zz)
-    const r = 7 * z
-    ctx.fillStyle = 'rgba(255,255,255,0.92)'
-    ctx.beginPath()
-    ctx.arc(sx, sy, r, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.beginPath()
-    ctx.moveTo(sx - 2 * z, sy + r - 1)
-    ctx.lineTo(sx, sy + r + 3 * z)
-    ctx.lineTo(sx + 2 * z, sy + r - 1)
-    ctx.fill()
-    ctx.font = `${Math.round(9 * z)}px system-ui, sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, sx, sy + 0.5)
-  }
+/** Paints the park into [px], whose corner is the world's pixel (ox, oy). */
+export function paintPark(px: Pixels, scene: Scene, ox: number, oy: number) {
+  const park = scene.park
+  const bw = px.w
+  const bh = px.h
+  pen.px = px
+  pen.ox = ox
+  pen.oy = oy
+  pen.time = scene.time
+  pen.clock = park.clock
 
-  // ── The ground ──
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-    const k = tileIndex(x, y)
-    const tile = park.tiles[k]
-    const corners: [number, number][] = [P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)]
-    if (corners[1]![0] < -40 || corners[3]![0] > v.width + 40 || corners[2]![1] < -40 || corners[0]![1] > v.height + 40) continue
-    if (tile === 'water') {
-      const wave = Math.sin(scene.time * 1.5 + x * 0.9 + y * 0.7) * 0.06
-      poly(corners, shade('#3f8fd6', 1 + wave))
-    } else if (tile === 'path') {
-      poly(corners, '#c9b79a')
-      // Kerbs where the path ends.
-      const edge = (nx: number, ny: number) => !onMap(nx, ny) || park.tiles[tileIndex(nx, ny)] !== 'path'
-      if (edge(x, y - 1)) line(corners[0]!, corners[1]!, '#9c8a70', 1)
-      if (edge(x + 1, y)) line(corners[1]!, corners[2]!, '#9c8a70', 1)
-      if (edge(x, y + 1)) line(corners[2]!, corners[3]!, '#8a7860', 1.2)
-      if (edge(x - 1, y)) line(corners[3]!, corners[0]!, '#8a7860', 1.2)
-      const mess = park.mess[k]
-      if (mess) {
-        for (let m = 0; m < mess; m++) {
-          const [sx, sy] = P(x + 0.25 + ((m * 37) % 50) / 100, y + 0.25 + ((m * 61) % 50) / 100)
-          ctx.fillStyle = m % 3 === 2 ? '#8fbf3a' : m % 2 ? '#ffffff' : '#e05a3a'
-          ctx.fillRect(sx - 1.2 * z, sy - 0.8 * z, 2.4 * z, 1.6 * z)
-        }
-      }
-    } else {
-      poly(corners, (x + y) % 2 ? '#5fae4e' : '#59a84a')
-    }
+  // The ground, from the kept picture.
+  const key = groundKeyOf(park)
+  if (key !== groundKey) {
+    paintGround(park)
+    groundKey = key
   }
-  // The park's fence, and the gate.
-  const fence = '#6b4a2a'
-  line(P(0, 0, 0.8), P(SIZE, 0, 0.8), fence, 1)
-  line(P(0, 0, 0.8), P(0, SIZE, 0.8), fence, 1)
-
-  const items: Drawable[] = []
-  const add = (depth: number, draw: () => void) => items.push({ depth, draw })
-
-  // ── Scenery ──
-  for (const s of park.scenery) {
-    const cx = s.x + 0.5
-    const cy = s.y + 0.5
-    add(s.x + s.y + 1, () => {
-      switch (s.kind) {
-        case 'tree':
-          box(cx - 0.06, cy - 0.06, cx + 0.06, cy + 0.06, 0, 2, '#7a4f2a')
-          disc(cx, cy, 0.42, 3.2, '#3e8a35')
-          disc(cx - 0.08, cy - 0.08, 0.3, 4.1, '#4fa443')
-          break
-        case 'pine':
-          box(cx - 0.05, cy - 0.05, cx + 0.05, cy + 0.05, 0, 1.2, '#6b4426')
-          for (let k = 0; k < 3; k++) {
-            const [ax, ay] = P(cx, cy, 2.2 + k * 1.6 + 1.8)
-            const [bx, by] = P(cx, cy, 1.2 + k * 1.6)
-            const half = (0.38 - k * 0.09) * HW * 1.6 * z
-            poly([[ax, ay], [bx - half, by], [bx + half, by]], shade('#2f7a3a', 1 - k * 0.05 + 0.1 * k))
-          }
-          break
-        case 'flowers':
-          for (let k = 0; k < 7; k++) {
-            const [sx, sy] = P(s.x + 0.2 + ((k * 43) % 60) / 100, s.y + 0.2 + ((k * 71) % 60) / 100, 0.2)
-            ctx.fillStyle = ['#ff6b9a', '#ffd23f', '#ffffff', '#9b7bff'][k % 4]!
-            ctx.beginPath()
-            ctx.arc(sx, sy, 1.6 * z, 0, Math.PI * 2)
-            ctx.fill()
-          }
-          break
-        case 'bench':
-          box(cx - 0.3, cy - 0.1, cx + 0.3, cy + 0.1, 0.4, 0.6, '#9a6a3a')
-          box(cx - 0.3, cy - 0.1, cx + 0.3, cy - 0.04, 0.6, 1.1, '#8a5a2a')
-          break
-        case 'bin':
-          cylinder(cx + 0.3, cy + 0.3, 0.1, 0, 0.9, '#5a6b5a')
-          break
-        case 'lamp':
-          box(cx + 0.28, cy - 0.32, cx + 0.32, cy - 0.28, 0, 3.4, '#33383f')
-          disc(cx + 0.3, cy - 0.3, 0.1, 3.5, '#ffe9a0')
-          break
-        case 'fountain': {
-          cylinder(cx, cy, 0.42, 0, 0.5, '#b8bcc4')
-          disc(cx, cy, 0.34, 0.5, '#5fb0ee')
-          const jet = 2 + Math.sin(scene.time * 3) * 0.4
-          line(P(cx, cy, 0.5), P(cx, cy, jet), '#cfeaff', 1.6)
-          for (let k = 0; k < 4; k++) {
-            const a = (k * Math.PI) / 2 + scene.time
-            line(P(cx, cy, jet), P(cx + Math.cos(a) * 0.28, cy + Math.sin(a) * 0.28, 0.6), 'rgba(207,234,255,0.8)', 0.8)
-          }
-          break
-        }
-        case 'hedge':
-          box(s.x + 0.05, s.y + 0.05, s.x + 0.95, s.y + 0.95, 0, 1.1, '#3c8a3a')
-          break
-      }
-    })
-  }
-
-  // ── Rides and stalls ──
-  for (const b of park.buildings) {
-    if (b.kind === 'coaster') {
-      drawCoaster(b)
+  const d = px.data
+  for (let y = 0; y < bh; y++) {
+    const gy = oy + y - GY0
+    const row = y * bw
+    if (gy < 0 || gy >= GH) {
+      d.fill(OUTSIDE, row, row + bw)
       continue
     }
-    const running = b.cycle >= 0
-    const spin = running ? park.clock * 1.6 : 0
-    const cx = b.x + b.w / 2
-    const cy = b.y + b.d / 2
-    const front = b.x + b.w - 1 + b.y + b.d - 1 + 1.2
-    add(front, () => {
-      if (b.kind in STALLS) {
-        const spec = STALLS[b.kind as StallKind]
-        box(b.x + 0.12, b.y + 0.12, b.x + 0.88, b.y + 0.88, 0, 2.4, spec.color)
-        box(b.x + 0.06, b.y + 0.06, b.x + 0.94, b.y + 0.94, 2.4, 2.8, '#ffffff')
-        icon({ burger: '🍔', drinks: '🥤', icecream: '🍦', balloons: '🎈', toilets: '🚻' }[b.kind as StallKind], cx, cy, 4.6, 12)
-      } else drawRide(b, b.kind as RideKind, cx, cy, spin, running)
-      if (b.id === scene.selected) {
-        ctx.setLineDash([4 * z, 3 * z])
-        poly([P(b.x, b.y), P(b.x + b.w, b.y), P(b.x + b.w, b.y + b.d), P(b.x, b.y + b.d)], 'rgba(255,230,80,0.12)', '#ffe650')
-        ctx.setLineDash([])
-      }
-      if (b.broken && Math.floor(scene.time * 2) % 2) bubble('🔧', cx, cy, 9)
-      else if (!b.open) bubble('⛔', cx, cy, 8)
-      else if (!b.door) bubble('🚶', cx, cy, 8)
-    })
+    const gx0 = ox - GX0
+    const from = Math.max(0, -gx0)
+    const to = Math.min(bw, GW - gx0)
+    if (from > 0) d.fill(OUTSIDE, row, row + Math.min(bw, from))
+    if (to < bw) d.fill(OUTSIDE, row + Math.max(0, to), row + bw)
+    if (to > from) d.set(ground.data.subarray(gy * GW + gx0 + from, gy * GW + gx0 + to), row + from)
   }
+  drawGroundLife(park)
 
-  function drawRide(b: Building, kind: RideKind, cx: number, cy: number, spin: number, running: boolean) {
-    const [main, second] = RIDES[kind].colors
-    const along = b.w >= b.d
-    switch (kind) {
-      case 'carousel': {
-        cylinder(cx, cy, 1.35, 0, 0.5, '#d8d0c0')
-        for (let k = 0; k < 8; k++) {
-          const a = spin + (k * Math.PI) / 4
-          const hx = cx + Math.cos(a) * 0.95
-          const hy = cy + Math.sin(a) * 0.95
-          const bob = running ? Math.sin(park.clock * 4 + k) * 0.3 : 0
-          line(P(hx, hy, 0.5), P(hx, hy, 4), '#e8c060', 0.8)
-          box(hx - 0.12, hy - 0.12, hx + 0.12, hy + 0.12, 1.4 + bob, 2.1 + bob, k % 2 ? '#ffffff' : '#c9884a')
-        }
-        cylinder(cx, cy, 0.25, 0.5, 4, second)
-        const [ax, ay] = P(cx, cy, 6.6)
-        for (let k = 0; k < 12; k++) {
-          const a0 = (k * Math.PI) / 6 + spin * 0.5
-          const a1 = a0 + Math.PI / 6
-          if (Math.sin((a0 + a1) / 2 + Math.PI / 4) < -0.2) continue
-          poly([[ax, ay], P(cx + Math.cos(a0) * 1.45, cy + Math.sin(a0) * 1.45, 4), P(cx + Math.cos(a1) * 1.45, cy + Math.sin(a1) * 1.45, 4)], k % 2 ? main : '#ffffff')
-        }
-        break
-      }
-      case 'wheel': {
-        const r = 1.25
-        const zc = 7
-        const ex = along ? 1 : 0
-        const ey = along ? 0 : 1
-        const pt = (a: number, rr: number) => P(cx + Math.cos(a) * rr * ex, cy + Math.cos(a) * rr * ey, zc + Math.sin(a) * rr * 4)
-        box(cx - 0.5 * ey - 0.1, cy - 0.5 * ex - 0.1, cx + 0.5 * ey + 0.1, cy + 0.5 * ex + 0.1, 0, 0.4, '#7a7f88')
-        line(P(cx - ex * 0.8, cy - ey * 0.8, 0.3), P(cx, cy, zc), '#6a6f78', 1.6)
-        line(P(cx + ex * 0.8, cy + ey * 0.8, 0.3), P(cx, cy, zc), '#6a6f78', 1.6)
-        const turn = running ? park.clock * 0.5 : 0
-        for (let k = 0; k < 16; k++) {
-          const a = turn + (k * Math.PI) / 8
-          line(pt(a, r), pt(a + Math.PI / 8, r), second, 1.4)
-          if (k % 2 === 0) line(P(cx, cy, zc), pt(a, r), '#c8ccd4', 0.6)
-        }
-        for (let k = 0; k < 8; k++) {
-          const a = turn + (k * Math.PI) / 4
-          const [sx, sy] = pt(a, r)
-          ctx.fillStyle = k % 2 ? main : '#ffd23f'
-          ctx.fillRect(sx - 2.5 * z, sy, 5 * z, 4 * z)
-        }
-        break
-      }
-      case 'cups': {
-        cylinder(cx, cy, 1.4, 0, 0.3, second)
-        for (let k = 0; k < 3; k++) {
-          const a = spin * 0.6 + (k * Math.PI * 2) / 3
-          const px = cx + Math.cos(a) * 0.75
-          const py = cy + Math.sin(a) * 0.75
-          for (let c = 0; c < 3; c++) {
-            const b2 = spin * 2.2 + (c * Math.PI * 2) / 3
-            cylinder(px + Math.cos(b2) * 0.28, py + Math.sin(b2) * 0.28, 0.16, 0.3, 1.2, [main, '#ffd23f', '#4aa8ff'][c]!)
-          }
-        }
-        break
-      }
-      case 'bumper': {
-        box(b.x + 0.1, b.y + 0.1, b.x + b.w - 0.1, b.y + b.d - 0.1, 0, 0.3, '#3a3f4a')
-        for (let k = 0; k < 6; k++) {
-          const t = running ? park.clock * (0.4 + k * 0.07) : k
-          const px = cx + Math.sin(t + k * 1.7) * (b.w / 2 - 0.6)
-          const py = cy + Math.cos(t * 1.3 + k) * (b.d / 2 - 0.6)
-          box(px - 0.22, py - 0.22, px + 0.22, py + 0.22, 0.3, 0.9, k % 2 ? main : second)
-          line(P(px, py, 0.9), P(px, py, 3.6), '#888', 0.4)
-        }
-        // A net of poles over the floor.
-        box(b.x + 0.1, b.y + 0.1, b.x + b.w - 0.1, b.y + 0.2, 0.3, 1, '#ffd23f')
-        box(b.x + b.w - 0.2, b.y + 0.1, b.x + b.w - 0.1, b.y + b.d - 0.1, 0.3, 1, '#ffd23f')
-        break
-      }
-      case 'ship': {
-        const ex = along ? 1 : 0
-        const ey = along ? 0 : 1
-        const long = (along ? b.w : b.d) / 2 - 0.3
-        const pivot = 7
-        const swing = running ? Math.sin(park.clock * 1.4) * Math.min(1, b.cycle / 6) * 1.1 : 0
-        for (const side of [-1, 1]) {
-          const ox = side * 0.6 * ey
-          const oy = side * 0.6 * ex
-          line(P(cx + ox - ex * 1, cy + oy - ey * 1, 0), P(cx + ox, cy + oy, pivot), '#7a7f88', 1.6)
-          line(P(cx + ox + ex * 1, cy + oy + ey * 1, 0), P(cx + ox, cy + oy, pivot), '#7a7f88', 1.6)
-        }
-        const hull: [number, number][] = []
-        for (let k = -4; k <= 4; k++) {
-          const along2 = (k / 4) * long
-          const down = 5.6 - Math.abs(k / 4) * 1.6
-          const a = swing
-          const dx = along2 * Math.cos(a) - 0 * Math.sin(a)
-          const dz = -down * Math.cos(a) + (along2 * 4) * Math.sin(a) * 0.25
-          hull.push(P(cx + ex * dx, cy + ey * dx, pivot + dz))
-        }
-        const keel = P(cx + ex * Math.sin(swing) * 1.6, cy + ey * Math.sin(swing) * 1.6, pivot - 6.8 * Math.cos(swing))
-        poly([...hull, keel], main, shade(main, 0.6))
-        line(P(cx, cy, pivot), hull[4]!, '#c8ccd4', 1)
-        poly([hull[3]!, hull[4]!, hull[5]!, P(cx, cy, pivot - 1)], second)
-        break
-      }
-      case 'tower': {
-        cylinder(cx, cy, 0.85, 0, 0.4, '#a0a4ac')
-        box(cx - 0.18, cy - 0.18, cx + 0.18, cy + 0.18, 0.4, 22, main)
-        const t = running ? b.cycle / RIDES.tower.cycle : 0
-        // Up slow, down fast.
-        const h = running ? (t < 0.6 ? 1 + (t / 0.6) * 18 : 19 - Math.min(1, (t - 0.6) / 0.12) * 18) : 1
-        cylinder(cx, cy, 0.7, h, h + 1.2, second)
-        disc(cx, cy, 0.3, 22.2, '#ff4a4a')
-        break
-      }
-    }
-  }
+  const items: Item[] = []
+  const add = (depth: number, draw: () => void) => items.push({ depth, draw })
+  const guests = new Map<number, Guest>()
+  for (const g of park.guests) guests.set(g.id, g)
+  const ridersOf = (b: Building): Rider[] => b.riding.map(id => guests.get(id)).filter((g): g is Guest => !!g).map(g => ({ id: g.id, shirt: css(g.shirt) }))
 
-  // ── Coasters ──
-  function drawCoaster(b: Building) {
-    const coaster = b.coaster!
-    const path = coaster.path ?? sample(coaster)
-    const n = path.length
-    const steel = b.id === scene.selected ? '#ffe650' : '#d0d4dc'
-    // The station's roof and platform.
-    for (const p of coaster.pieces.slice(0, 3)) {
-      add(p.x + p.y + 0.9, () => {
-        box(p.x + 0.05, p.y + 0.05, p.x + 0.95, p.y + 0.95, 0, 0.3, '#a89a80')
-        for (const [dx, dy] of [[0.1, 0.1], [0.9, 0.9]]) line(P(p.x + dx!, p.y + dy!, 0.3), P(p.x + dx!, p.y + dy!, 3.6), '#7a5a3a', 1)
-      })
-      add(p.x + p.y + 1.6, () => box(p.x, p.y, p.x + 1, p.y + 1, 3.6, 3.9, '#c0392b'))
-    }
-    for (let i = 0; i < n - (coaster.closed ? 0 : 1); i++) {
-      const a = path[i]!
-      const c = path[(i + 1) % n]!
-      const dx = c.x - a.x
-      const dy = c.y - a.y
-      const len = Math.hypot(dx, dy) || 1
-      const nx = (-dy / len) * 0.12
-      const ny = (dx / len) * 0.12
-      add(a.x + c.x - 0.6 + (a.h > 0 ? 0.3 : 0), () => {
-        if (i % 2 === 0 && a.h > 0.6) line(P(a.x, a.y, 0), P(a.x, a.y, a.h), '#8a8e96', 0.9)
-        line(P(a.x + nx, a.y + ny, a.h + 0.3), P(c.x + nx, c.y + ny, c.h + 0.3), steel, 1.1)
-        line(P(a.x - nx, a.y - ny, a.h + 0.3), P(c.x - nx, c.y - ny, c.h + 0.3), steel, 1.1)
-        if (a.chain) line(P(a.x, a.y, a.h + 0.32), P(c.x, c.y, c.h + 0.32), Math.floor(park.clock * 6 + i) % 2 ? '#444' : '#888', 0.6)
-        else line(P(a.x + nx, a.y + ny, a.h + 0.25), P(a.x - nx, a.y - ny, a.h + 0.25), '#7a6040', 0.6)
+  for (const sc of park.scenery) add(sc.x + sc.y + (sc.kind === 'bench' || sc.kind === 'bin' || sc.kind === 'lamp' ? 0.6 : 1), () => drawScenery(sc))
+
+  for (const b of park.buildings) {
+    if (b.coaster) {
+      drawCoaster(b, add, ridersOf(b), b.id === scene.selected, scene.building === b)
+      if (b.broken || (!b.open && b.coaster.closed) || !b.door) add(b.x + b.y + 3, () => status(b, b.x + 0.5, b.y + 0.5, 6))
+    } else {
+      const cx = b.x + b.w / 2
+      const cy = b.y + b.d / 2
+      add(b.x + b.w - 1 + b.y + b.d - 1 + 1.2, () => {
+        if (b.kind in STALLS) drawStall(b)
+        else drawRide(b, ridersOf(b))
+        status(b, cx, cy, b.kind in STALLS ? 5 : 9)
       })
     }
-    // The train: three cars.
-    if (coaster.closed && coaster.path) {
-      const riders = b.riding.length
-      for (let car = 0; car < 3; car++) {
-        const s = coaster.train.s + 4.2 - car * 1.5
-        const here = at(coaster.path, s)
-        const next = at(coaster.path, s + 0.5)
-        add(here.x + here.y + 0.7, () => {
-          const [sx, sy] = P(here.x, here.y, here.h + 0.9)
-          const [tx, ty] = P(next.x, next.y, next.h + 0.9)
-          const a = Math.atan2(ty - sy, tx - sx)
-          ctx.save()
-          ctx.translate(sx, sy)
-          ctx.rotate(a)
-          ctx.fillStyle = car === 0 ? '#ff4a4a' : '#ffd23f'
-          ctx.fillRect(-4 * z, -2.4 * z, 8 * z, 4.8 * z)
-          ctx.restore()
-          for (let k = 0; k < 4 && car * 4 + k < riders; k++) {
-            ctx.fillStyle = '#f2c79a'
-            ctx.beginPath()
-            ctx.arc(sx + (k - 1.5) * 1.8 * z * Math.cos(a), sy - 3 * z + (k - 1.5) * 1.8 * z * Math.sin(a), 1.2 * z, 0, Math.PI * 2)
-            ctx.fill()
-          }
-        })
-      }
-    }
-    if (scene.building === b && !coaster.closed) {
-      const end = endOf(coaster)
-      add(end.x + end.y + 2, () => {
-        const cx = end.x + 0.5
-        const cy = end.y + 0.5
-        poly([P(end.x, end.y, end.h), P(end.x + 1, end.y, end.h), P(end.x + 1, end.y + 1, end.h), P(end.x, end.y + 1, end.h)], 'rgba(255,230,80,0.35)', '#ffe650')
-        const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][end.dir]!
-        line(P(cx - dx! * 0.3, cy - dy! * 0.3, end.h + 0.4), P(cx + dx! * 0.35, cy + dy! * 0.35, end.h + 0.4), '#ffe650', 2.2)
-        if (end.h > 0) line(P(cx, cy, 0), P(cx, cy, end.h), 'rgba(255,230,80,0.6)', 0.8)
-      })
-    }
-    if (b.broken && Math.floor(scene.time * 2) % 2) add(b.x + b.y + 2, () => bubble('🔧', b.x + 0.5, b.y + 0.5, 6))
-    else if (!b.open && coaster.closed) add(b.x + b.y + 2, () => bubble('⛔', b.x + 0.5, b.y + 0.5, 6))
+    if (b.id === scene.selected) add(1e5, () => ants(b))
   }
 
-  // ── People ──
+  // People.
   const queued = new Map<number, number>()
   for (const g of park.guests) {
-    if (g.state === 'riding') continue
+    if (g.state === 'riding' || g.state === 'gone') continue
     let gx = g.x + (g.tx - g.x) * g.along
     let gy = g.y + (g.ty - g.y) * g.along
     if (g.state === 'queueing') {
-      // Lined up on the door tile.
       const k = queued.get(g.goal ?? 0) ?? 0
       queued.set(g.goal ?? 0, k + 1)
       if (k > 8) continue
       gx = g.x + 0.2 + (k % 3) * 0.3
       gy = g.y + 0.2 + Math.floor(k / 3) * 0.3
+    } else if (g.state === 'sitting') {
+      gx = g.x + 0.5
+      gy = g.y + 0.42
     } else {
-      const side = ((g.id * 7) % 5 - 2) * 0.1
+      const side = (((g.id * 7) % 5) - 2) * 0.09
       gx += 0.5 + side * Math.abs(g.ty - g.y)
       gy += 0.5 + side * Math.abs(g.tx - g.x)
     }
-    add(gx + gy - 0.5, () => person(gx, gy, g.shirt, '#33384a', g))
+    add(gx + gy - 0.45, () => drawGuest(g, gx, gy, scene.thoughts))
   }
-  for (const s of park.staff) {
-    const sx = s.x + (s.tx - s.x) * s.along + 0.5
-    const sy = s.y + (s.ty - s.y) * s.along + 0.5
-    add(sx + sy - 0.5, () => person(sx, sy, STAFF[s.kind].color, '#2a3a2a', undefined, s))
-  }
-
-  function person(x: number, y: number, shirt: string, legs: string, g?: Guest, staff?: Staff) {
-    const [sx, sy] = P(x, y)
-    const bob = g && g.state === 'walking' ? Math.abs(Math.sin(g.along * Math.PI * 2)) * 0.6 * z : 0
-    ctx.fillStyle = legs
-    ctx.fillRect(sx - 1.2 * z, sy - 3.5 * z, 2.4 * z, 3.5 * z)
-    ctx.fillStyle = shirt
-    ctx.fillRect(sx - 1.6 * z, sy - 7 * z - bob, 3.2 * z, 3.8 * z)
-    ctx.fillStyle = '#f2c79a'
-    ctx.beginPath()
-    ctx.arc(sx, sy - 8.6 * z - bob, 1.5 * z, 0, Math.PI * 2)
-    ctx.fill()
-    if (staff) {
-      ctx.fillStyle = shade(shirt, 0.6)
-      ctx.fillRect(sx - 1.8 * z, sy - 10.4 * z, 3.6 * z, 1.2 * z)
-      if (staff.work > 0 && staff.kind === 'handyman') line([sx + 2 * z, sy - 6 * z], [sx + 3.5 * z, sy], '#a07040', 0.7)
-    }
-    if (g?.balloon) {
-      line([sx + 1.5 * z, sy - 6 * z], [sx + 3 * z, sy - 15 * z], '#ddd', 0.4)
-      ctx.fillStyle = g.balloon
-      ctx.beginPath()
-      ctx.ellipse(sx + 3 * z, sy - 17 * z, 2.2 * z, 2.7 * z, 0, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    if (g?.thought && scene.thoughts) bubble(g.thought.icon, x - 0.4, y - 0.4, 4.6)
+  for (const st of park.staff) {
+    const gx = st.x + (st.tx - st.x) * st.along + 0.5
+    const gy = st.y + (st.ty - st.y) * st.along + 0.5
+    add(gx + gy - 0.45, () => drawStaff(st))
   }
 
-  // ── The gate ──
   const e = park.entrance
-  add(e.x + e.y + 1.5, () => {
-    box(e.x - 0.15, e.y + 0.3, e.x + 0.15, e.y + 0.7, 0, 4.4, '#c0392b')
-    box(e.x + 0.85, e.y + 0.3, e.x + 1.15, e.y + 0.7, 0, 4.4, '#c0392b')
-    box(e.x - 0.15, e.y + 0.35, e.x + 1.15, e.y + 0.65, 4.4, 5.4, '#ffd23f')
-    icon('🎢', e.x + 0.5, e.y + 0.5, 6.8, 12)
-  })
+  add(e.x + e.y + 1.6, () => drawGate(park))
 
-  // ── What is about to be built ──
   if (scene.preview) {
     const { tiles, ok } = scene.preview
-    add(1e6, () => {
+    add(2e5, () => {
+      const c = ok ? rgb(0x50ff8c) : rgb(0xff4646)
       for (const t of tiles) {
-        poly([P(t.x, t.y), P(t.x + 1, t.y), P(t.x + 1, t.y + 1), P(t.x, t.y + 1)], ok ? 'rgba(80,255,140,0.35)' : 'rgba(255,70,70,0.35)', ok ? '#50ff8c' : '#ff4646')
+        const pts = diamond(t.x, t.y)
+        polyBlend(pen.px, pts, c, 0.35)
+        outline(pts, c)
       }
     })
   }
 
   items.sort((a, b) => a.depth - b.depth)
   for (const item of items) item.draw()
+  drawSky(park)
+}
+
+/** A ride's trouble over it: broken (and smoking), closed, or with no path to its door. */
+function status(b: Building, cx: number, cy: number, z: number) {
+  const [sx, sy] = P(cx, cy, z)
+  if (b.broken) {
+    for (let k = 0; k < 4; k++) {
+      const u = (pen.time * 0.5 + k / 4) % 1
+      const [px0, py0] = P(cx + Math.sin(u * 6 + k) * 0.2, cy, z - 3 + u * 5)
+      ellipse(pen.px, px0, py0, 2 + u * 3, 2 + u * 2, mix(rgb(0x5a5a5a), rgb(0xc8c8c8), u))
+    }
+    if (Math.floor(pen.time * 2) % 2) bubble(sx, sy - 6, 'wrench')
+  } else if (!b.open && (!b.coaster || b.coaster.closed)) bubble(sx, sy, 'stop')
+  else if (!b.door) bubble(sx, sy, 'walk')
+}
+
+/** Marching ants round what is picked. */
+function ants(b: Building) {
+  const tiles = b.coaster ? b.coaster.pieces.slice(0, 3).map(p => [p.x, p.y, 1, 1] as const) : [[b.x, b.y, b.w, b.d] as const]
+  for (const [x, y, w, d] of tiles) {
+    const corners = [P(x, y), P(x + w, y), P(x + w, y + d), P(x, y + d)]
+    for (let k = 0; k < 4; k++) {
+      const [ax, ay] = corners[k]!
+      const [bx, by] = corners[(k + 1) % 4]!
+      const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay))
+      for (let i = 0; i <= steps; i++) {
+        const t = i / (steps || 1)
+        dot(pen.px, ax + (bx - ax) * t, ay + (by - ay) * t, (i + Math.floor(pen.time * 12)) % 6 < 3 ? rgb(0xffe650) : rgb(0x22201e))
+      }
+    }
+  }
+}
+
+function drawGate(park: Park) {
+  const e = park.entrance
+  const red = rgb(0xc0392b)
+  const yellow = rgb(0xffd23f)
+  const px = pen.px
+  for (const gx of [e.x - 0.15, e.x + 0.85]) {
+    box(gx, e.y + 0.3, gx + 0.3, e.y + 0.7, 0, 4.6, red)
+    for (let k = 0; k < 4; k++) {
+      const [sx, sy] = P(gx + 0.15, e.y + 0.7, 0.8 + k)
+      dot(px, sx, sy, yellow)
+    }
+    face([[gx - 0.05, e.y + 0.25, 4.6], [gx + 0.35, e.y + 0.25, 4.6], [gx + 0.15, e.y + 0.5, 6.4]], shade(yellow, 0.95))
+    face([[gx + 0.35, e.y + 0.25, 4.6], [gx + 0.35, e.y + 0.75, 4.6], [gx + 0.15, e.y + 0.5, 6.4]], shade(yellow, 0.7))
+    face([[gx - 0.05, e.y + 0.75, 4.6], [gx + 0.35, e.y + 0.75, 4.6], [gx + 0.15, e.y + 0.5, 6.4]], yellow)
+    flag(gx + 0.15, e.y + 0.5, 6.4, gx < e.x ? rgb(0x4aa8ff) : rgb(0xff6b9a))
+  }
+  box(e.x - 0.15, e.y + 0.38, e.x + 1.15, e.y + 0.62, 4.6, 5.6, yellow)
+  // The sign: a little coaster's hills on red.
+  const [sx, sy] = P(e.x + 0.5, e.y + 0.62, 5.1)
+  rect(px, sx - 7, sy - 4, 14, 7, red)
+  for (let i = 0; i < 12; i++) dot(px, sx - 6 + i, sy - Math.round(Math.sin(i * 0.6 + 0.4) * 2), rgb(0xffffff))
+  // A bunch of balloons tied to the gate.
+  for (let k = 0; k < 4; k++) {
+    const [bx, by] = P(e.x + 1.15, e.y + 0.4, 5.6)
+    const x = bx + 2 + (k % 2) * 4
+    const y = by - 6 - Math.floor(k / 2) * 5 + Math.round(Math.sin(pen.time * 1.7 + k))
+    line(px, bx, by, x, y + 3, rgb(0xdddddd))
+    const c = [rgb(0xff4a4a), rgb(0x4aa8ff), rgb(0xffd23f), rgb(0x3ddc84)][k]!
+    ellipse(px, x, y, 2, 3, c)
+    dot(px, x - 1, y - 1, shade(c, 1.4))
+  }
+}
+
+/** What moves on the ground: litter, glints on the water, ducks, butterflies and the shadows of clouds. */
+function drawGroundLife(park: Park) {
+  const px = pen.px
+  for (const key of Object.keys(park.mess)) {
+    const k = Number(key)
+    const x = k % SIZE
+    const y = Math.floor(k / SIZE)
+    const mess = park.mess[k]!
+    for (let m = 0; m < mess; m++) {
+      const [sx, sy] = P(x + 0.2 + hash(k, m) * 0.6, y + 0.2 + hash(m, k) * 0.6)
+      if (m % 3 === 2) {
+        ellipse(px, sx, sy, 3, 1.5, rgb(0x9ac83a))
+        dot(px, sx - 1, sy, rgb(0x7aa82a))
+      } else {
+        rect(px, sx - 1, sy - 1, 2, 2, m % 2 ? rgb(0xffffff) : rgb(0xe05a3a))
+        dot(px, sx + 1, sy, rgb(0xb8b0a0))
+      }
+    }
+  }
+  const waters: number[] = []
+  for (let k = 0; k < park.tiles.length; k++) if (park.tiles[k] === 'water') waters.push(k)
+  const tick = Math.floor(pen.time * 3)
+  for (const k of waters) {
+    const x = k % SIZE
+    const y = Math.floor(k / SIZE)
+    for (let n = 0; n < 2; n++) {
+      const [sx, sy] = P(x + 0.15 + hash(k + tick, n) * 0.7, y + 0.15 + hash(n, k + tick) * 0.7)
+      dot(px, sx, sy, rgb(0xe8f6ff))
+      dot(px, sx + 1, sy, rgb(0x9ad0ff))
+    }
+  }
+  // Ducks paddling round.
+  for (let n = 0; n < Math.min(6, Math.floor(waters.length / 10)); n++) {
+    const home = waters[Math.floor(hash(n, 7) * waters.length)]!
+    const hx = (home % SIZE) + 0.5
+    const hy = Math.floor(home / SIZE) + 0.5
+    const a = pen.time * 0.25 + n * 2
+    let x = hx + Math.cos(a) * 0.9
+    let y = hy + Math.sin(a * 0.8) * 0.9
+    if (park.tiles[tileIndex(Math.floor(x), Math.floor(y))] !== 'water') {
+      x = hx
+      y = hy
+    }
+    const [sx, sy] = P(x, y)
+    const left = Math.sin(a) > 0
+    rect(px, sx - 2, sy - 2, 4, 2, rgb(0xffffff))
+    dot(px, sx + (left ? -2 : 1), sy - 3, rgb(0x2a7a3a))
+    dot(px, sx + (left ? -3 : 2), sy - 3, rgb(0xff9a2a))
+    if (Math.floor(pen.time * 2 + n) % 3 === 0) {
+      dot(px, sx - 3, sy, rgb(0x9ad0ff))
+      dot(px, sx + 3, sy, rgb(0x9ad0ff))
+    }
+  }
+  // Butterflies by the flower beds.
+  let flies = 0
+  for (const s of park.scenery) {
+    if (s.kind !== 'flowers' || flies++ > 12) continue
+    const t = pen.time + s.id
+    const [sx, sy] = P(s.x + 0.5 + Math.sin(t * 0.9) * 0.4, s.y + 0.5 + Math.cos(t * 0.7) * 0.4, 1.2 + Math.sin(t * 2.3) * 0.4)
+    const c = s.id % 2 ? rgb(0xffffff) : rgb(0xffd23f)
+    const open = Math.floor(pen.time * 10 + s.id) % 2
+    dot(px, sx - 1, sy - open, c)
+    dot(px, sx + 1, sy - open, c)
+    dot(px, sx, sy, rgb(0x22201e))
+  }
+  // Clouds' shadows drifting over.
+  for (let k = 0; k < 3; k++) {
+    const x = ((pen.time * 0.12 + k * 19) % (SIZE + 30)) - 15
+    const y = ((k * 23) % SIZE) + Math.sin(pen.time * 0.05 + k) * 4
+    const [sx, sy] = P(x, y)
+    ellipseShade(px, sx, sy, 120 + k * 20, 50 + k * 8, 0.9)
+    ellipseShade(px, sx + 60, sy - 14, 70, 30, 0.95)
+  }
+}
+
+/** Birds high up, and fireworks over a park that has made it. */
+function drawSky(park: Park) {
+  const px = pen.px
+  for (let n = 0; n < 4; n++) {
+    const t = pen.time * 0.6 + n * 9
+    const x = (t % (SIZE + 20)) - 10
+    const y = ((n * 11) % SIZE) + Math.sin(t * 0.3) * 2
+    const [sx, sy] = P(x, y, 34 + n * 2)
+    const up = Math.floor(pen.time * 6 + n) % 2
+    const c = rgb(0x2a2e36)
+    dot(px, sx, sy, c)
+    dot(px, sx - 1, sy - up, c)
+    dot(px, sx + 1, sy - up, c)
+    dot(px, sx - 2, sy - 1 + up * 2, c)
+    dot(px, sx + 2, sy - 1 + up * 2, c)
+  }
+  if (park.outcome === 'WON') {
+    for (let n = 0; n < 5; n++) {
+      const u = (pen.time * 0.7 + n / 5) % 1
+      const k = Math.floor(pen.time * 0.7 + n / 5)
+      const [sx, sy] = P(10 + hash(k, n) * 20, 10 + hash(n, k) * 20, 30 + hash(k + n, 3) * 20)
+      const c = [rgb(0xff4a4a), rgb(0xffd23f), rgb(0x4aa8ff), rgb(0x3ddc84), rgb(0xff8ac8)][(k + n) % 5]!
+      for (let a = 0; a < 16; a++) {
+        const ang = (a * Math.PI * 2) / 16
+        const r = u * 26
+        dot(px, sx + Math.cos(ang) * r, sy + Math.sin(ang) * r + u * u * 10, u > 0.8 ? shade(c, 0.6) : c)
+      }
+    }
+  }
+}
+
+// ── Pictures for the menus ───────────────────────────────────────────────────
+
+const thumbs = new Map<string, string>()
+
+/** A picture of a ride, a stall or a kind of coaster, painted as in the park, as a data URL. */
+export function thumbnail(what: { ride: RideKind } | { stall: StallKind } | { coaster: CoasterType }): string {
+  const key = JSON.stringify(what)
+  const kept = thumbs.get(key)
+  if (kept !== undefined) return kept
+  if (typeof document === 'undefined' || typeof ImageData === 'undefined') return ''
+  const old = { ...pen }
+  const px = new Pixels(240, 220)
+  px.data.fill(0)
+  pen.px = px
+  pen.time = 1.3
+  pen.clock = 0
+  const fake = (kind: Building['kind'], w: number, d: number): Building => ({
+    id: 7, kind, x: 0, y: 0, w, d, turn: 0, price: 0, open: true, queue: [], riding: [], cycle: -1, broken: false, brokeAt: 0, reliability: 1, riders: 0, takings: 0,
+    excitement: 0, intensity: 0, nausea: 0,
+  })
+  const shirts = [0xff4a4a, 0x4aa8ff, 0x3ddc84, 0xffd23f, 0x9b7bff, 0xff9f43].map(rgb)
+  const riders = Array.from({ length: 28 }, (_, k) => ({ id: k + 3, shirt: shirts[k % shirts.length]! }))
+  const aim = (x: number, y: number, z: number) => {
+    pen.ox = Math.round((x - y) * HW - px.w / 2)
+    pen.oy = Math.round((x + y) * HH - z * ZPX - px.h / 2)
+  }
+  if ('coaster' in what) {
+    // A station and a hill or two, a train on it.
+    const c = newCoaster(0, 1, 0, what.coaster)
+    const spec = COASTERS[what.coaster]
+    const steps: [LaidKind, boolean][] = spec.extra.includes('launch') ? [['launch', false], ['steepUp', false]] : [['up', true], ['up', true]]
+    if (spec.maxH >= 12) steps.push(['up', true])
+    steps.push([spec.extra.includes('steepDown') ? 'steepDown' : 'down', false], ['down', false])
+    if (spec.extra.includes('loop')) steps.push(['loop', false])
+    for (const [kind, chain] of steps) addPiece(c, kind, chain, () => 'free')
+    c.path = sample(c)
+    c.closed = true
+    c.train.s = 1
+    const b = fake('coaster', 1, 1)
+    b.coaster = c
+    aim((c.pieces.length + 2) / 2, 1.5, 3)
+    const items: Item[] = []
+    drawCoaster(b, (depth, draw) => items.push({ depth, draw }), riders, false, false)
+    items.sort((a, b2) => a.depth - b2.depth)
+    for (const item of items) item.draw()
+  } else {
+    const kind = 'ride' in what ? what.ride : what.stall
+    const spec = 'ride' in what ? RIDES[what.ride] : { w: 1, d: 1 }
+    const b = fake(kind, spec.w, spec.d)
+    if ('ride' in what) b.cycle = RIDES[what.ride].cycle / 2
+    const tall = 'ride' in what ? (({ tower: 12, sky: 12, pendulum: 7, wheel: 5, flipper: 4, slide: 4 }) as Partial<Record<RideKind, number>>)[what.ride] ?? 2.5 : 1.5
+    aim(spec.w / 2, spec.d / 2, tall)
+    for (let y = 0; y < spec.d; y++) for (let x = 0; x < spec.w; x++) poly(px, diamond(x, y), (x + y) % 2 ? GRASS[1]! : GRASS[2]!)
+    if ('ride' in what) drawRide(b, riders.slice(0, 10))
+    else drawStall(b)
+  }
+  // Cut down to what was painted.
+  let x0 = px.w
+  let y0 = px.h
+  let x1 = -1
+  let y1 = -1
+  for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) {
+    if (!(px.data[y * px.w + x]! >>> 24)) continue
+    x0 = Math.min(x0, x)
+    y0 = Math.min(y0, y)
+    x1 = Math.max(x1, x)
+    y1 = Math.max(y1, y)
+  }
+  Object.assign(pen, old)
+  if (x1 < x0 || !px.image) return ''
+  const out = document.createElement('canvas')
+  out.width = x1 - x0 + 1
+  out.height = y1 - y0 + 1
+  const g = out.getContext('2d')
+  if (!g) return ''
+  g.putImageData(px.image, -x0, -y0)
+  const url = out.toDataURL()
+  thumbs.set(key, url)
+  return url
 }

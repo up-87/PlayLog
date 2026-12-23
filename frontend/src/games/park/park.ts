@@ -1,6 +1,6 @@
 import type { Level } from '../registry'
 import { Random } from '../random'
-import { addPiece, type Coaster, type Ground, newCoaster, type PieceKind, removeLast, testRun, trackTiles } from './coaster'
+import { addPiece, type Coaster, coasterCost, COASTERS, type CoasterType, type Ground, type LaidKind, newCoaster, pieceCost, removeLast, testRun, trackTiles } from './coaster'
 
 /**
  * Thrill Acres: a park on a square of land dealt from the seed. Paths, rides, stalls, scenery and
@@ -13,7 +13,7 @@ export const SIZE = 40
 
 export type Tile = 'grass' | 'path' | 'water'
 
-export type RideKind = 'carousel' | 'wheel' | 'ship' | 'tower' | 'bumper' | 'cups'
+export type RideKind = 'carousel' | 'wheel' | 'cups' | 'bumper' | 'swings' | 'ghost' | 'slide' | 'ship' | 'octopus' | 'scrambler' | 'sky' | 'flipper' | 'pendulum' | 'tower'
 export type StallKind = 'burger' | 'drinks' | 'icecream' | 'balloons' | 'toilets'
 export type SceneryKind = 'tree' | 'pine' | 'flowers' | 'bench' | 'bin' | 'lamp' | 'fountain' | 'hedge'
 export type StaffKind = 'handyman' | 'mechanic' | 'entertainer'
@@ -26,6 +26,14 @@ export const RIDES: Record<RideKind, RideSpec> = {
   bumper: { w: 4, d: 4, cost: 3200, price: 3, capacity: 10, cycle: 30, excitement: 4.6, intensity: 2.6, nausea: 1.5, running: 90, colors: ['#ff4a4a', '#3ddc84'] },
   ship: { w: 3, d: 4, cost: 3800, price: 4, capacity: 16, cycle: 26, excitement: 5.4, intensity: 5.6, nausea: 4.4, running: 110, colors: ['#c98a2a', '#b5482f'] },
   tower: { w: 2, d: 2, cost: 5200, price: 5, capacity: 8, cycle: 18, excitement: 6.2, intensity: 8.1, nausea: 3.2, running: 140, colors: ['#e8e8e8', '#ff4a4a'] },
+  swings: { w: 3, d: 3, cost: 2400, price: 3, capacity: 12, cycle: 24, excitement: 4.4, intensity: 3.2, nausea: 2.6, running: 70, colors: ['#ffd23f', '#4aa8ff'] },
+  ghost: { w: 3, d: 3, cost: 2800, price: 3, capacity: 10, cycle: 30, excitement: 4.0, intensity: 1.8, nausea: 0.4, running: 60, colors: ['#5a3a7a', '#8fd16a'] },
+  slide: { w: 2, d: 2, cost: 1200, price: 1, capacity: 6, cycle: 14, excitement: 2.8, intensity: 1.6, nausea: 0.8, running: 35, colors: ['#ff4a4a', '#ffffff'] },
+  octopus: { w: 3, d: 3, cost: 3400, price: 3, capacity: 16, cycle: 24, excitement: 5.0, intensity: 4.8, nausea: 5.4, running: 100, colors: ['#9b7bff', '#3ddc84'] },
+  scrambler: { w: 3, d: 3, cost: 3000, price: 3, capacity: 12, cycle: 22, excitement: 4.8, intensity: 4.4, nausea: 5.8, running: 90, colors: ['#ff9f43', '#2ed1a2'] },
+  sky: { w: 2, d: 2, cost: 3600, price: 3, capacity: 12, cycle: 34, excitement: 4.2, intensity: 1.2, nausea: 0.3, running: 80, colors: ['#4aa8ff', '#e8e8e8'] },
+  flipper: { w: 3, d: 2, cost: 4600, price: 5, capacity: 12, cycle: 24, excitement: 6.4, intensity: 8.4, nausea: 6.8, running: 130, colors: ['#ff4a8a', '#ffd23f'] },
+  pendulum: { w: 3, d: 3, cost: 6400, price: 6, capacity: 16, cycle: 28, excitement: 7.2, intensity: 7.8, nausea: 5.2, running: 160, colors: ['#30d8c0', '#ff4a4a'] },
 }
 export type StallSpec = { cost: number; price: number; need?: 'hunger' | 'thirst' | 'bladder'; running: number; color: string; litter: boolean }
 export const STALLS: Record<StallKind, StallSpec> = {
@@ -43,8 +51,6 @@ export const STAFF: Record<StaffKind, { wage: number; color: string }> = {
   handyman: { wage: 50, color: '#3ddc84' }, mechanic: { wage: 80, color: '#4aa8ff' }, entertainer: { wage: 60, color: '#ff9fd6' },
 }
 export const PATH_COST = 10
-export const TRACK_COST = 40
-export const STATION_COST = 300
 
 export type Building = {
   id: number
@@ -343,9 +349,11 @@ export function bulldoze(park: Park, x: number, y: number): boolean {
   return false
 }
 
+/** What [b] cost to build. */
+export const costOf = (b: Building) => (b.coaster ? coasterCost(b.coaster) : b.kind in RIDES ? RIDES[b.kind as RideKind].cost : STALLS[b.kind as StallKind].cost)
+
 export function removeBuilding(park: Park, b: Building) {
-  const cost = b.kind === 'coaster' ? STATION_COST + (b.coaster?.pieces.length ?? 0) * TRACK_COST : b.kind in RIDES ? RIDES[b.kind as RideKind].cost : STALLS[b.kind as StallKind].cost
-  park.cash += Math.round(cost / 2)
+  park.cash += Math.round(costOf(b) / 2)
   for (let k = 0; k < park.taken.length; k++) if (park.taken[k] === b.id) park.taken[k] = 0
   park.buildings = park.buildings.filter(o => o !== b)
   // Those on it or waiting come off, none too pleased.
@@ -388,19 +396,20 @@ export function findDoors(park: Park) {
 
 // ── Roller coasters ──────────────────────────────────────────────────────────
 
-/** Starts a coaster: a station three tiles long from (x, y) the way [turn] faces. */
-export function startCoaster(park: Park, x: number, y: number, turn: number): Building | Refusal {
+/** Starts a coaster of [type]: a station three tiles long from (x, y) the way [turn] faces. */
+export function startCoaster(park: Park, x: number, y: number, turn: number, type: CoasterType = 'looping'): Building | Refusal {
+  const cost = COASTERS[type].station
   const [dx, dy] = DIRS[turn]!
   for (let k = 0; k < 3; k++) {
     const refused = freeArea(park, x + dx * k, y + dy * k, 1, 1)
     if (refused) return refused
   }
-  if (park.cash < STATION_COST) return 'cash'
-  spend(park, 'building', STATION_COST)
+  if (park.cash < cost) return 'cash'
+  spend(park, 'building', cost)
   for (let k = 0; k < 3; k++) clearScenery(park, x + dx * k, y + dy * k, 1, 1)
   const b = building(park, 'coaster', x, y, 1, 1, turn, 5)
   b.open = false
-  b.coaster = newCoaster(x, y, turn)
+  b.coaster = newCoaster(x, y, turn, type)
   for (const t of trackTiles(b.coaster)) park.taken[tileIndex(t.x, t.y)] = b.id
   park.building = b.id
   findDoor(park, b)
@@ -433,19 +442,21 @@ export function coasterGround(park: Park, b: Building): Ground {
 }
 
 /** Lays the next piece of [b]'s track, for its price; false when it cannot go there or there is no money. */
-export function addTrack(park: Park, b: Building, kind: Exclude<PieceKind, 'station'>, chain: boolean): boolean {
-  if (!b.coaster || park.cash < TRACK_COST) return false
+export function addTrack(park: Park, b: Building, kind: LaidKind, chain: boolean): boolean {
+  if (!b.coaster) return false
+  const cost = pieceCost(b.coaster.type, kind)
+  if (park.cash < cost) return false
   if (!addPiece(b.coaster, kind, chain, coasterGround(park, b))) return false
-  spend(park, 'building', TRACK_COST)
-  const last = b.coaster.pieces.at(-1)!
-  if (park.tiles[tileIndex(last.x, last.y)] !== 'path') clearScenery(park, last.x, last.y, 1, 1)
+  spend(park, 'building', cost)
+  for (const t of trackTiles(b.coaster)) if (park.tiles[tileIndex(t.x, t.y)] !== 'path' && park.taken[tileIndex(t.x, t.y)] !== b.id) clearScenery(park, t.x, t.y, 1, 1)
   coasterChanged(park, b)
   return true
 }
 
 export function removeTrack(park: Park, b: Building): boolean {
-  if (!b.coaster || !removeLast(b.coaster)) return false
-  park.cash += TRACK_COST / 2
+  const last = b.coaster?.pieces.at(-1)
+  if (!b.coaster || !last || !removeLast(b.coaster)) return false
+  park.cash += Math.round(pieceCost(b.coaster.type, last.kind) / 2)
   b.open = false
   coasterChanged(park, b)
   return true
@@ -479,7 +490,7 @@ export function endMonth(park: Park) {
   for (const s of park.staff) spend(park, 'wages', STAFF[s.kind].wage)
   for (const b of park.buildings) {
     if (!b.open && b.kind !== 'coaster') continue
-    const running = b.kind === 'coaster' ? 40 + (b.coaster?.pieces.length ?? 0) * 2 : b.kind in RIDES ? RIDES[b.kind as RideKind].running : STALLS[b.kind as StallKind].running
+    const running = b.kind === 'coaster' ? 30 + COASTERS[b.coaster!.type].station / 20 + (b.coaster?.pieces.length ?? 0) * 2 : b.kind in RIDES ? RIDES[b.kind as RideKind].running : STALLS[b.kind as StallKind].running
     spend(park, 'running', running)
   }
   if (park.loan) spend(park, 'interest', Math.round(park.loan * 0.01))
@@ -514,9 +525,7 @@ export function goalMet(park: Park) {
 /** What the park is worth: its rides and stalls at cost, plus cash, less the loan; the score. */
 export function valueOf(park: Park) {
   let value = park.cash - park.loan
-  for (const b of park.buildings) {
-    value += b.kind === 'coaster' ? STATION_COST + (b.coaster?.pieces.length ?? 0) * TRACK_COST : b.kind in RIDES ? RIDES[b.kind as RideKind].cost : STALLS[b.kind as StallKind].cost
-  }
+  for (const b of park.buildings) value += costOf(b)
   return Math.max(0, Math.round(value))
 }
 
