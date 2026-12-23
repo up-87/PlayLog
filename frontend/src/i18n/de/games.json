@@ -5048,9 +5048,9 @@
     "guide": {
       "goal": "Fege Rot und Gelb von den Inseln, indem du alle ihre Städte eroberst. Eine Armee ohne Stadt ist geschlagen, und ihr Land fällt an niemanden zurück. Du verlierst, wenn Blau keine Stadt und keinen Trupp mehr hat.",
       "how": "Die Inseln bestehen aus Sechsecken, und jedes Feld wird einzeln gehalten, in der Farbe seiner Armee; graugrüne gehören noch niemandem. Städte (Lager, Kasernen, Bunker) füllen sich von selbst mit Soldaten, umso schneller, je mehr freies Land um sie herum ihre Armee auf derselben Insel hält. Freies Land macht keine Soldaten; es behält die, die hingeschickt werden.\nZieh von einem deiner blauen Felder zu einem anderen (oder tippe deins an, dann das Ziel), um einen Trupp zu schicken: die Hälfte seiner Soldaten, oder mit „Alle“ alle bis auf einen. Zieh über mehrere blaue Felder, um von allen auf einmal zu schicken. Trupps marschieren über Land und fahren mit Booten übers Meer. Erreicht ein Trupp ein eigenes Feld, verstärkt er es; an jedem anderen kämpft er, und bringt er mehr Soldaten mit, als das Feld hat, gehört es dir. Trupps verschiedener Armeen, die sich unterwegs begegnen, kämpfen.\nBunker halten besser stand und schießen auf feindliche Trupps, die vorbeiziehen. Wähle eine Stadt und „Ausbauen“, um mit ihren Soldaten zu bezahlen, dass sie mehr fasst und sich schneller füllt, oder bau ein Lager auf eigenem freiem Land. Rot und Gelb kämpfen auch gegeneinander: Lass sie sich aufreiben, dann schlag zu. Tasten: A wechselt zwischen Hälfte und allen, U baut, Escape lässt los.",
-      "easy": "Rot und Gelb denken langsam, fangen klein an und lassen dich die ersten zwei Minuten in Ruhe.",
-      "medium": "Rot und Gelb denken schnell, wachsen etwas schneller und greifen dich nach der ersten Minute an.",
-      "hard": "Rot und Gelb fangen stark an, wachsen schneller, denken schnell und greifen dich fast sofort an."
+      "easy": "Rot und Gelb denken langsam, fangen klein an und nehmen die ersten zwei Minuten nur Land, das niemandem gehört.",
+      "medium": "Rot und Gelb denken schnell und wachsen etwas schneller; nach der ersten Minute greifen sie dich und einander an.",
+      "hard": "Rot und Gelb fangen stark an, wachsen schneller, denken schnell und greifen fast sofort an."
     }
   },
   "rush": {

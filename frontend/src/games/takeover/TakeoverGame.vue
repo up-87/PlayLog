@@ -70,6 +70,11 @@ function show(event: Event) {
       view.flashes.push({ x: base.x, y: base.y - 4, life: 0.4, color: '#ffffff', kind: 'puff' })
       break
     }
+    case 'settled': {
+      const base = baseById(g, event.base)!
+      view.flashes.push({ x: base.x, y: base.y, life: 0.5, color: COLOR[event.owner], kind: 'ring' })
+      break
+    }
     case 'clash':
       view.flashes.push({ x: event.x, y: event.y, life: 0.5, color: '#ffe9b0', kind: 'puff' })
       break
@@ -216,22 +221,32 @@ function onKey(event: KeyboardEvent) {
   if ((event.key === 'u' || event.key === 'U') && chosenBase.value) buildUp()
 }
 
-const screen = usePixelScreen(canvas, W, H, 210, context => paint(context, game.value, view))
+// On a wide, low screen the card stands beside the map, so the map may take nearly all the height.
+const wideQuery = window.matchMedia('(min-width: 760px) and (min-aspect-ratio: 5/4)')
+const wide = ref(wideQuery.matches)
+const onWide = () => {
+  wide.value = wideQuery.matches
+  requestAnimationFrame(() => screen.fit())
+}
+const screen = usePixelScreen(canvas, W, H, () => (wide.value ? 80 : 210), context => paint(context, game.value, view))
 
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(tick)
   window.addEventListener('keydown', onKey)
+  wideQuery.addEventListener('change', onWide)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   window.removeEventListener('keydown', onKey)
+  wideQuery.removeEventListener('change', onWide)
 })
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-[460px] justify-items-center gap-2" data-takeover>
-    <div class="grid w-full gap-1 font-mono text-xs font-black" data-takeover-hud>
+  <div class="mx-auto grid w-full gap-2" :class="wide ? 'max-w-[880px] grid-cols-[minmax(0,1fr)_16rem] items-start gap-x-3' : 'max-w-[460px] justify-items-center'" data-takeover>
+    <div class="grid w-full justify-items-center gap-2">
+    <div class="grid w-full max-w-[460px] gap-1 font-mono text-xs font-black" data-takeover-hud>
       <!-- The armies' strength, side by side in one bar. -->
       <div class="flex h-3 w-full overflow-hidden border-2 border-foreground/70 bg-card" :aria-label="t('games.takeover.strength')" v-tooltip="t('games.takeover.strength')">
         <span v-for="army in hud.armies" :key="army.owner" class="h-full transition-[width] duration-300" :style="{ width: `${(army.soldiers / hud.total) * 100}%`, background: COLOR[army.owner] }" />
@@ -255,7 +270,8 @@ onBeforeUnmount(() => {
       @pointercancel="onUp"
       @contextmenu.prevent
     />
-    <section class="grid min-h-[5.5rem] w-full content-start gap-1.5 border-2 border-foreground/70 bg-card p-2 text-sm shadow-[3px_3px_0_var(--hard-shadow)]" data-takeover-card>
+    </div>
+    <section class="grid min-h-[5.5rem] w-full content-start self-start gap-1.5 border-2 border-foreground/70 bg-card p-2 text-sm shadow-[3px_3px_0_var(--hard-shadow)]" data-takeover-card>
       <div class="flex items-center gap-2">
         <span class="text-xs font-bold">{{ t('games.takeover.sendLabel') }}</span>
         <button type="button" class="border-2 px-2 text-xs font-black" :class="!sendAll ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/40 bg-background'" :aria-pressed="!sendAll" data-send-half @click="sendAll = false">½</button>

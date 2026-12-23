@@ -524,24 +524,35 @@ function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape') selected.value = undefined
 }
 
-const screen = usePixelScreen(canvas, W, H, 270, context => paint(context, game.value, view))
+// On a wide, low screen the card stands beside the vault, so the vault may take nearly all the height.
+// Elsewhere the card keeps one height, so the vault does not grow and shrink with what it shows.
+const wideQuery = window.matchMedia('(min-width: 760px) and (min-aspect-ratio: 5/4)')
+const wide = ref(wideQuery.matches)
+const onWide = () => {
+  wide.value = wideQuery.matches
+  requestAnimationFrame(() => screen.fit())
+}
+const screen = usePixelScreen(canvas, W, H, () => (wide.value ? 70 : 270), context => paint(context, game.value, view))
 
 onMounted(() => {
   placeWalkers()
   last = performance.now()
   frame = requestAnimationFrame(tick)
   window.addEventListener('keydown', onKey)
+  wideQuery.addEventListener('change', onWide)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   window.removeEventListener('keydown', onKey)
+  wideQuery.removeEventListener('change', onWide)
   keep()
 })
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-[460px] justify-items-center gap-2" data-vault>
-    <div class="grid w-full grid-cols-[repeat(3,1fr)_auto] items-center gap-x-2 gap-y-1 font-mono text-xs font-black" data-vault-hud>
+  <div class="mx-auto grid w-full gap-2" :class="wide ? 'max-w-[900px] grid-cols-[minmax(0,1fr)_19rem] items-start gap-x-3' : 'max-w-[460px] justify-items-center'" data-vault>
+    <div class="grid w-full justify-items-center gap-2">
+    <div class="grid w-full max-w-[460px] grid-cols-[repeat(3,1fr)_auto] items-center gap-x-2 gap-y-1 font-mono text-xs font-black" data-vault-hud>
       <div v-for="res in RESOURCES" :key="res" v-tooltip="t(`games.vault.res.${res}`)" class="grid grid-cols-[auto_1fr] items-center gap-1" :aria-label="`${t(`games.vault.res.${res}`)} ${Math.round(hud.stock[res])}`" :data-stock="res">
         <span>{{ RES_ICON[res] }}</span>
         <span class="relative h-3 border-2 border-foreground/70 bg-card">
@@ -568,9 +579,11 @@ onBeforeUnmount(() => {
       @pointercancel="onUp"
       @contextmenu.prevent
     />
+    </div>
 
     <!-- The card for what is chosen. -->
-    <section class="grid min-h-[7.5rem] w-full content-start gap-2 border-2 border-foreground/70 bg-card p-2 text-sm shadow-[3px_3px_0_var(--hard-shadow)]" data-vault-card>
+    <section class="block w-full overflow-y-auto pr-1 pb-1" :class="wide ? 'max-h-[calc(100dvh-7rem)]' : 'h-[11.5rem]'" data-vault-card-box>
+    <div class="grid min-h-full content-start gap-2 border-2 border-foreground/70 bg-card p-2 text-sm shadow-[3px_3px_0_var(--hard-shadow)]" data-vault-card>
       <div v-if="hud.over" class="grid gap-2" data-over>
         <strong>💔 {{ t('games.vault.overTitle') }}</strong>
         <p class="m-0 text-xs text-muted-foreground">{{ t('games.vault.overText', { day: hud.day }) }}</p>
@@ -732,6 +745,7 @@ onBeforeUnmount(() => {
         </div>
         <p class="m-0 text-xs text-muted-foreground">{{ t('games.vault.hint') }}</p>
       </template>
+    </div>
     </section>
   </div>
 </template>
