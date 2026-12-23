@@ -9,13 +9,13 @@ import { usePad } from '../retro/pad'
 import { sfx } from '../retro/sound'
 import TouchPad from '../retro/TouchPad.vue'
 import { drawGame, drawMap, SCREEN_H, SCREEN_W } from './draw'
-import { newGame, snapshot, step, type Line, type Save } from './logic'
-import { PLACES } from './world'
+import { goal, newGame, placeName, snapshot, step, usable, type Line, type Save } from './logic'
 
 /**
- * Lantern Isle: an island whose lighthouse went dark, three flames stolen and hidden in three
- * dungeons, and a hero in a yellow hood to bring them back. Seen from above, a room at a time; the
- * journey is kept on this device at every door.
+ * Lantern Isle: an island whose lighthouse went dark the night of the storm, its four flames
+ * taken by the Drowned King and hidden in four dungeons, and Wren in the yellow hood to bring them
+ * back. The island is walked freely, the dungeons a room at a time; the journey is kept on this
+ * device as it goes.
  */
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -26,6 +26,8 @@ const keeper = useGameSave<Save>()
 const seedNumber = [...props.seed].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7)
 const game = shallowRef(newGame(props.level, keeper.restored, seedNumber))
 const pad = usePad()
+// On the dev server the game can be looked at from the console (for checking places by hand).
+if (import.meta.env.DEV) (window as unknown as { lantern?: unknown }).lantern = game
 const menu = ref(false)
 const touch = useTouchScreen()
 let done = false
@@ -47,7 +49,7 @@ function tick() {
   if (pad.pressed('start') && (g.phase === 'play' || menu.value)) menu.value = !menu.value
   if (menu.value) {
     if (pad.pressed('c') || pad.pressed('right') || pad.pressed('left')) {
-      const owned = g.save.items.filter(item => item !== 'sword')
+      const owned = usable(g)
       if (owned.length) g.save.selected = owned[(owned.indexOf(g.save.selected as never) + (pad.pressed('left') ? owned.length - 1 : 1)) % owned.length] ?? null
     }
     if (pad.pressed('a') || pad.pressed('b')) menu.value = false
@@ -108,7 +110,7 @@ function draw() {
   }
   const b = g.banner ? t(`games.lantern.${g.banner.key}`) : undefined
   if (b !== banner.value) banner.value = b
-  const here = g.save.area === 'over' ? PLACES[g.room.cy]?.[g.room.cx] ?? '' : g.save.area
+  const here = placeName(g)
   if (here !== lastPlace && g.phase === 'play') {
     lastPlace = here
     place.value = t(`games.lantern.places.${here}`)
@@ -122,6 +124,11 @@ useFixedLoop(tick, draw, paused)
 const items = computed(() => {
   void menu.value
   return game.value.save.items
+})
+/** What to do next, shown with the map. */
+const aim = computed(() => {
+  void menu.value
+  return t(`games.lantern.${goal(game.value).key}`)
 })
 // The pad comes and goes with a finger or the mouse: the screen makes room for it.
 watch(touch, () => nextTick(screen.fit))
@@ -153,6 +160,7 @@ const touchButtons = computed(() => [
         <p class="m-0 flex flex-wrap justify-center gap-x-3">
           <span v-for="item in items" :key="item" :class="item === game.save.selected ? 'text-[#ffd23f]' : ''">{{ item === game.save.selected ? '▶ ' : '' }}{{ t(`games.lantern.itemNames.${item}`) }}</span>
         </p>
+        <p class="m-0 max-w-[90%] text-center text-[#a8d8ff]" data-lantern-goal>{{ aim }}</p>
         <p class="m-0 text-white/60">{{ t('games.lantern.menuHint') }}</p>
       </div>
       </div>

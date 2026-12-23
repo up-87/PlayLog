@@ -4914,205 +4914,307 @@
     }
   },
   "lantern": {
-    "name": "Laterneninsel",
-    "description": "Ein Inselabenteuer von oben. In der Sturmnacht riss der Ertrunkene König die Flamme aus dem Leuchtturm deines Großvaters. Trag sie im Docht heim – dem Eisen der Lampe selbst –, bevor das Boot deiner Mutter auf See verloren geht.",
-    "keys": "Pfeile/WASD gehen · Leertaste/J Docht & reden (halten: Wirbel, sobald er die Glut trägt) · X/K Gegenstand · C nächster · Enter Karte",
-    "menuHint": "◀ ▶ oder C: den Gegenstand für B wählen",
-    "result": "Die Lampe brennt wieder, und Mamas Boot ist heim · {time} · {deaths}× gefallen",
+    "name": "Lantern Isle",
+    "description": "Ein Inselabenteuer von oben, im alten Stil. In der Sturmnacht riss der Ertrunkene König die vier Flammen aus dem Leuchtturm und verwandelte Opa Moss in Stein. Finde die Flammen in vier Verliesen voller Schlüssel und Rätsel, gewinne neue Dinge, die den Weg öffnen, und entzünde die Lampe, bevor Mamas Boot auf See verloren geht.",
+    "keys": "Pfeile/WASD gehen · Leertaste/J Schwert, reden, öffnen, heben (halten: Wirbel) · X/K Gegenstand · C/L nächster Gegenstand · Enter/M Karte",
+    "menuHint": "◀ ▶ oder C: Gegenstand für B wählen",
+    "result": "Die Lampe brennt wieder und Mamas Boot ist zu Hause · {time} · {deaths}× gefallen",
     "touch": {
-      "sword": "Docht, reden, öffnen (halten: Wirbel)",
+      "sword": "Schwert, reden, öffnen (halten: Wirbel)",
       "item": "Gegenstand benutzen",
       "next": "Nächster Gegenstand",
       "map": "Karte"
     },
     "guide": {
-      "goal": "Hol die drei Flammen des Leuchtturms – Glut, Flut und Sturm – aus den drei Verliesen der Insel zurück, trag sie im Docht heim und stell dich oben im Turm dem Ertrunkenen König.",
-      "how": "Du bist Wren, das Enkelkind des Leuchtturmwärters. Der Docht ist dein Schwert und dein Licht, und jede Flamme macht ihn stärker: Mit der Glut hältst du die Taste und lässt los für einen brennenden Wirbel, die Flut wirft zurück, was Gegner schleudern, und der Sturm schickt einen Lichtstrahl voraus, solange deine Herzen voll sind. Jedes Verlies birgt kleine Schlüssel, einen großen Schlüssel zu seinem Herrn und einen Schatz, der den Weg öffnet: Die Laterne brennt Dornen und entzündet Feuerschalen, Bomben sprengen Wände und Felsen, der Haken zieht dich zu Holzpfählen. Rede mit den Leuten von Treibwiek, mäh das hohe Gras, sieh hinter rissige Felsen – die Insel hat ein paar Geheimnisse. Deine Reise wird an jeder Tür gesichert.",
-      "easy": "Vier Herzen, Gegner treffen sanft, viele Herzen zum Aufsammeln, und du wachst mit vollen Herzen auf.",
+      "goal": "Hol die vier Flammen des Leuchtturms zurück — Glut, Flut, Stein und Sturm — aus vier Verliesen, dann steig auf den Leuchtturm und stell dich dem Ertrunkenen König.",
+      "how": "Du bist Wren, das Enkelkind des Leuchtturmwärters. Der Docht ist dein Schwert, und jede Flamme, die er aufnimmt, macht ihn stärker. Jedes Verlies birgt kleine Schlüssel, einen großen Schlüssel für seinen Meister und ein Ding, das den Weg zum nächsten öffnet: Die Laterne brennt Dornen weg und entzündet Feuerschalen, der Bumerang trifft Kristalle außer Reichweite, Bomben sprengen rissige Felsen, der Haken zieht dich an Pfählen entlang. Gegner haben ihre eigene Art: Manche schützen ihre Vorderseite, manche müssen erst betäubt oder umgedreht werden, und jeder Meister hat eine Schwäche. Die Karte (Enter/M) zeigt, wohin es weitergeht. Die Leute in Driftwick wissen viel; die Insel versteckt acht Herzteile für alle, die suchen.",
+      "easy": "Vier Herzen, Gegner treffen sanft, Herzen findet man oft, und du wachst mit allen Herzen auf.",
       "medium": "Drei Herzen, so wie die Insel es meint.",
-      "hard": "Drei Herzen, jeder Treffer schmerzt ein halbes Herz mehr, und Herzen sind selten."
+      "hard": "Drei Herzen, jeder Treffer kostet ein halbes Herz mehr, und Herzen sind selten."
     },
     "names": {
-      "moss": "Großvater Moss",
-      "baker": "Hazel",
-      "kid": "Pip",
+      "moss": "Opa Moss",
       "gran": "Oma Edda",
-      "merchant": "Tamsin",
-      "fisher": "Brann",
-      "miller": "Müller Ansel",
-      "cat": "Seepocke",
+      "hazel": "Hazel",
+      "tamsin": "Tamsin",
+      "nell": "Nell",
+      "ansel": "Ansel",
+      "ilse": "Schwester Ilse",
+      "pip": "Pip",
+      "cat": "Barnacle",
+      "brann": "Brann",
+      "fennick": "Fennick",
+      "wynn": "Wynn",
+      "marrow": "Marrow",
+      "alder": "Alder",
+      "guard": "Dunmore von der Wache",
       "seal": "Eine Robbe",
-      "king": "Der Ertrunkene König"
+      "king": "Der Ertrunkene König",
+      "maren": "Mama"
     },
     "areas": {
       "lamp": "Die Laternenkammer",
-      "over": "Laterneninsel",
+      "over": "Lantern Isle",
+      "inside": "Driftwick",
       "caves": "Unter der Insel",
-      "well": "Der alte Brunnen",
-      "shrine": "Der versunkene Schrein",
+      "well": "Der Alte Brunnen",
+      "shrine": "Der Versunkene Schrein",
+      "mine": "Die Geröllmine",
+      "spire": "Die Sturmspitze",
+      "tower": "Der Leuchtturm"
+    },
+    "places": {
+      "murk": "Das Moor",
+      "crags": "Die Klippen",
+      "foothills": "Die Vorberge",
+      "lighthouse": "Leuchtturmfelsen",
+      "cove": "Pfahlbucht",
+      "graveyard": "Der Alte Friedhof",
+      "farm": "Ansels Hof",
+      "wreck": "Wrackstrand",
+      "glade": "Brunnenlichtung",
+      "lake": "Klarwassersee",
+      "beach": "Driftwick-Strand",
+      "harbour": "Hafen von Driftwick",
+      "village": "Driftwick",
+      "lamp": "Die Laternenkammer",
+      "inside": "Driftwick",
+      "caves": "Unter der Insel",
+      "well": "Der Alte Brunnen",
+      "shrine": "Der Versunkene Schrein",
+      "mine": "Die Geröllmine",
       "spire": "Die Sturmspitze",
       "tower": "Der Leuchtturm"
     },
     "itemNames": {
       "sword": "Der Docht",
+      "shield": "Schild",
       "lantern": "Laterne",
+      "boomerang": "Bumerang",
       "bombs": "Bomben",
-      "hook": "Haken"
+      "hook": "Haken",
+      "glove": "Eisenhandschuh",
+      "flippers": "Flossen"
+    },
+    "goal": {
+      "lamp": "Putz den Docht der großen Lampe für Opa Moss.",
+      "gran": "Finde Oma Edda in Driftwick — im Haus gleich westlich der Bäckerei.",
+      "well": "Hol die Glut aus dem Alten Brunnen, auf der Lichtung nordwestlich von Driftwick.",
+      "thorns": "Brenn die Dornenhecke östlich von Driftwick mit der Laterne weg und geh ins Moor.",
+      "shrine": "Finde die Flut im Versunkenen Schrein, tief im Moor.",
+      "orb": "Triff vom Südufer des Sees aus den Kristall auf der Insel mit dem Bumerang: Er senkt die Pflöcke am Nordpass.",
+      "mine": "Den Nordpass hinauf zur Geröllmine: Hol die Steinflamme zurück.",
+      "boulders": "Spreng die rissigen Felsen östlich der Mine, um zu den Klippen zu kommen.",
+      "spire": "Steig auf die Sturmspitze und hol den Sturm zurück.",
+      "lighthouse": "Zieh dich von der Pfahlbucht mit dem Haken an den Pfählen entlang zum Leuchtturm.",
+      "king": "Steig auf den Leuchtturm und stell dich dem Ertrunkenen König."
     },
     "intro": {
-      "1": "Laterneninsel, in der Nacht des großen Sturms.",
-      "2": "Oben im Leuchtturm hält Wren Wache neben Großvater Moss. Irgendwo da draußen ist Mamas Fischerboot noch auf dem Heimweg."
+      "1": "Lantern Isle, in der Nacht des großen Sturms.",
+      "2": "Oben im Leuchtturm hält Wren Wache neben Opa Moss. Irgendwo da draußen auf der schwarzen See ist Mamas Boot, die Kleine Reiherin, auf dem Heimweg."
     },
-    "baker": {
-      "first": "Kein Brot heute, Wren – wer würde es essen? Das halbe Dorf steht am Kai und starrt aufs dunkle Meer.",
-      "middle": "Heute früh hab ich den Ofen wieder angeheizt. Fühlte sich richtig an, jetzt wo ein bisschen Wärme am Himmel ist.",
-      "later": "Da wartet ein Laib mit deinem Namen drauf. Wenn deine Mama heim ist, feiern wir ein richtiges Fest."
+    "moss": {
+      "hello1": "Hör, wie er heult, Wren. Zweihundert Jahre brennt diese Lampe, und nie in so einer Nacht.",
+      "hello2": "Deine Mutter ist da draußen. Sie wird auf unser Licht zuhalten.",
+      "hello3": "Na los — putz mir den Docht. Geh zur Lampe und drück A. Machen wir die hellste Nacht, die sie je hatte.",
+      "chat": "Die Lampe, Wren. Putz den Docht. Heute Nacht zählt jedes bisschen Licht.",
+      "last1": "Wren … der Docht. Nimm ihn — das eigene Eisen der Lampe. Zweihundert Jahre hielt er die Flammen. Er erinnert sich an sie.",
+      "last2": "Finde die vier Flammen. Trag sie darin heim … und leuchte deiner Mutter den Weg.",
+      "stone": "Opa Moss ist zu Salzstein geworden, eine Hand noch nach der Lampe ausgestreckt. Der Stein ist leicht warm.",
+      "after1": "Wren? … Wren! Sieh dich an — du hast sie heimgebracht. Alle vier.",
+      "after2": "Ich hab immer gesagt, du hast die Hände eines Wärters. Jetzt wollen wir sehen, ob deine Mutter die Augen aufs Wasser gerichtet hat.",
+      "free": "Sieh dir diesen Strahl an. Zweihunderteins Jahre."
     },
-    "kid": {
-      "lost": "Seepocke ist weg! Mein Kater! Er ist im Sturm davongelaufen … Er mag stille Orte. Und gruselige.",
-      "thanks": "SEEPOCKE! Du hast ihn gefunden! Hier – mein Glücksherz. Ich hab es in einer Krebsschale gefunden. Du brauchst es mehr als ich.",
-      "later": "Wenn ich groß bin, werd ich auch Wärter. Mit einem Docht. Einem echten."
+    "storm": {
+      "king": "KLEINES LICHT. JEDES SCHIFF, DAS DICH SIEHT, ENTKOMMT MIR. SCHLUSS DAMIT. ICH STREUE DEINE FLAMMEN IN DIE VIER ECKEN DIESES FELSENS."
+    },
+    "dawn": {
+      "1": "Morgen. Der Sturm ist vorbei, und die Wellen haben Wren unten an den Klippen in den Sand gespült.",
+      "2": "Fern auf seinem Felsen steht der Leuchtturm dunkel. Irgendwo dahinter treibt Mamas Boot ohne ein Licht, nach dem es steuern kann.",
+      "3": "Der Docht liegt in Wrens Hand, noch ein wenig warm. Oma Edda wird wissen, was zu tun ist — Driftwick liegt gleich den Strand hinauf."
     },
     "gran": {
-      "first1": "Wren! Den Gezeiten sei Dank! Als die Lampe ausging, dachte ich – wo ist Moss?",
-      "first2": "Zu Stein geworden? … Dann holen wir das Licht zurück, und er kommt mit ihm wieder. Nur der alte Docht kann die Flammen heimtragen.",
-      "ember": "Die rote Flamme, die Glut, fiel in den alten Brunnen – auf der Lichtung nördlich der Wiese. Pass auf im Dunkeln dort unten; Feuerschalen nützen ohne Feuer nichts.",
-      "tide": "Die Glut! Der Docht ist warm wie ein Herd. Halt die Taste und lass los – er wirbelt mit Feuer. Die Flut ging nach Osten, in den versunkenen Schrein im Moor. Dornen wachsen über seiner Tür, und Dornen fürchten Feuer.",
-      "gale": "Zwei Flammen! Die letzte, der Sturm, wurde auf die Spitze im Nordosten getragen. Felsen versperren die Vorberge, aber Bomben machen mit Felsen kurzen Prozess.",
-      "lighthouse": "Alle drei! Geh zum Leuchtturm – in der Pfahlbucht, im Südosten hinter dem langen Ufer, stehen Pfähle, zu denen dich dein Haken ziehen kann. Bring deinen Großvater heim, Wren.",
-      "askGrave": "Und wenn du am alten Friedhof vorbeikommst, zünde mir die Kerze am Grab des ersten Wärters an. Es ist das Grab unserer Familie. Ein bisschen Feuer genügt.",
-      "grave": "Du hast die Kerze des Wärters angezündet. Ich hab es von meinem Fenster gesehen – ein kleines Licht, wo es hingehört. Hier, es ist nicht viel, aber nimm es."
+      "first1": "Wren! Oh, den Gezeiten sei Dank! Als ich die Lampe ausgehen sah, dachte ich — wo ist Moss?",
+      "first2": "Zu Stein geworden? … Dann bringen wir das Licht zurück, und er kommt mit ihm zurück. Vier Flammen: Glut, Flut, Stein und Sturm. Ich hab sie wie Sternschnuppen über die Insel fallen sehen.",
+      "first3": "Nimm meinen alten Schild — er hat deinen Opa beschützt, als er jung war. Halt ihn dem entgegen, was nach dir geworfen wird, und er hält es auf. Und jetzt: Die Glut ist in den Alten Brunnen gefallen, auf der Lichtung nordwestlich von hier.",
+      "well": "Die Glut ist in den Alten Brunnen gefallen, auf der Brunnenlichtung nordwestlich des Dorfs. Seit dem Sturm blubbert da etwas Fauliges heraus.",
+      "thorns": "Du hast da unten die Laterne gefunden? Dann kommst du durch die Dornen östlich des Dorfs. Die Flut ist ins Moor gesunken, wo der alte Schrein halb unter Wasser liegt.",
+      "shrine": "Die Flut liegt im Versunkenen Schrein, tief im Moor. Pass auf die Hecke der Wache auf — und auf die Sümpfe.",
+      "orb": "Die Steinflamme flog nach Norden, über den Pass mit den roten Pflöcken. Fennick am See kennt den alten Kristall auf der Insel, der sie bewegt.",
+      "mine": "Der Nordpass ist offen! Die Steinflamme ist in der Geröllmine. Wenn du da oben den alten Marrow triffst, grüß ihn von mir — und lass dich nicht zum Tee überreden.",
+      "boulders": "Die letzte Flamme, der Sturm, wurde auf die Spitze in den Klippen getragen. Rissige Felsen versperren den Weg östlich der Mine — da braucht es mehr als ein Schwert.",
+      "spire": "Der Sturm ist oben auf der Sturmspitze. Der Wind dort ist wild, Wren — bleib auf den Beinen.",
+      "lighthouse": "Alle vier! Geh zum Leuchtturm. Wynn vom Ausguck sagt, es stehen Pfähle bis zum Felsen — dein Haken erledigt den Rest.",
+      "king": "Bring mir deinen Großvater zurück, Wren.",
+      "askGrave": "Und wenn du am alten Friedhof vorbeikommst, zünd für mich die Kerze am Grab des ersten Wärters an. Seit dem Sturm brennt sie nicht mehr.",
+      "grave": "Du hast die Kerze des Wärters angezündet. Ich hab es von meinem Fenster aus gesehen — ein kleines Licht, wo es hingehört. Hier, das gehörte deinem Großvater. Er würde wollen, dass du es hast."
     },
-    "fisher": {
-      "first": "Das Boot deiner Mama, die Kleine Reiherin, war das letzte draußen. Ohne die Lampe findet sie die Hafeneinfahrt nicht. Ich halte die ganze Nacht Ausschau.",
-      "middle": "Heute früh sind die Möwen zurückgekommen. Ein gutes Zeichen, Wren. Das Meer hört zu.",
-      "hook": "Dieser Haken! Damit kannst du dich zum Leuchtturm hinüberziehen. In der Pfahlbucht, im Südosten hinter dem langen Ufer, stehen alte Pfähle."
+    "hazel": {
+      "loaf": "Wren! Du siehst halb ertrunken aus. Hier — iss. Keine Widerrede.",
+      "first": "Das halbe Dorf steht am Kai und starrt auf den dunklen Leuchtturm. Niemand kauft Brot.",
+      "middle": "Ich hab heute früh den Ofen wieder angeheizt. Fühlte sich richtig an, mit ein bisschen Wärme zurück in der Welt.",
+      "later": "Nur noch eine Flamme, heißt es! Den großen Laib heb ich auf, bis deine Mama zu Hause ist."
     },
     "shop": {
-      "hello": "Tamsins Waren! Was darf’s sein? Du hast {shells} Muscheln.",
-      "bread": "Frisches Brot – füllt alle Herzen ({price} Muscheln)",
+      "hello": "Tamsins Waren, aus dem Sturm gerettet! Was darf's sein? Du hast {shells} Muscheln.",
+      "bread": "Frisches Brot — füllt alle Herzen ({price} Muscheln)",
       "bombs": "Zehn Bomben ({price} Muscheln)",
-      "charm": "Ein Glücksbringer – ein Herz mehr ({price} Muscheln)",
+      "charm": "Ein Glücksbringer — ein Herz mehr ({price} Muscheln)",
       "leave": "Nichts, danke",
-      "bye": "Bis bald!",
-      "poor": "Dir fehlen Muscheln, Freund. Büsche und Biester lassen welche fallen, wenn du suchst.",
+      "bye": "Komm wieder — und bring das Licht zurück!",
+      "poor": "Dir fehlen Muscheln, Freund. Büsche, Töpfe und Biester lassen welche fallen, wenn du suchst.",
       "bought": {
         "bread": "Noch warm! Iss es unterwegs.",
         "bombs": "Pass auf deine Finger auf.",
         "charm": "Er hat drei Seeleuten Glück gebracht. Zwei kamen heim."
       }
     },
-    "signs": {
-      "village": "Treibwiek. Bäckerei, Hafen im Süden. Der alte Brunnen: im Nordwesten, hinter der Wiese.",
-      "lighthouse": "Eine schwere Eisentür. Drei Mulden sind darin eingelassen, jede wie eine Flamme geformt.",
-      "lookout": "Ausguckklippen. Drüben überm Wasser steht der Leuchtturm auf seinem Fels. Unten in der Pfahlbucht ragen alte Anlegepfähle aus dem Wasser.",
-      "bottle": "Eine Flasche im Sand, darin ein Zettel: „An wen auch immer das Licht hütet – danke. – ein Seemann, der heimkam.“"
-    },
-    "lighthouse": {
-      "open": "Die drei Flammen springen aus deinen Händen in die Mulden. Riegel gleiten zurück, und die Tür schwingt auf."
-    },
-    "items": {
-      "sword": "Du hast den Docht! Der Eisenstab, der die Flamme des Leuchtturms hielt. Drück A (Leertaste oder J), um ihn zu schwingen – er schneidet Büsche und hohes Gras, und sein schwaches Glühen erhellt das Dunkel.",
-      "lantern": "Du hast die Laterne gefunden! Drück B (X oder K), um eine Flamme zu werfen. Feuer entzündet Becken und verbrennt Dornen – und Geister fürchten nichts anderes.",
-      "bombs": "Du hast Bomben gefunden! Drück B, um eine abzulegen, und geh zur Seite. Sie sprengen Wände und Felsen, die rissig aussehen.",
-      "hook": "Du hast den Haken gefunden! Drück B, um ihn abzufeuern. Er zieht dich zu Holzpfählen, über Wasser und Gruben, und betäubt, was er trifft.",
-      "key": "Ein kleiner Schlüssel! Er öffnet eine verschlossene Tür in diesem Verlies.",
-      "bosskey": "Der große Schlüssel! Er öffnet das Tor zum Herrn dieses Verlieses.",
-      "heart": "Ein Herzcontainer! Dein Leben wächst um ein Herz.",
-      "shells": "Fünfzig Muscheln!"
-    },
-    "flames": {
-      "ember": "Die Glut springt in den Docht! Die Klinge glüht rot. Halt A und lass los für einen Wirbel, der Dornen brennt und Feuerschalen in deiner Nähe entzündet.",
-      "tide": "Die Flut strömt in den Docht! Die Klinge schimmert wie Mondlicht auf dem Wasser. Jetzt wirft ein Hieb Steine und Federn zurück, die nach dir geschleudert werden.",
-      "gale": "Der Sturm braust in den Docht! Die Klinge lodert weiß und grün. Mit vollen Herzen schickt jeder Hieb einen Lichtstrahl voraus.",
-      "next": "Oma Edda weiß bestimmt, wohin die nächste Flamme ging.",
-      "all": "Alle drei Flammen brennen im Docht. Jetzt – zum Leuchtturm."
-    },
-    "bosses": {
-      "mire": "Die Moormutter",
-      "sentinel": "Der Steinwächter",
-      "hawk": "Der Sturmfalke",
-      "king": "Der Ertrunkene König"
-    },
-    "king": {
-      "1": "Kleiner Lichtbringer. Das Meer war dunkel, lange bevor deine Lampe brannte, und es wird dunkel sein, lange danach.",
-      "2": "Jedes Schiff, das dieses Licht sieht, entgleitet mir. Also nahm ich es. Versuch, es dir zurückzuholen."
-    },
-    "ending": {
-      "1": "Der Ertrunkene König sinkt zurück in die Tiefe, und im Turm wird es still. Wren steigt die letzten Stufen zur Laternenkammer hinauf.",
-      "2": "Der Strahl streicht übers schwarze Wasser, einmal, zweimal – und weit draußen dreht ein kleines Boot seinen Bug zum Licht.",
-      "3": "Zum Frühstück liegt die Kleine Reiherin im Hafen von Treibwiek, und Mama drückt Wren so fest, dass der Docht fast ins Meer fällt.",
-      "4": "Hazel backt Brot für die ganze Insel. Seepocke klaut einen Fisch. Das Licht auf der Laterneninsel brennt wieder."
-    },
-    "again": "Du schreckst hoch. Die Reise geht am letzten Eingang weiter.",
-    "noSword": "Da unten ist es stockfinster, und etwas bewegt sich. Besser nicht ohne den Docht.",
-    "places": {
-      "graveyard": "Der alte Friedhof",
-      "glade": "Brunnenlichtung",
-      "woods": "Flüsterwald",
-      "foothills": "Die Vorberge",
-      "spire": "Die Sturmspitze",
-      "eyrie": "Möwenhorst",
-      "windmill": "Ansels Mühle",
-      "meadow": "Kleewiese",
-      "village": "Treibwiek",
-      "market": "Der Marktplatz",
-      "marsh": "Das Moor",
-      "fens": "Die Fenne",
-      "wreck": "Wrackstrand",
-      "beach": "Treibwieker Sand",
-      "harbour": "Hafen von Treibwiek",
-      "shore": "Das lange Ufer",
-      "dunes": "Die Dünen",
-      "cliffs": "Ausguckklippen",
-      "tidepools": "Die Gezeitentümpel",
-      "sandbar": "Die Sandbank",
-      "breakwater": "Die Mole",
-      "point": "Reiherspitze",
-      "cove": "Pfahlbucht",
-      "island": "Leuchtturmfels",
-      "lamp": "Die Laternenkammer",
-      "caves": "Unter der Insel",
-      "well": "Der alte Brunnen",
-      "shrine": "Der versunkene Schrein",
-      "tower": "Der Leuchtturm"
-    },
-    "moss": {
-      "hello1": "Hör ihn heulen, Wren. Zweihundert Jahre brennt diese Lampe schon, und nie in einer Nacht, die sie nötiger hatte.",
-      "hello2": "Deine Mutter ist da draußen. Sie wird auf unser Licht zuhalten.",
-      "hello3": "Na los – putz mir den Docht. Geh zur Lampe und drück A. Machen wir das hellste Licht auf dem ganzen Meer daraus.",
-      "chat": "Die Lampe, Wren. Putz den Docht. Heute Nacht zählt jedes bisschen Licht.",
-      "last1": "Wren … der Docht. Nimm ihn – das Eisen der Lampe selbst. Zweihundert Jahre hat er die Flamme gehalten. Er erinnert sich.",
-      "last2": "Finde die drei Lichter. Trag sie in ihm heim … und leuchte deiner Mutter den Weg.",
-      "stone": "Großvater Moss ist zu Salzstein geworden, eine Hand noch nach der Lampe ausgestreckt. Der Stein ist warm.",
-      "after1": "Wren? … Wren! Sieh dich an – du hast es heimgebracht. Alles.",
-      "after2": "Ich hab immer gesagt, du hast die Hände eines Wärters. Jetzt schauen wir, ob deine Mutter die Augen aufs Meer gerichtet hat.",
-      "free": "Sieh dir diesen Strahl an. Zweihunderteins Jahre."
-    },
-    "storm": {
-      "king": "KLEINES LICHT. JEDES SCHIFF, DAS DICH SIEHT, ENTKOMMT MEINEM GRIFF. NICHT MEHR. ICH BRECHE DICH IN DREI UND VERSTECKE DICH, WO KEIN WÄRTER FOLGEN KANN."
-    },
-    "dawn": {
-      "1": "Morgen. Der Sturm ist vorbei, und die Wellen haben Wren unten an den Klippen auf den Sand gespült.",
-      "2": "Fern auf seinem Fels steht der Leuchtturm dunkel. Irgendwo dahinter treibt Mamas Boot ohne ein Licht, nach dem es steuern kann.",
-      "3": "Der Docht liegt in Wrens Hand, noch ein wenig warm. Oma Edda weiß, was zu tun ist – Treibwiek liegt gleich im Nordosten."
-    },
-    "lamp": {
-      "cold": "Die Lampe ist kalt. Nur der leere Halter, wo einst der Docht stand."
+    "pip": {
+      "lost": "Barnacle ist weg! Mein Kater! Er ist im Sturm weggelaufen … Er mag stille Orte. Gruselige. Wie den Friedhof.",
+      "thanks": "BARNACLE! Du hast ihn gefunden! Hier — mein Glücksherz. Ich hab es in einer Krebsschale gefunden. Du brauchst es mehr als ich.",
+      "later": "Wenn ich groß bin, werd ich auch Wärter. Mit einem Docht. Einem echten."
     },
     "cat": {
       "found": "Mrrrau?",
-      "home": "Seepocke streckt sich, wirft dir einen Blick zu, der sagt, dass er nie verloren war, und trabt Richtung Treibwiek davon.",
-      "purr": "Prrrrr. Seepocke erlaubt dir, ihn hinter den Ohren zu kraulen. Einmal."
+      "home": "Barnacle streckt sich, wirft dir einen Blick zu, der sagt, dass er nie verloren war, und trabt heim zu Pip.",
+      "purr": "Prrrrr. Barnacle erlaubt dir, ihn hinter den Ohren zu kraulen. Einmal."
     },
-    "miller": {
-      "still": "Seit dem Sturm kein Lüftchen. Die Flügel hängen nur so da. Seltsam – als hätte jemand den Wind selbst gestohlen.",
-      "turning": "Hör nur! Sie dreht sich wieder! Was immer du oben auf der Spitze getan hast – der Wind dankt dir, und ich auch."
+    "brann": {
+      "first": "Das Boot deiner Mama, die Kleine Reiherin, ist als Letztes rausgefahren. Ohne die Lampe findet sie die Hafeneinfahrt nie.",
+      "middle": "Die Möwen sind heute früh zurückgekommen. Gutes Zeichen. Die See hört auf dich, Wren.",
+      "hook": "Dieser Haken! Von der Pfahlbucht steht eine Reihe alter Festmachpfähle bis zum Leuchtturmfelsen — damit kannst du dich hinüberziehen."
+    },
+    "nell": {
+      "first": "Vorsicht mit den Netzen, Liebes. Ich bin Nell — ich flicke für jedes Boot in Driftwick. Wenn die See wieder sanft ist, komm zurück: Dann mach ich dir etwas zum Schwimmen.",
+      "flippers": "Du hast die Flut zurückgebracht — das Wasser ist schon freundlicher, ich spür es in den Tauen. Hier: Flossen aus geöltem Segeltuch, selbst gemacht. Tiefes Wasser hält dich jetzt nicht mehr auf.",
+      "later": "Im See ist eine kleine Insel mit einer Truhe darauf. Fennick schwört, die steht da seit der Zeit seines Großvaters."
+    },
+    "fennick": {
+      "first": "Psst, du verscheuchst die Fische. Siehst du den Kristall auf der Insel? Die Alten sagen, er bewegt die roten Pflöcke oben am Nordpass.",
+      "orb": "Wirf etwas danach — etwas, das zu dir zurückkommt. Vom Südufer aus reichst du gerade so hin.",
+      "open": "Die Pflöcke sind heute früh mit einem Rums versunken! Der Nordpass ist offen — hinauf zur alten Mine und zu Marrows Hütte."
+    },
+    "wynn": {
+      "first": "Von hier oben sieht man alles. Den Leuchtturm, dunkel auf seinem Felsen. Pfähle stehen im Wasser bis ganz hinaus — aber übers Wasser laufen kann keiner.",
+      "hook": "Ein Haken! Stell dich am Ufer zum ersten Pfahl und schieß ihn auf den nächsten. Pfahl zur Insel, Insel zum Felsen."
+    },
+    "ansel": {
+      "still": "Seit dem Sturm kein Lüftchen. Die Flügel hängen nur da. Als hätte jemand den Wind selbst gestohlen.",
+      "turning": "Hör nur! Sie dreht sich wieder! Was immer du auf dieser Spitze getan hast — der Wind dankt dir, und mein Mehl auch."
+    },
+    "ilse": {
+      "first": "Willkommen in der Kapelle, Wren. Ich führe die Bücher der Insel: Geburten, Stürme und die Namen der Wärter. Komm wieder, wann immer du einen stillen Ort brauchst.",
+      "again": "Der erste Wärter war Alder. Sein Bruder Orrin ging am Riff verloren, ein Jahr bevor der Turm fertig war. Alder hat sich das nie verziehen.",
+      "middle": "Die alten Bücher sagen, die Lampe brennt mit vier Flammen: Glut, Flut, Stein und Sturm — Wärme, ruhiges Wasser, fester Grund und guter Wind. Alles, was ein Seemann braucht.",
+      "late": "Nur noch eine Flamme da draußen. Die Kerzen hier brennen für dich, Kind."
+    },
+    "marrow": {
+      "first1": "Hm. Besuch. Seit die Mine zu ist, kommt keiner mehr hier rauf. Marrow heiß ich — vierzig Jahre hab ich in dem Berg gegraben.",
+      "first2": "Da unten ist im Sturm was aufgewacht — ein Wurm aus Geröll, groß wie ein Boot. Da brauchst du mehr als einen Stock. Nimm meinen alten Handschuh: Der hebt Steine, die kein Arm schafft.",
+      "mine": "Die Geröllmine liegt östlich von hier. Für die harten Wände hatten wir Sprengpulver. Such danach — und pass auf, wo der Boden hohl klingt.",
+      "after": "Der Berg ist wieder ruhig. Ich hab die ganze Nacht durchgeschlafen — zum ersten Mal seit Jahren."
+    },
+    "alder": {
+      "1": "Du bist also Moss' Enkelkind. Ich bin Alder. Ich hütete das erste Licht auf diesem Felsen, vor langer Zeit.",
+      "2": "Den ihr den Ertrunkenen König nennt, war mein Bruder Orrin. Sein Schiff zerbrach am Riff in einer Nacht, als mein Turm noch nicht stand. Ich habe ihn zu spät für ihn gebaut.",
+      "3": "Er hasst das Licht, weil es zu spät kam. Sein dunkles Feuer lässt sich mit dem Schwert zurückschlagen — lass es ihn treffen. Und wenn er fällt … sag ihm, ich habe es für ihn brennen lassen."
+    },
+    "guard": {
+      "first": "Halt! Hinter der Hecke liegt das Moor, und die Hecke ist aus Dornen. Da kommt nichts durch — jedenfalls nicht ohne Feuer.",
+      "fire": "Eine Laterne? Tja … ich hab nichts gesehen. Wenn die Dornen zufällig Feuer fangen, war es eben der Blitz."
     },
     "seal": {
-      "orp": "Orp.",
-      "happy": "ORP! ORP!"
-    }
+      "orp": "Ork.",
+      "happy": "ORK! ORK!"
+    },
+    "hints": {
+      "thorns": "Eine dichte Dornenhecke. Das Schwert prallt einfach ab. Etwas Heißes könnte helfen.",
+      "thornsHave": "Die Dornen sind trocken wie Zunder. Eine Flamme aus der Laterne (B) würde sie verbrennen.",
+      "boulder": "Ein rissiger Felsen. Zu schwer zum Bewegen, zu hart zum Schneiden. Etwas, das platzt, könnte ihn sprengen.",
+      "boulderHave": "Leg eine Bombe (B) an die Risse und tritt zurück.",
+      "pegs": "Rote Steinpflöcke versperren den alten Pass. Fennick am See sagt, sie gehorchen dem Kristall auf der Insel.",
+      "pegsHave": "Der Kristall auf der Insel im See bewegt diese Pflöcke. Mit der Hand ist er zu weit — aber der Bumerang könnte ihn vom Südufer aus treffen.",
+      "stone": "Ein schwerer Stein. Mit bloßen Händen bekommst du ihn nicht hoch.",
+      "cracked": "Diese Wand ist rissig. Dahinter klingt es hohl.",
+      "crackedHave": "Rissig und hohl — eine Bombe (B) würde sie öffnen.",
+      "lighthouse": "Die Tür des Leuchtturms. Vier Mulden sind ins Eisen gesetzt, jede wie eine Flamme geformt — {n} davon leuchten."
+    },
+    "lighthouse": {
+      "open": "Die vier Flammen springen aus dem Docht in die Mulden. Riegel gleiten zurück, und die eiserne Tür schwingt auf."
+    },
+    "lamp": {
+      "cold": "Die Lampe ist kalt. Nur die leere Fassung, in der der Docht einst stand."
+    },
+    "signs": {
+      "village": "Driftwick. Bäckerei, Laden, Hafen im Süden. Der Alte Brunnen: nordwestlich, über die Lichtung.",
+      "murk": "OSTEN: DAS MOOR. Dornen, Sümpfe und Schlimmeres. Betreten verboten! — die Wache",
+      "lookout": "Wynns Ausguck. Unten die Pfahlbucht: Alte Festmachpfähle führen hinaus zum Leuchtturmfelsen.",
+      "well1": "In den Stein gemeißelt: „Schieb, was schwer ist, auf das, was wartet.“",
+      "well2": "In den Stein gemeißelt: „Feuer weckt das schlafende Licht — und was im Schlamm schläft, fürchtet es.“",
+      "shrine1": "In den Stein gemeißelt: „Rot und Blau können nicht beide stehen. Schlag den Kristall und wähle.“",
+      "mine1": "Von einem Bergmann eingeritzt: „Wo der Fels hohl klingt, nimm das Pulver.“",
+      "spire1": "In den Stein gemeißelt: „Der Wind geht nicht. Er springt von Pfahl zu Pfahl.“",
+      "spire2": "In den Stein gemeißelt: „Der Falke herrscht über die Luft. Hol ihn auf die Erde.“",
+      "tower1": "Auf einer Messingtafel: „Orrins Schiff zerschellte am Riff in der Nacht, als das Licht versagte. Alder baute diesen Turm, damit es nie wieder versagt.“",
+      "candle": "Das Grab des ersten Wärters. Eine Kerze steht davor, kalt seit dem Sturm.",
+      "candleLit": "Die Kerze brennt still auf Alders Grab.",
+      "grave": "Ein altes Grab. Der Name ist vom salzigen Wind verwittert.",
+      "well": "Der Brunnen von Driftwick. Seit dem Sturm schmeckt das Wasser nach Salz.",
+      "none": "Hier steht nichts."
+    },
+    "items": {
+      "sword": "Du hast den Docht! Das eigene Eisen der Lampe, zweihundert Jahre in der Flamme. Drück A (Leertaste/J), um zuzuschlagen — und um zu reden, zu lesen, zu öffnen und zu heben.",
+      "shield": "Oma Eddas alter Schild! Er hält Steine, Pfeile und Knochen von vorn auf — dreh dich einfach zu dem, was kommt.",
+      "lantern": "Die Laterne! Drück B (X/K), um eine Flamme zu werfen. Sie entzündet Feuerschalen und dunkle Räume, brennt Dornen weg — und manche Gegner fürchten sie.",
+      "boomerang": "Der Bumerang! Drück B, um ihn zu werfen. Er betäubt Gegner, holt Fernes heran und trifft Kristalle außer Reichweite.",
+      "bombs": "Bomben! Drück B, um eine abzulegen — dann tritt zurück. Sie sprengen rissige Wände und Felsen.",
+      "hook": "Der Haken! Drück B, um ihn abzuschießen. Er zieht dich zu Holzpfählen, Truhen und Statuen, über Wasser und Gruben.",
+      "glove": "Marrows Eisenhandschuh! Jetzt kannst du mit A schwere Steine heben — und werfen.",
+      "flippers": "Nells Flossen! Jetzt kannst du in tiefem Wasser schwimmen. Die offene See ist noch zu wild.",
+      "key": "Ein kleiner Schlüssel! Er öffnet eine verschlossene Tür in diesem Verlies.",
+      "bosskey": "Der große Schlüssel! Er öffnet das große Tor zum Meister dieses Verlieses.",
+      "map": "Die Karte des Verlieses! Drück Enter oder M, um seine Räume zu sehen.",
+      "compass": "Der Kompass! Die Karte zeigt jetzt den Raum des Meisters und die noch geschlossenen Truhen.",
+      "heart": "Ein Herzcontainer! Dein Leben wächst um ein Herz.",
+      "piece": "Ein Herzteil!",
+      "pieceCount": "{n} von 4 — vier Teile ergeben ein ganzes Herz.",
+      "pieceFull": "Vier Teile! Ein ganzes neues Herz.",
+      "shells": "Fünfzig Muscheln!",
+      "shells20": "Zwanzig Muscheln!",
+      "bombs10": "Zehn Bomben!"
+    },
+    "flames": {
+      "ember": "Die Glut springt in den Docht, und das Eisen glüht rot!",
+      "emberPower": "Halt A, bis der Docht aufblitzt, dann lass los: ein Feuerwirbel, der Feuerschalen entzündet und Dornen um dich verbrennt.",
+      "tide": "Die Flut strömt in den Docht. Die Klinge schimmert wie Mondlicht auf dem Wasser.",
+      "tidePower": "Jetzt schlägt ein Hieb Steine, Pfeile und Knochen auf den zurück, der sie geworfen hat.",
+      "stone": "Die Steinflamme legt sich in den Docht, schwer und grün.",
+      "stonePower": "Dein Schwert trifft doppelt so hart.",
+      "gale": "Der Sturm braust in den Docht! Die Klinge lodert weiß.",
+      "galePower": "Wenn alle Herzen voll sind, schickt jeder Hieb einen Lichtstrahl voraus.",
+      "next": "Der Weg hinaus öffnet sich. In Driftwick wird jemand wissen, wohin die nächste Flamme ging.",
+      "all": "Alle vier Flammen brennen im Docht. Jetzt — zum Leuchtturm."
+    },
+    "bosses": {
+      "mire": "Die Schlammmutter",
+      "sentinel": "Der Steinwächter",
+      "wyrm": "Der Geröllwurm",
+      "hawk": "Der Sturmfalke",
+      "king": "Der Ertrunkene König"
+    },
+    "ending": {
+      "1": "Die Krone des Ertrunkenen Königs rollt über den Boden und versinkt im Stein wie in Wasser. Einen Moment lang stehen zwei Gestalten im Nebel — dann keine. Der Turm wird still.",
+      "2": "Der Strahl streicht über das schwarze Wasser, einmal, zweimal — und weit draußen auf See dreht ein kleines Boot auf ihn zu.",
+      "3": "Zum Frühstück liegt die Kleine Reiherin im Hafen von Driftwick vertäut.",
+      "4": "Hazel backt Brot für die ganze Insel. Barnacle stiehlt einen Fisch. Und das Licht von Lantern Isle brennt weiter, jede Nacht danach."
+    },
+    "maren": {
+      "1": "Wren! Ich hab das Licht da draußen zurückkommen sehen — ich wusste, dass du es warst.",
+      "2": "Dein Opa ist der Wärter dieser Lampe. Aber heute Nacht hast du sie entzündet."
+    },
+    "again": "Du schreckst hoch. Die Reise geht am letzten Eingang weiter.",
+    "locked": "Verschlossen. Ein kleiner Schlüssel aus diesem Verlies würde passen.",
+    "bossLocked": "Ein großes Tor mit schwerem Schloss. Nur der große Schlüssel dieses Verlieses passt."
   },
   "kernel": {
     "name": "Kernel Quest",

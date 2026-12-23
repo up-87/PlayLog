@@ -1,509 +1,358 @@
+import { at, join } from '../quest/build'
+import type { AreaDef, FoeDef, ItemKind, Npc, Spot, Treasure, Warp } from '../quest/engine'
+import { buildOver, SPOTS } from './overworld'
+
 /**
- * Lantern Isle's world, built by hand: the island above ground and four dungeons below it, each a
- * grid of rooms of 16 × 11 tiles that the camera shows one at a time.
+ * Lantern Isle's world: the island (overworld.ts), the houses of Driftwick, six caves, five
+ * dungeons and the lantern room at the top of the lighthouse, where it begins and ends.
+ * Rooms below are 16 × 13 tiles, joined side by side; a wall between two rooms is two tiles thick,
+ * and so are its doors.
  *
- * Above ground: . grass  , flowers  ; tall grass  T tree  b bush (the sword cuts it)  r rock
- * R cracked rock (a bomb breaks it)  w water  _ sand  = bridge  p path  # cliff  m roof  h wall
- * n door  x thorns (fire burns them)  o post (the hook pulls to it)  S sign  E a way down
- * y tower  L the lighthouse's door  F fence  W well  g grave  V windmill  k crops  u boat  J wreck
- * i lamp post  z market stall  B a grave's candle (fire lights it)  C chest.
- * The lantern room: q window  A the great lamp  d trapdoor.
- * Below: # wall  . floor  , carpet  v pit  w deep water  o post  M block to push  X switch
- * B brazier (fire lights it)  l lit brazier  F torch  Z statue  C chest  Q chest that shows once
- * the room is cleared  O open chest  c cracked wall  D doorway  L locked door  K the master's door
- * H shutter (shut while the room's foes live)  G gate (opens when the room's puzzle is solved)
- * S stairs up  Y where the master waits  ^ spikes.
- * A digit is a foe standing on floor: 1 slime  2 moth  3 crab  4 spitter  5 skeleton  7 ghost.
+ * Tiles of this world besides the shared ones (see quest/engine.ts): m roof  h wall  n door  y tower
+ * W well  V windmill  g grave  f fence  z stall  u boat  e crops  i lamp post  U wreck  A the great
+ * lamp  q window  d bed  j table  N shelf  % hearth  & barrel.
  */
-export const ROOM_W = 16
-export const ROOM_H = 11
+export const SOLID = 'mhnyWVgfzueiUAqdjN%&'
 
-export type AreaId = 'lamp' | 'over' | 'caves' | 'well' | 'shrine' | 'spire' | 'tower'
-export type Item = 'sword' | 'lantern' | 'bombs' | 'hook'
-export type Treasure = Item | 'key' | 'bosskey' | 'heart' | 'shells'
-export type Flame = 'ember' | 'tide' | 'gale'
-export type BossKind = 'mire' | 'sentinel' | 'hawk' | 'king'
+export type AreaId = 'lamp' | 'over' | 'inside' | 'caves' | 'well' | 'shrine' | 'mine' | 'spire' | 'tower'
+export const DUNGEONS = ['well', 'shrine', 'mine', 'spire', 'tower'] as const
+export type Flame = 'ember' | 'tide' | 'stone' | 'gale'
+export const FLAMES: Flame[] = ['ember', 'tide', 'stone', 'gale']
 
-export type Spot = { col: number; row: number }
-export type Look = 'keeper' | 'baker' | 'kid' | 'gran' | 'merchant' | 'fisher' | 'miller' | 'cat' | 'seal'
-/** A person (or a cat) standing about; [needs] a flag to be there, or is [gone] once a flag is set. */
-export type Npc = { at: Spot; id: string; look: Look; needs?: string; gone?: string }
-
-export type Area = {
-  id: AreaId
-  tiles: string[]
-  cols: number
-  rows: number
-  /** What lies in each chest, by its tile. */
-  chests: Record<string, Treasure>
-  npcs: Npc[]
-  signs: Record<string, string>
-  /** Where a way down leads: from its tile to an area and the tile one arrives on. */
-  warps: Record<string, { area: AreaId; at: Spot }>
-  /** Where the stairs up lead, above ground; [exits] for an area of rooms with ways up of their own. */
-  exit?: Spot
-  exits?: Record<string, Spot>
-  boss?: BossKind
-  flame?: Flame
-  /** Dark rooms: only what the lit braziers and the hero's own glow show. */
-  dark?: string[]
+export const ITEMS: Record<string, ItemKind> = {
+  sword: 'sword', shield: 'shield', lantern: 'fire', boomerang: 'boomerang', bombs: 'bomb', hook: 'hook', glove: 'glove', flippers: 'flippers',
 }
 
-const WALLS = Array.from({ length: ROOM_H }, () => '#'.repeat(ROOM_W))
-
-/** Puts rooms side by side into one map; an empty place is solid wall. */
-function join(grid: (readonly string[] | null)[][]): string[] {
-  const rows: string[] = []
-  for (const line of grid) {
-    for (let y = 0; y < ROOM_H; y++) rows.push(line.map(room => (room ?? WALLS)[y]!).join(''))
-  }
-  return rows
+export const FOES: Record<string, FoeDef> = {
+  slime: { kind: 'hopper', hp: 1, damage: 1, half: 6 },
+  jelly: { kind: 'hopper', hp: 3, damage: 2, half: 7, split: 'slime', speed: 0.8 },
+  moth: { kind: 'flutter', hp: 1, damage: 1, half: 5, fly: true },
+  crab: { kind: 'charger', hp: 3, damage: 2, half: 6, guard: 'front' },
+  spitter: { kind: 'spitter', hp: 2, damage: 1, half: 6 },
+  rustguard: { kind: 'knight', hp: 3, damage: 2, half: 6, guard: 'front' },
+  captain: { kind: 'knight', hp: 7, damage: 2, half: 8, guard: 'front', speed: 1.15 },
+  archer: { kind: 'archer', hp: 2, damage: 1, half: 6 },
+  skeleton: { kind: 'skeleton', hp: 2, damage: 2, half: 6 },
+  ghost: { kind: 'ghost', hp: 2, damage: 1, half: 6, ghost: true, immune: ['sword', 'thrown', 'hook', 'bomb', 'reflect'], weak: ['fire'] },
+  shellback: { kind: 'shell', hp: 3, damage: 2, half: 6, guard: 'shell' },
+  mole: { kind: 'burrower', hp: 2, damage: 1, half: 6 },
+  wisp: { kind: 'wisp', hp: 2, damage: 1, half: 6, fly: true },
+  turret: { kind: 'turret', hp: 99, damage: 1, half: 7, noCount: true },
+  blade: { kind: 'blade', hp: 99, damage: 2, half: 7, noCount: true },
+  mire: { kind: 'mire', hp: 10, damage: 2, half: 14, boss: true, split: 'slime' },
+  sentinel: { kind: 'sentinel', hp: 6, damage: 2, half: 12, boss: true },
+  wyrm: { kind: 'wyrm', hp: 6, damage: 2, half: 11, boss: true },
+  hawk: { kind: 'hawk', hp: 6, damage: 2, half: 11, boss: true, fly: true },
+  king: { kind: 'king', hp: 9, damage: 2, half: 10, boss: true, fly: true, split: 'ghost' },
 }
 
-/** A tile given by its room and its place in that room. */
-export const spot = (cx: number, cy: number, col: number, row: number): Spot => ({ col: cx * ROOM_W + col, row: cy * ROOM_H + row })
-export const key = (s: Spot) => `${s.col},${s.row}`
+// ── The lantern room ────────────────────────────────────────────────────────
 
-// ── Above ground: six screens wide, four high ───────────────────────────────
-
-const GLADE = [
-  'TTTTTTTTTTTTTTTT',
-  'TT;;..T..T..TTTT',
-  'T;;....WWW...,TT',
-  'T.....,WEW..1..T',
-  'T..T...W.W.....T',
-  '...........b....',
-  '.,..1.....bb....',
-  'TT.....T.......T',
-  'T...;;.....1..TT',
-  'TT..;;.....T.TTT',
-  'TTTTTT....TTTTTT',
-]
-const WOODS = [
-  'TTTTTTTTTTTTTTTT',
-  'TTT.TT..;;.TTTTT',
-  'TT.....2.....TTT',
-  'T..TT......TT..T',
-  'T..T...,,.....TT',
-  '...........2....',
-  '................',
-  'T.TT..T....T...T',
-  'T.....;;......TT',
-  'TT.T......T..TTT',
-  'TTTTTT....TTTTTT',
-]
-const FOOTHILLS = [
-  '################',
-  '##....#####...##',
-  '#..r.....##..r.#',
-  '#.....3.......##',
-  '#..rr.....r....#',
-  '.........#.....R',
-  '.....r...#.....R',
-  '#........##....#',
-  '#.r....3.....r.#',
-  '##....r.....####',
-  '######....######',
-]
-const SPIRE = [
-  '################',
-  '#....#yyyy#....#',
-  '#.....yyyy.....#',
-  '#..r..yyyy..r..#',
-  '#.....yEyy.....#',
-  '.......p.......#',
-  '.......p..3....#',
-  '#..3...p.......#',
-  '#.r....p....r..#',
-  '##.....p......##',
-  '################',
-]
-const MEADOW = [
-  'TTTTTT....TTTTTT',
-  'T..,.....4....TT',
-  'T.rrr.........,T',
-  'T.rCR....;;....T',
-  'T.rrr...;;;..4.T',
-  '................',
-  '..,....b.b......',
-  'T....4.....,...T',
-  'TT...;;.....T..T',
-  'TTT...;....TTTTT',
-  'TTTTTT....TTTTTT',
-]
-const VILLAGE = [
-  'TTTTTT....TTTTTT',
-  'Tmmmm.pppp..mmmT',
-  'Thnhh.p..p..hnhT',
-  'T.....p..p.....T',
-  'T.....pppp..S..T',
-  'pppppppppppppppp',
-  'pppppp....pppppp',
-  'T.mmmm.pp.F.F.FT',
-  'T.hhnh.pp......T',
-  'T......pp......T',
-  'TTTTTT.pp.TTTTTT',
-]
-const CROSSROADS = [
-  'TTTTTT....TTTTTT',
-  'T.....pppp....TT',
-  'T.mmmm.pp.zz.,.T',
-  'T.hnhh.pp...5..T',
-  'T......pp......T',
-  'pppppppppppppppp',
-  'pppppppppppppppp',
-  'T......pp..5...T',
-  'T.,....pp...;;.T',
-  'TT.....pp..;;;TT',
-  'TTTTTT.pp.TTTTTT',
-]
-const MARSH = [
-  'TTTTTTTTTTTTTTTT',
-  'T.ww....yyyy...T',
-  'T.www...yEyy.w.T',
-  'T..w....xxx.ww.T',
-  'T...1...xxx..w.T',
-  '................',
-  '......;;...1....',
-  'T..ww.;;;......T',
-  'T.www.....1..w.T',
-  'TT.w.....;;..wTT',
-  'TTTTTTTTTTTTTTTT',
-]
-const BEACH = [
-  'TTTTTT....TTTTTT',
-  'T.....;;.......T',
-  'T..,......b....T',
-  'T_.....,.......T',
-  'T__............T',
-  '____............',
-  '_____...........',
-  'ww____..........',
-  'www_____.......T',
-  'wwww_______....T',
-  'wwwwww____wwwwww',
-]
-const SHORE = [
-  'TTTTTT.pp.TTTTTT',
-  'T.....pp.......T',
-  'T..b..pp...,...T',
-  'T.....pp....b..T',
-  'T,....pp.......T',
-  'pppppppppppppppp',
-  '................',
-  '______.....____T',
-  'w______=_______T',
-  'wwwwwww=wwwwwwww',
-  'wwwwwww=wwwwwwww',
-]
-const COVE = [
-  'TTTTTT....TTTTTT',
-  'T.......wwww..TT',
-  'T..r....wwww...T',
-  'T.......wwww...T',
-  'T..5....wwww...T',
-  '......o.wwww.o..',
-  '........wwww....',
-  'T..r....wwww...T',
-  'T.......wwww...T',
-  'T_______wwww___T',
-  'wwwwwwwwwwwwwwww',
-]
-const ISLAND = [
-  'wwwwwwwwwwwwwwww',
-  'www___yyyy___www',
-  'ww____yyyy____ww',
-  'w_____yyyy_____w',
-  'w_..._yLyy_..._w',
-  '.......p.......w',
-  '.......p.......w',
-  'w__....p....__ww',
-  'ww___..p..___www',
-  'wwww_______wwwww',
-  'wwwwwwwwwwwwwwww',
-]
-
-
-const GRAVEYARD = [
-  'TTTTTTTTTTTTTTTT',
-  'T;.######....;;T',
-  'T..######.g.g..T',
-  'T..###n##......T',
-  'T.......,.g.g.gT',
-  'T..g.g........B.',
-  'T..g.g..........',
-  'T.......;;..g..T',
-  'T.g.g.g.;;..g..T',
-  'TT.............T',
-  'TTTTTT....TTTTTT',
-]
-const EYRIE = [
-  '################',
-  '#....,....######',
-  '#..r.......#####',
-  '#......;;...####',
-  '##....;;;....xE#',
-  '##...........###',
-  '#...r.....,..###',
-  '#..............#',
-  '##..;;....r....#',
-  '###...........##',
-  '######....######',
-]
-const WINDMILL = [
-  'TTTTTT....TTTTTT',
-  'T.....pp.......T',
-  'T.VV..pp..kkkk.T',
-  'T.VV..pp..kkkk.T',
-  'T.VV..pp..kkkk.T',
-  'T.....pppppppppp',
-  'T.mmm.pp........',
-  'T.hnh.pp..kkkk.T',
-  'T.....pp..kkkk.T',
-  'T,....pp.......T',
-  'TTTTTT.pp.TTTTTT',
-]
-const FENS = [
-  'TTTTTT....TTTTTT',
-  'T..ww..;;..ww..T',
-  'T.www.;;;;.www.T',
-  'T..w..;..;..w..T',
-  'T....1........wT',
-  '.......;;......T',
-  '....;;...1.....T',
-  'T.ww.....;;.ww.T',
-  'T.www..1...www.T',
-  'T..w........w..T',
-  'TTTTTT....TTTTTT',
-]
-const WRECK = [
-  'TTTTTT....TTTTTT',
-  'T####.....;;...T',
-  'T#E##..........T',
-  'T#R##....,.....T',
-  'T_.....JJJJ....T',
-  'w_....JJJJJJ....',
-  'w__....JJJJ.....',
-  'ww___....3..___T',
-  'www____.....___T',
-  'wwww__________ww',
-  'wwwwww____wwwwww',
-]
-const HARBOUR = [
-  'TTTTTT.pp.TTTTTT',
-  'T.mmm..pp..mmm.T',
-  'T.hnh..pp..hnh.T',
-  'T......pp......T',
-  'T.F.F..pp..i...T',
-  'pppppppppppppppp',
-  '________________',
-  '_______==_______',
-  'wwuwwww==wwwwwww',
-  'wwuwwww==wwwwwww',
-  'wwwwwww==wwwwwww',
-]
-const DUNES = [
-  'TTTTTTTTTTTTTTTT',
-  'T__..;;____..__T',
-  'T___..____;;___T',
-  'T._r.____..___.T',
-  'T___...__.r.___T',
-  '________________',
-  '________________',
-  'T__;;.____..___T',
-  'T___.._3__.;;__T',
-  'T____.____...__T',
-  'TTTTTT....TTTTTT',
-]
-const CLIFFS = [
-  'TTTTTT....TTTTTT',
-  'T....;;........#',
-  'T..r.....,....##',
-  'T.......;;...###',
-  'T..S.........###',
-  '............####',
-  '...........#####',
-  'T....r.....#####',
-  'T##.......######',
-  '###wwwwww#######',
-  '################',
-]
-const TIDEPOOLS = [
-  'wwwwww____wwwwww',
-  'ww__________wwww',
-  'w___ww___r____ww',
-  'w__wwww___3____w',
-  'w___ww_____ww__w',
-  'w_________wwww__',
-  'ww__C_____ww____',
-  'www____3______ww',
-  'wwww__ww_____www',
-  'wwwww_____wwwwww',
-  'wwwwwwwwwwwwwwww',
-]
-const SANDBAR = [
-  'wwwwww____wwwwww',
-  'wwww_______wwwww',
-  'www___r_____wwww',
-  'ww_____;;____www',
-  'ww__3______S_www',
-  '________________',
-  '______wwww______',
-  'ww____wwww___www',
-  'www__wwwwww__www',
-  'wwwwwwwwwwwwwwww',
-  'wwwwwwwwwwwwwwww',
-]
-const BREAKWATER = [
-  'wwwwwww==wwwwwww',
-  'wwwwwww==wwwwwww',
-  'wwwwwww==wwwwwww',
-  'wwwwwww==wwwwwww',
-  'w######==######w',
-  'pppppppppppppppp',
-  'pppppppppppppppp',
-  'w#############iw',
-  'wwwwwwwwwwwwwwww',
-  'wwwwwwwwwwwwwwww',
-  'wwwwwwwwwwwwwwww',
-]
-const POINT = [
-  'wwwwwww=wwwwwwww',
-  'wwww___=___wwwww',
-  'ww_____=_____www',
-  'w__r__________ww',
-  'w_____;;____r__w',
-  'pppppppp________',
-  'pppppppp________',
-  'w___r_____3____w',
-  'ww____________ww',
-  'wwww______wwwwww',
-  'wwwwwwwwwwwwwwww',
-]
-
-// ── Below the island: two caves found by those who look ─────────────────────
-
-const SMUGGLERS = [
-  '################',
-  '#C............C#',
-  '#..............#',
-  '#..1...##...1..#',
-  '#......##......#',
-  '#..............#',
-  '#.Z..........Z.#',
-  '#..............#',
-  '#..............#',
-  '#F.....SS.....F#',
-  '################',
-]
-const GROTTO = [
-  '################',
-  '#wwww......wwww#',
-  '#ww..........ww#',
-  '#w.....C......w#',
-  '#w............w#',
-  '#ww..........ww#',
-  '#www........www#',
-  '#..............#',
-  '#..............#',
-  '#F.....SS.....F#',
-  '################',
-]
-
-// ── The lantern room at the top of the lighthouse, where it begins and ends ─
-
-const LANTERN_ROOM = [
+const LAMP_ROOM = [
   '################',
   '#####qqqqqq#####',
   '###q........q###',
   '##q..........q##',
+  '#q............q#',
   '#q.....AA.....q#',
   '#q.....AA.....q#',
   '#q............q#',
   '##q..........q##',
   '###q........q###',
-  '#####..dd..#####',
+  '#####......#####',
+  '################',
   '################',
 ]
 
-// ── The Old Well: the Ember flame, the lantern ──────────────────────────────
+// ── Inside the houses ───────────────────────────────────────────────────────
+
+const GRAN_HOUSE = [
+  '################', '################',
+  '##NN%%....d.dN##',
+  '##............##',
+  '##............##',
+  '##...jj.......##',
+  '##...jj.......##',
+  '##............##',
+  '##&...........##',
+  '##&..........&##',
+  '#######EE#######', '################', '################',
+]
+const BAKERY = [
+  '################', '################',
+  '##%%%NNNN..&&&##',
+  '##............##',
+  '##jjjjjjj.....##',
+  '##............##',
+  '##............##',
+  '##.....jj.....##',
+  '##.....jj.....##',
+  '##&...........##',
+  '#######EE#######', '################', '################',
+]
+const SHOP = [
+  '################', '################',
+  '##NNNN&&NNNN&&##',
+  '##............##',
+  '##.jjjjjjjjjj.##',
+  '##............##',
+  '##............##',
+  '##............##',
+  '##&&.......&&.##',
+  '##............##',
+  '#######EE#######', '################', '################',
+]
+const FISHER_HUT = [
+  '################', '################',
+  '##&&NN%...d...##',
+  '##............##',
+  '##...jj.......##',
+  '##...jj.......##',
+  '##............##',
+  '##..........&&##',
+  '##............##',
+  '##&...........##',
+  '#######EE#######', '################', '################',
+]
+const MILL_HOUSE = [
+  '################', '################',
+  '##&&&&%%NN.d..##',
+  '##............##',
+  '##..jj........##',
+  '##..jj........##',
+  '##............##',
+  '##........&&&&##',
+  '##............##',
+  '##&&..........##',
+  '#######EE#######', '################', '################',
+]
+const CHAPEL = [
+  '################', '################',
+  '##NN..FZZF..NN##',
+  '##............##',
+  '##.jj.jjjj.jj.##',
+  '##............##',
+  '##.jj.jjjj.jj.##',
+  '##............##',
+  '##.jj.....jj..##',
+  '##............##',
+  '#######EE#######', '################', '################',
+]
+
+// ── Six caves under the island, for those who look ──────────────────────────
+
+const CRYPT = [
+  '################',
+  '#F..g..g..g...F#',
+  '#..............#',
+  '#..7........7..#',
+  '#..............#',
+  '#....ZZ..ZZ....#',
+  '#....Z....Z....#',
+  '#....Z.C..Z....#',
+  '#....ZZ..ZZ....#',
+  '#.....1........#',
+  '#..............#',
+  '#F............F#',
+  '#######EE#######',
+]
+const FARM_CAVE = [
+  '################',
+  '################',
+  '####........####',
+  '###..........###',
+  '###.r..C...r.###',
+  '###..........###',
+  '###...2......###',
+  '###..........###',
+  '####........####',
+  '#####......#####',
+  '#####......#####',
+  '#####......#####',
+  '#######EE#######',
+]
+const SMUGGLERS = [
+  '################',
+  '#&&..........&&#',
+  '#&............C#',
+  '#..1........1..#',
+  '#......##......#',
+  '#..k...##...k..#',
+  '#..............#',
+  '#.Z..........Z.#',
+  '#......C.......#',
+  '#..............#',
+  '#k............k#',
+  '#kk..........kk#',
+  '#######EE#######',
+]
+const HOLLOW = [
+  '################',
+  '#ww..........ww#',
+  '#w.....C......w#',
+  '#..............#',
+  '#...8......8...#',
+  '#..............#',
+  '#ww....ss....ww#',
+  '#www..ssss..www#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#F............F#',
+  '#######EE#######',
+]
+const LOOKOUT_CAVE = [
+  '################',
+  '#..............#',
+  '#....o....C....#',
+  '#..............#',
+  '#vvvvvvvvvvvvvv#',
+  '#vvvvvvvvvvvvvv#',
+  '#vvvvvvvvvvvvvv#',
+  '#..............#',
+  '#..............#',
+  '#..2...........#',
+  '#.....o........#',
+  '#F............F#',
+  '#######EE#######',
+]
+const MARROW_HUT = [
+  '################',
+  '################',
+  '###&&NN%....d###',
+  '###.........d###',
+  '###..........###',
+  '###...jj.....###',
+  '###...jj.....###',
+  '###..........###',
+  '###&.........###',
+  '####........####',
+  '#####......#####',
+  '#####......#####',
+  '#######EE#######',
+]
+
+// ── The Old Well: the Ember, the lantern ────────────────────────────────────
+// Foes: 1 slime 2 moth 3 crab 4 skeleton 6 blade 7 spitter.
 
 const WELL_ENTRY = [
   '#######DD#######',
+  '#F............F#',
   '#..............#',
-  '#.F..........F.#',
-  '#......1.......#',
-  '#..1........1..#',
-  'D..............L',
+  '#...1......1...#',
   '#..............#',
-  '#..Z........Z..#',
+  '#..Z........Z..D',
+  '#..............D',
   '#..............#',
-  '#.F....SS....F.#',
-  '################',
+  '#....kk..kk....#',
+  '#..............#',
+  '#..............#',
+  '#F............F#',
+  '#######EE#######',
 ]
-const WELL_BLOCK = [
+const WELL_MAP = [
   '################',
-  '#.C.#..........#',
-  '#...#...2......#',
-  '#...#..........#',
-  '##G##..........#',
-  '#.......M......D',
-  '#..........##..#',
-  '#...####...#X..#',
-  '#...#......##..#',
-  '#...#....2.....#',
+  '#k.....#......k#',
+  '#......#...1...#',
+  '#..1...#.......#',
+  '#......###..####',
+  'D..............#',
+  'D.......S......#',
+  '#.....1........#',
+  '#..####.....C..#',
+  '#..#k.......#..#',
+  '#..#k...1...#..#',
+  '#k.##########.k#',
   '################',
 ]
 const WELL_HUB = [
-  '#######KK#######',
+  '#######DD#######',
   '#..............#',
-  '#.2...........2#',
-  '#...vv....vv...#',
-  '#...vv....vv...#',
-  'L..............D',
-  '#...vv....vv...#',
-  '#...vv....vv...#',
-  '#..2........2..#',
+  '#.vv........vv.#',
+  '#.vv...2....vv.#',
+  '#..............#',
+  'D......vv......L',
+  'D......vv......L',
+  '#..............#',
+  '#.vv........vv.#',
+  '#.vv..2.....vv.#',
+  '#..............#',
   '#..............#',
   '#######DD#######',
 ]
-const WELL_CRABS = [
+const WELL_BLOCK = [
   '################',
+  '#....#.....2...#',
+  '#.C..G.........#',
+  '#....#.........#',
+  '######...M.....#',
+  '#..............D',
+  '#..............D',
+  '#..............#',
+  '#.....#X#......#',
+  '#.....###...1..#',
+  '#..............#',
+  '#..............#',
+  '################',
+]
+const WELL_CRABS = [
+  '#######DD#######',
   '#..............#',
   '#.##........##.#',
   '#.#..3....3..#.#',
-  '#......Q.......#',
-  'H..............#',
+  '#..............#',
+  'L.......Q......#',
+  'L..............#',
   '#..............#',
   '#.#..3.......#.#',
   '#.##........##.#',
   '#..............#',
+  '#..............#',
   '################',
 ]
-const WELL_LANTERN = [
-  '################',
+const WELL_HALL = [
+  '#######KK#######',
   '#F............F#',
-  '#..vv......vv..#',
-  '#..vv..1...vv..#',
   '#..............#',
-  '#.C...ZZZZ.....L',
+  '#...^^....^^...#',
+  '#...^^....^^...#',
+  'L......4.......D',
+  'L..............D',
+  '#...^^....^^...#',
+  '#...^^....^^...#',
   '#..............#',
-  '#..vv...1..vv..#',
-  '#..vv......vv..#',
+  '#.......S......#',
   '#F............F#',
-  '################',
+  '#######DD#######',
 ]
 const WELL_DARK = [
   '################',
   '#B............B#',
   '#..............#',
   '#....######....#',
-  '#....#.C..#....#',
-  'L....#....#....#',
-  '#....##GG##....#',
-  '#..7........7..#',
+  '#....#..C.#....#',
+  'D....#....#....#',
+  'D....##GG##....#',
   '#..............#',
-  '#B............B#',
+  '#.2..........2.#',
+  '#C.............#',
+  '#..............#',
+  '#..............#',
+  '#######DD#######',
+]
+const WELL_LANTERN = [
+  '################',
+  '#F............F#',
+  '#..............#',
+  '#..ZZ......ZZ..#',
+  '#..............#',
+  '#.....4..4.....L',
+  '#..............L',
+  '#.......Q......#',
+  '#..ZZ......ZZ..#',
+  '#.....4........#',
+  '#..............#',
+  '#F............F#',
   '################',
 ]
 const WELL_BOSS = [
@@ -511,7 +360,9 @@ const WELL_BOSS = [
   '#F............F#',
   '#..............#',
   '#..............#',
-  '#......Y.......#',
+  '#..............#',
+  '#..............#',
+  '#.......Y......#',
   '#..............#',
   '#..............#',
   '#..............#',
@@ -520,92 +371,122 @@ const WELL_BOSS = [
   '#######KK#######',
 ]
 
-// ── The Sunken Shrine: the Tide flame, the bombs ────────────────────────────
+// ── The Sunken Shrine: the Tide, the boomerang ──────────────────────────────
+// Foes: 1 slime 2 spitter 3 crab 4 shellback 5 rustguard 6 blade 7 turret 8 archer.
 
 const SHRINE_ENTRY = [
   '#######DD#######',
   '#ww..........ww#',
   '#w............w#',
-  '#...4......4...#',
+  '#...2......2...#',
   '#..............#',
-  '#..............D',
-  '#..ww......ww..#',
-  '#..ww......ww..#',
+  'D..............D',
+  'D..............D',
+  '#..ss......ss..#',
+  '#..ss......ss..#',
   '#..............#',
-  '#F.....SS.....F#',
+  '#w............w#',
+  '#ww..........ww#',
+  '#######EE#######',
+]
+const SHRINE_POOLS = [
+  '################',
+  '#C..wwwwwwww...#',
+  '#...wwwwwwww...#',
+  '#...ww....ww.2.#',
+  '#.....ssss.....#',
+  '#...ww....ww...D',
+  '#...ww.1..ww...D',
+  '#...wwwwwwww...#',
+  '#...wwwwwwww...#',
+  '#..2.ssssss....#',
+  '#....wwwwww..C.#',
+  '#..............#',
   '################',
 ]
-const SHRINE_SWITCH = [
+const SHRINE_GUARD = [
   '################',
-  '#www........www#',
-  '#w....3........#',
+  '#7............7#',
   '#..............#',
-  '#...ww....ww...#',
-  'H...ww.Q..ww...#',
-  '#...ww....ww...#',
+  '#...5......5...#',
   '#..............#',
-  '#w.......3....w#',
-  '#www........www#',
+  'H.....ZZZZ.....#',
+  'H.....Z..Z.....#',
+  '#.....ZQ.Z.....#',
+  '#.....Z..Z.....#',
+  '#..............#',
+  '#..............#',
+  '#7............7#',
   '################',
 ]
 const SHRINE_HUB = [
   '#######KK#######',
   '#ww..........ww#',
   '#w....w..w....w#',
-  '#..4..........4#',
+  '#..8..........8#',
   '#....ww..ww....#',
-  'c..............L',
+  'L..............L',
+  'L..............L',
   '#....ww..ww....#',
   '#..............#',
-  '#w....w..w....w#',
+  '#w....w.Sw....w#',
   '#ww..........ww#',
+  '#..............#',
   '#######DD#######',
 ]
-const SHRINE_BOMBS = [
+const SHRINE_RANG = [
   '################',
   '#..............#',
-  '#.ZZ........ZZ.#',
-  '#.Z....4.....Z.#',
+  '#..J...........#',
+  '#.......########',
+  '#.......P......#',
+  'L.......P..C...#',
+  'L.......P......#',
+  '#.......########',
   '#..............#',
-  'L......C.......#',
+  '#..5........5..#',
   '#..............#',
-  '#.Z..3.......Z.#',
-  '#.ZZ........ZZ.#',
   '#..............#',
   '################',
 ]
-const SHRINE_WATER = [
-  '#######LL#######',
+const SHRINE_ORBS = [
+  '#######DD#######',
+  '#######..#######',
+  '#######II#######',
+  '#######..PP....#',
+  '#wwwwwwwwwww...#',
+  '#w.........w...L',
+  '#w.....J...w...L',
+  '#w.........w...#',
+  '#wwwwwwwwwww...#',
   '#..............#',
-  '#.wwww.ww.wwww.#',
-  '#.w..w.ww.w..w.#',
-  '#.w.Cc....w..w.#',
-  '#.wwww....wwww.c',
-  '#..............#',
-  '#.ww..1..1..ww.#',
-  '#.ww........ww.#',
+  '#6............6#',
   '#..............#',
   '################',
 ]
 const SHRINE_KEY = [
   '################',
-  '#....#....#....#',
-  '#.C..c....#....#',
-  '#....#..5.#....#',
-  '######....######',
+  '#6............6#',
   '#..............#',
-  '#..5...........#',
-  '#....##....##..#',
-  '#....##....##..#',
+  '#..##......##..#',
+  '#..#C......C#..#',
+  '#..##......##..#',
   '#..............#',
-  '#######LL#######',
+  '#......ZZ......#',
+  '#..............#',
+  '#..1........1..#',
+  '#..............#',
+  '#..............#',
+  '#######DD#######',
 ]
 const SHRINE_BOSS = [
   '################',
   '#..............#',
   '#.Z..........Z.#',
   '#..............#',
-  '#......Y.......#',
+  '#..............#',
+  '#..............#',
+  '#.......Y......#',
   '#..............#',
   '#..............#',
   '#..............#',
@@ -614,261 +495,555 @@ const SHRINE_BOSS = [
   '#######KK#######',
 ]
 
-// ── The Gale Spire: the Gale flame, the hook ────────────────────────────────
+// ── The Rockfall Mine: the Stone flame, the bombs ───────────────────────────
+// Foes: 1 mole 2 moth 3 rustguard 4 spitter 5 shellback 6 blade 7 skeleton 8 wisp 9 jelly.
+
+const MINE_ENTRY = [
+  '#######DD#######',
+  '#F............F#',
+  '#..............#',
+  '#..r........r..#',
+  '#......1.......#',
+  'D..............D',
+  'D..............D',
+  '#..............#',
+  '#..kk......kk..#',
+  '#..............#',
+  '#......1.......#',
+  '#F............F#',
+  '#######EE#######',
+]
+const MINE_STORE = [
+  '################',
+  '#..C...........#',
+  '#..............#',
+  '#....M.....4...#',
+  '#..............#',
+  '#####G######...D',
+  '#......#.......D',
+  '#.C....#.....X.#',
+  '#......#.......#',
+  '#......#....5..#',
+  '#......#.......#',
+  '#k....k#k.....k#',
+  '################',
+]
+const MINE_CART = [
+  '################',
+  '#..............#',
+  '#.===========..#',
+  '#..............#',
+  '#...3......3...#',
+  'H..............#',
+  'H......Q.......#',
+  '#..............#',
+  '#.===========..#',
+  '#.....4........#',
+  '#..............#',
+  '#..............#',
+  '################',
+]
+const MINE_HUB = [
+  '#######cc#######',
+  '#..............#',
+  '#.##........##.#',
+  '#.#....7.....#.#',
+  '#..............#',
+  'L......vv......L',
+  'L......vv......L',
+  '#..............#',
+  '#.#..........#.#',
+  '#.##...S....##.#',
+  '#..............#',
+  '#..............#',
+  '#######DD#######',
+]
+const MINE_BOMBS = [
+  '#######cc#######',
+  '#..............#',
+  '#..k........k..#',
+  '#....7....7....#',
+  '#..............#',
+  '#......Q.......L',
+  '#..............L',
+  '#....8.........#',
+  '#..............#',
+  '#..k........k..#',
+  '#..............#',
+  '#..............#',
+  '################',
+]
+const MINE_DEEP = [
+  '################',
+  '#B............B#',
+  '#..............#',
+  '#...1......1...#',
+  '#..............#',
+  'L.....####.....#',
+  'L.....#C.G.....#',
+  '#.....####.....#',
+  '#..............#',
+  '#......9.......#',
+  '#..............#',
+  '#B............B#',
+  '################',
+]
+const MINE_UPPER = [
+  '################',
+  '#..............#',
+  '#..vvvv..vvvv..#',
+  '#..v..v..v..v..#',
+  '#..vvvv..vvvv..#',
+  'D..............K',
+  'D......2.......K',
+  '#..vvvv..vvvv..#',
+  '#..v..v..v..v..#',
+  '#..vvvv..vvvv..#',
+  '#..............#',
+  '#..............#',
+  '#######cc#######',
+]
+const MINE_KEY = [
+  '################',
+  '#..............#',
+  '#.6..........6.#',
+  '#..............#',
+  '#....######....#',
+  '#....#.C..#....D',
+  '#....#....#....D',
+  '#....##..##....#',
+  '#..............#',
+  '#..5........5..#',
+  '#..............#',
+  '#..............#',
+  '#######cc#######',
+]
+const MINE_BOSS = [
+  '################',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  'K..............#',
+  'K......Y.......#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '################',
+]
+
+// ── The Gale Spire: the Gale, the hook ──────────────────────────────────────
+// Foes: 1 moth 2 archer 3 rustguard 4 wisp 5 skeleton 6 blade 7 turret 8 ghost.
 
 const SPIRE_ENTRY = [
   '#######DD#######',
   '#F............F#',
   '#..............#',
-  '#..5........5..#',
-  '#......ZZ......#',
-  'D......ZZ......#',
+  '#...1......1...#',
+  '#..............#',
+  'D......ZZ......c',
+  'D......ZZ......c',
+  '#..............#',
   '#..............#',
   '#..2........2..#',
   '#..............#',
-  '#F.....SS.....F#',
-  '################',
+  '#F............F#',
+  '#######EE#######',
 ]
 const SPIRE_PITS = [
   '################',
+  '#C.vvvvvvvvvv..#',
+  '#..v........v..#',
+  '#v.v.vvvvvv.v..#',
+  '#v...v....v.v..#',
+  '#vvvvv.vv.v....D',
+  '#......vv.vvv..D',
+  '#.vvvvvvv...v..#',
+  '#.v.......v.v..#',
+  '#.v.vvvvv.v.v..#',
+  '#...v...1.v....#',
+  '#vvvv.........v#',
+  '################',
+]
+const SPIRE_ARMORY = [
+  '################',
   '#..............#',
-  '#.vv...vv...vv.#',
-  '#.vv...vv...vv.#',
-  '#......5.......#',
-  '#..2.......Q...H',
-  '#......5.......#',
-  '#.vv...vv...vv.#',
-  '#.vv...vv...vv.#',
+  '#.ZZ........ZZ.#',
+  '#..............#',
+  '#....3....3....#',
+  'c..............#',
+  'c......Q.......#',
+  '#..............#',
+  '#..2........2..#',
+  '#..............#',
+  '#.ZZ........ZZ.#',
   '#..............#',
   '################',
 ]
 const SPIRE_HUB = [
   '#######KK#######',
   '#..............#',
-  '#.vvvv....vvvv.#',
-  '#.v..........v.#',
-  '#.v...2..2...v.#',
-  'L..............D',
-  '#.v..........v.#',
-  '#.v...3......v.#',
-  '#.vvvv....vvvv.#',
+  '#.vv........vv.#',
+  '#.vv..1..1..vv.#',
+  '#..............#',
+  'L..............L',
+  'L..............L',
+  '#......S.......#',
+  '#.vv........vv.#',
+  '#.vv........vv.#',
+  '#..............#',
   '#..............#',
   '#######DD#######',
 ]
 const SPIRE_HOOK = [
-  '#######LL#######',
-  '#......o.......#',
-  '#vvvvvv..vvvvvv#',
-  '#vvvvvvvvvvvvvv#',
+  '#######DD#######',
   '#..............#',
-  '#..C...o.......L',
+  '#..ZZ......ZZ..#',
   '#..............#',
-  '#..1........1..#',
-  '#...F......F...#',
+  '#....4....5....#',
+  '#..............L',
+  '#......Q.......L',
+  '#..............#',
+  '#....8.........#',
+  '#..ZZ......ZZ..#',
+  '#..............#',
   '#..............#',
   '################',
 ]
 const SPIRE_GAP = [
   '################',
-  '#...vvvvvvvv...#',
-  '#...vvvvvvvv.C.#',
-  '#...vvvvvvvv...#',
-  '#...vvvvvvvv...#',
-  'D.o.vvv.ovvv...#',
-  '#...vvo.vvvv.o.#',
-  '#...vvvvvvvv...#',
-  '#.2.vvvvvvvv...#',
-  '#...vvvvvvvv...#',
+  '#....vvvvv....C#',
+  '#....vvvvv.....#',
+  '#....vvvvv.o...#',
+  '#....vvvvv.....#',
+  'L....vvvvv.....#',
+  'L....vvvvv.....#',
+  '#....vvvvv.....#',
+  '#..o.vvvvv.....#',
+  '#....vvvvv.....#',
+  '#C...vvvvv.....#',
+  '#....vvvvv..1..#',
   '################',
 ]
-const SPIRE_KEY = [
+const SPIRE_MAP = [
   '################',
-  '#.C..v.........#',
-  '#o...v.o...2...#',
-  '#....v.........#',
-  '#vvvvv.........#',
+  '#7............7#',
   '#..............#',
-  '#...5......5...#',
+  '#....ZZ..ZZ....#',
+  '#....Z.C..Z....#',
+  '#....Z....Z....#',
   '#..............#',
-  '#..ZZ......ZZ..#',
+  '#......S.......#',
   '#..............#',
-  '#######LL#######',
+  '#..2........2..#',
+  '#..............#',
+  '#..............#',
+  '#######DD#######',
 ]
 const SPIRE_BOSS = [
   '################',
-  '#o............o#',
-  '#..............#',
-  '#..............#',
-  '#......Y.......#',
   '#..............#',
   '#..............#',
   '#..............#',
-  '#o............o#',
+  '#..............#',
+  '#..............#',
+  '#.......Y......#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
   '#..............#',
   '#######KK#######',
 ]
 
-// ── The lighthouse: up to the lamp, and what took its fire ──────────────────
+// ── The lighthouse: everything found, and the Drowned King at the top ───────
+// Foes: 1 ghost 2 rustguard 3 wisp 4 archer 5 skeleton 6 blade 7 turret 8 shellback 9 captain.
 
+const TOWER_FOOT = [
+  '#######LL#######',
+  '#F............F#',
+  '#..............#',
+  '#...Z......Z...#',
+  '#..............#',
+  'D..............D',
+  'D..............D',
+  '#..............#',
+  '#...Z......Z...#',
+  '#....S.........#',
+  '#..............#',
+  '#F............F#',
+  '#######EE#######',
+]
+const TOWER_ARMS = [
+  '################',
+  '#7............7#',
+  '#..............#',
+  '#....2....2....#',
+  '#..............#',
+  '#..............H',
+  '#......9.......H',
+  '#..............#',
+  '#......Q.......#',
+  '#..............#',
+  '#..............#',
+  '#7............7#',
+  '################',
+]
+const TOWER_STORE = [
+  '################',
+  '#k.k.k....k.k.k#',
+  '#..............#',
+  '#...8......8...#',
+  '#..............#',
+  'D......C.......#',
+  'D..............#',
+  '#..............#',
+  '#....8.........#',
+  '#..............#',
+  '#k............k#',
+  '#kk..........kk#',
+  '################',
+]
+const TOWER_MID = [
+  '#######KK#######',
+  '######.........#',
+  '###vJvv........#',
+  '###vvvv........#',
+  '###vvvv........#',
+  'DP.............c',
+  'DP.............c',
+  '#..............#',
+  '#....3....3....#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#######LL#######',
+]
+const TOWER_DARK = [
+  '################',
+  '#B............B#',
+  '#..............#',
+  '#....######....#',
+  '#....#.C..#....#',
+  '#....#....#....D',
+  '#....##GG##....D',
+  '#..1........1..#',
+  '#..............#',
+  '#......5.......#',
+  '#..............#',
+  '#B............B#',
+  '################',
+]
+const TOWER_GALLERY = [
+  '################',
+  '#....vvvvv....6#',
+  '#....vvvvv.....#',
+  '#....vvvvv.....#',
+  '#....vvvvv..C..#',
+  'c....vvvvv.....#',
+  'c....vvvvv.o...#',
+  '#....vvvvv.....#',
+  '#..o.vvvvv.....#',
+  '#....vvvvv.....#',
+  '#....vvvvv.....#',
+  '#6...vvvvv.....#',
+  '################',
+]
 const TOWER_TOP = [
   '################',
   '#F............F#',
   '#..............#',
   '#..............#',
-  '#......Y.......#',
+  '#..............#',
+  '#.......Y......#',
+  '#..............#',
   '#..............#',
   '#..............#',
   '#..............#',
   '#..............#',
   '#F............F#',
-  '#######DD#######',
-]
-const TOWER_MID = [
-  '#######HH#######',
-  '#..............#',
-  '#.vv..5...5.vv.#',
-  '#.vv........vv.#',
-  '#......3.......#',
-  '#..7........7..#',
-  '#......3.......#',
-  '#.vv........vv.#',
-  '#.vv..4...4.vv.#',
-  '#..............#',
-  '#######DD#######',
-]
-const TOWER_FOOT = [
-  '#######DD#######',
-  '#F............F#',
-  '#..............#',
-  '#...Z......Z...#',
-  '#..............#',
-  '#..............#',
-  '#..............#',
-  '#...Z......Z...#',
-  '#..............#',
-  '#F.....SS.....F#',
-  '################',
+  '#######KK#######',
 ]
 
-function area(id: AreaId, grid: (readonly string[] | null)[][], rest: Omit<Area, 'id' | 'tiles' | 'cols' | 'rows'>): Area {
-  const tiles = join(grid)
-  return { id, tiles, cols: tiles[0]!.length, rows: tiles.length, ...rest }
+// ── Putting it together ─────────────────────────────────────────────────────
+
+const k = (s: Spot) => `${s.col},${s.row}`
+const below = (s: Spot): Spot => ({ col: s.col, row: s.row + 1 })
+
+/** Both tiles of a way out at the foot of the room [cx], [cy] lead to [to]. */
+function exitOf(cx: number, cy: number, to: Warp, row = 12): Record<string, Warp> {
+  return { [k(at(cx, cy, 7, row))]: to, [k(at(cx, cy, 8, row))]: to }
 }
+const out = (s: Spot): Warp => ({ area: 'over', at: below(s), dir: 'down' })
+const into = (area: AreaId, cx: number, cy: number): Warp => ({ area, at: at(cx, cy, 7, 10), dir: 'up' })
+const houseIn = (cx: number): Warp => ({ area: 'inside', at: at(cx, 0, 7, 9), dir: 'up' })
 
-export const AREAS: Record<AreaId, Area> = {
-  lamp: area('lamp', [[LANTERN_ROOM]], {
-    chests: {},
-    npcs: [{ at: spot(0, 0, 5, 7), id: 'moss', look: 'keeper' }],
-    signs: {},
-    warps: {},
-  }),
-  over: area('over', [
-    [GRAVEYARD, GLADE, WOODS, FOOTHILLS, SPIRE, EYRIE],
-    [WINDMILL, MEADOW, VILLAGE, CROSSROADS, MARSH, FENS],
-    [WRECK, BEACH, HARBOUR, SHORE, DUNES, CLIFFS],
-    [TIDEPOOLS, SANDBAR, BREAKWATER, POINT, COVE, ISLAND],
-  ], {
-    chests: { [key(spot(1, 1, 3, 3))]: 'heart', [key(spot(0, 3, 4, 6))]: 'shells' },
+function area(id: AreaId, tiles: string[], rest: Partial<AreaDef> = {}): AreaDef {
+  return { id, tiles, legend: {}, chests: {}, npcs: [], signs: {}, warps: {}, ...rest }
+}
+const chests = (list: [Spot, Treasure][]) => Object.fromEntries(list.map(([s, t]) => [k(s), t]))
+
+const D = SPOTS.doors
+const npc = (id: string, s: Spot, look = id, more: Partial<Npc> = {}): Npc => ({ at: s, id, look, ...more })
+
+export const AREAS: Record<AreaId, AreaDef> = {
+  lamp: area('lamp', join([[LAMP_ROOM]]), { npcs: [npc('moss', at(0, 0, 5, 8), 'keeper')] }),
+  over: area('over', buildOver(), {
+    open: true,
+    legend: { 1: 'slime', 2: 'moth', 3: 'crab', 4: 'spitter', 5: 'rustguard', 6: 'archer', 7: 'skeleton', 8: 'shellback', 9: 'mole' },
+    chests: chests([[{ col: 56, row: 24 }, 'piece']]),
     npcs: [
-      { at: spot(2, 1, 3, 3), id: 'baker', look: 'baker' },
-      { at: spot(2, 1, 13, 3), id: 'kid', look: 'kid' },
-      { at: spot(2, 1, 7, 6), id: 'gran', look: 'gran' },
-      { at: spot(2, 1, 11, 8), id: 'cathome', look: 'cat', needs: 'cat' },
-      { at: spot(0, 0, 4, 7), id: 'cat', look: 'cat', gone: 'cat' },
-      { at: spot(3, 1, 3, 4), id: 'merchant', look: 'merchant' },
-      { at: spot(2, 2, 10, 7), id: 'fisher', look: 'fisher' },
-      { at: spot(0, 1, 5, 4), id: 'miller', look: 'miller' },
-      { at: spot(2, 3, 11, 6), id: 'seal', look: 'seal' },
+      npc('pip', { col: 60, row: 43 }, 'kid'),
+      npc('brann', { col: 63, row: 54 }, 'fisher'),
+      npc('fennick', { col: 52, row: 31 }, 'angler'),
+      npc('wynn', { col: 106, row: 50 }, 'lookout'),
+      npc('seal', { col: 44, row: 55 }, 'seal'),
+      npc('cat', { col: 25, row: 18 }, 'cat', { gone: 'cat' }),
+      npc('cathome', { col: 54, row: 43 }, 'cat', { needs: 'cat' }),
+      npc('alder', { col: 23, row: 10 }, 'spirit', { needs: 'grave', gone: 'alderGone' }),
+      npc('guard', { col: 77, row: 43 }, 'watch', { gone: 'thornsBurnt' }),
     ],
     signs: {
-      [key(spot(2, 1, 12, 4))]: 'village',
-      [key(spot(5, 2, 3, 4))]: 'lookout',
-      [key(spot(1, 3, 11, 4))]: 'bottle',
+      [k({ col: 60, row: 38 })]: 'village',
+      [k({ col: 86, row: 43 })]: 'murk',
+      [k({ col: 109, row: 49 })]: 'lookout',
     },
     warps: {
-      [key(spot(1, 0, 8, 3))]: { area: 'well', at: spot(1, 2, 7, 8) },
-      [key(spot(4, 1, 9, 2))]: { area: 'shrine', at: spot(1, 2, 7, 8) },
-      [key(spot(4, 0, 7, 4))]: { area: 'spire', at: spot(1, 2, 7, 8) },
-      [key(spot(0, 2, 2, 2))]: { area: 'caves', at: spot(0, 0, 7, 8) },
-      [key(spot(5, 0, 14, 4))]: { area: 'caves', at: spot(1, 0, 7, 8) },
+      [k(SPOTS.wellDoor)]: into('well', 1, 3),
+      [k(SPOTS.shrineDoor)]: into('shrine', 1, 2),
+      [k(SPOTS.mineDoor)]: into('mine', 1, 2),
+      [k(SPOTS.spireDoor)]: into('spire', 1, 2),
+      [k(SPOTS.crypt)]: into('caves', 0, 0),
+      [k(SPOTS.farmCave)]: into('caves', 1, 0),
+      [k(SPOTS.smugglers)]: into('caves', 2, 0),
+      [k(SPOTS.hollow)]: into('caves', 3, 0),
+      [k(SPOTS.lookout)]: into('caves', 4, 0),
+      [k(SPOTS.marrow)]: into('caves', 5, 0),
+      [k(D.gran)]: houseIn(0),
+      [k(D.bakery)]: houseIn(1),
+      [k(D.shop)]: houseIn(2),
+      [k(D.fisher)]: houseIn(3),
+      [k(D.miller)]: houseIn(4),
+      [k(D.chapel)]: houseIn(5),
     },
   }),
-  caves: area('caves', [[SMUGGLERS, GROTTO]], {
-    chests: { [key(spot(0, 0, 1, 1))]: 'heart', [key(spot(0, 0, 14, 1))]: 'shells', [key(spot(1, 0, 7, 3))]: 'heart' },
-    npcs: [],
-    signs: {},
-    warps: {},
-    exits: { '0,0': spot(0, 2, 2, 3), '1,0': spot(5, 0, 13, 4) },
-  }),
-  well: area('well', [[null, WELL_BOSS, null], [WELL_LANTERN, WELL_HUB, WELL_CRABS], [WELL_BLOCK, WELL_ENTRY, WELL_DARK]], {
-    chests: {
-      [key(spot(0, 2, 2, 1))]: 'key',
-      [key(spot(2, 1, 7, 4))]: 'key',
-      [key(spot(0, 1, 2, 5))]: 'lantern',
-      [key(spot(2, 2, 7, 4))]: 'bosskey',
+  inside: area('inside', join([[GRAN_HOUSE, BAKERY, SHOP, FISHER_HUT, MILL_HOUSE, CHAPEL]]), {
+    npcs: [
+      npc('gran', at(0, 0, 9, 5)),
+      npc('hazel', at(1, 0, 5, 3), 'baker'),
+      npc('tamsin', at(2, 0, 7, 3), 'merchant'),
+      npc('nell', at(3, 0, 10, 5), 'netmaker'),
+      npc('ansel', at(4, 0, 9, 4), 'miller'),
+      npc('ilse', at(5, 0, 7, 3), 'sister'),
+    ],
+    warps: {
+      ...exitOf(0, 0, out(D.gran), 10), ...exitOf(1, 0, out(D.bakery), 10), ...exitOf(2, 0, out(D.shop), 10),
+      ...exitOf(3, 0, out(D.fisher), 10), ...exitOf(4, 0, out(D.miller), 10), ...exitOf(5, 0, out(D.chapel), 10),
     },
-    npcs: [],
-    signs: {},
-    warps: {},
-    exit: spot(1, 0, 8, 4),
+  }),
+  caves: area('caves', join([[CRYPT, FARM_CAVE, SMUGGLERS, HOLLOW, LOOKOUT_CAVE, MARROW_HUT]]), {
+    legend: { 1: 'ghost', 2: 'moth', 7: 'skeleton', 8: 'shellback' },
+    chests: chests([
+      [at(0, 0, 7, 7), 'piece'], [at(1, 0, 7, 4), 'piece'], [at(2, 0, 14, 2), 'shells'], [at(2, 0, 7, 8), 'piece'],
+      [at(3, 0, 7, 2), 'piece'], [at(4, 0, 10, 2), 'piece'],
+    ]),
+    npcs: [npc('marrow', at(5, 0, 9, 4), 'hermit')],
+    warps: {
+      ...exitOf(0, 0, out(SPOTS.crypt)), ...exitOf(1, 0, out(SPOTS.farmCave)), ...exitOf(2, 0, out(SPOTS.smugglers)),
+      ...exitOf(3, 0, out(SPOTS.hollow)), ...exitOf(4, 0, out(SPOTS.lookout)), ...exitOf(5, 0, out(SPOTS.marrow)),
+    },
+    dark: [at(0, 0, 3, 3)],
+  }),
+  well: area('well', join([
+    [null, WELL_BOSS, null],
+    [WELL_LANTERN, WELL_HALL, WELL_DARK],
+    [WELL_BLOCK, WELL_HUB, WELL_CRABS],
+    [null, WELL_ENTRY, WELL_MAP],
+  ]), {
+    dungeon: true,
+    legend: { 1: 'slime', 2: 'moth', 3: 'crab', 4: 'skeleton', 6: 'blade', 7: 'spitter' },
+    chests: chests([[at(2, 3, 12, 8), 'map'], [at(0, 2, 2, 2), 'key'], [at(2, 1, 1, 9), 'key'], [at(2, 2, 8, 5), 'compass'], [at(0, 1, 8, 7), 'lantern'], [at(2, 1, 8, 4), 'bosskey']]),
+    signs: { [k(at(2, 3, 8, 6))]: 'well1', [k(at(1, 1, 8, 10))]: 'well2' },
+    warps: exitOf(1, 3, out(SPOTS.wellDoor)),
+    dark: [at(2, 1, 3, 9)],
     boss: 'mire',
-    flame: 'ember',
-    dark: ['2,2'],
+    prize: 'ember',
   }),
-  shrine: area('shrine', [[SHRINE_KEY, SHRINE_BOSS, null], [SHRINE_WATER, SHRINE_HUB, SHRINE_BOMBS], [null, SHRINE_ENTRY, SHRINE_SWITCH]], {
-    chests: {
-      [key(spot(2, 2, 7, 5))]: 'key',
-      [key(spot(2, 1, 7, 5))]: 'bombs',
-      [key(spot(0, 1, 4, 4))]: 'key',
-      [key(spot(0, 0, 2, 2))]: 'bosskey',
-    },
-    npcs: [],
-    signs: {},
-    warps: {},
-    exit: spot(4, 1, 9, 3),
+  shrine: area('shrine', join([
+    [SHRINE_KEY, SHRINE_BOSS, null],
+    [SHRINE_ORBS, SHRINE_HUB, SHRINE_RANG],
+    [SHRINE_POOLS, SHRINE_ENTRY, SHRINE_GUARD],
+  ]), {
+    dungeon: true,
+    legend: { 1: 'slime', 2: 'spitter', 3: 'crab', 4: 'shellback', 5: 'rustguard', 6: 'blade', 7: 'turret', 8: 'archer' },
+    chests: chests([[at(0, 2, 1, 1), 'map'], [at(0, 2, 13, 10), 'key'], [at(2, 2, 7, 7), 'key'], [at(2, 1, 11, 5), 'boomerang'], [at(0, 0, 4, 4), 'bosskey'], [at(0, 0, 11, 4), 'compass']]),
+    signs: { [k(at(1, 1, 8, 9))]: 'shrine1' },
+    warps: exitOf(1, 2, out(SPOTS.shrineDoor)),
     boss: 'sentinel',
-    flame: 'tide',
+    prize: 'tide',
   }),
-  spire: area('spire', [[SPIRE_KEY, SPIRE_BOSS, null], [SPIRE_HOOK, SPIRE_HUB, SPIRE_GAP], [SPIRE_PITS, SPIRE_ENTRY, null]], {
-    chests: {
-      [key(spot(0, 2, 11, 5))]: 'key',
-      [key(spot(0, 1, 3, 5))]: 'hook',
-      [key(spot(2, 1, 13, 2))]: 'key',
-      [key(spot(0, 0, 2, 1))]: 'bosskey',
-    },
-    npcs: [],
-    signs: {},
-    warps: {},
-    exit: spot(4, 0, 7, 5),
+  mine: area('mine', join([
+    [MINE_KEY, MINE_UPPER, MINE_BOSS],
+    [MINE_BOMBS, MINE_HUB, MINE_DEEP],
+    [MINE_STORE, MINE_ENTRY, MINE_CART],
+  ]), {
+    dungeon: true,
+    legend: { 1: 'mole', 2: 'moth', 3: 'rustguard', 4: 'spitter', 5: 'shellback', 6: 'blade', 7: 'skeleton', 8: 'wisp', 9: 'jelly' },
+    chests: chests([[at(0, 2, 3, 1), 'map'], [at(0, 2, 2, 7), 'key'], [at(2, 2, 7, 6), 'key'], [at(0, 1, 7, 5), 'bombs'], [at(2, 1, 7, 6), 'compass'], [at(0, 0, 7, 5), 'bosskey']]),
+    signs: { [k(at(1, 1, 7, 9))]: 'mine1' },
+    warps: exitOf(1, 2, out(SPOTS.mineDoor)),
+    dark: [at(2, 1, 3, 3)],
+    boss: 'wyrm',
+    prize: 'stone',
+  }),
+  spire: area('spire', join([
+    [SPIRE_MAP, SPIRE_BOSS, null],
+    [SPIRE_HOOK, SPIRE_HUB, SPIRE_GAP],
+    [SPIRE_PITS, SPIRE_ENTRY, SPIRE_ARMORY],
+  ]), {
+    dungeon: true,
+    legend: { 1: 'moth', 2: 'archer', 3: 'rustguard', 4: 'wisp', 5: 'skeleton', 6: 'blade', 7: 'turret', 8: 'ghost' },
+    chests: chests([[at(0, 2, 1, 1), 'key'], [at(2, 2, 7, 6), 'key'], [at(0, 1, 7, 6), 'hook'], [at(2, 1, 14, 1), 'bosskey'], [at(2, 1, 1, 10), 'compass'], [at(0, 0, 7, 4), 'map']]),
+    signs: { [k(at(1, 1, 7, 7))]: 'spire1', [k(at(0, 0, 7, 7))]: 'spire2' },
+    warps: exitOf(1, 2, out(SPOTS.spireDoor)),
     boss: 'hawk',
-    flame: 'gale',
+    prize: 'gale',
   }),
-  tower: area('tower', [[TOWER_TOP], [TOWER_MID], [TOWER_FOOT]], {
-    chests: {},
-    npcs: [],
-    signs: {},
-    warps: {},
-    exit: spot(5, 3, 7, 5),
+  tower: area('tower', join([
+    [null, TOWER_TOP, null],
+    [TOWER_DARK, TOWER_MID, TOWER_GALLERY],
+    [TOWER_ARMS, TOWER_FOOT, TOWER_STORE],
+  ]), {
+    dungeon: true,
+    legend: { 1: 'ghost', 2: 'rustguard', 3: 'wisp', 4: 'archer', 5: 'skeleton', 6: 'blade', 7: 'turret', 8: 'shellback', 9: 'captain' },
+    chests: chests([[at(0, 2, 7, 8), 'key'], [at(2, 2, 7, 5), 'map'], [at(0, 1, 7, 4), 'compass'], [at(2, 1, 12, 4), 'bosskey']]),
+    signs: { [k(at(1, 2, 5, 9))]: 'tower1' },
+    warps: exitOf(1, 2, out(SPOTS.lighthouseDoor)),
+    dark: [at(0, 1, 3, 8)],
     boss: 'king',
   }),
 }
 
 /** Where it begins: at the great lamp, the night of the storm. */
-export const START: { area: AreaId; at: Spot } = { area: 'lamp', at: spot(0, 0, 9, 7) }
-/** Where Wren wakes the morning after, washed up on the beach. */
-export const BEACH_START: Spot = spot(1, 2, 4, 6)
-/** The lighthouse's door, and where it leads once the three flames are back. */
-export const LIGHTHOUSE_DOOR = spot(5, 3, 7, 4)
-/** The candle on the grave of the first keeper, which Gran asks Wren to light. */
-export const GRAVE_CANDLE = spot(0, 0, 14, 5)
-/** Where Wren stands to set the Wick back in the lamp. */
-export const LAMP_SPOT = spot(0, 0, 8, 7)
-/** Which part of the island each screen above ground is. */
-export const PLACES = [
-  ['graveyard', 'glade', 'woods', 'foothills', 'spire', 'eyrie'],
-  ['windmill', 'meadow', 'village', 'market', 'marsh', 'fens'],
-  ['wreck', 'beach', 'harbour', 'shore', 'dunes', 'cliffs'],
-  ['tidepools', 'sandbar', 'breakwater', 'point', 'cove', 'island'],
-] as const
-export type Place = (typeof PLACES)[number][number]
-export const TOWER_START = spot(0, 2, 7, 8)
+export const START = { area: 'lamp' as const, at: at(0, 0, 9, 8), dir: 'up' as const }
+export const BEACH_START = SPOTS.beach
+export const LAMP_SPOT = at(0, 0, 8, 7)
+export const TOWER_START = into('tower', 1, 2)
+
+/** Which part of the island a tile above ground lies in, for the name shown on arrival. */
+export function placeOf(col: number, row: number): string {
+  if (col >= 83 && row >= 20 && row <= 46) return 'murk'
+  if (col >= 84 && row < 20) return 'crags'
+  if (col >= 51 && col < 84 && row < 20) return 'foothills'
+  if (col >= 79 && row >= 47) return row >= 57 || col >= 112 && row >= 53 ? 'lighthouse' : 'cove'
+  if (col < 28 && row < 21) return 'graveyard'
+  if (col < 28 && row < 47) return 'farm'
+  if (col < 28) return 'wreck'
+  if (col < 47 && row < 28) return 'glade'
+  if (col >= 46 && col < 67 && row >= 20 && row < 31) return 'lake'
+  if (row >= 48 && col < 48) return 'beach'
+  if (row >= 49) return 'harbour'
+  return 'village'
+}
