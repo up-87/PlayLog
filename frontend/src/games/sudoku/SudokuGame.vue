@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -61,9 +62,11 @@ function enter(value: number, asNote = noting.value) {
     if (marks.has(value)) marks.delete(value)
     else marks.add(value)
     notes.value[cell] = marks
+    sfx('tick')
     return
   }
   grid.value[cell] = grid.value[cell] === value ? 0 : value
+  sfx(value ? 'place' : 'click')
   if (value) {
     // A number placed is no longer a note in the cells that see it.
     for (const peer of PEERS[cell]!) if (notes.value[peer]!.has(value)) notes.value[peer] = new Set([...notes.value[peer]!].filter(mark => mark !== value))
@@ -135,7 +138,7 @@ function cellClass(cell: number) {
 </script>
 
 <template>
-  <div class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 7rem))" data-sudoku>
+  <div class="mx-auto grid w-full gap-3" style="max-width: min(46rem, calc(100cqh - 7rem))" data-sudoku>
     <div class="grid grid-cols-9 border-2 border-foreground/70" role="grid" :aria-label="t('games.sudoku.name')">
       <button
         v-for="(value, cell) in grid"

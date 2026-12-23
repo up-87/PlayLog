@@ -2185,7 +2185,10 @@
     "resume": "Weiterspielen",
     "onHold": "Dein Spiel wartet: {time} gespielt",
     "replacesSave": "Spielst du dieses, ersetzt es dein gespeichertes Spiel.",
-    "goOn": "{name} fortsetzen · {time} gespielt"
+    "goOn": "{name} fortsetzen · {time} gespielt",
+    "controls": "Steuerung",
+    "effects": "Geräusche",
+    "music": "Musik"
   },
   "worm": {
     "name": "Datenwurm",

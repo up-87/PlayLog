@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame, useTouchScreen } from '../controls'
@@ -58,11 +59,13 @@ function settle() {
   lockLeft = -1
   lockResets = 0
   if (result.topOut) return gameOver()
+  if (!result.cleared.length) sfx('place')
   if (result.cleared.length) {
     flashing = result.cleared
     flashLeft = 220
     score.value += LINE_POINTS[result.cleared.length]! * speed.value
     lines.value += result.cleared.length
+    sfx(result.cleared.length === 4 ? 'item' : 'clear')
     speed.value = Math.max(speed.value, rules.startLevel + Math.floor(lines.value / 10))
   }
   next(bag.next())
@@ -122,7 +125,7 @@ function moved(next: Piece | undefined) {
 }
 
 const shift = (dx: number) => moved(fits(well, { ...piece, x: piece.x + dx }) ? { ...piece, x: piece.x + dx } : undefined)
-const rotate = (by: 1 | -1) => moved(turned(well, piece, by))
+const rotate = (by: 1 | -1) => moved(turned(well, piece, by)) && sfx('tick')
 function softDrop() {
   if (moved(fits(well, { ...piece, y: piece.y + 1 }) ? { ...piece, y: piece.y + 1 } : undefined)) {
     score.value += 1
@@ -142,6 +145,7 @@ function hold() {
   held = piece.shape
   heldThisTurn = true
   lockLeft = -1
+  sfx('flip')
   next(before ?? bag.next())
 }
 
@@ -274,7 +278,7 @@ function paint(context: CanvasRenderingContext2D) {
   bag.peek(3).forEach((shape, index) => mini(context, shape, w + 4, 46 + index * 20))
 }
 
-const screen = usePixelScreen(canvas, WIDTH * CELL + SIDE, HEIGHT * CELL, 150, paint)
+const screen = usePixelScreen(canvas, WIDTH * CELL + SIDE, HEIGHT * CELL, () => (touchScreen.value ? 110 : 40), paint)
 /** The buttons under the well, while it is played by touch. */
 const touchScreen = useTouchScreen()
 onMounted(() => window.addEventListener('keydown', onKey))
@@ -304,6 +308,5 @@ const BUTTONS = [
     <div v-if="touchScreen" class="grid w-full max-w-sm grid-cols-7 gap-1">
       <button v-for="button in BUTTONS" :key="button.action" type="button" class="h-11 touch-manipulation border-2 border-foreground/70 bg-card text-lg font-black active:bg-primary" :aria-label="t(`games.blocks.keys.${button.action}`)" :data-key="button.action" @click="act(button.action)">{{ button.label }}</button>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.blocks.controls') }}</p>
   </div>
 </template>

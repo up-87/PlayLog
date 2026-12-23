@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
 import { usePixelScreen } from '../pixels'
 import { gameSwitch, useGamePaused, type GameProps, type GameResult } from '../registry'
-import { sfx, soundOn, toggleSound } from '../retro/sound'
+import { sfx } from '../retro/sound'
 import { backdrop, paint, THEMES, type ThemeName, type View } from './draw'
 import { canTrick, fling, headsLeft, MAX_PULL, newGame, pouch, preview, SLING, step, trick, W, H, type Event, type Phase } from './logic'
 
@@ -192,7 +192,7 @@ function onKey(event: KeyboardEvent) {
   event.preventDefault()
 }
 
-const screen = usePixelScreen(canvas, W, H, 70, context => paint(context, game, view, back, theme))
+const screen = usePixelScreen(canvas, W, H, 44, context => paint(context, game, view, back, theme))
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(tick)
@@ -225,10 +225,6 @@ onBeforeUnmount(() => {
         @pointercancel="onUp"
         @contextmenu.prevent
       />
-    </div>
-    <div class="flex w-full max-w-[960px] items-center justify-between gap-2 text-xs text-muted-foreground">
-      <span data-siege-help>{{ t('games.siege.controls') }}</span>
-      <button type="button" class="border-2 border-foreground/40 bg-card px-2 py-0.5 font-bold hover:border-foreground" :aria-pressed="soundOn" data-siege-sound @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
     </div>
   </div>
 </template>

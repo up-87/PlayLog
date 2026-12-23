@@ -6,7 +6,7 @@ import { usePixelScreen } from '../pixels'
 import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
 import { useFixedLoop } from '../retro/loop'
 import { usePad } from '../retro/pad'
-import { sfx, soundOn, toggleSound } from '../retro/sound'
+import { sfx } from '../retro/sound'
 import TouchPad from '../retro/TouchPad.vue'
 import { drawGame, drawMap, SCREEN_H, SCREEN_W } from './draw'
 import { newGame, snapshot, step, type Line, type Save } from './logic'
@@ -78,7 +78,7 @@ function tick() {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, () => (touch.value ? 260 : 90), context => {
+const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, () => (touch.value ? 232 : 62), context => {
   const g = game.value
   const time = performance.now() / 1000
   drawGame(context, g, time)
@@ -151,11 +151,6 @@ const touchButtons = computed(() => [
           <p class="m-0 text-white/60">{{ t('games.kernel.menuHint') }}</p>
         </div>
       </div>
-    </div>
-    <div class="flex w-full max-w-[640px] items-center justify-between gap-2 text-xs text-muted-foreground">
-      <span v-if="!touch" data-kernel-keys>{{ t('games.kernel.keys') }}</span>
-      <span v-else />
-      <button type="button" class="border-2 border-foreground/40 bg-card px-2 py-0.5 font-bold hover:border-foreground" :aria-pressed="soundOn" data-kernel-sound @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
     </div>
     <TouchPad v-if="touch" class="w-full max-w-[640px]" :pad="pad" :buttons="touchButtons" />
   </div>

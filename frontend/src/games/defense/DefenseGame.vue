@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
@@ -67,12 +68,14 @@ function tap(event: PointerEvent) {
 
 function place(kind: TowerKind) {
   if (chosen.value && build(game, kind, chosen.value.x, chosen.value.y)) {
+    sfx('place')
     changed.value++
     sync()
   }
 }
 function improve() {
   if (chosenTower.value && upgrade(game, chosenTower.value)) {
+    sfx('power')
     changed.value++
     sync()
   }
@@ -80,12 +83,16 @@ function improve() {
 function remove() {
   if (!chosenTower.value) return
   sell(game, chosenTower.value)
+  sfx('coin')
   chosen.value = undefined
   changed.value++
   sync()
 }
 function nextWave() {
-  if (startWave(game)) sync()
+  if (startWave(game)) {
+    sfx('alarm')
+    sync()
+  }
 }
 
 function onKey(event: KeyboardEvent) {

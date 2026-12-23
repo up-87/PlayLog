@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx, type SoundName } from '../audio'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
@@ -58,12 +59,21 @@ function draw(dt: number) {
 let frame = 0
 let last = 0
 let ended = false
+
+/** One sound a frame for what happened on the table, the loudest first. */
+const LOUD: Record<string, SoundName> = { drain: 'fall', jackpot: 'item', multiball: 'secret', extraBall: 'item', locked: 'key', super: 'power', ramp: 'rocket', scoop: 'drop', kickout: 'boom', bumper: 'hit', sling: 'bounce', target: 'pop', lane: 'coin', laneAgain: 'coin', lanes: 'clear', orbit: 'dash', spinner: 'tick', bank: 'clear', combo: 'match', kickback: 'dash', saved: 'heart', shootAgain: 'heart' }
+const ORDER = Object.keys(LOUD)
+function pinballSounds(events: readonly { kind: string }[]) {
+  const loudest = events.map(event => event.kind).filter(kind => kind in LOUD).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0]
+  if (loudest) sfx(LOUD[loudest]!)
+}
 function tick(now: number) {
   const dt = Math.min(1 / 30, (now - last) / 1000)
   last = now
   if (!paused.value && !game.over) {
     step(game, dt)
     renderer.events(game.events)
+    pinballSounds(game.events)
     if (game.over && !ended) {
       ended = true
       best.offer(game.score)
@@ -83,7 +93,10 @@ function press(id: number, clientX: number) {
   const what = right && ballWaiting(game) ? 'plunger' : right ? 'right' : 'left'
   pointers.set(id, what)
   if (what === 'plunger') setPlunger(game, true)
-  else setFlipper(game, what, true)
+  else {
+    setFlipper(game, what, true)
+    sfx('click')
+  }
 }
 function release(id: number) {
   const what = pointers.get(id)
@@ -103,8 +116,10 @@ const RIGHT_KEYS = ['ArrowRight', 'm', 'M', 'l', 'L', '-', '/']
 const PLUNGER_KEYS = [' ', 'ArrowDown', 'Enter']
 function onKey(event: KeyboardEvent, down: boolean) {
   if (notForGame(event) && event.key !== 'Shift') return
-  if (LEFT_KEYS.includes(event.key)) setFlipper(game, 'left', down)
-  else if (RIGHT_KEYS.includes(event.key)) setFlipper(game, 'right', down)
+  if (LEFT_KEYS.includes(event.key) || RIGHT_KEYS.includes(event.key)) {
+    if (down && !event.repeat) sfx('click')
+    setFlipper(game, LEFT_KEYS.includes(event.key) ? 'left' : 'right', down)
+  }
   else if (PLUNGER_KEYS.includes(event.key)) {
     if (!(down && event.repeat)) setPlunger(game, down)
   } else return

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -60,6 +61,7 @@ function jump(key: Key | undefined) {
 
 function take(key: Key) {
   const ms = leapMs(cat.value, key, rules)
+  sfx('jump')
   leap.value = { to: key, ms, lands: clock.value + ms }
 }
 
@@ -113,6 +115,7 @@ function land(key: Key) {
   if (laserKey.value === key.label) {
     caught.add(laser.value)
     endsAt.value += LASER_BONUS * 1000
+    sfx('key')
     say(t('games.cat.laser', { seconds: LASER_BONUS }), true)
   }
 }
@@ -123,6 +126,7 @@ function send() {
   typed.value = ''
   const points = scoreOf(word, language)
   score.value += points
+  sfx(points ? 'coin' : 'wrong')
   sent.value = [...sent.value, { word, points, id: ids++ }].slice(-40)
   say(points ? (isCatWord(word, language) ? t('games.cat.catWord', { points }) : `+${points}`) : t('games.cat.gibberish'), points > 0)
   nextTick(() => page.value?.scrollTo({ top: page.value.scrollHeight }))
@@ -213,7 +217,6 @@ const catSpot = computed(() => {
       </div>
       <p v-if="state === 'ready'" class="pointer-events-none absolute inset-x-0 -top-1 m-0 text-center"><span class="bg-card/90 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.cat.start') }}</span></p>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.cat.controls') }}</p>
   </div>
 </template>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vTooltip } from '@/directives/tooltip'
-import { computed, defineAsyncComponent, onBeforeUnmount, provide, onMounted, ref, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, provide, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
@@ -18,11 +18,14 @@ import { newId, newSeed, normalizeSeed } from '../games/random'
 import { usePlayLog } from '../composables/usePlayLog'
 import { useNotice } from '../composables/useNotice'
 import { formatDuration } from '../lib/playTime'
-import { exitFullscreen, fullscreen } from '../composables/useFullscreen'
+import { exitFullscreen } from '../composables/useFullscreen'
 import FullscreenButton from '../components/common/FullscreenButton.vue'
+import { musicOn, sfx, startMusic, stopMusic } from '../games/audio'
+import { controlsKey, musicOf, soundsOf } from '../games/game-audio'
+import { useTouchScreen } from '../games/controls'
 
 const props = defineProps<{ game: string }>()
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const playLog = usePlayLog()
@@ -166,6 +169,7 @@ function finished(outcome: GameResult) {
   forget()
   result.value = outcome
   log(outcome)
+  if (info && soundsOf(info)) sfx(outcome.outcome === 'WON' ? 'win' : outcome.outcome === 'LOST' ? 'lose' : 'over')
 }
 
 function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: number }) {
@@ -392,6 +396,7 @@ onMounted(() => {
   window.addEventListener('pointerdown', onInput, true)
   window.addEventListener('pagehide', leave)
   document.addEventListener('visibilitychange', onHidden)
+  document.addEventListener('visibilitychange', onVisibility)
 })
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('play-open')
@@ -406,8 +411,41 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', onInput, true)
   window.removeEventListener('pagehide', leave)
   document.removeEventListener('visibilitychange', onHidden)
+  document.removeEventListener('visibilitychange', onVisibility)
+  window.clearTimeout(hintTimer)
+  stopMusic()
   leave()
 })
+
+// ---- Its controls: told on the title, and for a few seconds as a game begins, over it. ----
+const controls = info ? controlsKey(info, level, te) : undefined
+const touch = useTouchScreen()
+/** The controls, told over a game begun from its title (the first time on this page) for a few seconds. */
+const hintShown = ref(false)
+let hintTimer: number | undefined
+let hintedOnce = false
+function showHint() {
+  if (!controls || (controls.keyboardOnly && touch.value)) return
+  hintShown.value = true
+  window.clearTimeout(hintTimer)
+  hintTimer = window.setTimeout(() => { hintShown.value = false }, 6000)
+}
+watch(titleShown, shown => {
+  if (shown) hintShown.value = false
+  else if (!result.value && !hintedOnce) {
+    hintedOnce = true
+    showHint()
+  }
+})
+
+// ---- Music, while the game is played: not on its title, after its end or in a tab out of sight. ----
+const tune = info ? musicOf(info) : undefined
+const visible = ref(typeof document === 'undefined' || document.visibilityState === 'visible')
+const onVisibility = () => { visible.value = document.visibilityState === 'visible' }
+watch(() => !!tune && musicOn.value && !titleShown.value && !result.value && visible.value, on => {
+  if (on) startMusic(tune!)
+  else stopMusic()
+}, { immediate: true })
 
 // ---- Sharing ----
 const shareUrl = computed(() => `${window.location.origin}/play/${props.game}?level=${level}&seed=${seed}${language ? `&lang=${language}` : ''}`)
@@ -450,17 +488,13 @@ const resultText = computed(() => {
   </main>
   <!-- The game as a panel over the page: on a phone the whole screen, larger screens see the page dimmed around it. -->
   <!-- Held sideways or in full screen, the game takes the whole screen. -->
-  <div v-else class="fixed inset-0 z-30 flex bg-background/70 backdrop-blur-sm sm:p-4 short:p-0!" :class="fullscreen ? 'p-0!' : ''" data-play-page>
-    <section
-      class="relative mx-auto flex h-full w-full flex-col overflow-hidden bg-background sm:max-h-[60rem] sm:self-center sm:border-2 sm:border-foreground/80 sm:shadow-[6px_6px_0_var(--hard-shadow)] short:max-h-none! short:border-0! short:shadow-none!"
-      :class="fullscreen ? 'max-h-none! border-0! shadow-none!' : ''"
-      :aria-label="t(`games.${info.id}.name`)"
-    >
-      <header class="flex items-center gap-3 border-b-2 border-foreground/15 px-3 py-2 short:py-1">
-        <a v-if="titleShown" href="/" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" v-tooltip="t('games.backToGames')" data-back>←</a>
+  <div v-else class="fixed inset-0 z-30 flex bg-background" data-play-page>
+    <section class="relative flex h-full w-full flex-col overflow-hidden bg-background" :aria-label="t(`games.${info.id}.name`)">
+      <header class="flex items-center gap-2 border-b-2 border-foreground/15 px-2 py-1 sm:gap-3 sm:px-3">
+        <a v-if="titleShown" href="/" class="grid size-8 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.backToGames')" v-tooltip="t('games.backToGames')" data-back>←</a>
         <!-- In a game, back is to its title screen. -->
-        <button v-else type="button" class="grid size-9 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" v-tooltip="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
-        <h1 class="m-0 mr-auto truncate text-lg font-black sm:text-xl">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
+        <button v-else type="button" class="grid size-8 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" v-tooltip="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
+        <h1 class="m-0 mr-auto truncate text-base font-black sm:text-lg">{{ info.icon }} {{ t(`games.${info.id}.name`) }}</h1>
         <span v-if="!titleShown" class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
         <!-- The stages, the high scores and how to play are big buttons on the title screen: the bar repeats none of them. -->
         <FullscreenButton />
@@ -495,7 +529,7 @@ const resultText = computed(() => {
         </template>
       </div>
       <!-- The game takes the room left, and sizes itself to it (container units); only what does not fit scrolls, here alone. -->
-      <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3" data-game-area @pointerdown="noteStart">
+      <div class="game-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pt-1 pb-1.5 sm:px-3 sm:pb-2" data-game-area @pointerdown="noteStart">
         <TitleScreen
           v-if="titleShown"
           :info="info"
@@ -504,6 +538,9 @@ const resultText = computed(() => {
           :challenge="challenge"
           :on-hold="onHold ? formatDuration(seconds) : undefined"
           :replaces-save="replacesSave && !onHold"
+          :controls="controls ? t(controls.key) : undefined"
+          :effects="soundsOf(info)"
+          :music="!!tune"
           :go-on="sequel && sequelSave ? { name: t(`games.${sequel.id}.name`), time: formatDuration(Math.floor(sequelSave.playedMs / 1000)) } : undefined"
           @level="chooseLevel"
           @language="lang => open({ lang }, true)"
@@ -539,6 +576,9 @@ const resultText = computed(() => {
           </section>
         </Transition>
       </div>
+      <Transition name="hint">
+        <p v-if="hintShown && controls" class="pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto m-0 w-fit max-w-[min(36rem,calc(100%-1.5rem))] border-2 border-foreground/80 bg-card/95 px-3 py-1.5 text-center text-xs font-bold shadow-[3px_3px_0_var(--hard-shadow)]" role="status" data-controls-hint>🎮 {{ t(controls.key) }}</p>
+      </Transition>
     </section>
     <ConfirmDialog
       v-if="pendingLeave"
@@ -556,7 +596,9 @@ const resultText = computed(() => {
 .game-area { container-type: size; }
 .result-enter-active { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1), opacity 0.3s; }
 .result-enter-from { transform: translateY(100%); opacity: 0; }
+.hint-enter-active, .hint-leave-active { transition: opacity 0.4s, transform 0.4s; }
+.hint-enter-from, .hint-leave-to { opacity: 0; transform: translateY(0.5rem); }
 @media (prefers-reduced-motion: reduce) {
-  .result-enter-active { transition: none; }
+  .result-enter-active, .hint-enter-active, .hint-leave-active { transition: none; }
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PLAYER_COLORS, type Mode, type Player } from '../duel/duel'
@@ -41,6 +42,7 @@ function move(chosen: Move) {
   if (result.value !== undefined) return
   position.value = play(position.value, chosen)
   last.value = chosen
+  sfx(chosen.remove !== undefined ? 'hit' : 'place')
   const ended = outcome(position.value)
   if (ended !== undefined) {
     result.value = ended
@@ -73,7 +75,7 @@ const canPlay = computed(() => !thinking.value && result.value === undefined && 
   <div
     v-else
     class="mx-auto grid w-full gap-2 p-2 transition-colors duration-300"
-    style="max-width: min(30rem, calc(100cqh - 9rem))"
+    style="max-width: min(46rem, calc(100cqh - 9rem))"
     :style="{ background: result !== undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[position.turn - 1]} 14%, transparent)` }"
     data-mill
   >

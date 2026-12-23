@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Mode, Player } from '../duel/duel'
@@ -106,6 +107,7 @@ function make(move: Move) {
   const next = [...ids.value]
   const moving = next[move.from]!
   const taken = board[move.to] ? move.to : Math.abs(board[move.from]!) === PAWN && move.to === before.passant ? move.to + 8 * before.turn : -1
+  sfx(taken >= 0 ? 'hit' : 'place')
   if (taken >= 0) {
     const piece = board[taken]!
     captured.value = piece > 0 ? { ...captured.value, white: [...captured.value.white, Math.abs(piece)] } : { ...captured.value, black: [...captured.value.black, Math.abs(piece)] }
@@ -189,7 +191,7 @@ const squareName = (square: number) => 'abcdefgh'[square % 8]! + (8 - Math.floor
   <div
     v-else
     class="mx-auto grid w-full gap-2 p-2 transition-colors duration-300"
-    style="max-width: min(30rem, calc(100cqh - 7.5rem))"
+    style="max-width: min(46rem, calc(100cqh - 7.5rem))"
     :style="{ background: over ? undefined : position.turn === 1 ? 'color-mix(in srgb, #f4f1e8 16%, transparent)' : 'color-mix(in srgb, #000 30%, transparent)' }"
     data-chess
   >

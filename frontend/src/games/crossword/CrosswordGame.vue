@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { notForGame } from '../controls'
@@ -111,6 +112,7 @@ function type(letter: string) {
   if (!here) return nextWord(1)
   const index = cells.indexOf(here)
   letters.value[here.row]![here.col] = letter
+  sfx('tick')
   wrong.value.delete(key(here.row, here.col))
   if (wasFull) {
     // Correcting a full word: on cell by cell, leaving the word only at its end.
@@ -179,6 +181,7 @@ function check() {
     if (cell && letter && letter !== cell) marked.add(key(r, c))
   }))
   wrong.value = marked
+  sfx(marked.size ? 'wrong' : 'match')
   // What the check found right stays.
   puzzle.value!.grid.forEach((row, r) => row.forEach((cell, c) => {
     if (cell && letters.value[r]![c] === cell) locked.value.add(key(r, c))

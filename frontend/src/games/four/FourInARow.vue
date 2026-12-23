@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PLAYER_COLORS, other, type Mode, type Player } from '../duel/duel'
@@ -39,6 +40,7 @@ function drop(col: number) {
   const cell = row * COLS + col
   board.value = board.value.map((value, index) => index === cell ? turn.value + 1 : value)
   last.value = cell
+  sfx('drop')
   const line = winner(board.value)
   if (line || full(board.value)) return end(line)
   turn.value = other(turn.value)
@@ -86,7 +88,7 @@ onBeforeUnmount(() => {
   <div
     v-else
     class="four mx-auto grid w-full gap-3 p-2 transition-colors duration-300"
-    style="max-width: min(30rem, calc((100cqh - 6rem) * 7 / 6))"
+    style="max-width: min(46rem, calc((100cqh - 4.75rem) * 7 / 6))"
     :style="{ background: over ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turn]} 14%, transparent)` }"
     data-four
   >
@@ -125,7 +127,6 @@ onBeforeUnmount(() => {
         />
       </span>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.four.controls') }}</p>
   </div>
   <ModeSwitch v-if="mode" :mode="mode" game="four" @change="mode = undefined" />
 </template>

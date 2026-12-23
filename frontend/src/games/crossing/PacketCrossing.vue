@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -59,12 +60,14 @@ function move(direction: Direction) {
   if (toRow !== row && fromLane.kind === 'stream' && lanes[toRow]?.kind !== 'stream') toX = Math.round(toX)
   if (toRow < 0 || toRow >= ROWS || toX < -0.4 || toX > COLS - 0.6) return
   hop = { fromX: x, fromRow: row, left: 1 }
+  sfx('jump')
   x = toX
   row = toRow
 }
 
 function loseLife(what: string) {
   lost = { what, left: 1.1 }
+  sfx(what === 'drowned' ? 'fall' : 'hurt')
   lives.value--
 }
 
@@ -106,6 +109,7 @@ function tick(now: number) {
         if (row === ROWS - 1) {
           score.value += CROSSING_POINTS + Math.ceil(timeLeft.value) * 5
           arrived = 1.2
+          sfx('item')
         }
       }
     }
@@ -217,7 +221,7 @@ function paint(context: CanvasRenderingContext2D) {
   }
 }
 
-const screen = usePixelScreen(canvas, COLS * CELL, ROWS * CELL, 130, paint)
+const screen = usePixelScreen(canvas, COLS * CELL, ROWS * CELL, 108, paint)
 const swipe = swipeHandlers(move, () => move('up'), 18)
 useDirectionKeys(move, (event) => {
   if (event.key !== ' ') return false
@@ -242,6 +246,5 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
       <canvas ref="canvas" class="block touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.crossing.name')" />
       <p v-if="state === 'ready'" class="pointer-events-none absolute bottom-[25%] m-0 bg-card/85 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.crossing.start') }}</p>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.crossing.controls') }}</p>
   </div>
 </template>

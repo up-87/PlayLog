@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
@@ -37,6 +38,7 @@ function move(direction: Direction) {
   const current = tiles.value.filter((tile) => tile.kind !== 'gone')
   const result = slide(current, rules.size, direction, newId)
   if (!result.moved) return
+  sfx(result.merged.length ? 'pop' : 'flip')
   const mergedIds = new Set(result.merged.map((tile) => tile.id))
   const after: Shown[] = result.tiles.map((tile) => ({ ...tile, kind: mergedIds.has(tile.id) ? 'merged' : 'still' }))
   const added = spawn(after, rules, random, newId())
@@ -112,7 +114,7 @@ function tileStyle(tile: Shown) {
 </script>
 
 <template>
-  <div class="mx-auto grid w-full gap-3" style="max-width: min(30rem, calc(100cqh - 6rem))" data-bits>
+  <div class="mx-auto grid w-full gap-3" style="max-width: min(46rem, calc(100cqh - 4.75rem))" data-bits>
     <div class="flex items-end gap-2">
       <p class="m-0 flex-1 text-sm text-muted-foreground">{{ t('games.bits.rules', { target: label(rules.target) }) }}</p>
       <div class="relative grid min-w-20 border-2 border-foreground/80 bg-card px-2 py-1 text-right font-mono" data-score>
@@ -156,7 +158,6 @@ function tileStyle(tile: Shown) {
         </div>
       </div>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.bits.controls') }}</p>
   </div>
 </template>
 

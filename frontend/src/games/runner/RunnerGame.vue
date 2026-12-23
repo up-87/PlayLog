@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -67,7 +68,10 @@ const coins = ref(0)
 
 function jump() {
   if (state.value === 'ready') start()
-  if (state.value === 'running' && grounded) rising = JUMP_SPEED
+  if (state.value === 'running' && grounded) {
+    rising = JUMP_SPEED
+    sfx('jump')
+  }
 }
 
 function start() {
@@ -112,11 +116,13 @@ function tick(now: number) {
     if (taken.has(index) || coin.at - distance > RUNNER.x + RUNNER.width || !collects(coin, distance, feet, low())) return
     taken.add(index)
     coins.value++
+    sfx('coin')
   })
   score.value = Math.floor(distance / 10) + coins.value * COIN_POINTS
   const obstacles = course.until(distance + viewWidth + 100)
   if (feet < -FALL_DEPTH || obstacles.some(obstacle => hits(obstacle, distance, feet, low()))) {
     state.value = 'over'
+    sfx(feet < -FALL_DEPTH ? 'fall' : 'hurt')
     draw()
     emit('finished', { outcome: 'DONE', score: score.value })
     return
@@ -555,7 +561,6 @@ onBeforeUnmount(() => {
   <!-- The frame takes the room the page leaves, and the picture fits in it (see fit). -->
   <div class="flex h-full flex-col gap-2" data-runner>
     <div class="flex items-baseline justify-between text-sm">
-      <span class="text-muted-foreground">{{ speeds.duck ? t('games.runner.controls') : t('games.runner.controlsEasy') }}</span>
       <span class="ml-auto font-mono text-sm font-bold text-muted-foreground tabular-nums" v-tooltip="t('games.runner.coins')" :aria-label="t('games.runner.coins')" data-coins>◉ {{ coins }}</span>
       <span class="ml-3 font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(5, '0') }}</span>
     </div>

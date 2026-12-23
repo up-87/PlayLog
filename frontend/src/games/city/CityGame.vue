@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -447,21 +448,26 @@ function happened(event: CityEvent) {
       briefing.value = { giver: event.giver, mission: event.mission, reward: event.reward }
       window.clearTimeout(briefingTimer)
       briefingTimer = window.setTimeout(() => { briefing.value = null }, 4000)
+      sfx('talk')
       break
     case 'done':
       briefing.value = null
       flash(t('games.city.jobDone'), '#3ddc84', true, 2.2)
+      sfx('item')
       flash(`+$${event.reward}`, '#3ddc84')
       break
     case 'fail':
       briefing.value = null
       flash(t('games.city.jobFailed'), '#ff4a4a', true, 2.2)
+      sfx('lose')
       break
     case 'cash':
       flash(`+$${event.amount}`, '#3ddc84', false, 1)
+      sfx('coin')
       break
     case 'spray':
       flash(t('games.city.sprayed'), '#ff4fd8', true)
+      sfx('dash')
       break
     case 'weapon':
       flash(`${t(`games.city.weapons.${event.weapon}`)} +${event.ammo}`, GUN_COLORS[event.weapon], event.from !== 'found' && event.from !== 'bought', 1.8)
@@ -469,6 +475,7 @@ function happened(event: CityEvent) {
       break
     case 'checkpoint':
       flash('✓', '#ffd60a', true, 0.6)
+      sfx('coin')
       break
     case 'won':
     case 'lost':

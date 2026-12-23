@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -235,6 +236,7 @@ function record(shooter: Player, cell: number) {
   const outcome = shoot(fleets.value[other(shooter)], marks.value[shooter], cell)
   marks.value = shooter === 0 ? [outcome.marks, marks.value[1]] : [marks.value[0], outcome.marks]
   lastAt.value = shooter === 0 ? [cell, lastAt.value[1]] : [lastAt.value[0], cell]
+  sfx(outcome.result === 'miss' ? 'drop' : outcome.result === 'sunk' ? 'boom' : 'hit')
   return outcome
 }
 
@@ -282,7 +284,7 @@ const remaining = computed(() => fleets.value[other(shooter.value)].map((ship) =
   <div
     v-else
     class="relative mx-auto grid w-full gap-2 p-2 transition-colors duration-300"
-    style="max-width: min(28rem, calc(100cqh - 13rem))"
+    style="max-width: min(46rem, calc(100cqh - 13rem))"
     :style="{ background: phase === 'over' || handover ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turn]} 14%, transparent)` }"
     data-fleet
   >

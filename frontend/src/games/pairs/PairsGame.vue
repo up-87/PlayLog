@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { notForGame } from '../controls'
 import { usePixelScreen } from '../pixels'
 import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
-import { sfx, soundOn, toggleSound } from '../retro/sound'
+import { sfx } from '../retro/sound'
 import { H, paint, stoneAt, W, type View } from './draw'
 import { canMatch, cleared, findPair, freeStones, newGame, restore, scoreOf, shuffle, snapshot, stonesLeft, take, undo, type Save } from './logic'
 
@@ -233,7 +233,6 @@ onBeforeUnmount(() => {
       <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="!open" v-tooltip="t('games.pairs.hintTip')" data-pairs-hint @click="hint">💡 {{ t('games.pairs.hint') }}</button>
       <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="shufflesLeft <= 0" v-tooltip="t('games.pairs.shuffleTip')" data-pairs-shuffle @click="doShuffle">🔀 {{ shufflesLeft }}</button>
       <button type="button" class="h-10 border-2 px-3 text-sm font-bold" :class="dimBlocked ? 'border-foreground bg-primary/20' : 'border-foreground/40 bg-card'" :aria-pressed="dimBlocked" v-tooltip="t('games.pairs.dimTip')" data-pairs-dim @click="toggleDim">◐</button>
-      <button type="button" class="h-10 border-2 border-foreground/40 bg-card px-2 font-bold" :aria-pressed="soundOn" @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
     </div>
     <p class="m-0 text-xs text-muted-foreground">{{ t('games.pairs.help') }}</p>
   </div>

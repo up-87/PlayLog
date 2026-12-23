@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx, type SoundName } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -136,7 +137,11 @@ function finishSoon() {
 }
 
 /** A pop-up over the map, or a bubble at a side's box, for what just happened. */
+/** What each happening sounds like. */
+const SOUNDS: Partial<Record<Entry['kind'], SoundName>> = { struck: 'hit', destroyed: 'boom', capturing: 'tick', captured: 'key', built: 'power', repaired: 'heart', moved: 'push' }
 function show(entry: Entry) {
+  const sound = SOUNDS[entry.kind]
+  if (sound) sfx(sound)
   switch (entry.kind) {
     case 'struck': return pop(entry.at!, `−${entry.n}`, 'hit')
     case 'destroyed': return later(() => pop(entry.at!, '💥', 'boom'), 250)

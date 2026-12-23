@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
@@ -24,6 +25,7 @@ const KEYBOARD = language === 'de' ? ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'] : ['
 /** Shakes the row typed, when it cannot be sent as it is. */
 const shaking = ref(false)
 function shake() {
+  sfx('wrong')
   shaking.value = false
   requestAnimationFrame(() => { shaking.value = true })
   window.setTimeout(() => { shaking.value = false }, 400)
@@ -32,6 +34,7 @@ function shake() {
 function type(letter: string) {
   if (over.value || current.value.length >= LENGTH) return
   current.value += letter
+  sfx('tick')
   message.value = ''
 }
 
@@ -61,6 +64,7 @@ function submit() {
   }
   rows.value = [...rows.value, { guess: current.value, states: score(current.value, answer) }]
   const won = current.value === answer
+  if (!won) sfx('flip')
   current.value = ''
   if (won) finish({ outcome: 'WON', score: rows.value.length })
   else if (rows.value.length >= rules.tries) finish({ outcome: 'LOST' })

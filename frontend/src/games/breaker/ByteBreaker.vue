@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -66,6 +67,7 @@ function tick(now: number) {
   const moved = advance(ball, seconds, paddle, rules.paddle, bricks)
   ball = moved.ball
   for (const brick of moved.hit) {
+    sfx(brick.hits > 0 ? 'bounce' : 'hit')
     if (brick.hits > 0) continue
     score.value += points(brick, bytes.length)
     for (let n = 0; n < 8; n++) {
@@ -85,6 +87,7 @@ function tick(now: number) {
   if (bricks.every((brick) => brick.hits <= 0)) return end('WON')
   if (moved.lost) {
     lives.value--
+    sfx('hurt')
     if (!lives.value) return end('LOST')
     state.value = 'ready'
     ball = onPaddle()

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref, watch, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EditorBar from '../EditorBar.vue'
@@ -28,6 +29,7 @@ function go(direction: Direction) {
   if (!result) return
   history.value.push({ room: room.value, pushed: result.pushed !== undefined })
   room.value = result.room
+  sfx(result.pushed !== undefined ? 'push' : 'tick')
   if (solved(result.room)) {
     done.value = true
     window.setTimeout(() => emit('finished', { outcome: 'WON', score: pushes.value }), 500)
@@ -165,7 +167,7 @@ const walls = computed(() => room.value ? room.value.walls.flatMap((wall, cell) 
 </script>
 
 <template>
-  <div v-if="editing" class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 11rem))" data-push-editor>
+  <div v-if="editing" class="mx-auto grid w-full gap-3" style="max-width: min(46rem, calc(100cqh - 11rem))" data-push-editor>
     <p class="m-0 text-sm text-muted-foreground">{{ t('games.push.editHint') }}</p>
     <div class="grid grid-cols-6 gap-1" role="group" :aria-label="t('games.push.tools')">
       <button
@@ -196,7 +198,7 @@ const walls = computed(() => room.value ? room.value.walls.flatMap((wall, cell) 
     </div>
     <EditorBar :code="draftCode" :verdict="verdict" :playable="!!draftBest" @clear="draft = emptyRoom()" @back="editing = false" />
   </div>
-  <div v-else class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 6.5rem))" data-push>
+  <div v-else class="mx-auto grid w-full gap-3" style="max-width: min(46rem, calc(100cqh - 6.5rem))" data-push>
     <div class="flex items-center gap-2 text-sm">
       <span class="mr-auto text-muted-foreground">{{ t('games.push.goal') }}</span>
       <span v-if="dealt" class="font-mono font-bold whitespace-nowrap tabular-nums" data-pushes>{{ t('games.push.pushes', { count: pushes, best: dealt.best }, pushes) }}</span>
@@ -237,7 +239,6 @@ const walls = computed(() => room.value ? room.value.walls.flatMap((wall, cell) 
       <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40" :disabled="!steps || done" data-undo @click="undo">↶ {{ t('games.undo') }}</button>
       <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40" :disabled="!steps || done" data-restart @click="restart">⟲ {{ t('games.push.restart') }}</button>
       <button v-if="!steps && !done && dealt" type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap hover:border-primary hover:text-primary" data-edit-board-open @click="startEditing">✎ {{ t('games.editor.build') }}</button>
-      <span class="ml-auto text-right text-xs text-muted-foreground">{{ t('games.push.controls') }}</span>
     </div>
   </div>
 </template>

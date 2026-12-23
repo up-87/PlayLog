@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -95,6 +96,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 function pass() {
   if (phase.value !== 'check') return
   score.value += pointsFor(left.value)
+  sfx('match')
   verdict.value = { ok: true, text: t('games.captcha.verdict.ok') }
   phase.value = 'verdict'
   window.setTimeout(next, 900)
@@ -103,6 +105,7 @@ function pass() {
 function strike(text: string) {
   if (phase.value !== 'check') return
   strikes.value++
+  sfx('alarm')
   verdict.value = { ok: false, text }
   phase.value = 'verdict'
   window.setTimeout(next, 1500)
@@ -386,7 +389,6 @@ const prompt = computed(() => {
         </div>
       </template>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.captcha.controls') }}</p>
   </div>
 </template>
 

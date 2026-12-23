@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -27,6 +28,7 @@ function move(id: number, by: number) {
   blocks.value = shift(blocks.value, id, by)
   if (last?.id === id && JSON.stringify(last.before) === JSON.stringify(blocks.value)) history.value.pop()
   if (out(blocks.value)) {
+    sfx('dash')
     solved.value = true
     selected.value = undefined
     // The packet leaves through the exit before the result shows.
@@ -156,7 +158,7 @@ const SHADES = ['#3a4250', '#4b5566', '#2f4a6b', '#55606e', '#36536f', '#45505e'
 </script>
 
 <template>
-  <div v-if="editing" class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 11rem))" data-jam-editor>
+  <div v-if="editing" class="mx-auto grid w-full gap-3" style="max-width: min(46rem, calc(100cqh - 11rem))" data-jam-editor>
     <p class="m-0 text-sm text-muted-foreground">{{ t('games.jam.editHint') }}</p>
     <div class="flex gap-2" role="group" :aria-label="t('games.jam.shapes')">
       <button
@@ -189,7 +191,7 @@ const SHADES = ['#3a4250', '#4b5566', '#2f4a6b', '#55606e', '#36536f', '#45505e'
     </div>
     <EditorBar :code="draftCode" :verdict="verdict" :playable="playable" @clear="draft = [draft[0]!]" @back="editing = false" />
   </div>
-  <div v-else class="mx-auto grid w-full gap-3" style="max-width: min(28rem, calc(100cqh - 6.5rem))" data-jam>
+  <div v-else class="mx-auto grid w-full gap-3" style="max-width: min(46rem, calc(100cqh - 6.5rem))" data-jam>
     <div class="flex items-center gap-2 text-sm">
       <span class="mr-auto text-muted-foreground">{{ t('games.jam.goal') }}</span>
       <span class="font-mono font-bold whitespace-nowrap tabular-nums" data-moves>{{ t('games.jam.moves', { count: moves, best: dealt.best }, moves) }}</span>
@@ -235,7 +237,6 @@ const SHADES = ['#3a4250', '#4b5566', '#2f4a6b', '#55606e', '#36536f', '#45505e'
       <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40" :disabled="!moves || solved" data-undo @click="undo">↶ {{ t('games.undo') }}</button>
       <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40" :disabled="!moves || solved" data-restart @click="restart">⟲ {{ t('games.jam.restart') }}</button>
       <button v-if="!moves && !solved" type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold whitespace-nowrap hover:border-primary hover:text-primary" data-edit-board-open @click="startEditing">✎ {{ t('games.editor.build') }}</button>
-      <span class="ml-auto text-right text-xs text-muted-foreground">{{ t('games.jam.controls') }}</span>
     </div>
   </div>
 </template>

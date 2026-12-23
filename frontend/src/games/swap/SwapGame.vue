@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EditorBar from '../EditorBar.vue'
@@ -215,6 +216,8 @@ const refresh = () => (hud.value = { ...hud.value, score: game.score, moves: gam
 
 /** Shows a round of clearing: the sweets popping, the specials going off, the obstacles hit, the new ones growing in. */
 function show(step: Step) {
+  if (step.blasts.length) sfx('boom')
+  else if (step.cleared.length) sfx(step.cleared.length > 3 ? 'clear' : 'pop')
   for (const { cell, piece } of step.cleared) {
     pops.push({ piece, x: cell.x, y: cell.y, age: 0 })
     shown.delete(piece.id)
@@ -259,7 +262,9 @@ async function attempt(a: Cell, b: Cell) {
   busy = true
   selected.value = undefined
   hint = undefined
+  sfx('flip')
   if (!canSwap(game, a, b)) {
+    sfx('wrong')
     // Tried and slid back, if both could move at all.
     if (game.board[a.y]![a.x] && game.board[b.y]![b.x] && !game.tiles[a.y]![a.x]!.ice && !game.tiles[b.y]![b.x]!.ice) {
       swapBoard(a, b)
@@ -559,7 +564,7 @@ function paint(context: CanvasRenderingContext2D) {
   if (selected.value) mark(selected.value, '#ffd23f')
 }
 
-const screen = usePixelScreen(canvas, W, W, 170, paint)
+const screen = usePixelScreen(canvas, W, W, () => (screenShown.value === 'editor' ? 170 : 64), paint)
 
 // ---- The editor: a mirrored board, its moves, colours and cherries ----
 

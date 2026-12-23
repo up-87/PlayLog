@@ -34,7 +34,8 @@ export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: num
     const element = canvas.value
     if (!element?.parentElement) return
     const area = element.closest<HTMLElement>('[data-game-area]')
-    const room = Math.max(120, (area?.clientHeight || window.innerHeight * 0.7) - (typeof reserve === 'function' ? reserve() : reserve))
+    const given = typeof reserve === 'function' ? reserve() : reserve
+    const room = Math.max(120, (area?.clientHeight || window.innerHeight * 0.7) - Math.min(given, area ? measuredReserve(element, area) : given))
     let scale = Math.min(element.parentElement.clientWidth / width, room / height)
     if (scale >= 2) scale = Math.floor(scale * 2) / 2
     const ratio = window.devicePixelRatio || 1
@@ -43,6 +44,19 @@ export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: num
     element.width = Math.round(width * scale * ratio)
     element.height = Math.round(height * scale * ratio)
     draw()
+  }
+
+  /**
+   * The room what is around the canvas takes, as laid out now: the game's height without the
+   * canvas, the panel's padding, and a little for the hard shadow. Larger than it really is for a
+   * game that fills the panel's height (then the reserve the game gave is used), never smaller.
+   */
+  function measuredReserve(element: HTMLCanvasElement, area: HTMLElement) {
+    const game = [...area.children].find(child => child.contains(element))
+    if (!game) return Infinity
+    const style = getComputedStyle(area)
+    const measured = game.getBoundingClientRect().height - element.getBoundingClientRect().height + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + 8
+    return Number.isFinite(measured) && game.getBoundingClientRect().height > 0 ? measured : Infinity
   }
 
   function draw() {
@@ -67,7 +81,12 @@ export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: num
     observer = new ResizeObserver(fit)
     observer.observe(element.parentElement!)
     const area = element.closest('[data-game-area]')
-    if (area) observer.observe(area)
+    if (area) {
+      observer.observe(area)
+      // The game around the canvas too: what comes and goes in it (a touch pad, a bar) changes the room left.
+      const game = [...area.children].find(child => child.contains(element))
+      if (game && game !== element.parentElement) observer.observe(game)
+    }
     fit()
   }
   // The canvas may come later, or come and go (a game showing a map or a menu first): the screen follows it.

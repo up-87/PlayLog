@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame, useTouchScreen } from '../controls'
@@ -120,8 +121,12 @@ function startFiring() {
 
 function fire(x: number, y: number) {
   const shot = shoot(game, x, y)
-  if (shot.result === 'empty') emptyFlash = 0.4
+  if (shot.result === 'empty') {
+    emptyFlash = 0.4
+    sfx('click')
+  }
   if (shot.result === 'empty' || shot.result === 'busy') return
+  sfx(shot.result === 'hit' ? 'kill' : 'shot')
   flashes.push({ x, y, life: 0.12 })
   if (shot.result === 'spot') {
     const parallax = shot.spot.parallax
@@ -151,7 +156,10 @@ function fire(x: number, y: number) {
 }
 
 function doReload() {
-  if (reload(game)) sync()
+  if (reload(game)) {
+    sfx('door')
+    sync()
+  }
 }
 
 // ---- Input: a mouse aims and clicks, pans at the screen's edges; a finger taps to shoot and drags to pan ----

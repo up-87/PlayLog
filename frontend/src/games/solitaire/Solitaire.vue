@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -25,6 +26,7 @@ function apply(next: Game | undefined) {
   if (!next || over.value) return false
   history.push(game.value)
   game.value = next
+  sfx('flip')
   if (won(next)) {
     over.value = true
     window.setTimeout(() => emit('finished', { outcome: 'WON', text: t('games.solitaire.wonIn', { count: next.moves }) }), 900)
@@ -48,6 +50,7 @@ function tap(pile: Pile, index: number) {
   const target = autoTarget(game.value, pile, index)
   if (!target || !apply(move(game.value, pile, index, target))) {
     shaking.value = card.id
+    sfx('wrong')
     window.setTimeout(() => { if (shaking.value === card.id) shaking.value = undefined }, 350)
   }
 }
@@ -192,7 +195,6 @@ const foundationIcon = ['♠', '♥', '♦', '♣']
         </span>
       </div>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.solitaire.controls') }}</p>
   </div>
 </template>
 

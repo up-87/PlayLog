@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTouchScreen } from '../controls'
@@ -101,6 +102,7 @@ function tick(now: number) {
     const hitBomb = bombs.find((bomb) => overlaps(shot!.x - 1, shot!.y, 3, 4, bomb.x - 1, bomb.y, 3, 5))
     if (hitBug) {
       hitBug.alive = false
+      sfx('kill')
       score.value += worth(hitBug)
       bursts.push({ x: hitBug.x, y: hitBug.y, life: 0.25 })
       shot = undefined
@@ -110,6 +112,7 @@ function tick(now: number) {
     } else if (hitBomb) {
       bombs = bombs.filter((bomb) => bomb !== hitBomb)
       bursts.push({ x: hitBomb.x - 4, y: hitBomb.y - 1, life: 0.2 })
+      sfx('pop')
       shot = undefined
     }
   }
@@ -121,6 +124,7 @@ function tick(now: number) {
     }
     if (!shielded && overlaps(bomb.x - 1, bomb.y, 3, 5, player - PLAYER.width / 2, PLAYER.y, PLAYER.width, PLAYER.height)) {
       lives.value--
+      sfx('hurt')
       shielded = 1.4
       bursts.push({ x: player - 4, y: PLAYER.y, life: 0.35 })
       return false

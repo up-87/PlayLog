@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watc
 import { useI18n } from 'vue-i18n'
 import { usePixelScreen } from '../pixels'
 import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
-import { sfx, soundOn, toggleSound } from '../retro/sound'
+import { sfx } from '../retro/sound'
 import { critterSpot, FLOOR_H, floorTop, H, paint, ROOM_W, roomLeft, SURFACE, spotAt, W, type Icon, type View, type Walker } from './draw'
 import {
   affords, allDone, arm, assign, averageMood, bandage, batchTime, batchUses, beds, bestTalent, BUILDABLE, build, buildCost, callBack, CAP, day, DIG, diggers, explorers,
@@ -555,7 +555,6 @@ onBeforeUnmount(() => {
         <span v-tooltip="t('games.vault.mood')" :aria-label="t('games.vault.mood')">{{ moodFace(hud.mood) }} {{ Math.round(hud.mood) }}</span>
         <span data-day>☀️ {{ t('games.vault.day', { n: hud.day }) }}</span>
         <span v-if="hud.raid" class="animate-pulse font-black text-[#ff4b4b]" data-raid>🦡 {{ t('games.vault.raidOn') }}</span>
-        <button type="button" class="ml-auto border-2 border-foreground/40 bg-card px-1.5 leading-none hover:border-foreground" :aria-pressed="soundOn" :aria-label="t('games.vault.sound')" data-vault-sound @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
       </span>
     </div>
     <canvas

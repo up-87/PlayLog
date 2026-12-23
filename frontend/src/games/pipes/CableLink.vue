@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
@@ -21,6 +22,7 @@ const lit = computed(() => connected(size, puzzle.server, tiles.value))
 function turn(cell: number) {
   if (done.value || locked.value[cell]) return
   turns.value = turns.value.map((value, index) => (index === cell ? value + 1 : value))
+  sfx('click')
   moves.value++
   if (solved(size, puzzle.server, tiles.value)) {
     done.value = true
@@ -30,6 +32,7 @@ function turn(cell: number) {
 
 /** A tile known right can be locked, so a stray tap does not turn it. */
 function lock(cell: number) {
+  if (!done.value) sfx('place')
   if (!done.value) locked.value = locked.value.map((value, index) => (index === cell ? !value : value))
 }
 
@@ -62,7 +65,7 @@ const computersLeft = computed(() => puzzle.solution.filter((ends, cell) => bitC
 </script>
 
 <template>
-  <div class="mx-auto grid w-full gap-2" style="max-width: min(32rem, calc(100cqh - 5.5rem))" data-pipes>
+  <div class="mx-auto grid w-full gap-2" style="max-width: min(46rem, calc(100cqh - 4.25rem))" data-pipes>
     <div class="flex items-center gap-2 font-mono text-sm">
       <span class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black" data-computers-left>🖥 {{ t('games.pipes.offline', { count: computersLeft }) }}</span>
       <span class="ml-auto border-2 border-foreground/70 bg-card px-2 py-0.5 font-black tabular-nums" data-moves>{{ t('games.pipes.moves', { count: moves }) }}</span>
@@ -106,7 +109,6 @@ const computersLeft = computed(() => puzzle.solution.filter((ends, cell) => bitC
         </svg>
       </button>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.pipes.controls') }}</p>
   </div>
 </template>
 

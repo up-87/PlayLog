@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef } fro
 import { useI18n } from 'vue-i18n'
 import { usePixelScreen } from '../pixels'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
-import { sfx, soundOn, toggleSound } from '../retro/sound'
+import { sfx } from '../retro/sound'
 import { baseAt, COLOR, decorate, paint, type View } from './draw'
 import { ARMIES, baseById, capOf, defenseOf, growthOf, H, newGame, PLAYER, send, step, strength, upgrade, upgradeCost, W, type Event, type Game, type Owner } from './logic'
 
@@ -242,7 +242,6 @@ onBeforeUnmount(() => {
           {{ t(`games.takeover.armies.${ARMY_KEY[army.owner]}`) }} ⬢{{ army.bases }} · {{ army.soldiers }}
         </span>
         <span class="ml-auto text-muted-foreground" data-clock>⏱ {{ clock(hud.time) }}</span>
-        <button type="button" class="border-2 border-foreground/40 bg-card px-1.5 leading-none hover:border-foreground" :aria-pressed="soundOn" :aria-label="t('games.takeover.sound')" @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
       </div>
     </div>
     <canvas

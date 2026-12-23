@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GameProps, GameResult } from '../registry'
@@ -55,6 +56,7 @@ function end() {
 function set(cell: number) {
   if (paint === undefined || cells.value[cell] === paint) return
   cells.value = cells.value.map((value, index) => (index === cell ? paint! : value))
+  sfx(paint === 1 ? 'place' : 'tick')
 }
 function undo() {
   const before = history.pop()
@@ -64,7 +66,7 @@ const cellSize = computed(() => `calc(100cqw / ${size + longestRow * 0.62})`)
 </script>
 
 <template>
-  <div class="mx-auto grid w-full gap-2" :style="{ maxWidth: `min(34rem, calc(100cqh - 6rem))` }" data-nonogram>
+  <div class="mx-auto grid w-full gap-2" :style="{ maxWidth: `min(46rem, calc(100cqh - 4.75rem))` }" data-nonogram>
     <div class="flex items-center gap-2">
       <div class="flex border-2 border-foreground/80" role="radiogroup" :aria-label="t('games.nonogram.tool')">
         <button type="button" class="h-9 px-3 font-bold" :class="tool === 'fill' ? 'bg-primary text-primary-foreground' : 'bg-card'" role="radio" :aria-checked="tool === 'fill'" data-tool="fill" @click="tool = 'fill'">■ {{ t('games.nonogram.fill') }}</button>
@@ -99,7 +101,6 @@ const cellSize = computed(() => `calc(100cqw / ${size + longestRow * 0.62})`)
         </template>
       </div>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.nonogram.controls') }}</p>
   </div>
 </template>
 

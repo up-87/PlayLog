@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, swipeHandlers, useDirectionKeys, type Direction } from '../controls'
@@ -52,7 +53,10 @@ function tick(now: number) {
   const every = 1000 / speedOf(worm, rules)
   while (due >= every && !worm.dead) {
     due -= every
+    const eaten = worm.eaten
     worm = step(worm, queue.shift() ?? worm.heading, rules, random)
+    if (worm.eaten > eaten) sfx('coin')
+    if (worm.dead) sfx('hurt')
     score.value = worm.score
     length.value = worm.body.length
   }
@@ -116,7 +120,7 @@ function paint(context: CanvasRenderingContext2D) {
   context.restore()
 }
 
-const screen = usePixelScreen(canvas, SIZE * CELL, SIZE * CELL, 110, paint)
+const screen = usePixelScreen(canvas, SIZE * CELL, SIZE * CELL, 88, paint)
 const swipe = swipeHandlers(turn, () => start(), 16)
 useDirectionKeys(turn, (event) => {
   if (event.key !== ' ') return false
@@ -137,6 +141,5 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
       <canvas ref="canvas" class="block touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.worm.name')" />
       <p v-if="state === 'ready'" class="pointer-events-none absolute bottom-[20%] m-0 bg-card/85 px-2 font-mono text-sm font-bold" data-ready>{{ t('games.worm.start') }}</p>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.worm.controls') }}</p>
   </div>
 </template>

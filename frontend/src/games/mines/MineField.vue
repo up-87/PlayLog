@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
@@ -34,6 +35,7 @@ function reveal(cell: number) {
   if (field.mines[cell]) return lose(cell)
   const opened = flood(field, open.value, flags.value, cell)
   open.value = open.value.map((value, index) => value || opened.includes(index))
+  sfx(opened.length > 1 ? 'flip' : 'click')
   if (cleared(field, open.value)) win()
 }
 
@@ -54,9 +56,11 @@ function chord(cell: number) {
 function toggleFlag(cell: number) {
   if (over.value || open.value[cell]) return
   flags.value = flags.value.map((value, index) => (index === cell ? !value : value))
+  sfx('place')
 }
 
 function lose(cell: number) {
+  sfx('boom')
   blown.value = cell
   over.value = 'lost'
   window.clearInterval(clock)
@@ -95,7 +99,7 @@ const showMine = (cell: number) => over.value && field?.mines[cell] && (over.val
 </script>
 
 <template>
-  <div class="mx-auto grid w-full gap-2" :style="{ maxWidth: `min(${rules.cols * 2.6}rem, calc((100cqh - 6.5rem) * ${rules.cols / rules.rows}))` }" data-mines>
+  <div class="mx-auto grid w-full gap-2" :style="{ maxWidth: `min(${rules.cols * 2.6}rem, calc((100cqh - 5.25rem) * ${rules.cols / rules.rows}))` }" data-mines>
     <div class="flex items-center gap-2 font-mono text-sm">
       <span class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black tabular-nums" data-flags-left>🚩 {{ flagsLeft }}</span>
       <span class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black tabular-nums" data-time>⏱ {{ seconds }}</span>
@@ -136,7 +140,6 @@ const showMine = (cell: number) => over.value && field?.mines[cell] && (over.val
         <template v-else-if="open[cell - 1] && field?.counts[cell - 1]">{{ field.counts[cell - 1] }}</template>
       </button>
     </div>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.mines.controls') }}</p>
   </div>
 </template>
 

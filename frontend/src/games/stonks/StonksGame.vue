@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame } from '../controls'
@@ -83,9 +84,11 @@ function step() {
   const at = chart.prices[tick.value]!
   if (holding.value && !invested.value) {
     account.value = buy(account.value, at, rules)
+    sfx('rocket')
     trades.push({ tick: tick.value, bought: true })
   } else if (!holding.value && invested.value) {
     account.value = sell(account.value, at, rules)
+    sfx('coin')
     trades.push({ tick: tick.value, bought: false })
   }
   inMarket[tick.value] = invested.value ? 1 : 0
@@ -177,7 +180,7 @@ function paint(context: CanvasRenderingContext2D) {
   context.fillRect(NOW_X - 1, head - 1, 3, 3)
 }
 
-const screen = usePixelScreen(canvas, WIDTH, HEIGHT, 230, paint)
+const screen = usePixelScreen(canvas, WIDTH, HEIGHT, 206, paint)
 
 function onKey(event: KeyboardEvent) {
   if (notForGame(event) || event.key !== ' ') return
@@ -240,7 +243,6 @@ const RATING_ICON: Record<Rating, string> = { paper: '🧻', retail: '🛒', sto
       @pointercancel="release"
       @contextmenu.prevent
     >{{ holding ? t('games.stonks.holding') : t('games.stonks.hold') }}</button>
-    <p class="m-0 text-center text-xs text-muted-foreground">{{ t('games.stonks.controls') }}</p>
   </div>
 </template>
 

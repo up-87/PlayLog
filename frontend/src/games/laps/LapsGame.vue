@@ -6,7 +6,7 @@ import { usePixelScreen } from '../pixels'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { useFixedLoop } from '../retro/loop'
 import { usePad } from '../retro/pad'
-import { sfx, soundOn, toggleSound, type SoundName } from '../retro/sound'
+import { sfx, type SoundName } from '../retro/sound'
 import TouchPad from '../retro/TouchPad.vue'
 import { bakeTrack, CAR_COLORS, paint, SCREEN_H, SCREEN_W, type Extras } from './draw'
 import { formatTime, ghostAt, ghostOf, LAPS, newRace, offerGhost, placeOf, PLAYER, scoreOf, standings, step, type Ghost } from './logic'
@@ -100,7 +100,7 @@ function finish() {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, () => (touch.value ? 250 : 90), context => {
+const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, () => (touch.value ? 222 : 62), context => {
   if (!trackImage) trackImage = bakeTrack(race.value.track)
   paint(context, race.value, trackImage, extras)
 })
@@ -141,11 +141,6 @@ const name = (id: number) => (id === PLAYER ? t('games.laps.you') : t(`games.lap
           </li>
         </ol>
       </div>
-    </div>
-    <div class="flex w-full max-w-[640px] items-center justify-between gap-2 text-xs text-muted-foreground">
-      <span v-if="!touch" data-laps-keys>{{ t('games.laps.keys') }}</span>
-      <span v-else />
-      <button type="button" class="border-2 border-foreground/40 bg-card px-2 py-0.5 font-bold hover:border-foreground" :aria-pressed="soundOn" @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
     </div>
     <TouchPad v-if="touch" class="w-full max-w-[640px]" :pad="pad" :buttons="touchButtons" />
   </div>

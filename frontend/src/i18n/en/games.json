@@ -2185,7 +2185,10 @@
     "resume": "Continue",
     "onHold": "Your game is waiting: {time} played",
     "replacesSave": "Playing this one replaces your saved game.",
-    "goOn": "Continue {name} · {time} played"
+    "goOn": "Continue {name} · {time} played",
+    "controls": "Controls",
+    "effects": "Sound effects",
+    "music": "Music"
   },
   "worm": {
     "name": "Data Worm",

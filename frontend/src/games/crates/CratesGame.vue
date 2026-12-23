@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { notForGame, useTouchScreen } from '../controls'
 import { usePixelScreen } from '../pixels'
 import { useGamePaused, type GameProps } from '../registry'
-import { sfx, soundOn, toggleSound } from '../retro/sound'
+import { sfx } from '../retro/sound'
 import { H, offsetOf, paint, T, W, type Scene } from './draw'
 import { LEVELS } from './levels'
 import {
@@ -187,7 +187,7 @@ function scene(): Scene {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-const screen = usePixelScreen(canvas, W, H, () => (screenShown.value === 'editor' ? 270 : touch.value ? 260 : 130), context => {
+const screen = usePixelScreen(canvas, W, H, () => (screenShown.value === 'editor' ? 270 : touch.value ? 260 : 106), context => {
   paint(context, scene())
   if (screenShown.value === 'editor') editorGrid(context)
 })
@@ -535,7 +535,6 @@ const ownPlayable = (rows: readonly string[]) => problems(parseLevel(rows)).leng
           <button v-if="undoAllowed" type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="!moveCount || won" data-crates-undo @click="takeBack">↶ {{ t('games.crates.undo') }}</button>
           <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)]" data-crates-restart @click="restart">↺ {{ t('games.crates.restart') }}</button>
           <button v-if="hintAllowed && source.kind === 'built'" type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="won" data-crates-hint @click="hint">💡 {{ t('games.crates.hint') }}</button>
-          <button type="button" class="h-10 border-2 border-foreground/40 bg-card px-2 font-bold" :aria-pressed="soundOn" @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
         </div>
         <div v-if="touch" class="grid grid-cols-3 gap-1" data-crates-pad>
           <span />
@@ -545,7 +544,6 @@ const ownPlayable = (rows: readonly string[]) => problems(parseLevel(rows)).leng
           <button type="button" class="size-14 border-2 border-foreground bg-card text-xl font-black shadow-[3px_3px_0_var(--hard-shadow)] active:translate-y-0.5" :aria-label="t('games.crates.dir.d')" @click="take('d')">▼</button>
           <button type="button" class="size-14 border-2 border-foreground bg-card text-xl font-black shadow-[3px_3px_0_var(--hard-shadow)] active:translate-y-0.5" :aria-label="t('games.crates.dir.r')" @click="take('r')">▶</button>
         </div>
-        <p v-else class="m-0 text-xs text-muted-foreground" data-crates-keys>{{ t('games.crates.keys') }}</p>
       </template>
 
       <div v-else class="grid w-full gap-2">

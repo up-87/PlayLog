@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -125,6 +126,7 @@ function draw() {
 function toggle(card: Card) {
   if (phase.value !== 'play') return
   const at = selected.value.indexOf(card.id)
+  sfx('click')
   if (at >= 0) selected.value.splice(at, 1)
   else if (selected.value.length < limits.value.maxPlay) selected.value.push(card.id)
 }
@@ -217,9 +219,11 @@ function hit(shown: Step) {
   const element = shown.source === 'card' ? find(`[data-played-id="${shown.id}"]`) : find(`[data-mod-id="${shown.id}"]`)
   if (shown.muted) {
     shake(element)
+    sfx('wrong')
     return
   }
   pop(element, true)
+  sfx(shown.mult || shown.times ? 'pop' : 'coin')
   if (shown.points) pop(find('[data-points]'))
   if (shown.mult || shown.times) pop(find('[data-mult]'))
 }
@@ -227,6 +231,7 @@ function hit(shown: Step) {
 function discard() {
   if (phase.value !== 'play' || !chosen.value.length || discardsLeft.value <= 0) return
   discardsLeft.value--
+  sfx('flip')
   throwAway(selected.value.map((id) => find(`[data-hand] [data-card-id="${id}"]`)).filter((element) => !!element), 1, 40)
   void withFlights(() => {
     hand.value = hand.value.filter((card) => !selected.value.includes(card.id))
@@ -294,6 +299,7 @@ async function buy(offer: Offer & { sold?: boolean }, index: number) {
   }
   money.value -= offer.cost
   offer.sold = true
+  sfx('coin')
   pickedOffer.value = undefined
   const icon = find(`[data-offer-index="${index}"] [data-offer-icon]`)
   if (offer.kind === 'mod') {

@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { bestScore, notForGame, useTouchScreen } from '../controls'
 import { usePixelScreen } from '../pixels'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
-import { sfx, soundOn, toggleSound } from '../retro/sound'
+import { sfx } from '../retro/sound'
 import { gateGood, gateText, H, paint, roadX, W, type View } from './draw'
 import { newGame, steer, step, type Event } from './logic'
 
@@ -175,7 +175,7 @@ function onKey(event: KeyboardEvent) {
 
 // On a touch screen the strip to steer with takes room below the game, too.
 const touch = useTouchScreen()
-const screen = usePixelScreen(canvas, W, H, () => (touch.value ? 132 : 76), context => paint(context, game, view))
+const screen = usePixelScreen(canvas, W, H, () => (touch.value ? 106 : 50), context => paint(context, game, view))
 watch(touch, () => nextTick(screen.fit))
 
 onMounted(() => {
@@ -221,10 +221,6 @@ onBeforeUnmount(() => {
         <p class="m-0 -rotate-3 border-2 border-black bg-[#ffe14a] px-3 py-1 text-lg font-black text-black uppercase shadow-[3px_3px_0_#000]" data-bait>{{ t('games.rush.bait') }}</p>
         <p class="m-0 animate-pulse bg-card/85 px-2 font-mono text-sm font-bold">{{ t('games.rush.start') }}</p>
       </div>
-    </div>
-    <div class="flex w-full max-w-[420px] items-center justify-between gap-2 text-xs text-muted-foreground">
-      <span data-rush-help>{{ t('games.rush.controls') }}</span>
-      <button type="button" class="border-2 border-foreground/40 bg-card px-2 py-0.5 font-bold hover:border-foreground" :aria-pressed="soundOn" data-rush-sound @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
     </div>
   </div>
 </template>

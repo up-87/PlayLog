@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PLAYER_COLORS, type Mode, type Player } from '../duel/duel'
@@ -43,6 +44,7 @@ function move(chosen: Move) {
   if (result.value !== undefined) return
   board.value = play(board.value, chosen)
   last.value = chosen
+  sfx(chosen.captures.length ? 'hit' : 'place')
   quiet.value = chosen.captures.length ? 0 : quiet.value + 1
   const next = turn.value === 1 ? 2 : 1
   if (!legalMoves(board.value, next).length) return end(turn.value)
@@ -80,7 +82,7 @@ const left = (player: number) => board.value.filter((piece) => ownerOf(piece) ==
   <div
     v-else
     class="mx-auto grid w-full gap-3 p-2 transition-colors duration-300"
-    style="max-width: min(30rem, calc(100cqh - 7rem))"
+    style="max-width: min(46rem, calc(100cqh - 7rem))"
     :style="{ background: result !== undefined ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turn - 1]} 14%, transparent)` }"
     data-checkers
   >

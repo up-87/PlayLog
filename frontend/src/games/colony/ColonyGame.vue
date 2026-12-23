@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -94,6 +95,10 @@ function showNews() {
   const g = game.value
   for (const entry of g.log.filter(each => each.id >= seen)) {
     for (const [seat, text] of bubblesOf(entry)) say(seat, text)
+    if (entry.kind === 'rolled') sfx('flip')
+    else if (entry.kind === 'built') sfx('place')
+    else if (entry.kind === 'traded' || entry.kind === 'bank') sfx('coin')
+    else if (entry.kind === 'stole' || entry.kind === 'hacker') sfx('alarm')
     if (entry.kind === 'rolled') {
       flash.value = g.tiles.flatMap((tile, index) => (tile.num === entry.n && index !== g.hacker ? [index] : []))
       window.clearTimeout(flashTimer)

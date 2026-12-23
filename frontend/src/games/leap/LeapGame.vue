@@ -8,7 +8,7 @@ import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../
 import { useFixedLoop } from '../retro/loop'
 import { TILE } from '../retro/platform'
 import { usePad } from '../retro/pad'
-import { sfx, soundOn, toggleSound, type SoundName } from '../retro/sound'
+import { sfx, type SoundName } from '../retro/sound'
 import TouchPad from '../retro/TouchPad.vue'
 import { paint, type Look } from './draw'
 import { LEVELS } from './levels'
@@ -102,7 +102,7 @@ function sounds(g: Game) {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, () => (mode.value === 'editor' ? 300 : touch.value ? 250 : 90), context => {
+const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, () => (mode.value === 'editor' ? 300 : touch.value ? 222 : 62), context => {
   const time = performance.now() / 1000
   if (mode.value === 'editor') {
     paintEditor(context, time)
@@ -358,11 +358,6 @@ async function copyDraft() {
         </div>
       </template>
       <template v-else>
-        <div class="flex w-full max-w-[640px] items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span v-if="!touch" data-leap-keys>{{ t('games.leap.keys') }}</span>
-          <span v-else />
-          <button type="button" class="border-2 border-foreground/40 bg-card px-2 py-0.5 font-bold hover:border-foreground" :aria-pressed="soundOn" @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
-        </div>
         <TouchPad v-if="touch" class="w-full max-w-[640px]" :pad="pad" :buttons="touchButtons" />
       </template>
     </template>

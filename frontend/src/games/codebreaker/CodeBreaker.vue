@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -43,6 +44,7 @@ function choose(color: number) {
   if (!rules.repeats && elsewhere >= 0) next[elsewhere] = next[at]
   next[at] = color
   current.value = next
+  sfx('place')
   cursor.value = null
   for (let step = 1; step <= rules.pegs; step++) {
     const place = (at + step) % rules.pegs
@@ -82,6 +84,7 @@ function confirm() {
   const guess = current.value as number[]
   window.setTimeout(() => {
     const verdict = judge(guess, code)
+    sfx(verdict.exact === rules.pegs ? 'match' : verdict.exact || verdict.near ? 'tick' : 'wrong')
     rows.value = [...rows.value, { guess, ...verdict }]
     current.value = Array(rules.pegs).fill(undefined)
     cursor.value = 0

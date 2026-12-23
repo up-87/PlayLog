@@ -6,7 +6,7 @@ import { usePixelScreen } from '../pixels'
 import { useGamePaused, type GameProps, type GameResult } from '../registry'
 import { useFixedLoop } from '../retro/loop'
 import { usePad } from '../retro/pad'
-import { sfx, soundOn, toggleSound, type SoundName } from '../retro/sound'
+import { sfx, type SoundName } from '../retro/sound'
 import { paint, SCREEN_H, SCREEN_W, type Extras } from './draw'
 import { newRun, step } from './logic'
 
@@ -117,10 +117,7 @@ function onUp(event: PointerEvent) {
       >{{ side < 0 ? '◀' : '▶' }}</button>
     </div>
     <div class="flex w-full max-w-[640px] items-center justify-between gap-2 text-xs text-muted-foreground">
-      <span v-if="!touch" data-horizon-keys>{{ t('games.horizon.keys') }}</span>
-      <span v-else />
       <span class="ml-auto font-mono" data-horizon-best>{{ t('games.horizon.best', { score: bestShown }) }}</span>
-      <button type="button" class="border-2 border-foreground/40 bg-card px-2 py-0.5 font-bold hover:border-foreground" :aria-pressed="soundOn" @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
     </div>
   </div>
 </template>

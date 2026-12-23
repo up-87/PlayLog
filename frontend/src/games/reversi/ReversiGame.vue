@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PLAYER_COLORS, type Mode, type Player } from '../duel/duel'
@@ -45,6 +46,7 @@ function place(cell: number) {
   const player = turn.value
   board.value = play(board.value, player, cell)
   last.value = cell
+  sfx('place')
   const next = nextPlayer(board.value, player)
   passed.value = next === player
   turn.value = next
@@ -79,7 +81,7 @@ const bannerPlayer = computed(() => (over.value ? undefined : ((turn.value! - 1)
   <div
     v-else
     class="mx-auto grid w-full gap-3 p-2 transition-colors duration-300"
-    style="max-width: min(30rem, calc(100cqh - 7rem))"
+    style="max-width: min(46rem, calc(100cqh - 7rem))"
     :style="{ background: over ? undefined : `color-mix(in srgb, ${PLAYER_COLORS[turn! - 1]} 14%, transparent)` }"
     data-reversi
   >

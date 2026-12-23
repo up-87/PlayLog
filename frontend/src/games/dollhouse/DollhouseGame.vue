@@ -3,7 +3,7 @@ import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGameSave, type GameProps } from '../registry'
-import { chime, sfx, soundOn, toggleSound } from '../retro/sound'
+import { chime, sfx } from '../retro/sound'
 import { H, U, W } from './art'
 import {
   DOLLS, dropDoll, dropLoose, later, newHouse, nextSeason, STICKERS, takeFromFridge, tapDoll, tapLoose, tapThing, THINGS, thingById, toggleNight,
@@ -301,7 +301,6 @@ onBeforeUnmount(() => {
       <button type="button" class="border-2 border-foreground/70 bg-card px-2 py-0.5 hover:border-primary" v-tooltip="t('games.dollhouse.season')" :aria-label="t('games.dollhouse.season')" data-season @click="onSeason">{{ { spring: '🌷', summer: '🌞', autumn: '🍂', winter: '❄️' }[house.season] }} {{ t(`games.dollhouse.seasons.${house.season}`) }}</button>
       <button type="button" class="border-2 border-foreground/70 bg-card px-2 py-0.5 hover:border-primary" :aria-pressed="zoomed" v-tooltip="t('games.dollhouse.zoom')" :aria-label="t('games.dollhouse.zoom')" data-zoom @click="zoom">{{ zoomed ? '🔎' : '🔍' }}</button>
       <button type="button" class="ml-auto border-2 border-foreground bg-primary px-2 py-0.5 text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]" :aria-expanded="book" data-book @click="book = !book">📒 {{ found }}/{{ STICKERS.length }}</button>
-      <button type="button" class="border-2 border-foreground/40 bg-card px-1.5 py-0.5 hover:border-foreground" :aria-pressed="soundOn" :aria-label="t('games.dollhouse.sound')" data-dollhouse-sound @click="toggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
     </div>
 
     <div ref="scroller" class="w-full overflow-auto overscroll-contain" data-house-scroll>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { notForGame } from '../controls'
@@ -73,6 +74,7 @@ function shoot(angle: number, power: number) {
   ball.still = 0
   strokes.value++
   rolling.value = true
+  sfx('hit')
 }
 
 function holeDone(sunk: boolean) {
@@ -196,8 +198,11 @@ function tick(now: number) {
     if (splash > 0) splash -= dt
     if (rolling.value) {
       const event = roll(board, ball, dt, time, moverSpeed)
-      if (event === 'sunk') holeDone(true)
-      else if (event === 'water') {
+      if (event === 'sunk') {
+        sfx(strokes.value <= board.par ? 'item' : 'drop')
+        holeDone(true)
+      } else if (event === 'water') {
+        sfx('drop')
         // A stroke more, and back to where the shot began.
         splash = 0.6
         strokes.value++
@@ -345,7 +350,7 @@ function paint(context: CanvasRenderingContext2D) {
   }
 }
 
-const pixels = usePixelScreen(canvas, WIDTH, HEIGHT, 170, paint)
+const pixels = usePixelScreen(canvas, WIDTH, HEIGHT, 148, paint)
 onMounted(() => {
   last = performance.now()
   frame = requestAnimationFrame(tick)
@@ -540,7 +545,6 @@ const playerName = (index: number) => t('games.golf.player', { n: index + 1 })
           </div>
         </div>
       </div>
-      <p v-if="screen === 'play'" class="m-0 text-center text-xs text-muted-foreground">{{ t('games.golf.controls') }}</p>
       <div v-if="screen === 'edit'" class="grid w-full gap-2" data-golf-editor>
         <div class="flex flex-wrap gap-1">
           <button v-for="char in PALETTE" :key="char" type="button" class="min-w-9 border-2 px-1.5 py-1 text-xs font-bold" :class="brush === char ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/60 bg-card'" :data-brush="char" @click="brush = char">

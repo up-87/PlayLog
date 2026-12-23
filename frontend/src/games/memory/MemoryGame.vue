@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Random } from '../random'
@@ -37,11 +38,13 @@ function flip(index: number) {
     missed.value = []
   }
   up.value = [...up.value, index]
+  sfx('flip')
   if (up.value.length < 2) return
   moves.value++
   const [a, b] = up.value.map((each) => cards[each]!)
   if (a!.picture === b!.picture) {
     found.value = new Set([...found.value, a!.picture])
+    sfx('match')
     up.value = []
     if (done.value) {
       const perfect = moves.value === grid.pairs

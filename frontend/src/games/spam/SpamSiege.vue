@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -114,6 +115,7 @@ function type(letter: string) {
   if (letter === ' ' && target?.word[target.typed] !== ' ') return
   const keyed = key(now, letter)
   siege.value = keyed.siege
+  sfx(keyed.result === 'miss' ? 'wrong' : keyed.result === 'shred' ? 'kill' : 'tick')
   if (keyed.result === 'miss') {
     missed.value++
     window.setTimeout(() => { missed.value-- }, 200)
@@ -145,6 +147,7 @@ function typePatch(letter: string) {
 function install(chosen: Patch) {
   if (phase.value !== 'choice') return
   siege.value = patch(siege.value, chosen, rules)
+  sfx('power')
   patchTyped.value = undefined
   nextWave()
   focus()
@@ -153,6 +156,7 @@ function install(chosen: Patch) {
 function wipe() {
   if (phase.value !== 'wave' || siege.value.purges <= 0) return
   siege.value = purge(siege.value)
+  sfx('boom')
   say(t('games.spam.purged'))
 }
 
@@ -274,7 +278,7 @@ const PATCH_ICON: Record<Patch, string> = { repair: '🔧', coffee: '☕', filte
     </div>
 
     <div class="flex items-center gap-2">
-      <p class="m-0 mr-auto text-xs text-muted-foreground">{{ t('games.spam.controls') }}</p>
+      <span class="mr-auto" />
       <button v-if="siege.purges > 0" type="button" class="border-2 border-foreground bg-primary px-2 py-1 text-sm font-black text-primary-foreground" :disabled="phase !== 'wave'" data-purge @click="wipe">💣 {{ t('games.spam.purge', { count: siege.purges }) }}</button>
     </div>
     <!-- Where phones type: out of sight, but focused so their keyboard shows. -->
