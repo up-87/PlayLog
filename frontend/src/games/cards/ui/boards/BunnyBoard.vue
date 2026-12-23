@@ -6,11 +6,11 @@ import SeatStrip from '../SeatStrip.vue'
 import { BURROWS, hoppers, landing, PATH, SLIDE, SLIDE_TO, TOP, type BunnyState } from '../../games/bunny'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
-import { H, HILL, LINE, PEAK, scaleAt, stonesAlong, W } from './bunnyHill'
+import { FOOT, H, LINE, PEAK, scaleAt, stonesAlong, W } from './bunnyHill'
 import { PIECE_COLORS, useWalk } from './race'
 
 /**
- * Bunny Hill: a grassy hill against the sky, stepping stones winding up its face in switchbacks to
+ * Bunny Hill: a round grassy hill seen from above at a slant, stepping stones circling up it to
  * the clover on top, burrows among them, a slope that slides a bunny back down, the meadow in front.
  * The card row keeps its size whatever it shows, so nothing shifts when a card is turned up.
  */
@@ -28,8 +28,8 @@ const stones = placed.map((at, index) => ({ n: index + 1, ...at, s: scaleAt(at.y
 /** The path in pieces, each as wide as it looks at its height. */
 const trail = (() => {
   const pieces: { d: string; s: number }[] = []
-  for (let i = 0; i < LINE.length - 1; i += 4) {
-    const part = LINE.slice(i, i + 5)
+  for (let i = 0; i < LINE.length - 1; i += 6) {
+    const part = LINE.slice(i, i + 7)
     pieces.push({ d: part.map((p, k) => `${k ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), s: scaleAt(part[0]!.y) })
   }
   return pieces
@@ -38,7 +38,7 @@ const trail = (() => {
 /** The slope, from its stone down to the one at its foot, bowing outwards. */
 const slopeFrom = stone(SLIDE)
 const slopeTo = stone(SLIDE_TO)
-const slopeMid = { x: (slopeFrom.x + slopeTo.x) / 2 + 5, y: (slopeFrom.y + slopeTo.y) / 2 - 2 }
+const slopeMid = { x: (slopeFrom.x + slopeTo.x) / 2, y: (slopeFrom.y + slopeTo.y) / 2 + 3 }
 const slope = `M${slopeFrom.x.toFixed(1)},${slopeFrom.y.toFixed(1)} Q${slopeMid.x.toFixed(1)},${slopeMid.y.toFixed(1)} ${slopeTo.x.toFixed(1)},${slopeTo.y.toFixed(1)}`
 const slopeAt = (v: number) => ({
   x: (1 - v) ** 2 * slopeFrom.x + 2 * (1 - v) * v * slopeMid.x + v ** 2 * slopeTo.x,
@@ -51,8 +51,8 @@ const chevrons = [0.3, 0.5, 0.7].map((u) => {
   return { ...p, angle: (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI }
 })
 
-/** About how far the hill reaches either side of its middle at height [y]. */
-const hillHalf = (y: number) => 75 * Math.max((y - PEAK.y + 6) / 99, 0) ** 0.75
+/** Whether ([x], [y]) is on the hill, [margin] in from its foot. */
+const onHill = (x: number, y: number, margin = 0.94) => ((x - FOOT.cx) / FOOT.rx) ** 2 + ((y - FOOT.cy) / FOOT.ry) ** 2 < margin ** 2
 /** Tufts and flowers on the hill, always in the same places, kept off the path; smaller higher up. */
 const decor = (() => {
   let seed = 11
@@ -60,8 +60,9 @@ const decor = (() => {
   const out: { x: number; y: number; s: number; kind: 'tuft' | 'flower'; hue: string }[] = []
   const hues = ['#fff', '#ffd84d', '#ff9ec2', '#c9b5ff']
   for (let tries = 0; tries < 900 && out.length < 70; tries++) {
-    const y = PEAK.y + 4 + rnd() * (108 - PEAK.y)
-    const x = 80 + (rnd() * 2 - 1) * hillHalf(y) * 0.95
+    const y = FOOT.cy - FOOT.ry + rnd() * FOOT.ry * 2
+    const x = FOOT.cx + (rnd() * 2 - 1) * FOOT.rx
+    if (!onHill(x, y)) continue
     const s = scaleAt(y)
     if (LINE.some((p) => Math.abs(p.y - y) < 5 * s && Math.abs(p.x - x) < 5 * s)) continue
     if ([0.1, 0.25, 0.4, 0.55, 0.7, 0.85].some((u) => Math.hypot(slopeAt(u).x - x, slopeAt(u).y - y) < 4.5)) continue
@@ -170,23 +171,19 @@ const canDraw = computed(() => myTurn.value && !view.value.choosing)
             <stop offset="70%" stop-color="#bfe7fb" />
             <stop offset="100%" stop-color="#e4f6ff" />
           </linearGradient>
-          <linearGradient id="bunny-hill" x1="0" y1="0" x2="1" y2="0.35">
-            <stop offset="0%" stop-color="#a6dc68" />
-            <stop offset="45%" stop-color="#86cb4f" />
-            <stop offset="100%" stop-color="#4d9632" />
+          <radialGradient id="bunny-hill" cx="42%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#b4e47a" />
+            <stop offset="55%" stop-color="#7fc34c" />
+            <stop offset="100%" stop-color="#4a9030" />
+          </radialGradient>
+          <linearGradient id="bunny-shade" x1="0.2" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16" />
+            <stop offset="50%" stop-color="#ffffff" stop-opacity="0" />
+            <stop offset="100%" stop-color="#173d0e" stop-opacity="0.3" />
           </linearGradient>
-          <linearGradient id="bunny-depth" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
-            <stop offset="45%" stop-color="#ffffff" stop-opacity="0" />
-            <stop offset="100%" stop-color="#1f4d14" stop-opacity="0.25" />
-          </linearGradient>
-          <linearGradient id="bunny-far" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#8fc7a8" />
-            <stop offset="100%" stop-color="#a9d6b9" />
-          </linearGradient>
-          <linearGradient id="bunny-meadow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#6cbd45" />
-            <stop offset="100%" stop-color="#4f9e30" />
+          <linearGradient id="bunny-ground" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#8fcf62" />
+            <stop offset="100%" stop-color="#5aa83a" />
           </linearGradient>
           <radialGradient id="bunny-stone" cx="40%" cy="30%" r="75%">
             <stop offset="0%" stop-color="#ffffff" />
@@ -194,28 +191,31 @@ const canDraw = computed(() => myTurn.value && !view.value.choosing)
             <stop offset="100%" stop-color="#9d9584" />
           </radialGradient>
         </defs>
-        <!-- Sky, sun, clouds, and hills far off behind. -->
+        <!-- Sky with the sun and clouds, the land far off on the skyline, the meadow all round. -->
         <rect x="0" y="0" :width="W" :height="H" fill="url(#bunny-sky)" />
-        <g transform="translate(140 15)">
-          <circle r="9" fill="#ffe27a" opacity="0.3" />
-          <circle r="5.6" fill="#ffd23f" stroke="#f0a800" stroke-width="0.5" />
+        <g transform="translate(142 10)">
+          <circle r="7.5" fill="#ffe27a" opacity="0.3" />
+          <circle r="4.6" fill="#ffd23f" stroke="#f0a800" stroke-width="0.5" />
         </g>
         <g fill="#fff" opacity="0.95">
-          <g transform="translate(22 14)"><ellipse rx="8" ry="2.8" /><circle cx="-2.6" cy="-2" r="3" /><circle cx="2.4" cy="-2.6" r="3.6" /></g>
-          <g transform="translate(118 30) scale(0.7)"><ellipse rx="8" ry="2.8" /><circle cx="-2.6" cy="-2" r="3" /><circle cx="2.4" cy="-2.6" r="3.6" /></g>
-          <g transform="translate(50 6) scale(0.5)"><ellipse rx="8" ry="2.8" /><circle cx="-2.6" cy="-2" r="3" /><circle cx="2.4" cy="-2.6" r="3.6" /></g>
+          <g transform="translate(22 10)"><ellipse rx="8" ry="2.8" /><circle cx="-2.6" cy="-2" r="3" /><circle cx="2.4" cy="-2.6" r="3.6" /></g>
+          <g transform="translate(100 7) scale(0.6)"><ellipse rx="8" ry="2.8" /><circle cx="-2.6" cy="-2" r="3" /><circle cx="2.4" cy="-2.6" r="3.6" /></g>
         </g>
-        <path d="M-5,78 C10,58 26,54 40,64 C48,50 60,48 70,60 L90,60 C100,46 116,44 128,58 C138,50 152,52 165,66 V124 H-5 Z" fill="url(#bunny-far)" />
-        <!-- Trees far off at the feet of the hill. -->
-        <g v-for="(tree, index) in [{ x: 8, y: 92, s: 0.9 }, { x: 18, y: 96, s: 1.1 }, { x: 150, y: 90, s: 1 }, { x: 141, y: 95, s: 0.8 }]" :key="`t${index}`" :transform="`translate(${tree.x} ${tree.y}) scale(${tree.s})`">
+        <path :d="`M0,24 C14,16 26,15 40,21 C52,14 66,14 78,20 C92,13 108,13 120,20 C134,14 148,15 ${W},21 V30 H0 Z`" fill="#8fc7a8" />
+        <rect x="0" y="26" :width="W" :height="H - 26" fill="url(#bunny-ground)" />
+        <!-- Trees round the foot of the hill, smaller farther off. -->
+        <g v-for="(tree, index) in [{ x: 9, y: 37, s: 0.6 }, { x: 151, y: 35, s: 0.55 }, { x: 4, y: 100, s: 1.1 }, { x: 156, y: 98, s: 1 }, { x: 146, y: 108, s: 0.8 }]" :key="`t${index}`" :transform="`translate(${tree.x} ${tree.y}) scale(${tree.s})`">
+          <ellipse cx="2" cy="5" rx="4" ry="1.4" fill="#000" opacity="0.2" />
           <rect x="-0.8" y="0" width="1.6" height="5" fill="#6b4423" />
           <circle cy="-2" r="4.4" fill="#3e8a32" />
           <circle cx="-1.6" cy="-3.2" r="2.6" fill="#57a843" />
         </g>
-        <!-- The hill: lit from the left, darker to the right and towards its foot. -->
-        <path :d="HILL" transform="translate(2 3)" fill="#2c5f1c" opacity="0.35" />
-        <path :d="HILL" fill="url(#bunny-hill)" stroke="#2f6b1f" stroke-width="0.7" />
-        <path :d="HILL" fill="url(#bunny-depth)" />
+        <!-- The hill: its shadow on the meadow, then the hill lit from the upper left. -->
+        <ellipse :cx="FOOT.cx + 5" :cy="FOOT.cy + 4" :rx="FOOT.rx" :ry="FOOT.ry" fill="#2c5f1c" opacity="0.3" />
+        <ellipse :cx="FOOT.cx" :cy="FOOT.cy" :rx="FOOT.rx" :ry="FOOT.ry" fill="url(#bunny-hill)" stroke="#2f6b1f" stroke-width="0.6" />
+        <!-- The summit's crown, a little lighter. -->
+        <ellipse :cx="PEAK.x" :cy="PEAK.y + 1" :rx="FOOT.rx * 0.16" :ry="FOOT.ry * 0.16" fill="#b4e47a" opacity="0.7" />
+        <ellipse :cx="FOOT.cx" :cy="FOOT.cy" :rx="FOOT.rx" :ry="FOOT.ry" fill="url(#bunny-shade)" />
         <!-- Tufts and flowers. -->
         <g v-for="(each, index) in decor" :key="`d${index}`" :transform="`translate(${each.x.toFixed(1)} ${each.y.toFixed(1)}) scale(${each.s.toFixed(2)})`">
           <path v-if="each.kind === 'tuft'" d="M-1.5,0.7 L-0.8,-1.2 L0,0.5 L0.6,-1.6 L1.5,0.7" fill="none" stroke="#3f8a2a" stroke-width="0.55" stroke-linejoin="round" />
@@ -224,7 +224,8 @@ const canDraw = computed(() => myTurn.value && !view.value.choosing)
             <circle r="0.5" fill="#f5a800" />
           </g>
         </g>
-        <!-- The path: a dirt track with a darker edge, narrower higher up. -->
+        <!-- The path: a dirt track cut into the hillside, its bank below in shade, narrower farther off. -->
+        <path v-for="(piece, index) in trail" :key="`pl${index}`" :d="piece.d" :transform="`translate(0 ${(2.2 * piece.s).toFixed(2)})`" fill="none" stroke="#2f6b1f" stroke-opacity="0.45" :stroke-width="9.5 * piece.s" stroke-linecap="round" stroke-linejoin="round" />
         <path v-for="(piece, index) in trail" :key="`pe${index}`" :d="piece.d" fill="none" stroke="#94713f" :stroke-width="8.4 * piece.s" stroke-linecap="round" stroke-linejoin="round" />
         <path v-for="(piece, index) in trail" :key="`pi${index}`" :d="piece.d" fill="none" stroke="#e6cc93" :stroke-width="6.6 * piece.s" stroke-linecap="round" stroke-linejoin="round" />
         <!-- The slope down, with chevrons. -->
@@ -263,8 +264,7 @@ const canDraw = computed(() => myTurn.value && !view.value.choosing)
           <circle v-for="leaf in 4" :key="leaf" :cx="Math.cos((leaf * Math.PI) / 2 + Math.PI / 4) * 2" :cy="Math.sin((leaf * Math.PI) / 2 + Math.PI / 4) * 1.7 - 1" r="2.1" fill="#2fbf3a" stroke="#1a6b22" stroke-width="0.4" />
           <circle cy="-1" r="0.7" fill="#f5c400" />
         </g>
-        <!-- The meadow in front, where the bunnies wait. -->
-        <path :d="`M0,${H - 14} Q40,${H - 17} 80,${H - 14} T${W},${H - 14} V${H} H0 Z`" fill="url(#bunny-meadow)" />
+        <!-- Tufts in the meadow in front, where the bunnies wait. -->
         <g v-for="index in 14" :key="`m${index}`" :transform="`translate(${index * 11 - 3} ${H - 3 - (index % 3) * 3})`">
           <path d="M-1.5,0.7 L-0.8,-1.2 L0,0.5 L0.6,-1.6 L1.5,0.7" fill="none" stroke="#3a7d24" stroke-width="0.55" stroke-linejoin="round" />
         </g>

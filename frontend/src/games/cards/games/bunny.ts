@@ -14,7 +14,7 @@ export const PATH = 60
 export const BURROWS = [5, 9, 13, 17, 23, 27, 31, 35, 39, 45, 48, 52, 56] as const
 /** The slope: a bunny whose hop ends here slides down to SLIDE_TO, or the next free stone below. */
 export const SLIDE = 43
-export const SLIDE_TO = 22
+export const SLIDE_TO = 10
 export type BunnyCard = 1 | 2 | 3 | 'mole'
 
 const DECKS: Record<string, Record<string, number>> = {
