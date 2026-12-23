@@ -280,6 +280,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'horizon', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./horizon/HorizonGame.vue') },
   // Tap to lift a bee through gaps between bamboo stalks; items only with the switch.
   { id: 'bumble', kind: 'action', icon: '🐝', seeded: true, highScores: true, switches: ['items'], scoreVariants: ['plain', 'items'], load: () => import('./bumble/BumbleGame.vue') },
+  // A side-scrolling shooter through a ring station: a charged lance and a pod that clamps to nose or tail.
+  { id: 'lance', kind: 'action', icon: '🚀', seeded: true, highScores: true, load: () => import('./lance/LanceGame.vue') },
+  // A silly side-scrolling shooter: a teapot, a toaster or a duck against cakes, soap and a moon with headphones.
+  { id: 'teacup', kind: 'action', icon: '🫖', seeded: true, highScores: true, load: () => import('./teacup/TeacupGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },

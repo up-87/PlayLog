@@ -7144,5 +7144,151 @@
       "medium": "It tries each move in a few thousand quick games played to the end.",
       "hard": "It thinks about three times as long, and makes fewer mistakes."
     }
+  },
+  "lance": {
+    "name": "Void Lance",
+    "description": "A side-scrolling space shooter through a drifting ring station: tap for pellets, hold to charge a lance that pierces everything, and send your pod ahead to fight on its own. Three stages, three bosses, one hit and you're gone.",
+    "controls": "Arrows or WASD fly · Space or Z: tap to shoot, hold to charge the lance · X or C launches and calls back the pod",
+    "fire": "Fire (hold to charge)",
+    "pod": "Pod",
+    "best": "Best {score}",
+    "stage": "Stage {n}",
+    "stages": {
+      "1": "The outer hull",
+      "2": "The crystal vein",
+      "3": "The reactor"
+    },
+    "warning": "Warning",
+    "bosses": {
+      "1": "The Warden",
+      "2": "The Shard Serpent",
+      "3": "The Heart"
+    },
+    "clear": "Stage clear",
+    "result": "{score} points · stage {stage} · {kills} shot down",
+    "guide": {
+      "goal": "Fly through all three stages and beat the boss at the end of each.",
+      "how": "The screen scrolls by itself. Tap fire for quick pellets; hold it to charge the lance (the bar at the bottom), and let go to fire it straight through everything in its way. Shooting down a carrier drops a crystal: the first one brings the pod, which clamps to the nose or the tail of your ship, whichever side touches it. The pod soaks up bullets and grinds what it touches. Press the pod key to launch it ahead, where it fights on its own, and press it again to call it back. Red crystals give the pod a fan of shots, blue ones long rays that bounce off the walls; S is speed, M homing missiles. One hit costs a ship, and you go on from the last checkpoint. The Warden is only hurt while its eye is open, the Serpent only in its head, and the Heart hides behind turning plates.",
+      "easy": "Five ships, the walls only push you back, and you keep your pod when hit.",
+      "medium": "Three ships; the walls are deadly and a lost ship loses its weapons.",
+      "hard": "Two ships, faster bullets and more of them, tougher bosses."
+    }
+  },
+  "teacup": {
+    "name": "Teacup Squadron",
+    "description": "A very silly space shooter: fly a teapot, a toaster or a rubber duck through a sky of cakes, a bathroom and a disco on the moon, against flying socks, soap bars and dancing dentures. Sugar makes you stronger; fortune cookies make you… something.",
+    "controls": "Arrows or WASD fly · hold Space or Z to shoot · X or C blows the kettle whistle",
+    "fire": "Shoot",
+    "kettle": "Kettle whistle",
+    "best": "Best {score}",
+    "pick": "Pick your ship",
+    "pickKeys": "← → choose · Space take off",
+    "pickTouch": "Tap a ship, tap it again to take off",
+    "crafts": {
+      "teapot": {
+        "name": "Earl the Teapot",
+        "hint": "Puffs of steam; sweetened, a fan of three."
+      },
+      "toaster": {
+        "name": "Crumbs the Toaster",
+        "hint": "Fast crumbs and toast that pops out and falls on what is below."
+      },
+      "duck": {
+        "name": "Captain Quackers",
+        "hint": "Slow bubbles that drift towards the nearest foe."
+      }
+    },
+    "stage": "Stage {n}",
+    "stages": {
+      "1": "Sky of cakes",
+      "2": "Bathroom bay",
+      "3": "Disco moon"
+    },
+    "warning": "Uh-oh",
+    "bosses": {
+      "1": "The Grand Gateau",
+      "2": "Sir Whiskers",
+      "3": "DJ Moon"
+    },
+    "sweeter": "Sweeter! {n}/5",
+    "shieldPop": "Sugar shield popped!",
+    "fortunes": {
+      "bomb": "Kaboom! Everything goes pop",
+      "big": "BIG! You ram everything",
+      "tiny": "Tiny! Hard to hit",
+      "life": "An extra ship!",
+      "sugar": "Free sugar!",
+      "slow": "Sugar crash… so slow",
+      "flip": "Upside-down controls!",
+      "hiccup": "Hic! Hiccups!"
+    },
+    "quips": {
+      "gateau": {
+        "hello": [
+          "Happy birthday! It's nobody's.",
+          "Who ordered a teapot? I ordered candles!"
+        ],
+        "angry": [
+          "You've ruined my icing!",
+          "That was my best tier!"
+        ],
+        "taunt": [
+          "Have a slice!",
+          "Make a wish! Wish to dodge."
+        ],
+        "bye": [
+          "I'm… crumbling…",
+          "Save me a piece…"
+        ]
+      },
+      "whiskers": {
+        "hello": [
+          "Zzzz… zzzz…",
+          "Mrrrr… five more minutes…"
+        ],
+        "wake": [
+          "WHO RANG THE BATH?",
+          "Is that… a DUCK in my tub?"
+        ],
+        "angry": [
+          "My fur! It's WET!",
+          "Hisss!"
+        ],
+        "taunt": [
+          "Hairball incoming!",
+          "I knocked your cup off the table."
+        ],
+        "bye": [
+          "Fine. I'm napping elsewhere.",
+          "Purr… you win… purr…"
+        ]
+      },
+      "moon": {
+        "hello": [
+          "Is this thing on? DROP THE BEAT!",
+          "Good evening, Earth!"
+        ],
+        "angry": [
+          "Turn it up to eleven!",
+          "No requests!"
+        ],
+        "taunt": [
+          "Everybody dance!",
+          "Moonwalk with me!"
+        ],
+        "bye": [
+          "That's all for tonight, folks!",
+          "The moon has left the building."
+        ]
+      }
+    },
+    "result": "{score} points · stage {stage} · as {craft}",
+    "guide": {
+      "goal": "Get through all three silly stages and beat the boss at the end of each.",
+      "how": "Pick a ship first: Earl the Teapot puffs steam, Crumbs the Toaster fires crumbs and pops toast that falls on what is below, Captain Quackers blows bubbles that drift after the foes. The screen scrolls by itself; hold fire to shoot. Shooting down a whole wave, or certain foes, drops a sugar cube, and each one sweetens your ship a step: first faster, then a second shot, then a biscuit buddy that follows you and shoots too, then another, and at five a sugar shield that takes one hit. Losing a ship costs two cubes. Fortune cookies open into something random: a bomb, a giant ship that rams everything, a tiny one, an extra ship or free sugar, and on the harder levels sometimes a sugar crash, upside-down controls or the hiccups. The kettle whistle clears every bullet on the screen and scalds what is just ahead; then it needs twelve seconds to boil again. Yellow sponges can't be shot, only dodged. The bosses talk; they mean well, mostly.",
+      "easy": "Five ships, slower bullets, and no daft fortunes.",
+      "medium": "Four ships; fortune cookies may be daft.",
+      "hard": "Three ships, faster bullets and more of them, tougher bosses."
+    }
   }
 }

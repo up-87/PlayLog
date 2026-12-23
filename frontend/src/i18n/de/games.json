@@ -7144,5 +7144,151 @@
       "medium": "Er probiert jeden Zug in ein paar Tausend schnellen Partien bis zum Ende aus.",
       "hard": "Er denkt etwa dreimal so lange und macht weniger Fehler."
     }
+  },
+  "lance": {
+    "name": "Void Lance",
+    "description": "Ein seitlich scrollender Weltraum-Shooter durch eine treibende Ringstation: Tippen für schnelle Schüsse, Halten lädt eine Lanze, die alles durchschlägt, und deine Kapsel schickst du voraus, damit sie allein kämpft. Drei Abschnitte, drei Bosse, ein Treffer und du bist weg.",
+    "controls": "Pfeile oder WASD fliegen · Leertaste oder Z: tippen schießt, halten lädt die Lanze · X oder C schickt die Kapsel los und holt sie zurück",
+    "fire": "Feuer (halten lädt)",
+    "pod": "Kapsel",
+    "best": "Rekord {score}",
+    "stage": "Abschnitt {n}",
+    "stages": {
+      "1": "Die Außenhülle",
+      "2": "Die Kristallader",
+      "3": "Der Reaktor"
+    },
+    "warning": "Achtung",
+    "bosses": {
+      "1": "Der Wächter",
+      "2": "Die Splitterschlange",
+      "3": "Das Herz"
+    },
+    "clear": "Abschnitt geschafft",
+    "result": "{score} Punkte · Abschnitt {stage} · {kills} abgeschossen",
+    "guide": {
+      "goal": "Flieg durch alle drei Abschnitte und besiege am Ende jedes Abschnitts den Boss.",
+      "how": "Das Bild scrollt von selbst. Tippe auf Feuer für schnelle Schüsse; halte es, um die Lanze zu laden (der Balken unten), und lass los, um sie geradeaus durch alles hindurch zu feuern. Ein abgeschossener Transporter lässt einen Kristall fallen: Der erste bringt die Kapsel, die vorn oder hinten an deinem Schiff einrastet, je nachdem, welche Seite sie berührt. Die Kapsel schluckt Kugeln und zermahlt, was sie berührt. Mit der Kapsel-Taste schickst du sie voraus, wo sie allein kämpft, und mit einem zweiten Druck holst du sie zurück. Rote Kristalle geben der Kapsel einen Fächer von Schüssen, blaue lange Strahlen, die von den Wänden abprallen; S ist Tempo, M sind Lenkraketen. Ein Treffer kostet ein Schiff, und es geht am letzten Kontrollpunkt weiter. Der Wächter ist nur verwundbar, wenn sein Auge offen ist, die Schlange nur am Kopf, und das Herz versteckt sich hinter kreisenden Platten.",
+      "easy": "Fünf Schiffe, die Wände schieben dich nur zurück, und die Kapsel bleibt bei einem Treffer.",
+      "medium": "Drei Schiffe; die Wände sind tödlich, und ein verlorenes Schiff verliert seine Waffen.",
+      "hard": "Zwei Schiffe, schnellere und mehr Kugeln, zähere Bosse."
+    }
+  },
+  "teacup": {
+    "name": "Teetassen-Staffel",
+    "description": "Ein sehr alberner Weltraum-Shooter: Flieg eine Teekanne, einen Toaster oder eine Quietscheente durch einen Kuchenhimmel, ein Badezimmer und eine Disco auf dem Mond, gegen fliegende Socken, Seifenstücke und tanzende Gebisse. Zucker macht dich stärker; Glückskekse machen dich … irgendwas.",
+    "controls": "Pfeile oder WASD fliegen · Leertaste oder Z halten schießt · X oder C lässt den Wasserkessel pfeifen",
+    "fire": "Schießen",
+    "kettle": "Kesselpfiff",
+    "best": "Rekord {score}",
+    "pick": "Wähle dein Schiff",
+    "pickKeys": "← → wählen · Leertaste abheben",
+    "pickTouch": "Tippe ein Schiff an, noch einmal zum Abheben",
+    "crafts": {
+      "teapot": {
+        "name": "Earl die Teekanne",
+        "hint": "Dampfwölkchen; gesüßt ein Fächer aus dreien."
+      },
+      "toaster": {
+        "name": "Krümel der Toaster",
+        "hint": "Schnelle Krümel und Toast, der herausspringt und auf alles darunter fällt."
+      },
+      "duck": {
+        "name": "Käpt'n Quak",
+        "hint": "Langsame Blasen, die zum nächsten Gegner treiben."
+      }
+    },
+    "stage": "Abschnitt {n}",
+    "stages": {
+      "1": "Kuchenhimmel",
+      "2": "Badezimmerbucht",
+      "3": "Discomond"
+    },
+    "warning": "Oh-oh",
+    "bosses": {
+      "1": "Die Große Torte",
+      "2": "Sir Schnurrbart",
+      "3": "DJ Mond"
+    },
+    "sweeter": "Süßer! {n}/5",
+    "shieldPop": "Zuckerschild geplatzt!",
+    "fortunes": {
+      "bomb": "Kawumm! Alles macht plopp",
+      "big": "RIESIG! Du rammst alles",
+      "tiny": "Winzig! Schwer zu treffen",
+      "life": "Ein Schiff extra!",
+      "sugar": "Zucker gratis!",
+      "slow": "Zuckertief … so langsam",
+      "flip": "Steuerung verkehrt herum!",
+      "hiccup": "Hicks! Schluckauf!"
+    },
+    "quips": {
+      "gateau": {
+        "hello": [
+          "Alles Gute zum Geburtstag! Von niemandem.",
+          "Wer hat eine Teekanne bestellt? Ich wollte Kerzen!"
+        ],
+        "angry": [
+          "Meine Glasur ist ruiniert!",
+          "Das war meine schönste Etage!"
+        ],
+        "taunt": [
+          "Nimm ein Stück!",
+          "Wünsch dir was! Am besten Ausweichen."
+        ],
+        "bye": [
+          "Ich … zerbrösle …",
+          "Hebt mir ein Stück auf …"
+        ]
+      },
+      "whiskers": {
+        "hello": [
+          "Zzzz … zzzz …",
+          "Mrrrr … noch fünf Minuten …"
+        ],
+        "wake": [
+          "WER STÖRT MEIN BAD?",
+          "Ist das … eine ENTE in meiner Wanne?"
+        ],
+        "angry": [
+          "Mein Fell! Es ist NASS!",
+          "Fauch!"
+        ],
+        "taunt": [
+          "Haarball im Anflug!",
+          "Ich hab deine Tasse vom Tisch geschubst."
+        ],
+        "bye": [
+          "Schön. Dann schlafe ich eben woanders.",
+          "Schnurr … du gewinnst … schnurr …"
+        ]
+      },
+      "moon": {
+        "hello": [
+          "Ist das Ding an? BEAT AB!",
+          "Guten Abend, Erde!"
+        ],
+        "angry": [
+          "Aufdrehen bis elf!",
+          "Keine Musikwünsche!"
+        ],
+        "taunt": [
+          "Alle tanzen!",
+          "Moonwalk mit mir!"
+        ],
+        "bye": [
+          "Das war's für heute, Leute!",
+          "Der Mond hat das Gebäude verlassen."
+        ]
+      }
+    },
+    "result": "{score} Punkte · Abschnitt {stage} · als {craft}",
+    "guide": {
+      "goal": "Schaff alle drei albernen Abschnitte und besiege am Ende jedes Abschnitts den Boss.",
+      "how": "Wähle zuerst ein Schiff: Earl die Teekanne pustet Dampf, Krümel der Toaster schießt Krümel und lässt Toast springen, der auf alles darunter fällt, Käpt'n Quak bläst Blasen, die den Gegnern nachtreiben. Das Bild scrollt von selbst; halte Feuer zum Schießen. Wer eine ganze Welle oder bestimmte Gegner abschießt, bekommt einen Zuckerwürfel, und jeder macht dein Schiff eine Stufe süßer: erst schneller, dann ein zweiter Schuss, dann ein Keks-Kumpel, der dir folgt und mitschießt, dann noch einer, und bei fünf ein Zuckerschild, der einen Treffer abfängt. Ein verlorenes Schiff kostet zwei Würfel. Glückskekse bringen etwas Zufälliges: eine Bombe, ein Riesenschiff, das alles rammt, ein winziges, ein Schiff extra oder Zucker gratis, und auf den schwereren Stufen manchmal ein Zuckertief, verkehrte Steuerung oder Schluckauf. Der Kesselpfiff räumt alle Kugeln vom Bild und verbrüht, was direkt vor dir ist; danach braucht der Kessel zwölf Sekunden, bis er wieder kocht. Gelbe Schwämme kann man nicht abschießen, nur ausweichen. Die Bosse reden; sie meinen es meistens gut.",
+      "easy": "Fünf Schiffe, langsamere Kugeln und keine albernen Glückskekse.",
+      "medium": "Vier Schiffe; Glückskekse können albern sein.",
+      "hard": "Drei Schiffe, schnellere und mehr Kugeln, zähere Bosse."
+    }
   }
 }
