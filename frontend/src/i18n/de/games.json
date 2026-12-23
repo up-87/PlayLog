@@ -6804,7 +6804,7 @@
     "description": "Lass deine Hasen den Hügel hinauf zum Kleeblatt hoppeln – während ein Maulwurf unter ihren Füßen Löcher öffnet.",
     "guide": {
       "goal": "Bring als Erster einen Hasen auf das Kleeblatt oben.",
-      "how": "Wenn du dran bist, deckst du eine Karte auf. Eine, zwei oder drei Pfoten: Lass einen deiner Hasen so viele Steine den Weg hinauf hoppeln – einen neuen von der Wiese oder einen, der schon unterwegs ist; Steine mit einem Hasen zählen nicht mit. Ein Hase, dessen Sprung auf dem Hang endet (dem Stein mit dem Pfeil), rutscht hinunter bis zum Stein an seinem Fuß oder zum nächsten freien darunter. Der Maulwurf: Er gräbt zu einem anderen Loch und öffnet es. Ein Hase, der dort steht, purzelt hinein und ist aus dem Spiel, ebenso einer, der auf ein offenes Loch hoppelt; in den Einstellungen können gefallene Hasen stattdessen zurück auf die Wiese. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "how": "Wenn du dran bist, deckst du eine Karte auf. Eine, zwei oder drei Pfoten: Lass einen deiner Hasen so viele Steine den Weg hinauf hoppeln – einen neuen von der Wiese oder einen, der schon unterwegs ist; Steine mit einem Hasen zählen nicht mit. Ein Hase, dessen Sprung auf dem Hang endet (dem Stein mit dem Schild), rutscht hinunter bis zum Stein an seinem Fuß oder zum nächsten freien darunter. Weiter oben führt eine Zugbrücke über einen Graben. Die beiden wechseln sich ab: Jeder Maulwurf zieht die Brücke hoch und sperrt den Hang, der nächste lässt die Brücke herunter und öffnet den Hang wieder. Solange die Brücke oben ist, hoppelt kein Hase an ihr vorbei: Er bleibt auf dem letzten freien Stein davor stehen. Der Maulwurf: Er gräbt zu einem anderen Loch und öffnet es. Ein Hase, der dort steht, purzelt hinein und ist aus dem Spiel, ebenso einer, der auf ein offenes Loch hoppelt; in den Einstellungen können gefallene Hasen stattdessen zurück auf die Wiese. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
       "easy": "Die Bots lassen irgendeinen Hasen hoppeln.",
       "medium": "Die Bots meiden Löcher und gehen nach oben, wenn sie können.",
       "hard": "Die Bots lassen auch einen zweiten Hasen nachkommen."
@@ -6823,7 +6823,8 @@
       "top": "{who} erreicht das Kleeblatt!",
       "slide": "{who} rutscht den Hang hinunter!"
     },
-    "slope": "Der Hang: Ein Hase, der hier landet, rutscht hinunter"
+    "slope": "Der Hang: Ein Hase, der hier landet, rutscht hinunter",
+    "slopeShut": "Der Hang ist gesperrt: Ein Hase kann hier stehen"
   },
   "resort": {
     "name": "Hotelmeile",

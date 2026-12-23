@@ -4,7 +4,7 @@ import { cryptoRng } from '@/games/cards/engine/card-engine'
 import type { CardGameId, Options, Seat } from '@/games/cards/engine/types'
 import { goalOf, legalMoves, squareOf, type LudoState } from '@/games/cards/games/ludo'
 import { CLASSIC, dealBoard, walk } from '@/games/cards/games/ladders'
-import { hopTo, landing, PATH, SLIDE, SLIDE_TO, type BunnyState } from '@/games/cards/games/bunny'
+import { BRIDGE, hopTo, landing, PATH, SLIDE, SLIDE_TO, type BunnyState } from '@/games/cards/games/bunny'
 import { canBuild, groupOf, SQUARES, streetRent, supplyLeft, type EstateState } from '@/games/cards/games/estate'
 import { ROAD as RESORT_ROAD } from '@/games/cards/games/resort'
 import { ROAD as LIFE_ROAD } from '@/games/cards/games/life'
@@ -98,6 +98,26 @@ describe('Bunny Hill', () => {
     expect(landing({ bunnies: [[SLIDE - 2]] }, SLIDE - 2, 2)).toEqual({ to: SLIDE_TO, slid: SLIDE })
     expect(landing({ bunnies: [[SLIDE - 2, SLIDE_TO], [SLIDE_TO - 1]] }, SLIDE - 2, 2)).toEqual({ to: SLIDE_TO - 2, slid: SLIDE })
     expect(landing({ bunnies: [[SLIDE - 2]] }, SLIDE - 2, 3)).toEqual({ to: SLIDE + 1 })
+  })
+  it('stops bunnies before a raised bridge, and shuts the slope meanwhile', () => {
+    expect(hopTo({ bunnies: [[BRIDGE - 2]] }, BRIDGE - 2, 3)).toBe(BRIDGE + 1)
+    expect(hopTo({ bunnies: [[BRIDGE - 2]], switched: true }, BRIDGE - 2, 3)).toBe(BRIDGE)
+    expect(hopTo({ bunnies: [[BRIDGE - 1], [BRIDGE]], switched: true }, BRIDGE - 1, 2)).toBe(BRIDGE - 1)
+    expect(hopTo({ bunnies: [[BRIDGE + 1]], switched: true }, BRIDGE + 1, 2)).toBe(BRIDGE + 3)
+    expect(landing({ bunnies: [[SLIDE - 2]], switched: true }, SLIDE - 2, 2)).toEqual({ to: SLIDE })
+  })
+  it('flips the bridge and the slope with every mole, and lets no stuck bunny be chosen', () => {
+    const state = CARD_GAMES.bunny.setup(seatsOf(2), {}, { rng: cryptoRng, now: 0 }) as BunnyState
+    state.current = 0
+    state.deck = [2, 'mole']
+    expect(CARD_GAMES.bunny.act(state, 0, { type: 'draw' }, cryptoRng, 0)).toBeUndefined()
+    expect(state.switched).toBe(true)
+    state.current = 0
+    state.bunnies[0] = [BRIDGE, -2, -2, -2]
+    state.open = []
+    expect(CARD_GAMES.bunny.act(state, 0, { type: 'draw' }, cryptoRng, 0)).toBeUndefined()
+    expect(state.choosing).toBe(false)
+    expect(state.bunnies[0]![0]).toBe(BRIDGE)
   })
   it('lets fallen bunnies go for good, or back to the meadow with the setting', () => {
     for (const [fallen, place] of [[undefined, -2], ['back', -1]] as const) {

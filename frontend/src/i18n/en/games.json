@@ -6804,7 +6804,7 @@
     "description": "Hop your bunnies up the hill to the clover – while a mole opens burrows under their feet.",
     "guide": {
       "goal": "Be first to bring a bunny onto the clover on top.",
-      "how": "On your turn, turn up a card. One, two or three paws: hop one of your bunnies that many stones up the path – a new one from the meadow, or one on the way; stones with a bunny on them are not counted. A bunny whose hop ends on the slope (the stone with the arrow) slides down to the stone at its foot, or the next free one below. The mole: it digs to another burrow and opens it. A bunny standing there tumbles in and is out of the game, and so is one that hops onto an open burrow; in the settings, fallen bunnies can go back to the meadow instead. The game is dealt at once against bots; to play with friends, open the lobby on the home page.",
+      "how": "On your turn, turn up a card. One, two or three paws: hop one of your bunnies that many stones up the path – a new one from the meadow, or one on the way; stones with a bunny on them are not counted. A bunny whose hop ends on the slope (the stone with the sign) slides down to the stone at its foot, or the next free one below. Higher up, a drawbridge crosses a gully. The two take turns: every mole raises the bridge and shuts the slope, and the next lowers the bridge and opens the slope again. While the bridge is up, no bunny hops past it: it stops on the last free stone before. The mole: it digs to another burrow and opens it. A bunny standing there tumbles in and is out of the game, and so is one that hops onto an open burrow; in the settings, fallen bunnies can go back to the meadow instead. The game is dealt at once against bots; to play with friends, open the lobby on the home page.",
       "easy": "The bots hop any bunny.",
       "medium": "The bots keep off burrows and reach the top when they can.",
       "hard": "The bots also keep a second bunny coming."
@@ -6823,7 +6823,8 @@
       "top": "{who} reaches the clover!",
       "slide": "{who} slides down the slope!"
     },
-    "slope": "The slope: a bunny that lands here slides down"
+    "slope": "The slope: a bunny that lands here slides down",
+    "slopeShut": "The slope is shut: a bunny may stand here"
   },
   "resort": {
     "name": "Resort Row",

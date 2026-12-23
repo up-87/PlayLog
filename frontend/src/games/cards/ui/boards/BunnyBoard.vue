@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import SeatStrip from '../SeatStrip.vue'
-import { BURROWS, hoppers, landing, PATH, SLIDE, SLIDE_TO, TOP, type BunnyState } from '../../games/bunny'
+import { BRIDGE, BURROWS, hoppers, landing, PATH, SLIDE, SLIDE_TO, TOP, type BunnyState } from '../../games/bunny'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
 import { FOOT, H, LINE, PEAK, scaleAt, stonesAlong, W } from './bunnyHill'
@@ -11,7 +11,9 @@ import { PIECE_COLORS, useWalk } from './race'
 
 /**
  * Bunny Hill: a round grassy hill seen from above at a slant, stepping stones circling up it to
- * the clover on top, burrows among them, a slope that slides a bunny back down, the meadow in front.
+ * the clover on top, burrows among them, a slope that slides a bunny back down, a drawbridge over a
+ * gully (the two take turns: every mole raises the bridge and shuts the slope, or the other way), the
+ * meadow in front.
  * The card row keeps its size whatever it shows, so nothing shifts when a card is turned up.
  */
 const props = defineProps<{ match: MatchView }>()
@@ -20,7 +22,8 @@ const view = computed(() => props.match.view as BunnyState & { left: number })
 const you = computed(() => props.match.you)
 const myTurn = computed(() => view.value.phase === 'play' && view.value.current === you.value)
 
-const placed = stonesAlong(PATH)
+// One stone's room left out after the bridge's stone, for the gully.
+const placed = stonesAlong(PATH + 1).filter((_, index) => index !== BRIDGE)
 /** Where stone [n] lies; the top is the clover. */
 const stone = (n: number): { x: number; y: number } => (n >= TOP ? { x: PEAK.x, y: PEAK.y } : placed[n - 1]!)
 const stones = placed.map((at, index) => ({ n: index + 1, ...at, s: scaleAt(at.y), burrow: (BURROWS as readonly number[]).includes(index + 1) }))
@@ -50,6 +53,25 @@ const chevrons = [0.3, 0.5, 0.7].map((u) => {
   const q = slopeAt(u + 0.02)
   return { ...p, angle: (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI }
 })
+
+/** The drawbridge: halfway between its two stones, turned along the path, as big as it looks there. */
+const bridge = (() => {
+  const a = stone(BRIDGE)
+  const b = stone(BRIDGE + 1)
+  const x = (a.x + b.x) / 2
+  const y = (a.y + b.y) / 2
+  const len = Math.hypot(b.x - a.x, b.y - a.y)
+  const gap = len * 0.5
+  return { x, y, s: scaleAt(y), gap, angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, near: { x: x - ((b.x - a.x) / len) * gap * 0.5, y: y - ((b.y - a.y) / len) * gap * 0.5 } }
+})()
+/** Whether the drawbridge is up and the slope shut, as every other mole leaves them. */
+const shut = computed(() => !!view.value.switched)
+/** Where the barrier stands across the top of a shut slope, turned across it. */
+const barrier = (() => {
+  const p = slopeAt(0.1)
+  const q = slopeAt(0.12)
+  return { ...p, angle: (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI + 90 }
+})()
 
 /** Whether ([x], [y]) is on the hill, [margin] in from its foot. */
 const onHill = (x: number, y: number, margin = 0.94) => ((x - FOOT.cx) / FOOT.rx) ** 2 + ((y - FOOT.cy) / FOOT.ry) ** 2 < margin ** 2
@@ -228,10 +250,25 @@ const canDraw = computed(() => myTurn.value && !view.value.choosing)
         <path v-for="(piece, index) in trail" :key="`pl${index}`" :d="piece.d" :transform="`translate(0 ${(2.2 * piece.s).toFixed(2)})`" fill="none" stroke="#2f6b1f" stroke-opacity="0.45" :stroke-width="9.5 * piece.s" stroke-linecap="round" stroke-linejoin="round" />
         <path v-for="(piece, index) in trail" :key="`pe${index}`" :d="piece.d" fill="none" stroke="#94713f" :stroke-width="8.4 * piece.s" stroke-linecap="round" stroke-linejoin="round" />
         <path v-for="(piece, index) in trail" :key="`pi${index}`" :d="piece.d" fill="none" stroke="#e6cc93" :stroke-width="6.6 * piece.s" stroke-linecap="round" stroke-linejoin="round" />
-        <!-- The slope down, with chevrons. -->
-        <path :d="slope" fill="none" stroke="#7a4f22" stroke-width="5" stroke-linecap="round" />
-        <path :d="slope" fill="none" stroke="#c98a3e" stroke-width="3.6" stroke-linecap="round" />
-        <path v-for="(each, index) in chevrons" :key="`c${index}`" d="M-0.9,-1.2 L0.6,0 L-0.9,1.2" fill="none" stroke="#fff6dc" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" :transform="`translate(${each.x.toFixed(1)} ${each.y.toFixed(1)}) rotate(${each.angle.toFixed(0)})`" />
+        <!-- The gully across the path, and the drawbridge over it: planks when down, a raised flap on chains when up. -->
+        <g :transform="`translate(${bridge.x.toFixed(2)} ${bridge.y.toFixed(2)}) rotate(${bridge.angle.toFixed(1)})`">
+          <rect :x="-bridge.gap / 2" :y="-9 * bridge.s" :width="bridge.gap" :height="18 * bridge.s" rx="1.4" fill="#3d2a16" />
+          <rect :x="-bridge.gap / 2 + 0.6" :y="-8.4 * bridge.s" :width="bridge.gap - 1.2" :height="16.8 * bridge.s" rx="1" fill="#4f8fc4" />
+          <g v-if="!shut" data-bunny-bridge="down">
+            <rect :x="-bridge.gap / 2 - 1.2" :y="-3.6 * bridge.s" :width="bridge.gap + 2.4" :height="7.2 * bridge.s" fill="#a8743c" stroke="#5b3f22" stroke-width="0.5" />
+            <line v-for="plank in 3" :key="plank" :x1="-bridge.gap / 2 - 1.2 + ((bridge.gap + 2.4) * plank) / 4" :x2="-bridge.gap / 2 - 1.2 + ((bridge.gap + 2.4) * plank) / 4" :y1="-3.6 * bridge.s" :y2="3.6 * bridge.s" stroke="#7a4f22" stroke-width="0.4" />
+          </g>
+        </g>
+        <!-- The slope down, with chevrons; faded behind a barrier while shut. -->
+        <g :opacity="shut ? 0.45 : 1">
+          <path :d="slope" fill="none" stroke="#7a4f22" stroke-width="5" stroke-linecap="round" />
+          <path :d="slope" fill="none" stroke="#c98a3e" stroke-width="3.6" stroke-linecap="round" />
+        </g>
+        <g v-if="shut" :transform="`translate(${barrier.x.toFixed(2)} ${barrier.y.toFixed(2)}) rotate(${barrier.angle.toFixed(1)})`" data-bunny-barrier>
+          <line x1="-3.6" x2="3.6" y1="0" y2="0" stroke="#fff" stroke-width="1.3" stroke-linecap="round" />
+          <line x1="-3.6" x2="3.6" y1="0" y2="0" stroke="#d8342c" stroke-width="1.3" stroke-dasharray="1.2 1.2" />
+        </g>
+        <path v-for="(each, index) in chevrons" v-show="!shut" :key="`c${index}`" d="M-0.9,-1.2 L0.6,0 L-0.9,1.2" fill="none" stroke="#fff6dc" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" :transform="`translate(${each.x.toFixed(1)} ${each.y.toFixed(1)}) rotate(${each.angle.toFixed(0)})`" />
         <!-- The stones and burrows. -->
         <g v-for="each in stones" :key="each.n" :transform="`translate(${each.x.toFixed(2)} ${each.y.toFixed(2)}) scale(${each.s.toFixed(3)})`">
           <template v-if="view.open.includes(each.n)">
@@ -248,11 +285,22 @@ const canDraw = computed(() => myTurn.value && !view.value.choosing)
             <ellipse cy="0.8" rx="3.9" ry="2.4" fill="#00000038" />
             <ellipse rx="3.8" ry="2.4" fill="url(#bunny-stone)" stroke="#857e6e" stroke-width="0.4" />
           </template>
-          <!-- The slope's stone: a sign with an arrow down. -->
-          <g v-if="each.n === SLIDE" transform="translate(5 -3.6)" :aria-label="t('games.bunny.slope')" role="img">
+          <!-- The slope's stone: a sign, an arrow down while open, a cross while shut. -->
+          <g v-if="each.n === SLIDE" transform="translate(5 -3.6)" :aria-label="t(shut ? 'games.bunny.slopeShut' : 'games.bunny.slope')" role="img">
             <line x1="0" y1="0" x2="0" y2="4" stroke="#5b3f22" stroke-width="0.6" />
-            <rect x="-2.2" y="-3" width="4.4" height="3.4" rx="0.4" fill="#ffd23f" stroke="#5b3f22" stroke-width="0.4" />
-            <path d="M-1.2,-2 L0,-0.5 L1.2,-2" fill="none" stroke="#5b3f22" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" />
+            <rect x="-2.2" y="-3" width="4.4" height="3.4" rx="0.4" :fill="shut ? '#c9c4b8' : '#ffd23f'" stroke="#5b3f22" stroke-width="0.4" />
+            <path v-if="shut" d="M-1,-2.3 L1,-0.3 M1,-2.3 L-1,-0.3" fill="none" stroke="#d8342c" stroke-width="0.6" stroke-linecap="round" />
+            <path v-else d="M-1.2,-2 L0,-0.5 L1.2,-2" fill="none" stroke="#5b3f22" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </g>
+        <!-- The drawbridge's posts, and its flap when raised, in front of the stones. -->
+        <g :transform="`translate(${bridge.near.x.toFixed(2)} ${bridge.near.y.toFixed(2)}) scale(${bridge.s.toFixed(3)})`">
+          <rect x="-4.6" y="-4" width="1.4" height="5" fill="#5b3f22" />
+          <rect x="3.2" y="-4" width="1.4" height="5" fill="#5b3f22" />
+          <g v-if="shut" class="flap" data-bunny-bridge="up">
+            <rect x="-3.6" y="-10" width="7.2" height="10" fill="#a8743c" stroke="#5b3f22" stroke-width="0.5" />
+            <line v-for="plank in 3" :key="plank" x1="-3.6" x2="3.6" :y1="-10 + plank * 2.5" :y2="-10 + plank * 2.5" stroke="#7a4f22" stroke-width="0.4" />
+            <path d="M-3.9,-4 L-3.4,-9.6 M3.9,-4 L3.4,-9.6" stroke="#333" stroke-width="0.45" stroke-dasharray="0.6 0.4" />
           </g>
         </g>
         <!-- The mole, at the burrow it opened last. -->
@@ -310,6 +358,7 @@ const canDraw = computed(() => myTurn.value && !view.value.choosing)
 .bunny.live { cursor: pointer; animation: bunny-bob 0.6s ease-in-out infinite alternate; }
 .burrow-open { animation: burrow 400ms ease-out; transform-box: fill-box; transform-origin: center; }
 .mole-pop { animation: mole 600ms cubic-bezier(0.2, 0.8, 0.3, 1.4); }
+.flap { animation: flap 450ms ease-out; transform-box: fill-box; transform-origin: bottom; }
 .target { animation: spin 2s linear infinite; transform-box: fill-box; transform-origin: center; }
 /* The new card turns over on top of the old one, which goes as it lands: the slot never empties. */
 .flip-enter-active { transition: transform 0.22s ease-out; z-index: 1; }
@@ -319,6 +368,7 @@ const canDraw = computed(() => myTurn.value && !view.value.choosing)
 @keyframes bunny-bob { to { filter: drop-shadow(0 0 1.5px #000); translate: 0 -1px; } }
 @keyframes burrow { from { transform: scale(0.1); } }
 @keyframes mole { from { opacity: 0; transform: translateY(4px); } }
+@keyframes flap { from { transform: scaleY(0.15); } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bunny, .flip-enter-active, .flip-leave-active { transition: none; } .bunny.live, .burrow-open, .mole-pop, .target { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bunny, .flip-enter-active, .flip-leave-active { transition: none; } .bunny.live, .burrow-open, .mole-pop, .target, .flap { animation: none; } }
 </style>

@@ -7,7 +7,9 @@ import { checkedOptions, nextSeat, note, type BaseState, type CardGame, type Dif
  * or one on the path), squares with a bunny on them not counted; or the mole, which digs to another
  * of the hill's burrows and opens it. A bunny on an open burrow tumbles in and is out of the game
  * (or, with the setting, back in the meadow), as is one that hops onto it. A bunny whose hop ends
- * on the slope slides down it. The first bunny on top wins.
+ * on the slope slides down it. Every mole also flips the hill: the drawbridge goes up and the slope
+ * shuts, or the bridge comes down and the slope opens. No bunny hops past a raised bridge. The
+ * first bunny on top wins.
  */
 export const PATH = 60
 /** The squares the mole can open. */
@@ -15,6 +17,8 @@ export const BURROWS = [5, 9, 13, 17, 23, 27, 31, 35, 39, 45, 48, 52, 56] as con
 /** The slope: a bunny whose hop ends here slides down to SLIDE_TO, or the next free stone below. */
 export const SLIDE = 43
 export const SLIDE_TO = 10
+/** The drawbridge, over a gully between this stone and the next. */
+export const BRIDGE = 33
 export type BunnyCard = 1 | 2 | 3 | 'mole'
 
 const DECKS: Record<string, Record<string, number>> = {
@@ -35,6 +39,8 @@ export type BunnyState = BaseState & {
   choosing: boolean
   /** The burrows open now. */
   open: number[]
+  /** Flipped by every mole: true while the drawbridge is up and the slope shut. */
+  switched?: boolean
   current: number
   /** to is where the bunny ended; slid the slope it reached first, when it slid down. */
   last?: { seat: number; bunny?: number; from?: number; to?: number; slid?: number; fell?: { seat: number; bunny: number }[] }
@@ -53,33 +59,45 @@ function newDeck(kind: string, rng: Rng): BunnyCard[] {
   return shuffle(cards, rng)
 }
 
-/** Where a bunny on [from] lands with [hops], squares taken not counted. */
-export function hopTo(state: Pick<BunnyState, 'bunnies'>, from: number, hops: number): number {
+type Hill = Pick<BunnyState, 'bunnies' | 'switched'>
+
+/**
+ * Where a bunny on [from] lands with [hops], squares taken not counted. A raised bridge stops it at
+ * the last free stone before it; [from] itself when it cannot move at all.
+ */
+export function hopTo(state: Hill, from: number, hops: number): number {
   const taken = new Set(state.bunnies.flat().filter((place) => place >= 1 && place <= PATH))
-  let at = Math.max(from, 0)
+  const start = Math.max(from, 0)
+  let at = start
+  let free = start
   let left = hops
   while (left > 0 && at < TOP) {
+    if (state.switched && at === BRIDGE) return free === start ? from : free
     at++
-    if (at === TOP || !taken.has(at)) left--
+    if (at === TOP || !taken.has(at)) {
+      left--
+      free = at
+    }
   }
   return at
 }
 
 /** Where a bunny on [from] ends after [hops]: [to], and [slid], the slope, when it slides down from there. */
-export function landing(state: Pick<BunnyState, 'bunnies'>, from: number, hops: number): { to: number; slid?: number } {
+export function landing(state: Hill, from: number, hops: number): { to: number; slid?: number } {
   const to = hopTo(state, from, hops)
-  if (to !== SLIDE) return { to }
+  if (to !== SLIDE || state.switched) return { to }
   const taken = new Set(state.bunnies.flat())
   let below = SLIDE_TO
   while (below >= 1 && taken.has(below)) below--
   return { to: below >= 1 ? below : -1, slid: SLIDE }
 }
 
-/** The bunnies [seat] may move: one on the path each, and one from the meadow. */
+/** The bunnies [seat] may move: one on the path each, and one from the meadow; with a card turned up, those it moves. */
 export function hoppers(state: BunnyState, seat: number): number[] {
   const own = state.bunnies[seat]!
   const meadow = own.findIndex((place) => place === -1)
-  return own.flatMap((place, bunny) => ((place >= 1 && place <= PATH) || bunny === meadow ? [bunny] : []))
+  const card = state.card
+  return own.flatMap((place, bunny) => (((place >= 1 && place <= PATH) || bunny === meadow) && (typeof card !== 'number' || hopTo(state, place, card) !== place) ? [bunny] : []))
 }
 
 function tumble(state: BunnyState): { seat: number; bunny: number }[] {
@@ -129,7 +147,7 @@ export const bunny: CardGame<BunnyState, BunnyAction> = {
       seats, events: [], seq: 0, options: checked,
       bunnies: seats.map(() => new Array(count).fill(-1)),
       deck: newDeck(String(checked.deck), rng), cardId: 0, choosing: false,
-      open: [BURROWS[rng.int(BURROWS.length)]!].slice(0, Number(checked.burrows)),
+      open: [BURROWS[rng.int(BURROWS.length)]!].slice(0, Number(checked.burrows)), switched: false,
       current: rng.int(seats.length), phase: 'play',
     }
   },
@@ -149,6 +167,7 @@ export const bunny: CardGame<BunnyState, BunnyAction> = {
         const closed = BURROWS.filter((burrow) => !state.open.includes(burrow))
         const opened = closed[rng.int(closed.length)]!
         state.open = [...state.open, opened].slice(-Number(state.options.burrows))
+        state.switched = !state.switched
         const fell = tumble(state)
         state.last = { seat, fell }
         note(state, 'bunny.events.mole', { who: seat, values: { count: fell.length } })
