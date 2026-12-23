@@ -810,6 +810,99 @@
       "cloud": "Wolke"
     },
     "options": {
+      "ludo": {
+        "board": "Brett",
+        "boardValues": {
+          "cross": "Kreuz mit 40 Feldern (deutsch)",
+          "ludo": "Ludo-Brett mit 52 Feldern"
+        },
+        "enter": "Raus aus dem Haus mit",
+        "enterValues": {
+          "six": "einer Sechs",
+          "sixOne": "einer Sechs oder Eins"
+        },
+        "threeTries": "Dreimal würfeln, solange alle im Haus sind",
+        "sixAgain": "Nach einer Sechs noch einmal",
+        "threeSixes": "Die dritte Sechs beendet den Zug",
+        "startPiece": "Eine Figur steht schon draußen",
+        "clearStart": "Bei einer Sechs raus, dann das Startfeld räumen",
+        "mustCapture": "Schlagzwang",
+        "blocks": "Zwei Figuren bilden eine Sperre",
+        "safe": "Sichere Felder",
+        "safeValues": {
+          "none": "Keine",
+          "starts": "Startfelder",
+          "stars": "Startfelder und Sterne"
+        },
+        "captureBonus": "Nach dem Schlagen noch einmal",
+        "homeBonus": "Noch einmal, wenn eine Figur ins Ziel kommt",
+        "jumpHome": "In der Zielreihe überspringen",
+        "end": "Das Spiel endet",
+        "endValues": {
+          "first": "wenn der Erste im Ziel ist",
+          "all": "wenn alle Plätze vergeben sind"
+        }
+      },
+      "ladders": {
+        "board": "Brett",
+        "boardValues": {
+          "classic": "Das des Spiels",
+          "dealt": "Neu verteilt"
+        },
+        "finish": "Ankommen auf 100",
+        "finishValues": {
+          "bounce": "Genau, sonst zurückprallen",
+          "exact": "Genau, sonst stehen bleiben",
+          "over": "Jeder Wurf reicht"
+        },
+        "sixAgain": "Nach einer Sechs noch einmal"
+      },
+      "bunny": {
+        "bunnies": "Hasen je Spieler",
+        "burrows": "Gleichzeitig offene Löcher",
+        "deck": "Karten",
+        "deckValues": {
+          "normal": "Normal",
+          "wild": "Mehr Maulwürfe"
+        }
+      },
+      "resort": {
+        "start": "Startgeld",
+        "salary": "Lohn bei Start",
+        "salaryValues": {
+          "0": "Keiner"
+        },
+        "permit": "Baugenehmigungen",
+        "permitValues": {
+          "die": "Nach Genehmigungswürfel",
+          "always": "Immer erteilt"
+        },
+        "rounds": "Runden",
+        "roundsValues": {
+          "0": "Bis einer übrig ist"
+        }
+      },
+      "estate": {
+        "start": "Startgeld",
+        "salary": "Lohn bei Start",
+        "doubleSet": "Eine ganze Farbe verdoppelt die Grundmiete",
+        "jackpot": "Strafen und Steuern in einen Topf",
+        "startDouble": "Doppelter Lohn, wenn man auf Start landet",
+        "rounds": "Runden",
+        "roundsValues": {
+          "0": "Bis einer übrig ist"
+        }
+      },
+      "life": {
+        "cash": "Startgeld",
+        "cashValues": {
+          "10": "10k",
+          "20": "20k",
+          "50": "50k"
+        },
+        "retireBonus": "Bonus für frühe Rente",
+        "paydayBonus": "Ein halbes Gehalt extra, wenn man auf einem Zahltag landet"
+      },
       "blackjack": {
         "decks": "Decks im Schlitten",
         "soft17": "Geber bei Soft 17",
@@ -1405,6 +1498,52 @@
     "stackOn": "Letzte Züge gestapelt",
     "stackOff": "Nur die oberste Karte",
     "presets": {
+      "ludo": {
+        "german": {
+          "name": "Deutsch",
+          "text": "Kreuz mit 40, dreimal würfeln, Startfeld räumen, Schlagzwang"
+        },
+        "maltese": {
+          "name": "Maltesisch",
+          "text": "Ludo-Brett, Sperren, sichere Startfelder, Schlagen würfelt noch mal, dritte Sechs verfällt"
+        },
+        "classic": {
+          "name": "Britische Schachtel",
+          "text": "Sperren, sichere Sterne, Extrawurf fürs Schlagen und fürs Ankommen"
+        },
+        "quick": {
+          "name": "Schnell",
+          "text": "Eine Figur steht schon draußen, auch die Eins bringt raus"
+        }
+      },
+      "estate": {
+        "classic": {
+          "name": "Klassisch",
+          "text": "Bis einer übrig ist"
+        },
+        "jackpot": {
+          "name": "Jackpot",
+          "text": "Strafen in den Topf, doppelter Lohn auf Start"
+        },
+        "short": {
+          "name": "Kurz",
+          "text": "1000 zum Start, 20 Runden"
+        }
+      },
+      "resort": {
+        "classic": {
+          "name": "Klassisch",
+          "text": "30 Runden, nach Genehmigungswürfel"
+        },
+        "builders": {
+          "name": "Bauherren",
+          "text": "Genehmigung immer, 16000 zum Start"
+        },
+        "long": {
+          "name": "Lang",
+          "text": "Bis einer übrig ist"
+        }
+      },
       "colormatch": {
         "pieper": {
           "name": "Pieper-Regeln",
@@ -5466,6 +5605,9 @@
       "hard": "Feinde sind zäher und stärker, kommen öfter und geben etwas weniger Erfahrung."
     },
     "places": {
+      "skyreach": "Himmelsgrat",
+      "galeTower": "Der Windturm",
+      "galeTop": "Die Turmkrone",
       "dunmere": "Dunmeer",
       "spire": "Der Glasturm",
       "spireTop": "Die Turmspitze",
@@ -5479,6 +5621,8 @@
       "crown": "Die Krone"
     },
     "names": {
+      "oriel": "Oriel",
+      "roc": "Sturmroch",
       "ama": "Ama",
       "tobi": "Tobi",
       "carrier": "Wasserträger",
@@ -5515,6 +5659,8 @@
       "warden": "Glutwächter"
     },
     "goal": {
+      "skyreach": "Geh mit Kestrel nach Norden zum Himmelsgrat: Der Pass über Hollin ist zugeschneit, aber ihr Windstoß kann ihn freiblasen.",
+      "galeTower": "Steig auf den Windturm über dem Himmelsgrat und finde, was sich von der tobenden Quelle nährt.",
       "dunmere": "Ein Bann aus Glaslicht verschließt die Krone. Saffras Heimat Dunmeer liegt westlich davon in der Öde: frag sie danach.",
       "spire": "Steig in den Glasturm südlich von Dunmeer und zerbrich die Quelle von Ilvanes Bann.",
       "brann": "Am Schrein stimmt etwas nicht. Finde Brann.",
@@ -5541,6 +5687,7 @@
     "shelf1": "„Über die vier Quellen“, steht auf dem Rücken. Die Seiten sind fast leer.",
     "shelf2": "Rechnungsbücher, Briefe und eine gepresste Blume dazwischen.",
     "gateShut": "Ein Tor aus altem Eisen. Etwas anderswo muss es öffnen.",
+    "galeCalmed": "Die Windquelle ist wieder ruhig. Kestrel hat ihr Lied gehört.",
     "wardBlock": "Eine Wand aus summendem Glaslicht versperrt die Treppe. Keine Kunst bewegt sie.",
     "wardFallen": "Ilvanes Bann über der Krone ist gebrochen.",
     "pillarHint": "Eine gemeißelte Steinsäule. Mit Rücken (B), ihr zugewandt, schiebst du sie von dir weg.",
@@ -5571,6 +5718,10 @@
     "gateToken": "Saffras Zeichen des Glutentors erhalten.",
     "saffraAlly": "Saffra kämpft an eurer Seite.",
     "lines": {
+      "sky1": "Der Wind hat nicht aufgehört, seit der Turm sein Siegel verlor. Kein einziges Mal. Nicht für einen Atemzug.",
+      "sky2": "Oriel hat ihn vierzig Jahre lang still gehalten. Jetzt kann sie kaum noch stehen.",
+      "sky3": "Auf dem Turm sitzt ein Riesenvogel! Mama sagt, er frisst Stürme. Ich will ihn sehen!",
+      "sky4": "In der Nacht kamen Männer in Rot mit einem Gelehrten. Sie haben etwas aus dem Turm gezogen, und der Himmel wurde verrückt.",
       "corvinD1": "Schau mich nicht so an. Ich heile.",
       "corvinD2": "Der Turm im Süden war seine Werkstatt. Dort schleift er das Licht, bis es schneidet.",
       "ama1": "Saffra ist die Tochter meiner Schwester. Sie ging, um uns zu retten, und kam beschämt zurück. Sei gut zu ihr.",
@@ -5600,6 +5751,11 @@
       "corvinWaits": "…"
     },
     "thoughts": {
+      "oriel": "(Sie ist zurück. Mein kleiner Vogel ist zurück. Wein nicht vor ihr, alte Frau.)",
+      "skyWoman": "(Wenn der Wind noch ein Dach nimmt, gehen wir. Aber wohin denn?)",
+      "skyBoy": "(Kestrel kann Gedanken hören. Hört sie den hier? Hallo!)",
+      "skyMan": "(Ich hätte sie aufhalten sollen. Stattdessen hab ich mich im Holzschuppen versteckt.)",
+      "skyMerchant": "(Windspiele verkauft man nicht im Sturm. Kräuter schon.)",
       "corvin": "(Wenn ich noch stehen kann, kann ich noch helfen. Morgen. Vielleicht.)",
       "ama": "(Lass sie die sein, die den Regen zurückbringen. Bitte.)",
       "tobi": "(Wenn ich groß bin und Künste kann, lasse ich jeden Tag regnen.)",
@@ -5625,6 +5781,33 @@
       "crownMerchant": "(Selbst am Ende der Welt braucht jemand Tränke.)"
     },
     "story": {
+      "thorn11": "Bevor wir nach Salzmeer gehen … meine Großmutter Oriel hütet den Windturm am Himmelsgrat. Als er fiel, bin ich gerannt. Ich muss wissen, ob sie lebt.",
+      "thorn12": "Dann zuerst nach Norden. Der Pass über Hollin – wenn er zugeschneit ist, bläst dein Windstoß ihn frei.",
+      "skyA1": "Die Windspiele … hört sie euch an. Früher haben sie gesungen. Jetzt schreien sie.",
+      "skyA2": "Ein ganzes Dorf, das sich in den Wind stemmt. Wo ist deine Großmutter?",
+      "skyA3": "Ihr Haus steht am Westweg. Kommt!",
+      "oriel1": "Großmutter!",
+      "oriel2": "Kestrel. Du bist heimgekommen und hast Freunde mitgebracht. Gut. Ich schaffe diese Treppen nicht mehr.",
+      "oriel3": "Als sie das Siegel herausrissen, wurde die Windquelle nicht befreit. Sie wurde wild, wie eine Stimme ohne Lied, dem sie folgen kann.",
+      "oriel4": "Ihr Sturm lockt Dinge an. Etwas nistet jetzt auf dem Turm und nährt sich davon, und die Quelle wird jeden Tag wilder.",
+      "oriel5": "Dann vertreiben wir es.",
+      "oriel6": "Vertreiben, ja. Dann muss jemand der Quelle zuhören und ihr ihr Lied zurückgeben. Ein Siegel hat diese Arbeit nur versteckt.",
+      "oriel7": "Dieser Jemand bist du, Kestrel. Du hast dein Leben lang allem zugehört.",
+      "oriel8": "Ich habe das Lied nie gelernt.",
+      "oriel9": "Niemand lernt es. Man hört es und summt es zurück. Geht. Die Turmtreppe ist oben im Dorf.",
+      "orielWait": "Die Treppe ist oben im Dorf. Pass auf die Strömungen im Turm auf – sie tragen dich, ob du willst oder nicht.",
+      "orielAfter1": "Du hast es gesungen. Ich habe gespürt, wie der Wind sich dreht. Vierzig Jahre habe ich die Quelle still gehalten, und du hast einfach … mit ihr gesungen.",
+      "orielAfter2": "Der Dieb trug Gelehrtengrau und einen Ring aus weißem Glas. Er hob nie die Stimme. Die in Rot haben gezogen.",
+      "orielAfter3": "Sie gingen nach Süden, ans Meer. In Salzmeer liegt die Gezeitenquelle. Geh, kleiner Vogel.",
+      "orielAfter4": "Ich komme zurück. Mit allen vier Quellen singend.",
+      "tower1": "Der ganze Turm ist ein einziger Atemzug. Spürt ihr das? Die Strömungen tragen uns – wohin sie wollen.",
+      "tower2": "Wunderbar. Ein Turm, der einen herumwirft.",
+      "roc1": "Da! Auf der Quelle – er trinkt den Sturm!",
+      "roc2": "Der Roch zerreißt in Böen und ist fort. Über der Quelle heult der Wind noch, lauter als zuvor.",
+      "roc3": "Sie ist nicht wütend. Sie hat sich verirrt. Lasst mich … lasst mich zuhören.",
+      "roc4": "Kestrel hört zu und summt zurück, was sie hört. Ton für Ton findet der Wind seinen Weg und wird still.",
+      "roc5": "Das warst du. Nur durch Zuhören.",
+      "roc6": "Sie hat die ganze Zeit gesungen. Nur hat niemand mitgesungen.",
       "home1": "Ihr habt mich gefunden. Das ist Dunmeer – oder was die Dürre davon übrig ließ.",
       "home2": "Das Glas an der Krone ist Ilvanes Bann. Er hat ihn im Glasturm gemacht, südlich von hier, wo er wohnte, während er mich „lehrte“.",
       "home3": "Dort wird Licht durch ein großes Prisma gebrochen. Zerbrecht das Prisma, dann bricht auch der Bann.",
@@ -5926,6 +6109,7 @@
       }
     },
     "wisps": {
+      "pinion": { "name": "Schwinge", "text": "Wind. Ruht: Tempo und Angriff steigen. Losgelassen: ein Windstoß auf einen Feind, der ihn oft betäubt." },
       "mirage": { "name": "Trugbild", "text": "Wind. Ruht: Tempo und Abwehr steigen. Losgelassen: ein Flimmern trifft alle Feinde und schwächt ihren Angriff." },
       "pebble": {
         "name": "Kiesel",
@@ -5994,6 +6178,12 @@
       "tide": "Gezeiten"
     },
     "foes": {
+      "frostWolf": "Frostwolf",
+      "galeHarpy": "Sturmharpyie",
+      "rimeImp": "Reifkobold",
+      "stormSprite": "Sturmgeist",
+      "unsealerScout": "Entsiegler-Späher",
+      "tempestRoc": "Sturmroch",
       "dustShade": "Staubschatten",
       "brassGolem": "Messinggolem",
       "mirrorAdept": "Spiegeladept",
@@ -6086,6 +6276,7 @@
       "agi": "Tem"
     },
     "shop": {
+      "skyreach": "Der Ladentisch des Glockenmachers",
       "dunmere": "Dunmeers letzter Stand",
       "hollin": "Hollins Laden",
       "forge": "Halds Schmiede",
@@ -6449,6 +6640,406 @@
       "easy": "Breite Lücken, langsamer.",
       "medium": "Schmalere Lücken, schneller.",
       "hard": "Schmale Lücken, schnell, dichter hintereinander."
+    }
+  },
+  "ludo": {
+    "name": "Ludo",
+    "description": "Bring deine vier Figuren einmal rundherum ins Ziel und schick die anderen zurück ins Haus. Mit deutschen und maltesischen Regeln.",
+    "guide": {
+      "goal": "Bring als Erster alle vier Figuren ins Ziel.",
+      "how": "Würfle und zieh eine Figur. Eine Sechs bringt eine Figur aus dem Haus auf dein Startfeld, und du würfelst noch einmal. Wer auf eine fremde Figur zieht, schlägt sie zurück in ihr Haus. Einmal rundherum, dann in deine Zielreihe. Die Regeln sind in jeder Familie anders: Wähle bei den Regeln Deutsch, Maltesisch, die britische Schachtel oder Schnell, oder stell jede Regel selbst ein. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots ziehen oft irgendeine Figur.",
+      "medium": "Die Bots schlagen, kommen raus und halten sich ab und zu aus der Reichweite.",
+      "hard": "Die Bots wägen jeden Zug nach Gefahr und Sicherheit ab."
+    },
+    "pick": "Tippe eine Figur an.",
+    "going": "Zieht …",
+    "tries": "Versuch {n} von 3 für eine Sechs",
+    "roll": "Würfle.",
+    "rollButton": "Würfeln",
+    "home": "{count} im Ziel",
+    "board": "Ludo-Brett",
+    "movePiece": "Figur {n} ziehen",
+    "events": {
+      "captured": "{who} schlägt {target} zurück ins Haus!",
+      "entered": "{who} kommt raus",
+      "home": "{who} ist im Ziel – Platz {place}",
+      "noMove": "{who} würfelt {die}, kein Zug",
+      "threeSixes": "{who} würfelt die dritte Sechs – Zug vorbei"
+    }
+  },
+  "ladders": {
+    "name": "Leiterspiel",
+    "description": "Würfeln und klettern: Leitern bringen dich hoch, Schlangen wieder runter. Wer zuerst auf 100 ist, gewinnt.",
+    "guide": {
+      "goal": "Erreiche als Erster Feld 100.",
+      "how": "Der Reihe nach würfelt jeder und zieht weiter. Wer am Fuß einer Leiter landet, klettert bis zu ihrem Ende; wer auf dem Kopf einer Schlange landet, rutscht bis zu ihrem Schwanz hinunter. Wie Feld 100 erreicht werden muss, ob eine Sechs noch einmal würfelt und ob das Brett neu verteilt wird, sind Regeln zur Wahl. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Nur die Würfel entscheiden: Die Bots würfeln bloß.",
+      "medium": "Nur die Würfel entscheiden: Die Bots würfeln bloß.",
+      "hard": "Nur die Würfel entscheiden: Die Bots würfeln bloß."
+    },
+    "board": "Leiterspielbrett",
+    "events": {
+      "ladder": "{who} klettert von {from} auf {to}!",
+      "snake": "{who} rutscht von {from} auf {to}",
+      "won": "{who} erreicht die 100!"
+    }
+  },
+  "bunny": {
+    "name": "Hoppelhügel",
+    "description": "Lass deine Hasen den Hügel hinauf zum Kleeblatt hoppeln – während ein Maulwurf unter ihren Füßen Löcher öffnet.",
+    "guide": {
+      "goal": "Bring als Erster einen Hasen auf das Kleeblatt oben.",
+      "how": "Wenn du dran bist, deckst du eine Karte auf. Eine, zwei oder drei Pfoten: Lass einen deiner Hasen so viele Steine den Weg hinauf hoppeln – einen neuen von der Wiese oder einen, der schon unterwegs ist; Steine mit einem Hasen zählen nicht mit. Der Maulwurf: Er gräbt zu einem anderen Loch und öffnet es. Ein Hase, der dort steht, purzelt hinein und ist aus dem Spiel, ebenso einer, der auf ein offenes Loch hoppelt. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots lassen irgendeinen Hasen hoppeln.",
+      "medium": "Die Bots meiden Löcher und gehen nach oben, wenn sie können.",
+      "hard": "Die Bots lassen auch einen zweiten Hasen nachkommen."
+    },
+    "mole": "Der Maulwurf gräbt weiter",
+    "hops": "{count} Hopser | {count} Hopser",
+    "pick": "Tippe einen Hasen an.",
+    "draw": "Deck eine Karte auf.",
+    "drawButton": "Karte",
+    "left": "Noch {count} Hase | Noch {count} Hasen",
+    "board": "Hoppelhügel",
+    "hopBunny": "Hase {n} hoppeln lassen",
+    "events": {
+      "mole": "{who} deckt den Maulwurf auf",
+      "fell": "Ein Hase von {target} purzelt ins Loch!",
+      "top": "{who} erreicht das Kleeblatt!"
+    }
+  },
+  "resort": {
+    "name": "Hotelmeile",
+    "description": "Kauf Grundstücke an der Straße, bau mit Genehmigung Hotels, setz Eingänge – und kassier deine Gäste pro Nacht ab.",
+    "guide": {
+      "goal": "Bleib als Letzter übrig oder sei der Reichste, wenn die Runden um sind.",
+      "how": "Würfle mit zwei Würfeln und fahr rundherum. Hältst du neben einem freien Grundstück, darfst du es kaufen. Neben deinem eigenen beantragst du eine Baugenehmigung für so viele Gebäude, wie du willst: Der Genehmigungswürfel sagt ja, nein, halber Preis oder doppelt. Gäste bringen erst die Eingänge: Du kaufst sie an deinem Grundstück oder bei der Bank (das Tor schenkt dir einen). Wer an einem fremden Eingang hält, bleibt so viele Nächte, wie ein Würfel zeigt, und zahlt jede – je mehr Gebäude, desto teurer. Das Rathaus lässt dich an jedem deiner Grundstücke bauen. Wer nicht zahlen kann, verkauft Grundstücke zum halben Preis an die Bank; bleibt nichts, ist er raus. Tippe ein Grundstück an, um seine Preise zu sehen. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots halten viel Geld zurück.",
+      "medium": "Die Bots bauen mit Rücklage.",
+      "hard": "Die Bots kaufen und bauen mutig."
+    },
+    "board": "Hotelmeile",
+    "forSale": "{lot} ist zu haben: {price}",
+    "gateHint": "Tippe ein leuchtendes Straßenfeld für einen Gratis-Eingang an.",
+    "doorHint": "Tippe ein leuchtendes Straßenfeld an, um einen Eingang zu kaufen, oder beende den Zug.",
+    "buildHint": "Beantrage eine Baugenehmigung oder kauf Eingänge auf den leuchtenden Feldern.",
+    "round": "Runde {round} von {total}",
+    "land": "Grund {amount}",
+    "doorPrice": "Eingang {amount}",
+    "stage": {
+      "main": "Haupthaus",
+      "wing": "Flügel",
+      "pool": "Pool & Garten"
+    },
+    "free": "Zu verkaufen",
+    "stages": "{count} Gebäude | {count} Gebäude",
+    "ask": "Genehmigung beantragen ({amount})",
+    "lots": {
+      "0": "Leuchtturm",
+      "1": "Tannenhof",
+      "2": "Korallenbucht",
+      "3": "Alte Mühle",
+      "4": "Wüstenrose",
+      "5": "Hafenblick",
+      "6": "Himmelsturm",
+      "7": "Palastgarten"
+    },
+    "events": {
+      "stay": "{who} bleibt {nights} Nächte bei {target}: {amount}",
+      "built": "{who} baut für {amount}",
+      "refused": "{who} bekommt keine Genehmigung",
+      "bought": "{who} kauft ein Grundstück",
+      "door": "{who} setzt einen Eingang",
+      "sold": "{who} verkauft ein Grundstück an die Bank",
+      "broke": "{who} ist pleite",
+      "wage": "{who} kassiert {amount}"
+    },
+    "errors": {
+      "cash": "Nicht genug Geld."
+    }
+  },
+  "estate": {
+    "name": "Immobilienhai",
+    "description": "Kauf Straßen, bau Häuser und Türme, handle – und kassier Miete, bis die anderen pleite sind.",
+    "guide": {
+      "goal": "Sei der Letzte mit Geld oder der Reichste, wenn die Runden um sind.",
+      "how": "Würfle mit zwei Würfeln und zieh rundherum. Kauf die Straßen, Bahnhöfe und Werke, auf denen du landest; wer auf fremdem Besitz landet, zahlt Miete. Eine ganze Farbe verdoppelt die Miete der unbebauten Straßen und erlaubt Häuser, gleichmäßig verteilt, bis zum Turm. Wer über Start zieht, bekommt Lohn. Glücks- und Briefkastenkarten helfen oder schaden; drei Pasch hintereinander oder der Polizist schicken dich ins Kittchen – zahl, nimm eine Karte oder würfle einen Pasch, um rauszukommen. Tippe ein Feld an für seine Besitzurkunde: Dort baust, verkaufst, belastest und löst du aus. Handeln mit 🤝. Wer nicht zahlen kann, verkauft Häuser und nimmt Hypotheken auf; bleibt nichts, ist er raus. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots lassen manche Straße liegen und halten Geld zurück.",
+      "medium": "Die Bots kaufen vernünftig und handeln, um Farben voll zu machen.",
+      "hard": "Die Bots kaufen fast alles und bauen früh."
+    },
+    "tradeWaiting": "Warte auf die Antwort von {name} …",
+    "locked": "Im Kittchen – Wurf {n} von 3: Ein Pasch befreit dich.",
+    "forSale": "{name} für {price}?",
+    "doubles": "Pasch – noch mal würfeln!",
+    "endHint": "Bau, handle oder beende den Zug.",
+    "rentRows": {
+      "0": "Miete",
+      "1": "Mit 1 Haus",
+      "2": "Mit 2 Häusern",
+      "3": "Mit 3 Häusern",
+      "4": "Mit 4 Häusern",
+      "5": "Mit einem Turm"
+    },
+    "stations": "{count} Bahnhof | {count} Bahnhöfe",
+    "oneWorks": "Ein Werk",
+    "bothWorks": "Beide Werke",
+    "about": {
+      "start": "Zieh hier vorbei und kassier deinen Lohn.",
+      "tax": "Zahl die angegebene Steuer.",
+      "fortune": "Zieh eine Glückskarte.",
+      "mailbox": "Zieh eine Briefkastenkarte.",
+      "lockup": "Nur zu Besuch – oder eingesperrt: Zahl {fine}, nimm eine Karte oder würfle einen Pasch, um rauszukommen.",
+      "parking": "Eine Pause am Brunnen.",
+      "cop": "Ab ins Kittchen."
+    },
+    "houseCost": "Ein Haus kostet {amount}",
+    "ownedBy": "Gehört {name}",
+    "price": "Preis {amount}",
+    "mortgagedTag": "belastet",
+    "rentNow": "Miete jetzt {amount}",
+    "sell": "Verkaufen",
+    "mortgage": "Belasten +{amount}",
+    "redeem": "Auslösen −{amount}",
+    "decks": {
+      "fortune": "Glück",
+      "mailbox": "Briefkasten"
+    },
+    "pot": "Topf {amount}",
+    "buy": "Kaufen für {amount}",
+    "decline": "Nicht kaufen",
+    "payFine": "{amount} zahlen",
+    "useCard": "Karte nutzen",
+    "endTurn": "Zug beenden",
+    "trade": "Handeln",
+    "withdraw": "Angebot zurückziehen",
+    "tapHint": "Tippe ein Feld an für seine Urkunde.",
+    "offerFrom": "{name} bietet einen Handel an",
+    "youGet": "Du bekommst",
+    "youGive": "Du gibst",
+    "refuse": "Ablehnen",
+    "accept": "Annehmen",
+    "offer": "Anbieten",
+    "squares": {
+      "0": "Start",
+      "1": "Fährgasse",
+      "2": "Briefkasten",
+      "3": "Ziegelweg",
+      "4": "Stadtsteuer",
+      "5": "Hafenbahnhof",
+      "6": "Obstgarten",
+      "7": "Glück",
+      "8": "Webergasse",
+      "9": "Laternenweg",
+      "10": "Kittchen",
+      "11": "Mühlenufer",
+      "12": "Kraftwerk",
+      "13": "Kapellenberg",
+      "14": "Böttcherhof",
+      "15": "Hauptbahnhof",
+      "16": "Lindenallee",
+      "17": "Briefkasten",
+      "18": "Markttor",
+      "19": "Gerberstraße",
+      "20": "Brunnenplatz",
+      "21": "Hafenkai",
+      "22": "Glück",
+      "23": "Uhrturmplatz",
+      "24": "Brunnenzeile",
+      "25": "Flussbahnhof",
+      "26": "Rosenterrasse",
+      "27": "Galerieweg",
+      "28": "Wasserturm",
+      "29": "Sternwartenhöhe",
+      "30": "Polizist",
+      "31": "Am Stadtpark",
+      "32": "Kronenring",
+      "33": "Briefkasten",
+      "34": "Glockenfeldallee",
+      "35": "Flughafenbahn",
+      "36": "Glück",
+      "37": "Klippengärten",
+      "38": "Luxussteuer",
+      "39": "Gipfelpark"
+    },
+    "cards": {
+      "fortune": {
+        "0": "Rückenwind trägt dich auf Start.",
+        "1": "Straßenfest in der Brunnenzeile – geh dorthin.",
+        "2": "Dein Rad bringt dich zum Mühlenufer.",
+        "3": "Picknick im Gipfelpark – geh dorthin.",
+        "4": "Nimm den nächsten Zug: Geh zum nächsten Bahnhof und zahl seinem Besitzer das Doppelte.",
+        "5": "Zug verpasst! Eil zum nächsten Bahnhof und zahl seinem Besitzer das Doppelte.",
+        "6": "Deine Aktien laufen gut: kassier 50.",
+        "7": "Ein Freund auf der Wache: Verlass das Kittchen umsonst. Behalte die Karte, bis du sie nutzt.",
+        "8": "Schlüssel vergessen – geh drei Felder zurück.",
+        "9": "Zu schnell gefahren: direkt ins Kittchen, ohne Lohn unterwegs.",
+        "10": "Sturmschaden: Zahl 25 je Haus und 100 je Turm.",
+        "11": "Dein Rad wird abgeschleppt: Zahl 15.",
+        "12": "Ausflug vom Hafenbahnhof – geh dorthin.",
+        "13": "Du gibst ein Fest für die ganze Straße: Zahl jedem Mitspieler 50.",
+        "14": "Dein alter Sparbrief wird fällig: kassier 150.",
+        "15": "Du gewinnst das Stadtquiz: kassier 100."
+      },
+      "mailbox": {
+        "0": "Eine Postkarte vom Start: Geh dorthin.",
+        "1": "Ein vergessenes Konto taucht auf: kassier 200.",
+        "2": "Zahnarzt: Zahl 50.",
+        "3": "Flohmarktverkauf: kassier 50.",
+        "4": "Ein Brief vom guten Anwalt: Verlass das Kittchen umsonst. Behalte die Karte, bis du sie nutzt.",
+        "5": "Eine Vorladung vom Gericht: direkt ins Kittchen, ohne Lohn.",
+        "6": "Dein Sparschwein ist voll: kassier 100.",
+        "7": "Die Stadt erstattet eine Gebühr: kassier 20.",
+        "8": "Einweihungsfeier: Jeder Mitspieler schenkt dir 10.",
+        "9": "Eine Tante denkt an dich: kassier 100.",
+        "10": "Tierarzt für die Katze: Zahl 100.",
+        "11": "Musikstunden: Zahl 50.",
+        "12": "Du reparierst das Dach der Nachbarn: kassier 25.",
+        "13": "Der Schornsteinfeger kommt: Zahl 40 je Haus und 115 je Turm.",
+        "14": "Geld in einer alten Jacke: kassier 10.",
+        "15": "Dein Garten gewinnt einen Preis: kassier 100."
+      }
+    },
+    "events": {
+      "broke": "{who} ist pleite",
+      "lockup": "{who} muss ins Kittchen",
+      "wage": "{who} kassiert {amount}",
+      "card": "{who} zieht eine Karte",
+      "rent": "{who} zahlt {target} {amount} Miete",
+      "tax": "{who} zahlt {amount} Steuer",
+      "jackpot": "{who} räumt den Topf ab: {amount}",
+      "free": "{who} kommt aus dem Kittchen",
+      "bought": "{who} kauft für {amount}",
+      "built": "{who} baut",
+      "mortgaged": "{who} nimmt eine Hypothek auf",
+      "refused": "{who} lehnt das Angebot von {target} ab",
+      "traded": "{who} handelt mit {target}",
+      "offer": "{who} bietet {target} einen Handel an"
+    },
+    "errors": {
+      "tradeOpen": "Ein Handel wartet noch auf Antwort.",
+      "cash": "Nicht genug Geld."
+    }
+  },
+  "life": {
+    "name": "Lebensweg",
+    "description": "Dreh am Rad und fahr den Weg eines Lebens: Beruf oder Studium, Hochzeit, Kinder, Häuser – und geh als Reichster in Rente.",
+    "guide": {
+      "goal": "Geh mit dem meisten Geld in Rente.",
+      "how": "Dreh das Rad (1 bis 10) und fahr weiter. Zuerst wählst du: gleich arbeiten oder auf Kredit studieren für bessere Berufe. Zahltage zahlen dein Gehalt, sooft du an ihnen vorbeikommst. Alle halten bei der Hochzeit (die anderen bringen Geschenke), bei Häusern zum Kauf und wo sich der Weg in einen ruhigen Familienweg und einen riskanten Unternehmerweg teilt. Unterwegs kommen Kinder, Gehaltserhöhungen, Rechnungen, Geldsegen, Steuern, Klagen und die Chance auf einen neuen Beruf. Fehlt Geld, nimmst du Kredite über 20k auf, am Ende mit 25k zurückgezahlt. Am Ende gehst du in Rente: Wer zuerst ankommt, bekommt den größten Bonus, Häuser werden verkauft, für was das Rad sagt, und jedes Kind bringt 20k. Beträge in Tausend. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "easy": "Die Bots wählen Berufe und Wege zufällig.",
+      "medium": "Die Bots nehmen den besten Beruf und kaufen, was sie bezahlen können.",
+      "hard": "Die Bots studieren meistens und nehmen den Unternehmerweg, wenn sie zurückliegen."
+    },
+    "board": "Lebensweg",
+    "spinButton": "Drehen",
+    "salary": "Gehalt {amount}",
+    "keep": "Beruf behalten",
+    "skip": "Kein Haus",
+    "loanHint": "Zu wenig Geld? Kredite über 20k werden für dich aufgenommen.",
+    "routes": {
+      "career": "💼 Gleich arbeiten",
+      "college": "🎓 Studium",
+      "family": "🏡 Familienweg",
+      "venture": "🚀 Unternehmerweg"
+    },
+    "steps": {
+      "route": "Wähl deinen Weg.",
+      "spin": "Dreh das Rad.",
+      "career": "Wähl einen Beruf.",
+      "house": "Ein Haus kaufen?",
+      "sue": "Verklag jemanden auf 15k."
+    },
+    "kinds": {
+      "start": "Start",
+      "payday": "Zahltag",
+      "baby": "Ein Baby!",
+      "twins": "Zwillinge!",
+      "house": "Haus zu verkaufen",
+      "wedding": "Hochzeit",
+      "graduate": "Abschluss",
+      "job": "Arbeit suchen",
+      "spin": "Dreh und gewinn: 8–10 bringt 30k, 1–2 kostet 10k",
+      "sue": "Klage",
+      "raise": "Gehaltserhöhung",
+      "tax": "Steuern",
+      "change": "Beruf wechseln?",
+      "retire": "Rente",
+      "tuition": "Studiengebühren: 40k"
+    },
+    "money": {
+      "car": "Autopanne",
+      "tips": "Trinkgeld",
+      "rent": "Miete",
+      "prize": "Ein Preis",
+      "phone": "Ein neues Handy",
+      "books": "Bücher",
+      "party": "Eine Party",
+      "intern": "Praktikum",
+      "grant": "Ein Stipendium",
+      "trip": "Studienreise",
+      "honeymoon": "Flitterwochen",
+      "roof": "Ein neues Dach",
+      "invention": "Deine Erfindung verkauft sich",
+      "vet": "Tierarztrechnung",
+      "school": "Schulsachen",
+      "garage": "Garagenflohmarkt",
+      "pet": "Ein Haustier",
+      "bake": "Kuchenbasar",
+      "braces": "Zahnspange",
+      "startup": "Du gründest ein Start-up",
+      "investor": "Ein Investor steigt ein",
+      "crash": "Börsencrash",
+      "deal": "Ein großer Auftrag",
+      "lawyer": "Anwälte",
+      "holiday": "Urlaub",
+      "heirloom": "Ein Erbstück",
+      "stocks": "Aktien steigen",
+      "medical": "Arztrechnungen",
+      "book": "Dein Buch verkauft sich",
+      "boat": "Ein Boot"
+    },
+    "careers": {
+      "doctor": "Ärztin/Arzt",
+      "lawyer": "Anwalt/Anwältin",
+      "engineer": "Ingenieur/in",
+      "architect": "Architekt/in",
+      "vet": "Tierarzt/-ärztin",
+      "teacher": "Lehrer/in",
+      "pilot": "Pilot/in",
+      "athlete": "Sportler/in",
+      "police": "Polizist/in",
+      "mechanic": "Mechaniker/in",
+      "sales": "Verkäufer/in",
+      "chef": "Koch/Köchin",
+      "farmer": "Landwirt/in",
+      "artist": "Künstler/in"
+    },
+    "houses": {
+      "cabin": "Hütte",
+      "flat": "Wohnung",
+      "farmhouse": "Bauernhaus",
+      "townhouse": "Reihenhaus",
+      "cottage": "Landhaus",
+      "loft": "Loft",
+      "beach": "Strandhaus",
+      "villa": "Villa"
+    },
+    "events": {
+      "money": "{who}: {amount}k",
+      "bonus": "{who} bekommt einen Zahltagsbonus von {amount}k",
+      "baby": "{who} bekommt ein Baby! | {who} bekommt Zwillinge!",
+      "raise": "{who} bekommt mehr Gehalt: {salary}k",
+      "tax": "{who} zahlt {amount}k Steuern",
+      "spinToWin": "{who} dreht {spin}: {amount}k",
+      "tuition": "{who} zahlt 40k Studiengebühren",
+      "wedding": "{who} heiratet! Geschenke: {amount}k",
+      "career": "{who} nimmt eine Stelle an: {salary}k",
+      "house": "{who} kauft ein Haus für {amount}k",
+      "retired": "{who} geht in Rente – Platz {place}, {amount}k",
+      "payday": "{who}: Zahltag +{amount}k",
+      "sued": "{who} verklagt {target}: {amount}k"
     }
   }
 }

@@ -141,6 +141,61 @@ export const SCENES: Record<string, readonly Cmd[]> = {
     { remove: 'kestrelTrapped' },
     { join: 'kestrel' },
     { say: ['kestrelArts'] },
+    { say: ['thorn11'], who: 'kestrel' },
+    { say: ['thorn12'], who: 'brann' },
+  ],
+
+  // ── Skyreach and the Gale Tower ──
+  skyArrive: [
+    { flag: 'skyArrive' },
+    { wait: 0.3 },
+    { say: ['skyA1'], who: 'kestrel' },
+    { say: ['skyA2'], who: 'brann' },
+    { say: ['skyA3'], who: 'kestrel' },
+  ],
+  oriel: [
+    {
+      if: 'skyreachDone',
+      then: [{ say: ['orielAfter1', 'orielAfter2', 'orielAfter3'], who: 'oriel' }, { say: ['orielAfter4'], who: 'kestrel' }, { flag: 'orielThanked' }],
+      else: [{
+        if: 'orielMet',
+        then: [{ say: ['orielWait'], who: 'oriel' }],
+        else: [
+          { bubble: '!', at: 'oriel' },
+          { say: ['oriel1'], who: 'kestrel' },
+          { say: ['oriel2', 'oriel3', 'oriel4'], who: 'oriel' },
+          { say: ['oriel5'], who: 'rowan' },
+          { say: ['oriel6', 'oriel7'], who: 'oriel' },
+          { say: ['oriel8'], who: 'kestrel' },
+          { say: ['oriel9'], who: 'oriel' },
+          { flag: 'orielMet' },
+        ],
+      }],
+    },
+  ],
+  towerEnter: [
+    { flag: 'towerEnter' },
+    { shake: 0.3 },
+    { say: ['tower1'], who: 'kestrel' },
+    { say: ['tower2'], who: 'brann' },
+  ],
+  rocFight: [
+    { shake: 0.8 },
+    { flash: 0.4 },
+    { say: ['roc1'], who: 'kestrel' },
+    { sound: 'boss' },
+    { battle: ['tempestRoc'], ground: 'peak' },
+    { flash: 1 },
+    { shake: 0.5 },
+    { say: ['roc2'] },
+    { say: ['roc3'], who: 'kestrel' },
+    { fx: 'heal', at: 'hero', color: '#c8b8ff' },
+    { wait: 0.6 },
+    { say: ['roc4'] },
+    { flag: 'skyreachDone' },
+    { notice: 'galeCalmed' },
+    { say: ['roc5'], who: 'rowan' },
+    { say: ['roc6'], who: 'kestrel' },
   ],
 
   // ── Saltmere ──

@@ -539,9 +539,10 @@ watch(touch, () => nextTick(screen.fit))
 const goal = computed(() => {
   void view.tick
   const g = game.value
-  const steps: [string, string][] = [['brann', 'brann'], ['sealSeen', 'sanctum'], ['sanctumDone', 'escape'], ['kestrel', 'wood'], ['mira', 'saltmere'], ['grottoDone', 'grotto'], ['cindralDone', 'cindral'], ['dunmereMet', 'dunmere'], ['wardDown', 'spire'], ['crownDone', 'crown']]
+  const steps: [string, string][] = [['brann', 'brann'], ['sealSeen', 'sanctum'], ['sanctumDone', 'escape'], ['kestrel', 'wood'], ...(has(g, 'mira') ? [] : [['skyreachDone', 'skyreach'] as [string, string]]), ['mira', 'saltmere'], ['grottoDone', 'grotto'], ['cindralDone', 'cindral'], ['dunmereMet', 'dunmere'], ['wardDown', 'spire'], ['crownDone', 'crown']]
   const next = steps.find(([flag]) => !has(g, flag))
   if (next?.[1] === 'saltmere' && (g.map.id === 'saltmere' || g.map.id === 'temple')) return tw('goal.miraTemple')
+  if (next?.[1] === 'skyreach' && has(g, 'orielMet')) return tw('goal.galeTower')
   return tw(`goal.${next ? next[1] : 'done'}`)
 })
 

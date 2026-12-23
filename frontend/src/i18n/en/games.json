@@ -810,6 +810,99 @@
       "cloud": "Cloud"
     },
     "options": {
+      "ludo": {
+        "board": "Board",
+        "boardValues": {
+          "cross": "Cross of 40 (German)",
+          "ludo": "Ludo board of 52"
+        },
+        "enter": "Out of the yard on",
+        "enterValues": {
+          "six": "a six",
+          "sixOne": "a six or a one"
+        },
+        "threeTries": "Three tries while all wait in the yard",
+        "sixAgain": "A six rolls again",
+        "threeSixes": "A third six ends the turn",
+        "startPiece": "One piece starts out",
+        "clearStart": "Bring out on a six, then clear the start square",
+        "mustCapture": "Taking is a must",
+        "blocks": "Two pieces make a block",
+        "safe": "Safe squares",
+        "safeValues": {
+          "none": "None",
+          "starts": "Start squares",
+          "stars": "Start squares and stars"
+        },
+        "captureBonus": "Roll again after taking",
+        "homeBonus": "Roll again when a piece gets home",
+        "jumpHome": "Jump over pieces in the home row",
+        "end": "The game ends",
+        "endValues": {
+          "first": "when the first is home",
+          "all": "when every place is decided"
+        }
+      },
+      "ladders": {
+        "board": "Board",
+        "boardValues": {
+          "classic": "The game's own",
+          "dealt": "Dealt anew"
+        },
+        "finish": "Reaching 100",
+        "finishValues": {
+          "bounce": "Exactly, bouncing back",
+          "exact": "Exactly, else stay",
+          "over": "Any roll will do"
+        },
+        "sixAgain": "A six rolls again"
+      },
+      "bunny": {
+        "bunnies": "Bunnies each",
+        "burrows": "Burrows open at once",
+        "deck": "Cards",
+        "deckValues": {
+          "normal": "Normal",
+          "wild": "More moles"
+        }
+      },
+      "resort": {
+        "start": "Starting money",
+        "salary": "Wage at Start",
+        "salaryValues": {
+          "0": "None"
+        },
+        "permit": "Building permits",
+        "permitValues": {
+          "die": "By the permit die",
+          "always": "Always granted"
+        },
+        "rounds": "Rounds",
+        "roundsValues": {
+          "0": "Until one is left"
+        }
+      },
+      "estate": {
+        "start": "Starting money",
+        "salary": "Wage at Start",
+        "doubleSet": "A whole colour doubles bare rents",
+        "jackpot": "Fines and taxes go into a pot",
+        "startDouble": "Double wage when landing on Start",
+        "rounds": "Rounds",
+        "roundsValues": {
+          "0": "Until one is left"
+        }
+      },
+      "life": {
+        "cash": "Starting money",
+        "cashValues": {
+          "10": "10k",
+          "20": "20k",
+          "50": "50k"
+        },
+        "retireBonus": "Bonus for retiring early",
+        "paydayBonus": "Half a salary more when landing on a payday"
+      },
       "blackjack": {
         "decks": "Decks in the shoe",
         "soft17": "Dealer on soft 17",
@@ -1405,6 +1498,52 @@
     "stackOn": "Last plays stacked",
     "stackOff": "Top card only",
     "presets": {
+      "ludo": {
+        "german": {
+          "name": "German",
+          "text": "Cross of 40, three tries, clear the start, taking a must"
+        },
+        "maltese": {
+          "name": "Maltese",
+          "text": "Ludo board, blocks, safe starts, a take rolls again, a third six forfeits"
+        },
+        "classic": {
+          "name": "British box",
+          "text": "Blocks, safe stars, extra rolls for taking and for getting home"
+        },
+        "quick": {
+          "name": "Quick",
+          "text": "A piece already out, ones bring pieces out too"
+        }
+      },
+      "estate": {
+        "classic": {
+          "name": "Classic",
+          "text": "Until one is left"
+        },
+        "jackpot": {
+          "name": "Jackpot",
+          "text": "Fines into a pot, double wage on Start"
+        },
+        "short": {
+          "name": "Short",
+          "text": "1000 to start, 20 rounds"
+        }
+      },
+      "resort": {
+        "classic": {
+          "name": "Classic",
+          "text": "30 rounds, by the permit die"
+        },
+        "builders": {
+          "name": "Builders",
+          "text": "Permits always granted, 16000 to start"
+        },
+        "long": {
+          "name": "Long",
+          "text": "Until one is left"
+        }
+      },
       "colormatch": {
         "pieper": {
           "name": "Pieper Rules",
@@ -5466,6 +5605,9 @@
       "hard": "Foes are tougher and stronger, meet you more often, and give a little less experience."
     },
     "places": {
+      "skyreach": "Skyreach",
+      "galeTower": "The Gale Tower",
+      "galeTop": "The Tower's Top",
       "dunmere": "Dunmere",
       "spire": "The Glass Spire",
       "spireTop": "The Spire's Top",
@@ -5479,6 +5621,8 @@
       "crown": "The Crown"
     },
     "names": {
+      "oriel": "Oriel",
+      "roc": "Tempest Roc",
       "ama": "Ama",
       "tobi": "Tobi",
       "carrier": "Water carrier",
@@ -5515,6 +5659,8 @@
       "warden": "Cinder Warden"
     },
     "goal": {
+      "skyreach": "Go north with Kestrel to Skyreach: the pass above Hollin is snowed shut, but her Gust can clear it.",
+      "galeTower": "Climb the Gale Tower above Skyreach and find what feeds on the raging Well.",
       "dunmere": "A ward of glass-light shuts the Crown. Saffra's home, Dunmere, lies west of it in the Waste: ask her about it.",
       "spire": "Climb the Glass Spire south of Dunmere and break the source of Ilvane's ward.",
       "brann": "Something is wrong at the shrine. Find Brann.",
@@ -5541,6 +5687,7 @@
     "shelf1": "\"On the Four Wells,\" says the spine. The pages are mostly blank.",
     "shelf2": "Ledgers, letters, and a dried flower pressed between them.",
     "gateShut": "A gate of old iron. Something elsewhere must open it.",
+    "galeCalmed": "The Gale Well is calm again. Kestrel heard its song.",
     "wardBlock": "A wall of humming glass-light bars the stair. It does not move for any art.",
     "wardFallen": "Ilvane's ward over the Crown is broken.",
     "pillarHint": "A carved stone pillar. Use Shift (B) facing it to move it away from you.",
@@ -5571,6 +5718,10 @@
     "gateToken": "Received Saffra's token of the Ember Gate.",
     "saffraAlly": "Saffra will fight beside you.",
     "lines": {
+      "sky1": "The wind hasn’t stopped since the tower lost its seal. Not once. Not for a breath.",
+      "sky2": "Oriel kept it quiet for forty years. Now she can barely stand.",
+      "sky3": "There’s a giant bird on the tower! Mum says it eats storms. I want to see it!",
+      "sky4": "Men in red came in the night with a scholar. They pulled something out of the tower and the sky went mad.",
       "corvinD1": "Don't look at me like that. I'm mending.",
       "corvinD2": "The Spire to the south was his workshop. He grinds the light there until it cuts.",
       "ama1": "Saffra is my sister’s girl. She left to save us and came back ashamed. Be kind to her.",
@@ -5600,6 +5751,11 @@
       "corvinWaits": "..."
     },
     "thoughts": {
+      "oriel": "(She came back. My little bird came back. Don’t cry in front of her, old woman.)",
+      "skyWoman": "(If the wind takes one more roof, we leave. Where would we even go?)",
+      "skyBoy": "(Kestrel can hear thoughts. Can she hear this one? Hello!)",
+      "skyMan": "(I should have stopped them. I hid in the woodshed instead.)",
+      "skyMerchant": "(Chimes don’t sell in a gale. Herbs do.)",
       "corvin": "(If I can still stand, I can still help. Tomorrow. Maybe.)",
       "ama": "(Let them be the ones who bring the rain back. Please.)",
       "tobi": "(If I grow up a wielder I’ll make it rain every day.)",
@@ -5625,6 +5781,33 @@
       "crownMerchant": "(Even at the end of the world, someone needs potions.)"
     },
     "story": {
+      "thorn11": "Before Saltmere… my grandmother Oriel keeps the Gale tower at Skyreach. When it fell, I ran. I have to know she’s alive.",
+      "thorn12": "Then north first. The pass above Hollin — if it’s snowed shut, your Gust can clear it.",
+      "skyA1": "The chimes… listen to them. They used to sing. Now they scream.",
+      "skyA2": "A whole village leaning into the wind. Where’s your grandmother?",
+      "skyA3": "Her house is by the west path. Come on!",
+      "oriel1": "Grandmother!",
+      "oriel2": "Kestrel. You came home, and you brought friends. Good. I can’t climb those stairs any more.",
+      "oriel3": "When they tore the seal out, the Gale Well wasn’t freed. It went wild, like a voice with no song to follow.",
+      "oriel4": "Its storm draws things. Something nests on the tower now and feeds on it, and the Well grows wilder every day.",
+      "oriel5": "Then we drive it off.",
+      "oriel6": "Drive it off, yes. Then someone must listen to the Well and give it back its song. A seal only ever hid that work.",
+      "oriel7": "That someone is you, Kestrel. You’ve listened to everything all your life.",
+      "oriel8": "I never learned the song.",
+      "oriel9": "Nobody learns it. You hear it, and hum it back. Go. The tower stair is at the top of the village.",
+      "orielWait": "The stair is at the top of the village. Mind the currents in the tower — they carry you whether you like it or not.",
+      "orielAfter1": "You sang it. I felt the wind turn. Forty years I held that Well still, and you simply… sang with it.",
+      "orielAfter2": "The thief wore scholar’s grey and a ring of white glass. He never raised his voice. The ones in red did the pulling.",
+      "orielAfter3": "They went south, to the sea. Saltmere has the Tide Well. Go, little bird.",
+      "orielAfter4": "I’ll come back. With all four Wells singing.",
+      "tower1": "The whole tower is one big breath. Feel it? The currents will carry us — wherever they like.",
+      "tower2": "Wonderful. A tower that throws you about.",
+      "roc1": "There! On the Well — it’s drinking the storm!",
+      "roc2": "The roc tears apart into gusts and is gone. Over the Well the wind still howls, louder than before.",
+      "roc3": "It isn’t angry. It’s lost. Let me… let me listen.",
+      "roc4": "Kestrel listens, and hums back what she hears. Note by note the wind finds its way, and falls quiet.",
+      "roc5": "You did that. Just by listening.",
+      "roc6": "It was singing all along. Nobody was singing with it.",
       "home1": "You found me. This is Dunmere — or what the drought left of it.",
       "home2": "That glass at the Crown is Ilvane’s ward. He made it in the Spire, south of here, where he lived while he “taught” me.",
       "home3": "Light is bent there through a great prism. Break the prism and the ward breaks with it.",
@@ -5926,6 +6109,7 @@
       }
     },
     "wisps": {
+      "pinion": { "name": "Pinion", "text": "Gale. Rests: speed and attack up. Loosed: a bolt of wind on one foe that often stuns it." },
       "mirage": { "name": "Mirage", "text": "Gale. Rests: speed and defence up. Loosed: a shimmer that strikes all foes and dulls their attack." },
       "pebble": {
         "name": "Pebble",
@@ -5994,6 +6178,12 @@
       "tide": "Tide"
     },
     "foes": {
+      "frostWolf": "Frost Wolf",
+      "galeHarpy": "Gale Harpy",
+      "rimeImp": "Rime Imp",
+      "stormSprite": "Storm Sprite",
+      "unsealerScout": "Unsealer Scout",
+      "tempestRoc": "Tempest Roc",
       "dustShade": "Dust Shade",
       "brassGolem": "Brass Golem",
       "mirrorAdept": "Mirror Adept",
@@ -6086,6 +6276,7 @@
       "agi": "Agi"
     },
     "shop": {
+      "skyreach": "The Chime-maker’s Counter",
       "dunmere": "Dunmere's last stall",
       "hollin": "Hollin Goods",
       "forge": "Hald's Forge",
@@ -6449,6 +6640,406 @@
       "easy": "Wide gaps, slower.",
       "medium": "Narrower gaps, faster.",
       "hard": "Narrow gaps, fast, closer together."
+    }
+  },
+  "ludo": {
+    "name": "Ludo",
+    "description": "Race four pieces round the board and home, and send the others back to their yard. German and Maltese rules.",
+    "guide": {
+      "goal": "Bring all four pieces home first.",
+      "how": "Roll and move one piece. A six brings a piece out of the yard onto your start square and rolls again. Landing on someone else's piece sends it back to its yard. Go once round, then up your home row. Rules differ from house to house: choose German, Maltese, the British box or Quick under the rules, or set each rule yourself. The game is dealt at once against bots; to play with friends, open the lobby on the home page.",
+      "easy": "The bots often move any piece.",
+      "medium": "The bots take, bring pieces out and keep out of reach now and then.",
+      "hard": "The bots weigh every move for danger and safety."
+    },
+    "pick": "Tap a piece to move.",
+    "going": "Moving…",
+    "tries": "Try {n} of 3 for a six",
+    "roll": "Roll the die.",
+    "rollButton": "Roll",
+    "home": "{count} home",
+    "board": "Ludo board",
+    "movePiece": "Move piece {n}",
+    "events": {
+      "captured": "{who} sends {target} back to the yard!",
+      "entered": "{who} brings a piece out",
+      "home": "{who} is home – place {place}",
+      "noMove": "{who} rolls {die}, no move",
+      "threeSixes": "{who} rolls a third six – turn over"
+    }
+  },
+  "ladders": {
+    "name": "Snakes & Ladders",
+    "description": "Roll and climb: ladders lift you, snakes drop you. First to 100 wins.",
+    "guide": {
+      "goal": "Reach square 100 first.",
+      "how": "In turn, roll the die and move on. Land at the foot of a ladder and climb to its top; land on a snake's head and slide down to its tail. How square 100 must be reached, whether a six rolls again and whether the board is dealt anew are rules to choose. The game is dealt at once against bots; to play with friends, open the lobby on the home page.",
+      "easy": "Only the dice decide: the bots just roll.",
+      "medium": "Only the dice decide: the bots just roll.",
+      "hard": "Only the dice decide: the bots just roll."
+    },
+    "board": "Snakes and ladders board",
+    "events": {
+      "ladder": "{who} climbs from {from} to {to}!",
+      "snake": "{who} slides from {from} to {to}",
+      "won": "{who} reaches 100!"
+    }
+  },
+  "bunny": {
+    "name": "Bunny Hill",
+    "description": "Hop your bunnies up the hill to the clover – while a mole opens burrows under their feet.",
+    "guide": {
+      "goal": "Be first to bring a bunny onto the clover on top.",
+      "how": "On your turn, turn up a card. One, two or three paws: hop one of your bunnies that many stones up the path – a new one from the meadow, or one on the way; stones with a bunny on them are not counted. The mole: it digs to another burrow and opens it. A bunny standing there tumbles in and is out of the game, and so is one that hops onto an open burrow. The game is dealt at once against bots; to play with friends, open the lobby on the home page.",
+      "easy": "The bots hop any bunny.",
+      "medium": "The bots keep off burrows and reach the top when they can.",
+      "hard": "The bots also keep a second bunny coming."
+    },
+    "mole": "The mole digs on",
+    "hops": "{count} hop | {count} hops",
+    "pick": "Tap a bunny to hop.",
+    "draw": "Turn up a card.",
+    "drawButton": "Card",
+    "left": "{count} bunny left | {count} bunnies left",
+    "board": "Bunny hill",
+    "hopBunny": "Hop bunny {n}",
+    "events": {
+      "mole": "{who} turns up the mole",
+      "fell": "A bunny of {target} tumbles into a burrow!",
+      "top": "{who} reaches the clover!"
+    }
+  },
+  "resort": {
+    "name": "Resort Row",
+    "description": "Buy lots by the road, build resorts with permits, set doors – and charge your guests by the night.",
+    "guide": {
+      "goal": "Be the last one left, or the richest when the rounds are up.",
+      "how": "Throw two dice and drive round. Stop beside a free lot and you may buy it. Beside your own lot, ask for a building permit for as many buildings as you like: the permit die says yes, no, half price or double. Doors are what bring guests: buy them at your lot or at the bank (the gate gives one free). Whoever stops at someone else's door stays the nights a die shows and pays for each – the more buildings, the dearer. The town hall lets you build at any lot of yours. Who cannot pay sells lots to the bank at half; with nothing left, they are out. Tap a lot to see its prices. The game is dealt at once against bots; to play with friends, open the lobby on the home page.",
+      "easy": "The bots keep a lot of money back.",
+      "medium": "The bots build with a reserve.",
+      "hard": "The bots buy and build boldly."
+    },
+    "board": "Resort Row",
+    "forSale": "{lot} is for sale: {price}",
+    "gateHint": "Tap a lit road square for a free door.",
+    "doorHint": "Tap a lit road square to buy a door, or end your turn.",
+    "buildHint": "Ask for a building permit, or buy doors on the lit squares.",
+    "round": "Round {round} of {total}",
+    "land": "Land {amount}",
+    "doorPrice": "door {amount}",
+    "stage": {
+      "main": "Main house",
+      "wing": "Wing",
+      "pool": "Pool & garden"
+    },
+    "free": "For sale",
+    "stages": "{count} building | {count} buildings",
+    "ask": "Ask for a permit ({amount})",
+    "lots": {
+      "0": "Lighthouse Inn",
+      "1": "Pine Lodge",
+      "2": "Coral Bay",
+      "3": "Old Mill",
+      "4": "Desert Rose",
+      "5": "Harbour View",
+      "6": "Sky Tower",
+      "7": "Palace Garden"
+    },
+    "events": {
+      "stay": "{who} stays {nights} nights with {target}: {amount}",
+      "built": "{who} builds for {amount}",
+      "refused": "{who} gets no permit",
+      "bought": "{who} buys a lot",
+      "door": "{who} sets a door",
+      "sold": "{who} sells a lot to the bank",
+      "broke": "{who} is broke",
+      "wage": "{who} collects {amount}"
+    },
+    "errors": {
+      "cash": "Not enough money."
+    }
+  },
+  "estate": {
+    "name": "Landlord",
+    "description": "Buy streets, build houses and towers, trade – and collect rent until the others are broke.",
+    "guide": {
+      "goal": "Be the last one with money, or the richest when the rounds are up.",
+      "how": "Throw two dice and go round. Buy the streets, stations and works you land on; whoever lands on what someone owns pays rent. A whole colour doubles its bare rents and lets you build houses, evenly, up to a tower. Passing Start pays a wage. Fortune and Mailbox cards help or hurt; three doubles in a row or the cop send you to the lockup – pay, use a card or throw doubles to leave. Tap a square for its deed: there you build, sell, mortgage and redeem. Trade with 🤝. Who cannot pay sells houses and mortgages; with nothing left, they are out. The game is dealt at once against bots; to play with friends, open the lobby on the home page.",
+      "easy": "The bots pass on some streets and keep money back.",
+      "medium": "The bots buy sensibly and trade to complete colours.",
+      "hard": "The bots buy almost everything and build early."
+    },
+    "tradeWaiting": "Waiting for {name} to answer the trade…",
+    "locked": "In the lockup – throw {n} of 3: doubles set you free.",
+    "forSale": "{name} for {price}?",
+    "doubles": "Doubles – throw again!",
+    "endHint": "Build, trade or end your turn.",
+    "rentRows": {
+      "0": "Rent",
+      "1": "With 1 house",
+      "2": "With 2 houses",
+      "3": "With 3 houses",
+      "4": "With 4 houses",
+      "5": "With a tower"
+    },
+    "stations": "{count} station | {count} stations",
+    "oneWorks": "One works",
+    "bothWorks": "Both works",
+    "about": {
+      "start": "Collect your wage as you pass.",
+      "tax": "Pay the tax shown.",
+      "fortune": "Draw a Fortune card.",
+      "mailbox": "Draw a Mailbox card.",
+      "lockup": "Just visiting – or locked up: pay {fine}, use a card or throw doubles to leave.",
+      "parking": "A rest by the fountain.",
+      "cop": "Go to the lockup."
+    },
+    "houseCost": "A house costs {amount}",
+    "ownedBy": "Owned by {name}",
+    "price": "Price {amount}",
+    "mortgagedTag": "mortgaged",
+    "rentNow": "rent now {amount}",
+    "sell": "Sell",
+    "mortgage": "Mortgage +{amount}",
+    "redeem": "Redeem −{amount}",
+    "decks": {
+      "fortune": "Fortune",
+      "mailbox": "Mailbox"
+    },
+    "pot": "Pot {amount}",
+    "buy": "Buy for {amount}",
+    "decline": "Pass",
+    "payFine": "Pay {amount}",
+    "useCard": "Use card",
+    "endTurn": "End turn",
+    "trade": "Trade",
+    "withdraw": "Withdraw offer",
+    "tapHint": "Tap a square for its deed.",
+    "offerFrom": "{name} offers a trade",
+    "youGet": "You get",
+    "youGive": "You give",
+    "refuse": "Refuse",
+    "accept": "Accept",
+    "offer": "Offer",
+    "squares": {
+      "0": "Start",
+      "1": "Ferry Lane",
+      "2": "Mailbox",
+      "3": "Kiln Row",
+      "4": "City Tax",
+      "5": "Harbour Station",
+      "6": "Orchard Walk",
+      "7": "Fortune",
+      "8": "Weaver Street",
+      "9": "Lantern Close",
+      "10": "Lockup",
+      "11": "Mill Bank",
+      "12": "Power Plant",
+      "13": "Chapel Hill",
+      "14": "Cooper's Yard",
+      "15": "Central Station",
+      "16": "Linden Avenue",
+      "17": "Mailbox",
+      "18": "Market Gate",
+      "19": "Tanner Road",
+      "20": "Fountain Square",
+      "21": "Harbour Quay",
+      "22": "Fortune",
+      "23": "Clocktower Square",
+      "24": "Fountain Row",
+      "25": "Riverside Station",
+      "26": "Rose Terrace",
+      "27": "Gallery Lane",
+      "28": "Water Tower",
+      "29": "Observatory Rise",
+      "30": "The Cop",
+      "31": "Parkside",
+      "32": "Crown Crescent",
+      "33": "Mailbox",
+      "34": "Bellfield Avenue",
+      "35": "Airport Line",
+      "36": "Fortune",
+      "37": "Cliff Gardens",
+      "38": "Luxury Tax",
+      "39": "Summit Park"
+    },
+    "cards": {
+      "fortune": {
+        "0": "A tailwind carries you to Start.",
+        "1": "Street festival on Fountain Row – go there.",
+        "2": "Your bike takes you to Mill Bank.",
+        "3": "A picnic in Summit Park – go there.",
+        "4": "Catch the next train: go to the nearest station and pay its owner twice the fare.",
+        "5": "Late for the train! Hurry to the nearest station and pay its owner twice the fare.",
+        "6": "Your shares do well: collect 50.",
+        "7": "A friend at the station house: leave the lockup free. Kept until used.",
+        "8": "You forgot your keys – go back three squares.",
+        "9": "Caught speeding: straight to the lockup, no wage on the way.",
+        "10": "Storm damage: pay 25 for each house and 100 for each tower.",
+        "11": "Your bike is towed: pay 15.",
+        "12": "A day trip from Harbour Station – go there.",
+        "13": "You throw a party for the whole street: pay each player 50.",
+        "14": "Your old savings bond pays out: collect 150.",
+        "15": "You win the town quiz: collect 100."
+      },
+      "mailbox": {
+        "0": "A postcard from Start: go there.",
+        "1": "A forgotten account turns up: collect 200.",
+        "2": "The dentist: pay 50.",
+        "3": "Flea market sale: collect 50.",
+        "4": "A letter from a good lawyer: leave the lockup free. Kept until used.",
+        "5": "A summons from the court: straight to the lockup, no wage.",
+        "6": "Your piggy bank is full: collect 100.",
+        "7": "The council refunds a fee: collect 20.",
+        "8": "Housewarming: every player gives you 10.",
+        "9": "An aunt remembers you: collect 100.",
+        "10": "The vet's bill for the cat: pay 100.",
+        "11": "Music lessons: pay 50.",
+        "12": "You fix a neighbour's roof: collect 25.",
+        "13": "The chimney sweep comes: pay 40 for each house and 115 for each tower.",
+        "14": "Money in an old coat: collect 10.",
+        "15": "Your garden wins a prize: collect 100."
+      }
+    },
+    "events": {
+      "broke": "{who} is broke",
+      "lockup": "{who} goes to the lockup",
+      "wage": "{who} collects {amount}",
+      "card": "{who} draws a card",
+      "rent": "{who} pays {target} {amount} rent",
+      "tax": "{who} pays {amount} tax",
+      "jackpot": "{who} takes the pot: {amount}",
+      "free": "{who} leaves the lockup",
+      "bought": "{who} buys for {amount}",
+      "built": "{who} builds",
+      "mortgaged": "{who} mortgages",
+      "refused": "{who} turns {target}'s offer down",
+      "traded": "{who} trades with {target}",
+      "offer": "{who} offers {target} a trade"
+    },
+    "errors": {
+      "tradeOpen": "A trade is waiting for an answer.",
+      "cash": "Not enough money."
+    }
+  },
+  "life": {
+    "name": "Life's Road",
+    "description": "Spin the wheel down the road of a life: job or college, wedding, children, houses – and retire the richest.",
+    "guide": {
+      "goal": "Retire with the most money.",
+      "how": "Spin the wheel (1 to 10) and drive on. First choose: straight to work, or college on a loan for better jobs. Paydays pay your salary whenever you pass them. Everyone stops at the wedding (the others bring gifts), at houses for sale and where the road forks into a quiet family road and a risky venture road. On the way come children, raises, bills, windfalls, taxes, lawsuits and a chance to change jobs. Short of money, you take loans of 20k, paid back with 25k at the end. At the end you retire: the earliest gets the biggest bonus, houses are sold for what the wheel says, and each child brings 20k. Amounts are in thousands. The game is dealt at once against bots; to play with friends, open the lobby on the home page.",
+      "easy": "The bots choose jobs and roads at random.",
+      "medium": "The bots take the best job and buy what they can pay for.",
+      "hard": "The bots mostly go to college and take the venture road when behind."
+    },
+    "board": "Life's road",
+    "spinButton": "Spin",
+    "salary": "Salary {amount}",
+    "keep": "Keep my job",
+    "skip": "No house",
+    "loanHint": "Short of money? Loans of 20k are taken for you.",
+    "routes": {
+      "career": "💼 Start working",
+      "college": "🎓 College",
+      "family": "🏡 Family road",
+      "venture": "🚀 Venture road"
+    },
+    "steps": {
+      "route": "Choose your road.",
+      "spin": "Spin the wheel.",
+      "career": "Choose a job.",
+      "house": "Buy a house?",
+      "sue": "Sue a player for 15k."
+    },
+    "kinds": {
+      "start": "Start",
+      "payday": "Payday",
+      "baby": "A baby!",
+      "twins": "Twins!",
+      "house": "House for sale",
+      "wedding": "Wedding",
+      "graduate": "Graduation",
+      "job": "Find a job",
+      "spin": "Spin to win: 8–10 wins 30k, 1–2 loses 10k",
+      "sue": "Lawsuit",
+      "raise": "A raise",
+      "tax": "Taxes",
+      "change": "Change jobs?",
+      "retire": "Retirement",
+      "tuition": "Tuition: 40k"
+    },
+    "money": {
+      "car": "Car trouble",
+      "tips": "Tips",
+      "rent": "Rent",
+      "prize": "A prize",
+      "phone": "A new phone",
+      "books": "Books",
+      "party": "A party",
+      "intern": "Internship",
+      "grant": "A grant",
+      "trip": "Study trip",
+      "honeymoon": "Honeymoon",
+      "roof": "A new roof",
+      "invention": "Your invention sells",
+      "vet": "Vet's bill",
+      "school": "School things",
+      "garage": "Garage sale",
+      "pet": "A pet",
+      "bake": "Bake sale",
+      "braces": "Braces",
+      "startup": "You found a start-up",
+      "investor": "An investor joins",
+      "crash": "The market crashes",
+      "deal": "A big deal",
+      "lawyer": "Lawyers",
+      "holiday": "A holiday",
+      "heirloom": "An heirloom",
+      "stocks": "Stocks rise",
+      "medical": "Doctor's bills",
+      "book": "Your book sells",
+      "boat": "A boat"
+    },
+    "careers": {
+      "doctor": "Doctor",
+      "lawyer": "Lawyer",
+      "engineer": "Engineer",
+      "architect": "Architect",
+      "vet": "Vet",
+      "teacher": "Teacher",
+      "pilot": "Pilot",
+      "athlete": "Athlete",
+      "police": "Police officer",
+      "mechanic": "Mechanic",
+      "sales": "Salesperson",
+      "chef": "Chef",
+      "farmer": "Farmer",
+      "artist": "Artist"
+    },
+    "houses": {
+      "cabin": "Cabin",
+      "flat": "Flat",
+      "farmhouse": "Farmhouse",
+      "townhouse": "Town house",
+      "cottage": "Cottage",
+      "loft": "Loft",
+      "beach": "Beach house",
+      "villa": "Villa"
+    },
+    "events": {
+      "money": "{who}: {amount}k",
+      "bonus": "{who} gets a payday bonus of {amount}k",
+      "baby": "{who} has a baby! | {who} has twins!",
+      "raise": "{who} gets a raise: {salary}k",
+      "tax": "{who} pays {amount}k tax",
+      "spinToWin": "{who} spins {spin}: {amount}k",
+      "tuition": "{who} pays 40k tuition",
+      "wedding": "{who} marries! Gifts: {amount}k",
+      "career": "{who} takes a job: {salary}k",
+      "house": "{who} buys a house for {amount}k",
+      "retired": "{who} retires – place {place}, {amount}k",
+      "payday": "{who}: payday +{amount}k",
+      "sued": "{who} sues {target}: {amount}k"
     }
   }
 }

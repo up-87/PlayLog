@@ -169,7 +169,7 @@ export function fieldArts(g: Game): FieldArt[] {
 
 export function floorOf(map: GameMap): string {
   if (map.theme === 'interior') return 'h'
-  if (map.theme === 'village' || map.theme === 'world' || map.theme === 'forest' || map.theme === 'town' || map.theme === 'desert') return '.'
+  if (map.theme === 'village' || map.theme === 'world' || map.theme === 'forest' || map.theme === 'town' || map.theme === 'desert' || map.theme === 'snow') return '.'
   return 'o'
 }
 
@@ -368,6 +368,10 @@ export function step(g: Game, input: Controls) {
     moveActors(g, false)
     return
   }
+  if (carry(g)) {
+    moveActors(g, false)
+    return
+  }
   walkHero(g, input)
   moveActors(g, false)
   if (input.a) interact(g)
@@ -422,6 +426,34 @@ function walkHero(g: Game, input: Controls) {
     if (g.trail.length > 80) g.trail.length = 80
     afterMove(g, moved)
   } else hero.walk = 0
+}
+
+/** Wind currents in the Gale Tower: tiles that carry whoever steps on them. */
+export const WIND: Record<string, Dir> = { A: 'up', V: 'down', '<': 'left', '>': 'right' }
+
+/** On a current, the hero is carried along it until something stops them; true while carried. */
+function carry(g: Game) {
+  const hero = g.hero
+  const tx = Math.floor(hero.x / TILE)
+  const ty = Math.floor(hero.y / TILE)
+  const dir = WIND[tileAt(g, tx, ty)]
+  if (!dir) return false
+  const v = VEC[dir]
+  // Drawn to the middle of the current.
+  if (v.x === 0) hero.x += Math.max(-1, Math.min(1, tx * TILE + 8 - hero.x))
+  else hero.y += Math.max(-1, Math.min(1, ty * TILE + 10 - hero.y))
+  const speed = 2.4
+  const nx = hero.x + v.x * speed
+  const ny = hero.y + v.y * speed
+  if (!boxFree(g, nx, ny)) return false
+  hero.x = nx
+  hero.y = ny
+  hero.walk = 0
+  g.trail.unshift({ x: hero.x, y: hero.y, dir: hero.dir })
+  if (g.trail.length > 80) g.trail.length = 80
+  if (!WIND[tileAt(g, Math.floor((nx - v.x * 8) / TILE), Math.floor((ny - v.y * 8) / TILE))]) g.sounds.push('dash')
+  afterMove(g, speed)
+  return true
 }
 
 /** Round a corner: walking into a wall near its edge eases the hero past it. */

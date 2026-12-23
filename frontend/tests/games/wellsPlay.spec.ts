@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { alive, canSummon, giveOrder, tickBattle, wispHolders, type Battle } from '@/games/wells/battle'
 import { ARTS, artsAt, GEAR, ITEM_DATA, SUMMON_IDS, WISP_DATA, type HeroId, type ItemId } from '@/games/wells/data'
-import { snapshot, blocked, fieldArts, leaveBattle, memberMax, newGame, startScene, step, tileAt, TILE, useItemInField, VEC, wakeAgain, type Controls, type FieldArt, type Game } from '@/games/wells/logic'
+import { snapshot, blocked, fieldArts, leaveBattle, memberMax, newGame, startScene, step, tileAt, TILE, useItemInField, VEC, wakeAgain, WIND, type Controls, type FieldArt, type Game } from '@/games/wells/logic'
 import { MAPS, PLACES, SHOPS, type Dir, type MapId } from '@/games/wells/world'
 
 /** WELLS_VERBOSE=1 prints the journey: each stage, boss fight and lost battle. */
@@ -133,8 +133,10 @@ class Bot {
         end = s
         break
       }
-      for (const dir of ['down', 'up', 'left', 'right'] as Dir[]) {
-        const n = { x: s.x + VEC[dir].x, y: s.y + VEC[dir].y }
+      // A current goes one way only: from it, the only next tile is where it sets you down.
+      const ride = WIND[tileAt(g, s.x, s.y)] ? [this.rideEnd(s.x, s.y)] : undefined
+      for (const dir of ride ? ['down'] as Dir[] : ['down', 'up', 'left', 'right'] as Dir[]) {
+        const n = ride ? ride[0]! : { x: s.x + VEC[dir].x, y: s.y + VEC[dir].y }
         const k = key(n.x, n.y)
         if (from.has(k) || !ok(n.x, n.y)) continue
         const isGoal = n.x === goal.x && n.y === goal.y
@@ -151,6 +153,21 @@ class Bot {
       k = from.get(k)!
     }
     return path
+  }
+
+  /** Where a current starting at [x], [y] sets the hero down. */
+  rideEnd(x: number, y: number) {
+    const g = this.g
+    for (let i = 0; i < 40; i++) {
+      const dir = WIND[tileAt(g, x, y)]
+      if (!dir) break
+      const nx = x + VEC[dir].x
+      const ny = y + VEC[dir].y
+      if (blocked(g, nx, ny)) break
+      x = nx
+      y = ny
+    }
+    return { x, y }
   }
 
   /** Walks to [goal] on this map (or next to it), clearing brambles, leaves and water on the way. */
@@ -196,6 +213,11 @@ class Bot {
     const ty = next.y * TILE + 10
     for (let i = 0; i < 90; i++) {
       if (g.phase !== 'field' || g.scene || g.talk || g.notice || g.fade) return false
+      if (WIND[tileAt(g, this.tile().x, this.tile().y)]) {
+        // Carried: wait to be set down, then look again.
+        for (let k = 0; k < 120 && WIND[tileAt(g, this.tile().x, this.tile().y)] && g.phase === 'field'; k++) this.frame()
+        return false
+      }
       const dx = tx - g.hero.x
       const dy = ty - g.hero.y
       if (Math.abs(dx) < 1.5 && Math.abs(dy) < 1.5) return true
@@ -498,6 +520,44 @@ function playThrough(level: Game['level'], seed: number) {
   expect(g.save.flags.woodGate).toBe(true)
   bot.openChests()
   bot.healInField()
+  bot.reach('world')
+
+  // ── Skyreach and the Gale Tower ──
+  bot.reach('skyreach')
+  bot.walk({ x: 16, y: 19 })
+  bot.settle()
+  expect(g.save.flags.skyArrive).toBe(true)
+  bot.use(7, 11)
+  expect(g.save.flags.orielMet).toBe(true)
+  bot.openChests()
+  bot.shop('skyreach')
+  bot.rest()
+  note('Skyreach')
+  bot.reach('galeTower')
+  bot.walk({ x: 17, y: 21 })
+  bot.settle()
+  expect(g.save.flags.towerEnter).toBe(true)
+  // West: ride the current over the chasm, blow the drift away, spin the pinwheel.
+  bot.cast('gust', 6, 9, 'up')
+  bot.castFacing('gust', 'up')
+  // East: push the pillar out of the wind's way, then spin the other.
+  bot.cast('shift', 26, 8, 'right')
+  bot.cast('gust', 27, 9, 'up')
+  expect(g.save.flags.galeGate).toBe(true)
+  bot.cast('kindle', 17, 8, 'left')
+  bot.cast('kindle', 18, 8, 'right')
+  expect(g.save.flags.galeGate2).toBe(true)
+  bot.meetWisps()
+  expect(g.save.flags['wisp.pinion']).toBe(true)
+  bot.openChests()
+  bot.rest()
+  bot.healInField()
+  boss('galeTop', { x: 11, y: 9 }, [{ x: 17, y: 18 }, { x: 8, y: 20 }], 'skyreachDone', 'galeTower')
+  note('the Gale Tower')
+  bot.openChests()
+  bot.reach('skyreach')
+  bot.use(7, 11)
+  expect(g.save.flags.orielThanked).toBe(true)
   bot.reach('world')
 
   // ── Saltmere and the Tide Grotto ──

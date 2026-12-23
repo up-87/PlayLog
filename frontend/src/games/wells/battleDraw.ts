@@ -50,6 +50,7 @@ type Palette = {
 
 const PALETTES: Record<Ground, Palette> = {
   plains: { sky: ['#4a78a8', '#8ab0c8', '#dcd2b0'], haze: '#b8c0a8', far: ['#5a6a88', '#76849c'], mid: ['#34502c', '#4a683a'], ground: ['#2e4422', '#42602e', '#5a7a3a', '#7a8a4a'], arena: ['#6a5638', '#8a7048'], accent: '#a89a5a', props: 'hills' },
+  peak: { sky: ['#5a7aa0', '#9ab8d4', '#e8eef4'], haze: '#d8e2ec', far: ['#8a98b0', '#c8d4e4'], mid: ['#6a7890', '#e8eef4'], ground: ['#a8b4c4', '#c4ced8', '#dce4ec', '#f4f8fc'], arena: ['#8a96a8', '#a8b4c4'], accent: '#ffffff', props: 'hills' },
   forest: { sky: ['#1e3428', '#4a6a4e', '#a8b48a'], haze: '#6a8a64', far: ['#1a2e22', '#24402c'], mid: ['#1a3020', '#2a4a2c'], ground: ['#1e3018', '#2c4422', '#3e5a2c', '#5a6a34'], arena: ['#4a3e2a', '#5e4e34'], accent: '#7a8a3a', props: 'trees' },
   coast: { sky: ['#3e6e9e', '#7aa4c4', '#e4d8bc'], haze: '#c8c8b8', far: ['#2e5a7a', '#3e6e8e'], mid: ['#3a6a8a', '#5a8aa4'], ground: ['#8a7650', '#a89068', '#c4ac80', '#d8c498'], arena: ['#7a6a48', '#968260'], accent: '#e8dcb8', props: 'waves' },
   grotto: { sky: ['#040a12', '#0a1a28', '#16344a'], haze: '#1a3a50', far: ['#0a1824', '#12283a'], mid: ['#14304a', '#1e4462'], ground: ['#14222e', '#1e323e', '#2a4450', '#3a5a64'], arena: ['#24384a', '#30485a'], accent: '#5ad8f0', props: 'crystals', under: true, stars: '#5ad8f0' },
@@ -387,7 +388,7 @@ function drawSky(c: Ctx, ground: Ground, t: number) {
     }
     c.globalAlpha = 1
   }
-  if (ground === 'waste' || ground === 'plains' || ground === 'coast') {
+  if (ground === 'waste' || ground === 'plains' || ground === 'coast' || ground === 'peak') {
     // The sun low in the haze, and long clouds drifting.
     const sx = screenOf(0.9)
     if (sx !== undefined) {

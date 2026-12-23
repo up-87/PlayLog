@@ -15,16 +15,16 @@ import type { FoeId, Ground, WispId, ItemId } from './data'
  * (Gust), `u` an unlit brazier (Kindle; `U` lit).
  */
 
-export type MapId = 'home' | 'hollin' | 'store' | 'forge' | 'sanctum' | 'world' | 'wood' | 'saltmere' | 'temple' | 'grotto' | 'cindral' | 'dunmere' | 'spire' | 'spireTop' | 'crown'
+export type MapId = 'home' | 'hollin' | 'store' | 'forge' | 'sanctum' | 'world' | 'wood' | 'skyreach' | 'galeTower' | 'galeTop' | 'saltmere' | 'temple' | 'grotto' | 'cindral' | 'dunmere' | 'spire' | 'spireTop' | 'crown'
 
-export type Theme = 'village' | 'interior' | 'cellar' | 'world' | 'forest' | 'town' | 'desert' | 'grotto' | 'volcano' | 'spire' | 'crown'
+export type Theme = 'village' | 'interior' | 'cellar' | 'world' | 'forest' | 'town' | 'snow' | 'tower' | 'desert' | 'grotto' | 'volcano' | 'spire' | 'crown'
 
 export type Dir = 'down' | 'up' | 'left' | 'right'
 
 /** How a person or creature is drawn (see art.ts). */
 export type LookId =
   | 'rowan' | 'brann' | 'kestrel' | 'mira' | 'tamsin' | 'nell' | 'hald' | 'edda' | 'pip' | 'man' | 'woman' | 'elder' | 'grunt' | 'saffra' | 'corvin' | 'ilvane'
-  | 'oren' | 'sailor' | 'merchant' | 'priest' | 'girl' | 'fisher' | 'cat' | 'dog' | 'wispStone' | 'wispFlame' | 'wispGale' | 'wispTide' | 'thornmaw' | 'warden'
+  | 'oren' | 'sailor' | 'merchant' | 'priest' | 'girl' | 'fisher' | 'cat' | 'dog' | 'wispStone' | 'wispFlame' | 'wispGale' | 'wispTide' | 'thornmaw' | 'warden' | 'oriel'
 
 export type Npc = {
   id: string
@@ -44,11 +44,12 @@ export type Npc = {
   shop?: ShopId
 }
 
-export type ShopId = 'hollin' | 'forge' | 'saltmere' | 'dunmere' | 'crown'
+export type ShopId = 'hollin' | 'forge' | 'skyreach' | 'saltmere' | 'dunmere' | 'crown'
 export const SHOPS: Record<ShopId, { items: readonly ItemId[]; weapon?: number; armor?: number }> = {
   hollin: { items: ['herb', 'antidote', 'smokeBall'] },
   forge: { items: [], weapon: 1, armor: 1 },
   saltmere: { items: ['herb', 'tonic', 'ether', 'antidote', 'phoenix', 'smokeBall'], weapon: 2, armor: 2 },
+  skyreach: { items: ['herb', 'tonic', 'antidote', 'smokeBall'], weapon: 2, armor: 2 },
   dunmere: { items: ['tonic', 'ether', 'phoenix', 'antidote', 'smokeBall'], weapon: 3, armor: 3 },
   crown: { items: ['tonic', 'ether', 'elixir', 'phoenix', 'antidote'], weapon: 4, armor: 4 },
 }
@@ -61,7 +62,7 @@ export type Warp = { x: number; y: number; to: MapId; tx: number; ty: number; di
 export type Chest = { x: number; y: number; id: string; item?: ItemId; count?: number; gold?: number; wisp?: WispId; when?: string }
 
 /** Where a place on the world map is, and what it looks like there. */
-export type Place = { x: number; y: number; kind: 'village' | 'town' | 'oasis' | 'forest' | 'cave' | 'volcano' | 'spire' | 'crown' | 'gate'; map?: MapId; tx?: number; ty?: number; name: string; when?: string }
+export type Place = { x: number; y: number; kind: 'village' | 'town' | 'peak' | 'oasis' | 'forest' | 'cave' | 'volcano' | 'spire' | 'crown' | 'gate'; map?: MapId; tx?: number; ty?: number; name: string; when?: string }
 
 export type GameMap = {
   id: MapId
@@ -277,9 +278,9 @@ const world: GameMap = {
   steps: 26,
   tiles: [
     '~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^~~^^^^^^^^^^^^^^^^',
-    '~~~~~~^^^^^^^^^^^^^^^^^^^^^^^~~~^^^^^^^^^^^^^^^^',
-    '~~~~~^^^^......^^^^TTTT^^^^^^~~^^^^^^^^^^^^^^^^^',
-    '~~~~~^^.........,..TTTTT^^^^~~^^^^.......^^^^^^^',
+    '~~~~~~^^^^^.^^^^^^^^^^^^^^^^^~~~^^^^^^^^^^^^^^^^',
+    '~~~~~^^^^^^.^^^^^^^TTTT^^^^^^~~^^^^^^^^^^^^^^^^^',
+    '~~~~~^^....l....,..TTTTT^^^^~~^^^^.......^^^^^^^',
     '~~~~^^...nnn.......TTTTT^^^^~~^^^....____..^^^^^',
     '~~~~^...nnnnn..,...TTTTTT^^^~~^^...._^^_...^^^^^',
     '~~~~^.....nn.......TTTTTT^^~~^^.....^^^^.....^^^',
@@ -322,6 +323,7 @@ const world: GameMap = {
 /** The places on the world map; stepping on one goes in. */
 export const PLACES: readonly Place[] = [
   { x: 6, y: 8, kind: 'village', map: 'hollin', tx: 30, ty: 12, name: 'hollin' },
+  { x: 11, y: 1, kind: 'peak', map: 'skyreach', tx: 16, ty: 22, name: 'skyreach' },
   { x: 18, y: 10, kind: 'forest', map: 'wood', tx: 1, ty: 12, name: 'woodWest' },
   { x: 23, y: 14, kind: 'forest', map: 'wood', tx: 12, ty: 23, name: 'woodSouth' },
   { x: 22, y: 28, kind: 'town', map: 'saltmere', tx: 12, ty: 1, name: 'saltmere' },
@@ -334,6 +336,7 @@ export const PLACES: readonly Place[] = [
 /** Where the world map is entered from each place. */
 export const WORLD_FROM: Partial<Record<string, { x: number; y: number }>> = {
   hollin: { x: 7, y: 9 },
+  skyreach: { x: 11, y: 2 },
   woodWest: { x: 17, y: 10 },
   woodSouth: { x: 23, y: 15 },
   saltmere: { x: 22, y: 27 },
@@ -345,6 +348,7 @@ export const WORLD_FROM: Partial<Record<string, { x: number; y: number }>> = {
 
 /** Which troops roam the world map, by where you are. */
 export function worldTroops(x: number, y: number): readonly (readonly FoeId[])[] {
+  if (y <= 4 && x < 18) return [['frostWolf'], ['galeHarpy'], ['frostWolf', 'rimeImp']]
   if (x >= 31 && y >= 20) return [['wasteScorpion'], ['wasteScorpion', 'ridgeHarpy'], ['ashHarpy', 'wasteScorpion']]
   if (x >= 29) return [['ridgeHarpy'], ['coastCrab', 'ridgeHarpy'], ['emberImp'], ['plainsWolf', 'plainsWolf', 'ridgeHarpy']]
   if (x >= 18) return [['coastCrab'], ['coastCrab', 'fieldSlime'], ['plainsWolf', 'plainsWolf'], ['ridgeHarpy']]
@@ -409,6 +413,152 @@ const wood: GameMap = {
   gates: [{ x: 12, y: 21, flag: 'woodGate' }],
   pinwheels: [{ x: 32, y: 12, flag: 'woodGate' }, { x: 27, y: 18, flag: 'woodGate' }],
   triggers: [{ x: 10, y: 16, w: 6, h: 2, scene: 'thornmaw', when: 'brann', unless: 'kestrel' }],
+}
+
+// ── Skyreach and the Gale Tower ─────────────────────────────────────────────
+
+const skyreach: GameMap = {
+  id: 'skyreach',
+  theme: 'snow',
+  ground: 'peak',
+  tiles: [
+    '################SS################',
+    '##############......##############',
+    '##############......##############',
+    '##############......##############',
+    '#tt.............::.............tt#',
+    '#t..............::..............t#',
+    '#..ZZZZZ........::......ZZZZZ....#',
+    '#..ZZZZZ.c...L..::..L...ZZZZZ....#',
+    '#..ZZZZZ........::......ZZZZZ....#',
+    '#..ZZDZZ........::......ZZDZZ....#',
+    '#....::::::::::::::::::::::::....#',
+    '#...............::...............#',
+    '#.....t.........::.Y.......t.,...#',
+    '#..........FFF..::...cc...t......#',
+    '#..........F.F..::...............#',
+    '#...ZZZZZ.......::.....ZZZZZZ....#',
+    '#...ZZZZZ.,.....::.....ZZZZZZ....#',
+    '#...ZZZZZ.......::...,.ZZZZZZ....#',
+    '#...ZZDZZ.......::.....ZZDZZZ....#',
+    '#.....::::::::::::::::::::::.....#',
+    '#........t..,...::......t........#',
+    '#t..............::..............t#',
+    '#tt.............::.............tt#',
+    '################::################',
+  ],
+  buildings: [
+    { x: 3, y: 6, w: 5, h: 4, roof: '#5a6a86', kind: 'house' },
+    { x: 24, y: 6, w: 5, h: 4, roof: '#6a5a7a', kind: 'store' },
+    { x: 4, y: 15, w: 5, h: 4, roof: '#4a6a7a', kind: 'house' },
+    { x: 23, y: 15, w: 6, h: 4, roof: '#7a5a5a', kind: 'inn' },
+  ],
+  warps: [
+    { x: 16, y: 23, to: 'world', tx: 11, ty: 2, dir: 'down' },
+    { x: 17, y: 23, to: 'world', tx: 11, ty: 2, dir: 'down' },
+    { x: 16, y: 0, to: 'galeTower', tx: 17, ty: 23, dir: 'up' },
+    { x: 17, y: 0, to: 'galeTower', tx: 18, ty: 23, dir: 'up' },
+  ],
+  npcs: [
+    { id: 'oriel', x: 7, y: 11, look: 'oriel', dir: 'down', scene: 'oriel', thought: 'oriel' },
+    { id: 'skyWoman', x: 22, y: 11, look: 'woman', dir: 'left', lines: ['sky1', 'sky2'], thought: 'skyWoman' },
+    { id: 'skyBoy', x: 12, y: 16, look: 'pip', wander: true, lines: ['sky3'], thought: 'skyBoy' },
+    { id: 'skyMan', x: 20, y: 20, look: 'man', dir: 'up', lines: ['sky4'], thought: 'skyMan' },
+    { id: 'skyMerchant', x: 26, y: 11, look: 'merchant', dir: 'down', shop: 'skyreach', thought: 'skyMerchant' },
+    { id: 'skyDog', x: 12, y: 14, look: 'dog', wander: true, lines: ['dog'] },
+  ],
+  chests: [
+    { x: 31, y: 7, id: 'skyHerbs', item: 'herb', count: 3 },
+    { x: 2, y: 13, id: 'skyGold', gold: 120 },
+  ],
+  triggers: [{ x: 14, y: 20, w: 6, h: 2, scene: 'skyArrive', unless: 'skyArrive' }],
+}
+
+const galeTower: GameMap = {
+  id: 'galeTower',
+  theme: 'tower',
+  ground: 'peak',
+  troops: [['galeHarpy'], ['stormSprite'], ['rimeImp', 'galeHarpy'], ['stormSprite', 'stormSprite'], ['unsealerScout'], ['frostWolf', 'rimeImp']],
+  steps: 18,
+  tiles: [
+    '####################################',
+    '####################################',
+    '#################SS#################',
+    '################oooo################',
+    '################Yooo################',
+    '################oooo################',
+    '################GGGG################',
+    '####o*f*ooooooo#oooo#ooooo*f*ooo####',
+    '####olllooooooo#uoou#ooooooPoooo####',
+    '####ooooooooooo#oooo#ooooooooooo####',
+    '####ooooooooooo#oooo#ooooooooooo####',
+    '####ooooooooooo#GGGG#ooooooooooo####',
+    '####vvvvvvAvVvvvoooovvvVvAvvvvvv####',
+    '####vvvvvvAvVvvvoooovvvVvAvvvvvv####',
+    '####vvvvvvAvVvvvoooovvvVvAvvvvvv####',
+    '####vvvvvvAvVvvvoooovvvVvAvvvvvv####',
+    '####*oooooooooooooooooooooooooo*####',
+    '####oooooooooooooooooooooooooooo####',
+    '####oooooooooooooooooooooooooooo####',
+    '####oooooooooooooooooooooooooooo####',
+    '####oooooooooooooooooooooooooooo####',
+    '####oooooooooooooooooooooooooooo####',
+    '####oooooooooooooooooooooooooooo####',
+    '####*oooooooooooooooooooooooooo*####',
+    '#################SS#################',
+    '####################################',
+  ],
+  warps: [
+    { x: 17, y: 24, to: 'skyreach', tx: 16, ty: 1, dir: 'down' },
+    { x: 18, y: 24, to: 'skyreach', tx: 17, ty: 1, dir: 'down' },
+    { x: 17, y: 2, to: 'galeTop', tx: 11, ty: 13, dir: 'up' },
+    { x: 18, y: 2, to: 'galeTop', tx: 12, ty: 13, dir: 'up' },
+  ],
+  npcs: [{ id: 'pinion', x: 30, y: 10, look: 'wispGale', scene: 'wispPinion', unless: 'wisp.pinion' }],
+  chests: [
+    { x: 13, y: 7, id: 'towerTonic', item: 'tonic', count: 2 },
+    { x: 31, y: 11, id: 'towerGold', gold: 160 },
+    { x: 5, y: 22, id: 'towerHerbs', item: 'herb', count: 4 },
+    { x: 19, y: 4, id: 'towerEther', item: 'ether' },
+  ],
+  gates: [
+    ...[16, 17, 18, 19].map(x => ({ x, y: 11, flag: 'galeGate' })),
+    ...[16, 17, 18, 19].map(x => ({ x, y: 6, flag: 'galeGate2' })),
+  ],
+  pinwheels: [{ x: 6, y: 7, flag: 'galeGate' }, { x: 27, y: 7, flag: 'galeGate' }],
+  braziers: [{ x: 16, y: 8, flag: 'galeGate2' }, { x: 19, y: 8, flag: 'galeGate2' }],
+  triggers: [{ x: 15, y: 21, w: 6, h: 2, scene: 'towerEnter', unless: 'towerEnter' }],
+}
+
+const galeTop: GameMap = {
+  id: 'galeTop',
+  theme: 'tower',
+  ground: 'peak',
+  tiles: [
+    '########################',
+    '########################',
+    '###*oooooooooooooooo*###',
+    '###oooooooooooooooooo###',
+    '###oooooooEEEEooooooo###',
+    '###oooooooEEEEooooooo###',
+    '###oooooooooooooooooo###',
+    '###oooooooooooooooooo###',
+    '###oooooooooooooooooo###',
+    '###oooooooooooooooooo###',
+    '###oooooooooooooooooo###',
+    '###oooooooooooooooooo###',
+    '###oooooooooooooooooo###',
+    '###*oooooooooooooooo*###',
+    '###########SS###########',
+    '########################',
+  ],
+  warps: [
+    { x: 11, y: 14, to: 'galeTower', tx: 17, ty: 3, dir: 'down' },
+    { x: 12, y: 14, to: 'galeTower', tx: 18, ty: 3, dir: 'down' },
+  ],
+  npcs: [],
+  chests: [{ x: 19, y: 3, id: 'topElixir', item: 'elixir', when: 'skyreachDone' }],
+  triggers: [{ x: 4, y: 9, w: 16, h: 2, scene: 'rocFight', unless: 'skyreachDone' }],
 }
 
 // ── Saltmere ───────────────────────────────────────────────────────────────
@@ -822,7 +972,7 @@ const crown: GameMap = {
   ],
 }
 
-export const MAPS: Record<MapId, GameMap> = { home, hollin, store, forge, sanctum, world, wood, saltmere, temple, grotto, cindral, dunmere, spire, spireTop, crown }
+export const MAPS: Record<MapId, GameMap> = { home, hollin, store, forge, sanctum, world, wood, skyreach, galeTower, galeTop, saltmere, temple, grotto, cindral, dunmere, spire, spireTop, crown }
 
 /** Where a new journey begins: in Rowan's bed, on the night of the storm. */
 export const START = { map: 'home' as MapId, x: 9, y: 2, dir: 'right' as Dir }

@@ -36,6 +36,8 @@ const RAW_PALETTES: Record<Theme, Palette> = {
   cellar: { grass: '#5a6a4a', grassD: '#4a5a3a', grassL: '#6a7a5a', path: '#7a7a84', pathD: '#5a5a64', sand: '#8a8070', floor: '#6c6c78', floorD: '#56565f', floorL: '#82828e', wall: '#4a4a58', wallTop: '#62626f', wallD: '#2c2c36', water: '#2a5a8a', waterL: '#5a8ab8', waterD: '#1a3a5a', tree: '#3a5a2a', treeD: '#2a4a1a', treeL: '#5a7a3a', trunk: '#4a3a2a' },
   grotto: { grass: '#3a7a6a', grassD: '#2a5a4a', grassL: '#4a9a8a', path: '#5a8aa0', pathD: '#3a6a80', sand: '#9ab0b0', floor: '#4e7a92', floorD: '#3a627a', floorL: '#6a98b0', wall: '#2a4460', wallTop: '#3e6084', wallD: '#16263a', water: '#1a6ab0', waterL: '#5ac0f0', waterD: '#0a3a70', tree: '#2a6a5a', treeD: '#1a4a3a', treeL: '#3a8a7a', trunk: '#3a3a3a' },
   volcano: { grass: '#5a4a3a', grassD: '#4a3a2a', grassL: '#6a5a4a', path: '#6a4a3a', pathD: '#4a3226', sand: '#7a5a4a', floor: '#5c423a', floorD: '#46302a', floorL: '#74564c', wall: '#3a2622', wallTop: '#5a3c34', wallD: '#1e1210', water: '#ff5a1a', waterL: '#ffd23a', waterD: '#b82a0a', tree: '#3a3a2a', treeD: '#2a2a1a', treeL: '#5a5a3a', trunk: '#2a1a10' },
+  snow: { grass: '#e4eaf0', grassD: '#c2ccda', grassL: '#ffffff', path: '#b4b0aa', pathD: '#8a8680', sand: '#e8ecf0', floor: '#b8b8c4', floorD: '#8a8a98', floorL: '#d8d8e4', wall: '#6a6e7e', wallTop: '#eef2f8', wallD: '#3a3e4e', water: '#4a8ac8', waterL: '#aad8f8', waterD: '#2a5a98', tree: '#2e5a4a', treeD: '#1a3a32', treeL: '#dfe9ee', trunk: '#5a4232' },
+  tower: { grass: '#7a8a9a', grassD: '#5a6a7a', grassL: '#9aaaba', path: '#9a9aa8', pathD: '#7a7a88', sand: '#c8ccd8', floor: '#8e94a6', floorD: '#6c7284', floorL: '#b0b6c8', wall: '#4a5068', wallTop: '#7a8298', wallD: '#262a3a', water: '#4a8ac8', waterL: '#aad8f8', waterD: '#2a5a98', tree: '#3a5a4a', treeD: '#2a4a3a', treeL: '#5a7a6a', trunk: '#4a3a2a' },
   desert: { grass: '#d8b880', grassD: '#b8945a', grassL: '#ecd09a', path: '#c09868', pathD: '#9a744a', sand: '#e4c890', floor: '#c8a878', floorD: '#a08058', floorL: '#e0c498', wall: '#a87a52', wallTop: '#c8986a', wallD: '#6a4a30', water: '#3a8ab8', waterL: '#7ac8e8', waterD: '#1e5a88', tree: '#5a8a3a', treeD: '#3a6a2a', treeL: '#8ab85a', trunk: '#8a6a40' },
   spire: { grass: '#5a6a6a', grassD: '#4a5a5a', grassL: '#6a7a7a', path: '#b89a5a', pathD: '#8a7040', sand: '#d8c08a', floor: '#b8a070', floorD: '#8a744a', floorL: '#d8c490', wall: '#3a6a7a', wallTop: '#6aa8b8', wallD: '#1a3a48', water: '#2a8ab8', waterL: '#8ae0f8', waterD: '#14507a', tree: '#3a6a5a', treeD: '#2a4a3a', treeL: '#5a8a7a', trunk: '#4a3a2a' },
   crown: { grass: '#5a4a7a', grassD: '#4a3a6a', grassL: '#6a5a8a', path: '#4a3e66', pathD: '#3a2e56', sand: '#d8c08a', floor: '#433a5e', floorD: '#342c4c', floorL: '#5a4e7a', wall: '#2a1e44', wallTop: '#4a3a70', wallD: '#140c24', water: '#3a6ad8', waterL: '#8ab8ff', waterD: '#1a3a98', tree: '#3a3a5a', treeD: '#2a2a4a', treeL: '#5a5a7a', trunk: '#2a1a2a' },
@@ -360,7 +362,7 @@ function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
     } else box(c, p.wallTop, x, y, 16, 16), box(c, shade(p.wallTop, 0.15), x, y, 16, 1)
     return
   }
-  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert') {
+  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert' || theme === 'snow') {
     // A rock cliff.
     box(c, p.wall, x, y, 16, 16)
     c.fillStyle = p.wallTop
@@ -454,6 +456,39 @@ function glassWall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number
   if (open(-1, 0)) c.fillRect(x, y, 1, 16)
   if (open(1, 0)) c.fillRect(x + 15, y, 1, 16)
   if (open(0, -1)) c.fillRect(x, y, 16, 1)
+}
+
+/** A wind current over the chasm: the dark below, streaks of air racing along it. */
+function windTile(c: Ctx, x: number, y: number, char: string, t: number, seed: number, lip?: Palette) {
+  box(c, '#06080e', x, y, 16, 16)
+  box(c, '#0e1422', x, y, 16, 3)
+  if (lip) {
+    box(c, lip.floorD, x, y, 16, 6)
+    box(c, shade(lip.floorD, -0.25), x, y + 3, 16, 3)
+    box(c, lip.floorL, x, y, 16, 1)
+    box(c, '#00000088', x, y + 6, 16, 2)
+  }
+  const along = char === 'A' || char === 'V'
+  const sign = char === 'A' || char === '<' ? -1 : 1
+  c.save()
+  c.globalCompositeOperation = 'lighter'
+  box(c, '#1a3a5a', along ? x + 3 : x, along ? y : y + 3, along ? 10 : 16, along ? 16 : 10)
+  for (let i = 0; i < 5; i++) {
+    const k = ((t * 1.6 * sign + hash(seed * 7 + i)) % 1 + 1) % 1
+    const p = Math.floor(k * 22) - 3
+    const q = 3 + Math.floor(hash(seed + i * 3) * 10)
+    c.globalAlpha = 0.5
+    if (along) box(c, '#c8e8ff', x + q, y + p, 1, 5)
+    else box(c, '#c8e8ff', x + p, y + q, 5, 1)
+  }
+  // Chevrons that show which way it blows.
+  c.globalAlpha = 0.35 + Math.sin(t * 6 + seed) * 0.15
+  for (let i = 0; i < 3; i++) {
+    const o = 8 + sign * (i - 1) * 3 - sign
+    if (along) box(c, '#8ad0ff', x + 6 - i, y + o, 1, 1), box(c, '#8ad0ff', x + 9 + i, y + o, 1, 1)
+    else box(c, '#8ad0ff', x + o, y + 6 - i, 1, 1), box(c, '#8ad0ff', x + o, y + 9 + i, 1, 1)
+  }
+  c.restore()
 }
 
 /** A date palm: a ringed trunk leaning a little, fronds drooping all round. */
@@ -623,6 +658,21 @@ function bramble(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: numbe
 }
 
 function leaves(c: Ctx, x: number, y: number, theme: Theme) {
+  if (theme === 'world' || theme === 'snow' || theme === 'tower') {
+    // A drift of snow, wind-carved, its lee in blue shade.
+    box(c, '#10182840', x + 2, y + 12, 14, 4)
+    c.fillStyle = OUT
+    c.beginPath()
+    c.ellipse(x + 8, y + 10, 8, 6, 0, Math.PI, 0)
+    c.fill()
+    box(c, OUT, x, y + 9, 16, 5)
+    for (let i = 1; i < 15; i++) {
+      const hh = Math.round(Math.sqrt(Math.max(0, 1 - ((i - 8) / 7.5) ** 2)) * 5) + 3
+      box(c, i < 7 ? '#ffffff' : i < 11 ? '#e4ecf4' : '#b8c8dc', x + i, y + 13 - hh, 1, hh)
+    }
+    box(c, '#9aaec8', x + 1, y + 12, 14, 1)
+    return
+  }
   const colors = theme === 'forest' ? ['#c87a2a', '#e8a040', '#a85a1a'] : ['#7a7a80', '#a0a0a8', '#5a5a60']
   box(c, '#00000033', x + 1, y + 11, 14, 4)
   box(c, OUT, x + 1, y + 4, 14, 11)
@@ -874,6 +924,15 @@ function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: n
       }
       box(c, '#05030a', x, y, 16, 16)
       box(c, '#140c24', x, y, 16, 2)
+      const deep = (dx: number, dy: number) => { const ch = at(dx, dy); return ch === 'v' || ch === 'A' || ch === 'V' || ch === '<' || ch === '>' }
+      if (!deep(0, -1)) {
+        // The floor's edge, its face dropping into the dark.
+        box(c, p.floorD, x, y, 16, 6)
+        box(c, shade(p.floorD, -0.25), x, y + 3, 16, 3)
+        box(c, p.floorL, x, y, 16, 1)
+        for (let i = 2; i < 16; i += 5) box(c, shade(p.floorD, -0.4), x + i, y + 1, 1, 5)
+        box(c, '#00000088', x, y + 6, 16, 2)
+      }
       return
     }
   }
@@ -884,7 +943,7 @@ function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: n
 /** Ground drawn under a thing that stands on it. */
 function under(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, theme: Theme) {
   if (theme === 'interior') return floor(c, p, x, y, tx, ty, theme)
-  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert') {
+  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert' || theme === 'snow') {
     const near = [tileAt(g, tx, ty + 1), tileAt(g, tx - 1, ty), tileAt(g, tx + 1, ty)]
     if (near.includes('_') && !near.includes('.')) return sand(c, p, x, y, tx, ty)
     if (near.filter(n => n === ':').length >= 2) return path(c, p, g, x, y, tx, ty, theme)
@@ -951,6 +1010,18 @@ function placeIcon(c: Ctx, kind: string, x: number, y: number, t: number) {
         box(c, '#8a8a8a', x + 6 + Math.sin(k * 6 + i) * 3, y - k * 14, 4, 3)
         c.globalAlpha = 1
       }
+      return
+    case 'peak':
+      // Snowy peaks and a pale tower between them.
+      box(c, OUT, x - 2, y + 2, 20, 14)
+      box(c, '#7a7e8e', x - 1, y + 4, 18, 11)
+      box(c, '#ffffff', x - 1, y + 4, 6, 3)
+      box(c, '#ffffff', x + 11, y + 4, 6, 3)
+      box(c, OUT, x + 5, y - 8, 7, 22)
+      box(c, '#c8ccd8', x + 6, y - 7, 5, 20)
+      box(c, '#eef2f8', x + 6, y - 7, 2, 20)
+      box(c, '#5a6a8a', x + 5, y - 10, 7, 3)
+      box(c, '#8ad0ff', x + 8, y - 4 + Math.round(Math.sin(t * 3)), 1, 2)
       return
     case 'oasis': {
       // Sand-coloured houses with flat roofs, and a palm.
@@ -1142,7 +1213,7 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
     box(c, '#f0c040', dx - 1, roofTop - 13, 2, 5)
     void roof
   } else {
-    c.drawImage(roofSprite(b, g.map.theme === 'desert'), x - 4, roofTop - 1)
+    c.drawImage(roofSprite(b, g.map.theme === 'desert', g.map.theme === 'snow'), x - 4, roofTop - 1)
   }
   if ((b.kind === 'forge' || b.kind === 'house') && g.map.theme !== 'desert') {
     // A brick chimney with a cap, lit on its left.
@@ -1172,8 +1243,8 @@ const roofCache = new Map<string, HTMLCanvasElement>()
  * Shingles in staggered rows, each its own, weathered and mossy towards the eaves; a ridge cap
  * and hip lines lit along their top. Flat-topped adobe for the Waste.
  */
-function roofSprite(b: Building, adobe: boolean): HTMLCanvasElement {
-  const key = `${b.x},${b.y},${b.w},${b.h},${b.roof},${b.kind},${adobe}`
+function roofSprite(b: Building, adobe: boolean, snowy = false): HTMLCanvasElement {
+  const key = `${b.x},${b.y},${b.w},${b.h},${b.roof},${b.kind},${adobe},${snowy}`
   const cached = roofCache.get(key)
   if (cached) return cached
   const w = b.w * TILE
@@ -1247,7 +1318,16 @@ function roofSprite(b: Building, adobe: boolean): HTMLCanvasElement {
     const wn = worldNoise(x + seed * 5, y, 6, 8) + (bayer(x, y) - 0.5) * 0.35
     if (eave > 0.55 && wn > 0.72) k *= 0.85
     let tint = base
-    if (face === 'front' && eave > 0.6 && wn < 0.16 && inRow > 0) tint = [96, 122, 66], k = 0.9 + n * 0.15
+    if (face === 'front' && eave > 0.6 && wn < 0.16 && inRow > 0 && !snowy) tint = [96, 122, 66], k = 0.9 + n * 0.15
+    if (snowy) {
+      // Snow lies thick on the slopes away from the wind, thinner towards the eaves, in drifts.
+      const sn = worldNoise(x * 1.3 + seed * 3, y * 1.6, 5, 9) + (bayer(x, y) - 0.5) * 0.3
+      const cover = face === 'back' ? 0.95 : face === 'left' ? 0.8 : face === 'front' ? 0.7 - eave * 0.45 : 0.45
+      if (sn < cover) {
+        tint = face === 'right' ? [176, 192, 214] : face === 'front' ? [222, 230, 240] : [246, 250, 255]
+        k = 1 - (inRow === 0 ? 0.06 : 0)
+      }
+    }
     put(x, y, k, tint)
   }
   // The ridge cap and the hips, each a raised line lit on top.
@@ -1269,8 +1349,8 @@ function roofSprite(b: Building, adobe: boolean): HTMLCanvasElement {
 
 // ── Putting it together ────────────────────────────────────────────────────
 
-const OUTDOOR = new Set<Theme>(['village', 'town', 'forest', 'world', 'desert'])
-const CANOPY = new Set<Theme>(['village', 'town', 'forest', 'world'])
+const OUTDOOR = new Set<Theme>(['village', 'town', 'forest', 'world', 'desert', 'snow'])
+const CANOPY = new Set<Theme>(['village', 'town', 'forest', 'world', 'snow'])
 const isTree = (char: string) => char === 'T' || char === 't'
 const GROUND_KIND: Record<string, string> = { '.': 'grass', ',': 'grass', ':': 'path', '_': 'sand' }
 type Tall = { h: number; shape: 'full' | 'round' | 'small' }
@@ -1289,10 +1369,10 @@ const TALL = new Set(['T', 't', 'P', 'Q', 'L', '*', 'B', 'Y', 'U', 'u', 'f', 'w'
 function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: number, tx: number, ty: number, t: number, stat: boolean) {
   const theme = map.theme
   const p = PALETTES[theme]
-  const outdoor = theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert'
+  const outdoor = theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert' || theme === 'snow'
   switch (char) {
     case '.': return outdoor ? grass(c, p, x, y, tx, ty) : floor(c, p, x, y, tx, ty, theme)
-    case ',': return theme === 'desert' ? scrub(c, p, x, y, tx, ty) : outdoor ? flowers(c, p, x, y, tx, ty) : floor(c, p, x, y, tx, ty, theme, true)
+    case ',': return theme === 'desert' || theme === 'snow' ? scrub(c, p, x, y, tx, ty) : outdoor ? flowers(c, p, x, y, tx, ty) : floor(c, p, x, y, tx, ty, theme, true)
     case ':': return path(c, p, g, x, y, tx, ty, theme)
     case '_': return sand(c, p, x, y, tx, ty)
     case 'h': return floor(c, p, x, y, tx, ty, 'interior')
@@ -1349,6 +1429,7 @@ function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: num
       return gate(c, p, x, y, gateOpen(g, tx, ty))
     case 'Y': under(c, p, g, x, y, tx, ty, theme); return wellstone(c, x, y, t)
     case 'E': return theWell(c, p, g, x, y, tx, ty, t, theme)
+    case 'A': case 'V': case '<': case '>': return windTile(c, x, y, char, t, tx + ty, 'vAV<>'.includes(tileAt(g, tx, ty - 1)) ? undefined : p)
     default: {
       const at = (dx: number, dy: number) => tileAt(g, tx + dx, ty + dy)
       if (char === 'k' && theme === 'interior' && [at(-1, 0), at(1, 0), at(0, -1), at(0, 1)].includes('r')) rug(c, x, y, at)
@@ -1359,7 +1440,7 @@ function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: num
 }
 
 /** Tiles that move: drawn every frame over the still layer. */
-const MOVING = new Set(['~', 'q', '%', 'U', 'f', 'Y', 'E', 'G'])
+const MOVING = new Set(['~', 'q', '%', 'U', 'f', 'Y', 'E', 'G', 'A', 'V', '<', '>'])
 
 type Layer = { key: string; ground: HTMLCanvasElement; over: HTMLCanvasElement }
 let layer: Layer | undefined
@@ -1770,6 +1851,18 @@ function drawWeather(c: Ctx, g: Game, t: number, cam: { x: number; y: number }) 
       box(c, '#e8f0ff', 0, 0, VIEW_W, VIEW_H)
       c.globalAlpha = 1
     }
+  }
+  if (theme === 'snow' || theme === 'tower') {
+    // Snow on the wind: big near flakes and small far ones, blowing sideways.
+    for (let i = 0; i < (theme === 'snow' ? 60 : 30); i++) {
+      const near = i % 3 === 0
+      const speed = near ? 40 : 22
+      const x = ((hash(i) * (VIEW_W + 40) + t * speed * 1.4 - cam.x * (near ? 0.4 : 0.15)) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20
+      const y = ((hash(i + 51) * VIEW_H + t * speed - cam.y * (near ? 0.4 : 0.15)) % VIEW_H + VIEW_H) % VIEW_H
+      c.globalAlpha = near ? 0.9 : 0.55
+      box(c, '#ffffff', Math.round(x + Math.sin(t * 2 + i) * 3), Math.round(y), near ? 2 : 1, near ? 2 : 1)
+    }
+    c.globalAlpha = 1
   }
   if (theme === 'forest') {
     // Shafts of light and drifting motes.

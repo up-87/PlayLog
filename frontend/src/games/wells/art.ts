@@ -114,6 +114,7 @@ export const PEOPLE: Partial<Record<LookId, Person>> = {
   merchant: { skin: '#ecc0a0', hair: '#4a3a2a', style: 'cap', top: '#c89a3a', trim: '#3a7a4a', legs: '#5a4a3a', boots: '#3a2a20' },
   priest: { skin: '#f0c8a8', hair: '#3a3a3a', style: 'hood', top: '#eef4fa', trim: '#2ab4d8', legs: '#eef4fa', boots: '#4a6a8a', robe: true, hood: '#dce8f4' },
   girl: { skin: '#f4d0b0', hair: '#e86a9a', style: 'pigtails', top: '#f4d040', trim: '#ffffff', legs: '#e86a6a', boots: '#8a3a3a', robe: true },
+  oriel: { skin: '#ecc8b0', hair: '#d8d0f0', style: 'long', top: '#4a5a8a', trim: '#c8b8ff', legs: '#4a5a8a', boots: '#2a2a3a', robe: true, cape: '#2a3a5a', staff: '#8a7a6a' },
   fisher: { skin: '#d8a078', hair: '#6a4a2a', style: 'hat', top: '#5a7a8a', trim: '#d8c070', legs: '#4a4a3a', boots: '#3a3020', beard: '#6a4a2a' },
 }
 
