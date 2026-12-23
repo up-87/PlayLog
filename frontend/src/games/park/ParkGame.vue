@@ -1,0 +1,617 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { sfx } from '../audio'
+import { notForGame, useTouchScreen } from '../controls'
+import { useGamePaused, useGameSave, type GameProps, type GameResult } from '../registry'
+import { useFixedLoop } from '../retro/loop'
+import { canAdd, type PieceKind, sample } from './coaster'
+import { clampView, drawPark, fitView, type Preview, project, tileAt, type View } from './draw'
+import { settle, STEP, stepPark } from './guests'
+import {
+  addTrack, borrow, onMap, SIZE, type Building, bulldoze, coasterGround, dayOf, fire, freeArea, GOALS, hire, inPark, isRide, MAX_LOAN, monthOf, newPark, type Park, PATH_COST,
+  placePath, placeRide, placeScenery, placeStall, type Refusal, removeBuilding, removeTrack, repay, RIDES, type RideKind, SCENERY, type SceneryKind, SEASON, STAFF,
+  type StaffKind, startCoaster, STALLS, type StallKind, STATION_COST, TRACK_COST, valueOf, yearOf,
+} from './park'
+
+/**
+ * Thrill Acres: a theme park on the canvas, the tools below it, figures above. Lay paths from the
+ * gate, put down rides and stalls, build roller coasters piece by piece; guests come if the park is
+ * good, and the level's goal must stand at the end of its last season. Kept on the device.
+ */
+const props = defineProps<GameProps>()
+const emit = defineEmits<{ finished: [result: GameResult] }>()
+const { t } = useI18n()
+const paused = useGamePaused()
+const touch = useTouchScreen()
+const keeper = useGameSave<Park>()
+
+function load(): Park {
+  const saved = keeper.restored
+  if (!saved || saved.v !== 1) return newPark(props.seed, props.level)
+  for (const b of saved.buildings) if (b.coaster?.closed) b.coaster.path = sample(b.coaster)
+  return saved
+}
+const park = load()
+settle(park)
+const goal = GOALS[props.level]
+
+function save() {
+  // The coaster paths are found again on loading.
+  const paths = park.buildings.map(b => b.coaster?.path)
+  for (const b of park.buildings) if (b.coaster) b.coaster.path = undefined
+  keeper.save(JSON.parse(JSON.stringify(park)) as Park)
+  park.buildings.forEach((b, i) => {
+    if (b.coaster) b.coaster.path = paths[i]
+  })
+}
+
+type Tool = 'look' | 'path' | 'bulldoze' | 'coaster' | { ride: RideKind } | { stall: StallKind } | { scenery: SceneryKind }
+const tool = ref<Tool>('look')
+const menu = ref<'rides' | 'stalls' | 'scenery' | 'staff' | 'money' | 'guests' | null>(null)
+const turn = ref(0)
+const speed = ref(1)
+const selected = ref<number>()
+const refusal = ref<Refusal>()
+let refusalTimer = 0
+const toolKey = (each: Tool) => (typeof each === 'string' ? each : 'ride' in each ? `ride:${each.ride}` : 'stall' in each ? `stall:${each.stall}` : `scenery:${each.scenery}`)
+
+/** The figures shown, copied from the park a few times a second. */
+const hud = reactive({ cash: park.cash, guests: 0, rating: park.rating, month: 0, day: 1, year: 1, loan: park.loan, fee: park.entryFee, tick: 0 })
+function copyHud() {
+  Object.assign(hud, { cash: park.cash, guests: inPark(park), rating: park.rating, month: monthOf(park) % SEASON, day: dayOf(park), year: yearOf(park), loan: park.loan, fee: park.entryFee, tick: hud.tick + 1 })
+}
+
+// ── Time ──
+
+const SPEEDS = [0, 1, 2, 4]
+let owed = 0
+let lastMonth = monthOf(park)
+let finishTimer = 0
+let hudTimer = 0
+function frameStep() {
+  if (park.outcome) return
+  owed += (1 / 60) * SPEEDS[speed.value]!
+  while (owed >= STEP) {
+    owed -= STEP
+    stepPark(park)
+    if (park.outcome) return finish()
+  }
+  if (monthOf(park) !== lastMonth) {
+    lastMonth = monthOf(park)
+    sfx('coin')
+    save()
+  }
+  if (++hudTimer % 15 === 0) copyHud()
+}
+function finish() {
+  copyHud()
+  save()
+  sfx(park.outcome === 'WON' ? 'win' : 'lose')
+  finishTimer = window.setTimeout(() => emit('finished', { outcome: park.outcome!, score: valueOf(park) }), 3500)
+}
+watch(paused, now => now && save())
+onBeforeUnmount(() => {
+  window.clearTimeout(finishTimer)
+  window.clearTimeout(refusalTimer)
+  if (!park.outcome) save()
+})
+
+// ── The canvas ──
+
+const stage = ref<HTMLDivElement | null>(null)
+const canvas = ref<HTMLCanvasElement | null>(null)
+let view: View = fitView(800, 500)
+let ctx: CanvasRenderingContext2D | null = null
+let hover: [number, number] | undefined
+const started = performance.now()
+
+function resize() {
+  const el = stage.value
+  const c = canvas.value
+  if (!el || !c) return
+  const rect = el.getBoundingClientRect()
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  c.width = Math.round(rect.width * dpr)
+  c.height = Math.round(rect.height * dpr)
+  const fresh = view.width === 800 && view.height === 500
+  view.width = rect.width
+  view.height = rect.height
+  if (fresh) view = fitView(rect.width, rect.height)
+  ctx = c.getContext('2d')
+  ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
+}
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  resize()
+  observer = new ResizeObserver(resize)
+  if (stage.value) observer.observe(stage.value)
+  window.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  window.removeEventListener('keydown', onKey)
+})
+
+const buildingCoaster = computed(() => {
+  void hud.tick
+  const b = park.buildings.find(o => o.id === selected.value)
+  return b?.coaster && !b.coaster.closed ? b : undefined
+})
+
+function footprint(x: number, y: number): { x: number; y: number; w: number; d: number } | undefined {
+  const each = tool.value
+  if (typeof each === 'string') {
+    if (each === 'coaster') {
+      const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][turn.value]!
+      return { x: Math.min(x, x + dx! * 2), y: Math.min(y, y + dy! * 2), w: dx ? 3 : 1, d: dy ? 3 : 1 }
+    }
+    return each === 'look' ? undefined : { x, y, w: 1, d: 1 }
+  }
+  if ('ride' in each) {
+    const spec = RIDES[each.ride]
+    const [w, d] = turn.value % 2 ? [spec.d, spec.w] : [spec.w, spec.d]
+    return { x: x - Math.floor((w - 1) / 2), y: y - Math.floor((d - 1) / 2), w, d }
+  }
+  return { x, y, w: 1, d: 1 }
+}
+
+function previewAt(): Preview | undefined {
+  if (!hover || tool.value === 'look' || buildingCoaster.value) return undefined
+  const area = footprint(hover[0], hover[1])
+  if (!area) return undefined
+  const tiles = []
+  for (let j = area.y; j < area.y + area.d; j++) for (let i = area.x; i < area.x + area.w; i++) tiles.push({ x: i, y: j })
+  let ok = true
+  const each = tool.value
+  if (typeof each !== 'string' && ('ride' in each || 'stall' in each)) ok = !freeArea(park, area.x, area.y, area.w, area.d)
+  if (each === 'coaster') ok = !freeArea(park, area.x, area.y, area.w, area.d)
+  return { tiles, ok }
+}
+
+function draw() {
+  if (!ctx) return
+  drawPark(ctx, { park, view, time: (performance.now() - started) / 1000, preview: previewAt(), selected: selected.value, building: buildingCoaster.value, thoughts: view.zoom > 0.7 })
+}
+useFixedLoop(frameStep, draw, computed(() => paused.value))
+
+// ── Pointing ──
+
+const pointers = new Map<number, { x: number; y: number }>()
+let dragged = 0
+let painting = false
+let pinch: { d: number; zoom: number } | undefined
+let lastTouchTile = ''
+
+function local(event: PointerEvent | WheelEvent): [number, number] {
+  const rect = canvas.value!.getBoundingClientRect()
+  return [event.clientX - rect.left, event.clientY - rect.top]
+}
+const paints = () => tool.value === 'path' || tool.value === 'bulldoze' || (typeof tool.value !== 'string' && 'scenery' in tool.value)
+
+function down(event: PointerEvent) {
+  canvas.value?.setPointerCapture(event.pointerId)
+  const [x, y] = local(event)
+  pointers.set(event.pointerId, { x, y })
+  dragged = 0
+  hover = tileAt(view, x, y)
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()]
+    pinch = { d: Math.hypot(a!.x - b!.x, a!.y - b!.y), zoom: view.zoom }
+    painting = false
+    return
+  }
+  painting = event.button === 0 && paints() && !buildingCoaster.value
+  if (painting) act(hover[0], hover[1])
+}
+function move(event: PointerEvent) {
+  const [x, y] = local(event)
+  const before = pointers.get(event.pointerId)
+  if (!before) {
+    if (event.pointerType === 'mouse') hover = tileAt(view, x, y)
+    return
+  }
+  pointers.set(event.pointerId, { x, y })
+  if (pinch && pointers.size === 2) {
+    const [a, b] = [...pointers.values()]
+    view.zoom = pinch.zoom * (Math.hypot(a!.x - b!.x, a!.y - b!.y) / pinch.d)
+    view.x -= (x - before.x) / 2 / view.zoom
+    view.y -= (y - before.y) / 2 / view.zoom
+    clampView(view)
+    return
+  }
+  dragged += Math.abs(x - before.x) + Math.abs(y - before.y)
+  const tile = tileAt(view, x, y)
+  if (painting) {
+    if (!hover || tile[0] !== hover[0] || tile[1] !== hover[1]) act(tile[0], tile[1])
+    hover = tile
+    return
+  }
+  hover = tile
+  if (dragged > 6) {
+    view.x -= (x - before.x) / view.zoom
+    view.y -= (y - before.y) / view.zoom
+    clampView(view)
+  }
+}
+function up(event: PointerEvent) {
+  const had = pointers.delete(event.pointerId)
+  if (pointers.size < 2) pinch = undefined
+  if (!had || painting || dragged > 6 || pointers.size) {
+    painting = false
+    return
+  }
+  const [x, y] = local(event)
+  const [tx, ty] = tileAt(view, x, y)
+  // On a touch screen a build is tapped twice: once to see where it goes, then to put it there.
+  const builds = tool.value !== 'look' && !paints()
+  if (event.pointerType === 'touch' && builds) {
+    const key = `${tx},${ty},${turn.value},${toolKey(tool.value)}`
+    if (lastTouchTile !== key) {
+      lastTouchTile = key
+      hover = [tx, ty]
+      return
+    }
+    lastTouchTile = ''
+  }
+  act(tx, ty)
+}
+function wheel(event: WheelEvent) {
+  event.preventDefault()
+  const [x, y] = local(event)
+  const before = tileAt(view, x, y)
+  view.zoom *= Math.exp(-Math.max(-200, Math.min(200, event.deltaY)) * 0.0025)
+  clampView(view)
+  const [ax, ay] = project(view, before[0] + 0.5, before[1] + 0.5)
+  view.x += (ax - x) / view.zoom
+  view.y += (ay - y) / view.zoom
+  clampView(view)
+}
+
+function refuse(why: Refusal) {
+  refusal.value = why
+  sfx('wrong')
+  window.clearTimeout(refusalTimer)
+  refusalTimer = window.setTimeout(() => (refusal.value = undefined), 1600)
+}
+
+function act(x: number, y: number) {
+  if (park.outcome) return
+  const each = tool.value
+  const area = footprint(x, y)
+  if (each === 'look') {
+    const id = onMap(x, y) ? park.taken[x + y * SIZE] : 0
+    const b = id ? park.buildings.find(o => o.id === id) : undefined
+    selected.value = b?.id
+    if (b) {
+      menu.value = null
+      sfx('click')
+    }
+    return
+  }
+  let result: unknown
+  if (each === 'path') result = placePath(park, x, y)
+  else if (each === 'bulldoze') result = bulldoze(park, x, y) ? undefined : 'none'
+  else if (each === 'coaster') {
+    const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][turn.value]!
+    // Started from the end the arrow points away from.
+    const sx = dx! < 0 || dy! < 0 ? area!.x + area!.w - 1 : area!.x
+    const sy = dx! < 0 || dy! < 0 ? area!.y + area!.d - 1 : area!.y
+    result = startCoaster(park, sx, sy, turn.value)
+    if (typeof result === 'object') {
+      selected.value = (result as Building).id
+      tool.value = 'look'
+    }
+  } else if ('ride' in each) result = placeRide(park, each.ride, area!.x, area!.y, turn.value)
+  else if ('stall' in each) result = placeStall(park, each.stall, x, y, turn.value)
+  else result = placeScenery(park, each.scenery, x, y)
+  if (typeof result === 'string') {
+    if (result !== 'none' && !painting) refuse(result as Refusal)
+    else if (result === 'cash') refuse('cash')
+    return
+  }
+  sfx(each === 'bulldoze' ? 'push' : each === 'path' ? 'click' : 'place')
+  copyHud()
+}
+
+// ── Keys ──
+
+const held = new Set<string>()
+function onKey(event: KeyboardEvent) {
+  if (notForGame(event)) return
+  const key = event.key.toLowerCase()
+  const pan = 40 / view.zoom
+  if (key === 'r') turn.value = (turn.value + 1) % 4
+  else if (key === 'escape') {
+    tool.value = 'look'
+    menu.value = null
+    selected.value = undefined
+  } else if (key === 'arrowleft' || key === 'a') view.x -= pan
+  else if (key === 'arrowright' || key === 'd') view.x += pan
+  else if (key === 'arrowup' || key === 'w') view.y -= pan
+  else if (key === 'arrowdown' || key === 's') view.y += pan
+  else if (key === '+' || key === '=') view.zoom *= 1.15
+  else if (key === '-') view.zoom /= 1.15
+  else if (key === ' ') speed.value = speed.value ? 0 : 1
+  else return
+  clampView(view)
+  held.add(key)
+  event.preventDefault()
+}
+
+// ── Panels ──
+
+const RIDE_ICON: Record<RideKind | 'coaster', string> = { carousel: '🎠', wheel: '🎡', cups: '☕', bumper: '🚗', ship: '⛵', tower: '🗼', coaster: '🎢' }
+const STALL_ICON: Record<StallKind, string> = { burger: '🍔', drinks: '🥤', icecream: '🍦', balloons: '🎈', toilets: '🚻' }
+const SCENERY_ICON: Record<SceneryKind, string> = { tree: '🌳', pine: '🌲', flowers: '🌷', bench: '🪑', bin: '🗑️', lamp: '💡', fountain: '⛲', hedge: '🟩' }
+const STAFF_ICON: Record<StaffKind, string> = { handyman: '🧹', mechanic: '🔧', entertainer: '🤡' }
+const PIECE_ICON: Record<Exclude<PieceKind, 'station'>, string> = { straight: '⬆️', left: '↰', right: '↱', up: '⤴️', down: '⤵️' }
+const PIECES: Exclude<PieceKind, 'station'>[] = ['left', 'straight', 'right', 'up', 'down']
+const chain = ref(true)
+
+const chosen = computed(() => {
+  void hud.tick
+  return park.buildings.find(b => b.id === selected.value)
+})
+function pick(each: Tool) {
+  tool.value = each
+  menu.value = null
+  selected.value = undefined
+  sfx('click')
+}
+function toggleMenu(which: NonNullable<typeof menu.value>) {
+  menu.value = menu.value === which ? null : which
+  selected.value = undefined
+}
+const isTool = (each: Tool) => toolKey(each) === toolKey(tool.value)
+
+function lay(kind: Exclude<PieceKind, 'station'>) {
+  const b = buildingCoaster.value
+  if (!b) return
+  if (addTrack(park, b, kind, chain.value && kind === 'up')) {
+    sfx(b.coaster!.closed ? (b.coaster!.test?.ok ? 'win' : 'wrong') : 'place')
+    if (b.coaster!.closed && b.coaster!.test?.ok) b.open = true
+  } else refuse(park.cash < TRACK_COST ? 'cash' : 'blocked')
+  copyHud()
+}
+function unlay() {
+  const b = chosen.value
+  if (b && removeTrack(park, b)) sfx('pop')
+  copyHud()
+}
+const canLay = computed(() => {
+  void hud.tick
+  const b = buildingCoaster.value
+  if (!b) return {} as Record<string, boolean>
+  const ground = coasterGround(park, b)
+  return Object.fromEntries(PIECES.map(kind => [kind, canAdd(b.coaster!, kind, ground)]))
+})
+function setPrice(b: Building, change: number) {
+  b.price = Math.max(0, Math.min(20, b.price + change))
+  copyHud()
+}
+function toggleOpen(b: Building) {
+  if (b.coaster && !b.coaster.test?.ok) return
+  b.open = !b.open
+  sfx('click')
+  copyHud()
+}
+function demolish(b: Building) {
+  removeBuilding(park, b)
+  selected.value = undefined
+  sfx('push')
+  copyHud()
+}
+function setFee(change: number) {
+  park.entryFee = Math.max(0, Math.min(40, park.entryFee + change))
+  copyHud()
+}
+function hireOne(kind: StaffKind) {
+  hire(park, kind)
+  sfx('click')
+  copyHud()
+}
+function fireOne(kind: StaffKind) {
+  const s = [...park.staff].reverse().find(o => o.kind === kind)
+  if (s) fire(park, s.id)
+  copyHud()
+}
+const staffCount = (kind: StaffKind) => (void hud.tick, park.staff.filter(s => s.kind === kind).length)
+const money = (value: number) => `${value < 0 ? '−' : ''}$${Math.abs(Math.round(value)).toLocaleString()}`
+const thisMonth = computed(() => {
+  void hud.tick
+  const income = Object.entries(park.month.income)
+  const spent = Object.entries(park.month.spent)
+  return { income, spent }
+})
+const history = computed(() => (void hud.tick, park.history.slice(-12)))
+const mood = computed(() => {
+  void hud.tick
+  const guests = park.guests.filter(g => g.state !== 'gone')
+  const avg = (f: (g: (typeof guests)[number]) => number) => (guests.length ? guests.reduce((s, g) => s + f(g), 0) / guests.length : 0)
+  const thoughts = new Map<string, number>()
+  for (const g of guests) if (g.thought) thoughts.set(g.thought.icon, (thoughts.get(g.thought.icon) ?? 0) + 1)
+  return {
+    happy: avg(g => g.happiness), hunger: avg(g => g.hunger), thirst: avg(g => g.thirst), bladder: avg(g => g.bladder), energy: avg(g => g.energy), nausea: avg(g => g.nausea),
+    thoughts: [...thoughts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+  }
+})
+const rideName = (b: Building) => (b.kind === 'coaster' ? t('games.park.coaster') : b.kind in RIDES ? t(`games.park.rides.${b.kind}`) : t(`games.park.stalls.${b.kind}`))
+const rideIcon = (b: Building) => (b.kind in STALLS ? STALL_ICON[b.kind as StallKind] : RIDE_ICON[b.kind as RideKind | 'coaster'])
+const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
+</script>
+
+<template>
+  <div class="park relative mx-auto flex h-full w-full max-w-6xl flex-col gap-1 p-1 text-sm" data-park>
+    <!-- Figures -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-2 border-foreground/80 bg-card px-2 py-1 font-mono text-xs font-bold shadow-[3px_3px_0_var(--hard-shadow)]">
+      <span :class="hud.cash < 0 ? 'text-destructive' : ''" data-cash>💰 {{ money(hud.cash) }}</span>
+      <span data-guests>👥 {{ hud.guests }}<span class="text-muted-foreground">/{{ goal.guests }}</span></span>
+      <span data-rating>⭐ {{ hud.rating }}<span class="text-muted-foreground">/{{ goal.rating }}</span></span>
+      <span>📅 {{ t(`games.park.months.${hud.month}`) }} {{ hud.day }} · {{ t('games.park.year', { year: hud.year, of: goal.year }) }}</span>
+      <span class="ml-auto flex gap-0.5">
+        <button v-for="(each, i) in SPEEDS" :key="i" type="button" class="min-w-7 border-2 px-1 font-black" :class="speed === i ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card'" :data-speed="i" @click="speed = i">{{ each ? '▶'.repeat(i) : '⏸' }}</button>
+      </span>
+    </div>
+
+    <div ref="stage" class="relative min-h-0 flex-1 overflow-hidden border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" style="min-height: 18rem">
+      <canvas
+        ref="canvas"
+        class="absolute inset-0 h-full w-full touch-none select-none"
+        :class="tool === 'look' ? 'cursor-grab' : 'cursor-crosshair'"
+        data-park-map
+        @pointerdown="down"
+        @pointermove="move"
+        @pointerup="up"
+        @pointercancel="up"
+        @pointerleave="hover = undefined"
+        @wheel="wheel"
+        @contextmenu.prevent
+      />
+      <div v-if="refusal" class="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 border-2 border-foreground bg-card px-2 py-1 text-xs font-bold text-destructive" data-refusal>
+        {{ t(`games.park.refused.${refusal}`) }}
+      </div>
+      <div v-if="park.outcome" class="absolute inset-0 grid place-items-center bg-black/40" data-park-over>
+        <p class="m-0 border-2 border-foreground bg-card px-4 py-3 text-center text-lg font-black shadow-[4px_4px_0_var(--hard-shadow)]">
+          {{ park.outcome === 'WON' ? '🏆 ' + t('games.park.won', { guests: hud.guests, rating: hud.rating }) : '😞 ' + t('games.park.lost', { guests: hud.guests, rating: hud.rating }) }}
+        </p>
+      </div>
+
+      <!-- A ride, a stall, or a coaster being built -->
+      <div v-if="chosen" class="absolute left-1 top-1 w-60 max-w-[85%] border-2 border-foreground bg-card p-2 text-xs shadow-[3px_3px_0_var(--hard-shadow)]" data-chosen>
+        <div class="flex items-center gap-1 font-bold">
+          <span class="text-lg">{{ rideIcon(chosen) }}</span>
+          <span>{{ rideName(chosen) }}</span>
+          <button type="button" class="ml-auto px-1" :aria-label="t('games.park.close')" @click="selected = undefined">✕</button>
+        </div>
+        <template v-if="buildingCoaster">
+          <p class="my-1 text-muted-foreground">{{ t('games.park.trackHint', { cost: TRACK_COST }) }}</p>
+          <div class="grid grid-cols-5 gap-1" data-pieces>
+            <button v-for="kind in PIECES" :key="kind" type="button" class="border-2 py-1 text-base disabled:opacity-30" :class="canLay[kind] ? 'border-foreground/60 bg-background' : 'border-foreground/20'" :disabled="!canLay[kind]" v-tooltip="t(`games.park.pieces.${kind}`)" :aria-label="t(`games.park.pieces.${kind}`)" :data-piece="kind" @click="lay(kind)">{{ PIECE_ICON[kind] }}</button>
+          </div>
+          <div class="mt-1 flex gap-1">
+            <button type="button" class="flex-1 border-2 px-1 py-0.5 font-bold" :class="chain ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30'" data-chain @click="chain = !chain">⛓️ {{ t('games.park.pieces.chain') }}</button>
+            <button type="button" class="border-2 border-foreground/40 px-2 py-0.5" v-tooltip="t('games.park.pieces.undo')" :aria-label="t('games.park.pieces.undo')" data-undo @click="unlay">⌫</button>
+          </div>
+          <p class="mb-0 mt-1 text-muted-foreground">{{ t('games.park.pieceCount', { n: chosen.coaster!.pieces.length }) }}</p>
+        </template>
+        <template v-else>
+          <div class="mt-1 flex flex-wrap gap-x-2 font-mono">
+            <span :class="chosen.broken ? 'text-destructive' : chosen.open ? '' : 'text-muted-foreground'">{{ chosen.broken ? '🔧 ' + t('games.park.broken') : chosen.open ? '🟢 ' + t('games.park.open') : '⛔ ' + t('games.park.closed') }}</span>
+            <span>🧍 {{ chosen.riders }}</span>
+            <span v-if="isRide(chosen)">⏳ {{ chosen.queue.length }}</span>
+            <span>💰 {{ money(chosen.takings) }}</span>
+          </div>
+          <div v-if="isRide(chosen)" class="mt-1 grid gap-0.5" data-ratings>
+            <div v-for="what in ['excitement', 'intensity', 'nausea'] as const" :key="what" class="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-1">
+              <span>{{ t(`games.park.${what}`) }}</span>
+              <div class="h-2 border border-foreground/50 bg-background"><div class="h-full" :class="what === 'excitement' ? 'bg-amber-400' : what === 'intensity' ? 'bg-rose-500' : 'bg-lime-500'" :style="{ width: ratingPercent(chosen[what]) }" /></div>
+              <span class="text-right font-mono">{{ chosen[what].toFixed(1) }}</span>
+            </div>
+            <p v-if="chosen.coaster?.test" class="m-0 font-mono text-[10px] text-muted-foreground">
+              {{ t('games.park.test', { speed: Math.round(chosen.coaster.test.maxSpeed * 3.6), drop: Math.round(chosen.coaster.test.highestDrop), g: chosen.coaster.test.maxVertical.toFixed(1) }) }}
+            </p>
+            <p v-if="chosen.coaster && chosen.coaster.closed && !chosen.coaster.test?.ok" class="m-0 font-bold text-destructive">{{ t('games.park.stalled') }}</p>
+          </div>
+          <div v-if="chosen.kind !== 'toilets'" class="mt-1 flex items-center gap-1">
+            <span>{{ t('games.park.price') }}</span>
+            <button type="button" class="border-2 border-foreground/50 px-1.5" data-price="down" @click="setPrice(chosen, -1)">−</button>
+            <span class="font-mono font-bold" data-price-value>{{ money(chosen.price) }}</span>
+            <button type="button" class="border-2 border-foreground/50 px-1.5" data-price="up" @click="setPrice(chosen, 1)">+</button>
+          </div>
+          <div class="mt-1 flex gap-1">
+            <button v-if="isRide(chosen)" type="button" class="flex-1 border-2 border-foreground/60 px-1 py-0.5 font-bold disabled:opacity-40" :disabled="!!chosen.coaster && !chosen.coaster.test?.ok" data-toggle-open @click="toggleOpen(chosen)">{{ chosen.open ? t('games.park.close') : t('games.park.openIt') }}</button>
+            <button v-if="chosen.coaster" type="button" class="border-2 border-foreground/40 px-2 py-0.5" v-tooltip="t('games.park.pieces.undo')" :aria-label="t('games.park.pieces.undo')" @click="unlay">⌫</button>
+            <button type="button" class="border-2 border-destructive/70 px-2 py-0.5" v-tooltip="t('games.park.demolish')" :aria-label="t('games.park.demolish')" data-demolish @click="demolish(chosen)">💥</button>
+          </div>
+        </template>
+      </div>
+
+      <!-- Menus -->
+      <div v-if="menu" class="absolute bottom-1 left-1 right-1 max-h-[70%] overflow-y-auto border-2 border-foreground bg-card p-2 text-xs shadow-[3px_3px_0_var(--hard-shadow)] sm:right-auto sm:w-80" :data-menu="menu">
+        <div v-if="menu === 'rides'" class="grid grid-cols-2 gap-1">
+          <button type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool('coaster') ? 'border-foreground bg-primary/20' : 'border-foreground/30'" data-build="coaster" @click="pick('coaster')">
+            <span class="text-xl">🎢</span><span><b>{{ t('games.park.coaster') }}</b><br><span class="font-mono">{{ money(STATION_COST) }}+</span></span>
+          </button>
+          <button v-for="(spec, kind) in RIDES" :key="kind" type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool({ ride: kind }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" :data-build="kind" @click="pick({ ride: kind })">
+            <span class="text-xl">{{ RIDE_ICON[kind] }}</span><span><b>{{ t(`games.park.rides.${kind}`) }}</b><br><span class="font-mono">{{ money(spec.cost) }} · {{ spec.w }}×{{ spec.d }}</span></span>
+          </button>
+        </div>
+        <div v-else-if="menu === 'stalls'" class="grid grid-cols-2 gap-1">
+          <button v-for="(spec, kind) in STALLS" :key="kind" type="button" class="flex items-center gap-1 border-2 px-1 py-1 text-left" :class="isTool({ stall: kind }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" :data-build="kind" @click="pick({ stall: kind })">
+            <span class="text-xl">{{ STALL_ICON[kind] }}</span><span><b>{{ t(`games.park.stalls.${kind}`) }}</b><br><span class="font-mono">{{ money(spec.cost) }}</span></span>
+          </button>
+        </div>
+        <div v-else-if="menu === 'scenery'" class="grid grid-cols-4 gap-1">
+          <button v-for="(spec, kind) in SCENERY" :key="kind" type="button" class="grid justify-items-center border-2 px-1 py-1" :class="isTool({ scenery: kind }) ? 'border-foreground bg-primary/20' : 'border-foreground/30'" v-tooltip="t(`games.park.scenery.${kind}`)" :aria-label="t(`games.park.scenery.${kind}`)" :data-build="kind" @click="pick({ scenery: kind })">
+            <span class="text-xl">{{ SCENERY_ICON[kind] }}</span><span class="font-mono">{{ money(spec.cost) }}</span>
+          </button>
+        </div>
+        <div v-else-if="menu === 'staff'" class="grid gap-1">
+          <div v-for="(spec, kind) in STAFF" :key="kind" class="flex items-center gap-1" :data-staff="kind">
+            <span class="text-xl">{{ STAFF_ICON[kind] }}</span>
+            <span class="flex-1"><b>{{ t(`games.park.staff.${kind}`) }}</b><br><span class="font-mono">{{ t('games.park.wage', { wage: money(spec.wage) }) }}</span></span>
+            <button type="button" class="border-2 border-foreground/50 px-2" @click="fireOne(kind)">−</button>
+            <span class="w-5 text-center font-mono font-bold">{{ staffCount(kind) }}</span>
+            <button type="button" class="border-2 border-foreground/50 px-2" data-hire @click="hireOne(kind)">+</button>
+          </div>
+        </div>
+        <div v-else-if="menu === 'money'" class="grid gap-1" data-money>
+          <div class="flex items-center gap-1">
+            <span class="flex-1">🎟️ {{ t('games.park.entry') }}</span>
+            <button type="button" class="border-2 border-foreground/50 px-2" data-fee="down" @click="setFee(-1)">−</button>
+            <span class="w-10 text-center font-mono font-bold" data-fee-value>{{ money(hud.fee) }}</span>
+            <button type="button" class="border-2 border-foreground/50 px-2" data-fee="up" @click="setFee(1)">+</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="flex-1">🏦 {{ t('games.park.loan') }} <span class="font-mono">{{ money(hud.loan) }}/{{ money(MAX_LOAN) }}</span></span>
+            <button type="button" class="border-2 border-foreground/50 px-1" @click="repay(park, 2000); copyHud()">−2k</button>
+            <button type="button" class="border-2 border-foreground/50 px-1" @click="borrow(park, 2000); copyHud()">+2k</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 font-mono">
+            <div><b class="text-emerald-600">+</b><div v-for="[what, amount] in thisMonth.income" :key="what">{{ t(`games.park.money.${what}`) }} {{ money(amount) }}</div></div>
+            <div><b class="text-destructive">−</b><div v-for="[what, amount] in thisMonth.spent" :key="what">{{ t(`games.park.money.${what}`) }} {{ money(amount) }}</div></div>
+          </div>
+          <div class="flex h-14 items-center gap-0.5 border border-foreground/30 bg-background px-1" v-tooltip="t('games.park.profit')">
+            <div v-for="(m, i) in history" :key="i" class="relative h-full flex-1">
+              <div class="absolute inset-x-0" :class="m.profit >= 0 ? 'bottom-1/2 bg-emerald-500' : 'top-1/2 bg-rose-500'" :style="{ height: `${Math.min(50, (Math.abs(m.profit) / 3000) * 50)}%` }" />
+            </div>
+            <div v-if="!history.length" class="w-full text-center text-muted-foreground">{{ t('games.park.profit') }}</div>
+          </div>
+        </div>
+        <div v-else-if="menu === 'guests'" class="grid gap-1" data-mood>
+          <div v-for="what in ['happy', 'hunger', 'thirst', 'bladder', 'energy', 'nausea'] as const" :key="what" class="grid grid-cols-[1.5rem_1fr] items-center gap-1">
+            <span class="text-base">{{ { happy: '😊', hunger: '🍔', thirst: '🥤', bladder: '🚻', energy: '⚡', nausea: '🤢' }[what] }}</span>
+            <div class="h-2.5 border border-foreground/50 bg-background"><div class="h-full" :class="what === 'happy' || what === 'energy' ? 'bg-emerald-500' : 'bg-amber-500'" :style="{ width: `${mood[what] * 100}%` }" /></div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-base">
+            <span v-for="[icon, count] in mood.thoughts" :key="icon">{{ icon }}<sub class="font-mono text-[10px]">{{ count }}</sub></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tools -->
+    <div class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t('games.park.tools')">
+      <button type="button" class="tool" :class="{ on: tool === 'look' }" v-tooltip="t('games.park.tool.look')" :aria-label="t('games.park.tool.look')" data-tool="look" @click="pick('look')">👆</button>
+      <button type="button" class="tool" :class="{ on: tool === 'path' }" v-tooltip="t('games.park.tool.path', { cost: PATH_COST })" :aria-label="t('games.park.tool.path', { cost: PATH_COST })" data-tool="path" @click="pick('path')">🟫</button>
+      <button type="button" class="tool" :class="{ on: menu === 'rides' || isTool('coaster') || (typeof tool !== 'string' && 'ride' in tool) }" v-tooltip="t('games.park.tool.rides')" :aria-label="t('games.park.tool.rides')" data-tool="rides" @click="toggleMenu('rides')">🎡</button>
+      <button type="button" class="tool" :class="{ on: menu === 'stalls' || (typeof tool !== 'string' && 'stall' in tool) }" v-tooltip="t('games.park.tool.stalls')" :aria-label="t('games.park.tool.stalls')" data-tool="stalls" @click="toggleMenu('stalls')">🍔</button>
+      <button type="button" class="tool" :class="{ on: menu === 'scenery' || (typeof tool !== 'string' && 'scenery' in tool) }" v-tooltip="t('games.park.tool.scenery')" :aria-label="t('games.park.tool.scenery')" data-tool="scenery" @click="toggleMenu('scenery')">🌷</button>
+      <button type="button" class="tool" :class="{ on: tool === 'bulldoze' }" v-tooltip="t('games.park.tool.bulldoze')" :aria-label="t('games.park.tool.bulldoze')" data-tool="bulldoze" @click="pick('bulldoze')">💥</button>
+      <button type="button" class="tool" v-tooltip="t('games.park.tool.turn')" :aria-label="t('games.park.tool.turn')" data-tool="turn" @click="turn = (turn + 1) % 4">
+        <span class="inline-block transition-transform" :style="{ transform: `rotate(${turn * 90}deg)` }">➡️</span>
+      </button>
+      <span class="mx-1 h-6 w-px bg-foreground/30" />
+      <button type="button" class="tool" :class="{ on: menu === 'staff' }" v-tooltip="t('games.park.tool.staff')" :aria-label="t('games.park.tool.staff')" data-tool="staff" @click="toggleMenu('staff')">👷</button>
+      <button type="button" class="tool" :class="{ on: menu === 'money' }" v-tooltip="t('games.park.tool.money')" :aria-label="t('games.park.tool.money')" data-tool="money" @click="toggleMenu('money')">💰</button>
+      <button type="button" class="tool" :class="{ on: menu === 'guests' }" v-tooltip="t('games.park.tool.guests')" :aria-label="t('games.park.tool.guests')" data-tool="guests" @click="toggleMenu('guests')">😊</button>
+      <span v-if="!touch" class="ml-auto hidden text-[10px] text-muted-foreground md:inline">{{ t('games.park.hint') }}</span>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.tool { min-width: 2.4rem; border: 2px solid rgb(127 127 127 / 0.35); background: var(--card); padding: 0.2rem 0.35rem; font-size: 1.15rem; line-height: 1.2; }
+.tool.on { border-color: var(--foreground); background: var(--primary); box-shadow: 2px 2px 0 var(--hard-shadow); }
+</style>

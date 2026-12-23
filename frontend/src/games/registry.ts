@@ -276,6 +276,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'leap', kind: 'action', icon: '🌱', seeded: false, highScores: true, saves: true, load: () => import('./leap/LeapGame.vue') },
   // Little cars seen from above racing for cups of four tracks, in a car of the player's choosing; each cup keeps its own high scores.
   { id: 'laps', kind: 'action', icon: '🏎️', seeded: true, highScores: true, scoreVariants: ['meadow', 'dune', 'frost', 'lava', 'code'], load: () => import('./laps/LapsGame.vue') },
+  // An island of blocks seen through the player's eyes: dig, build, craft, and the shades at night; kept on the device.
+  { id: 'haven', kind: 'action', icon: '⛏️', seeded: true, saves: true, load: () => import('./haven/HavenGame.vue') },
+  // A battle royale on an island: jump from the blimp, loot chests, build walls, floors and ramps, stay out of the closing haze; the last one standing wins.
+  { id: 'isle', kind: 'action', icon: '🪂', seeded: true, highScores: true, load: () => import('./isle/IsleGame.vue') },
   // A road to the horizon drawn as a ground plane line by line: it steers itself, the car only dodges left and right.
   { id: 'horizon', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./horizon/HorizonGame.vue') },
   // Tap to lift a bee through gaps between bamboo stalks; items only with the switch.
@@ -309,6 +313,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'xiangqi', kind: 'board', icon: '🐘', seeded: false, load: () => import('./xiangqi/XiangqiGame.vue') },
   { id: 'hedges', kind: 'board', icon: '🌿', seeded: false, load: () => import('./hedges/HedgesGame.vue') },
   { id: 'borough', kind: 'strategy', icon: '🏙️', seeded: true, saves: true, load: () => import('./borough/BoroughGame.vue') },
+  // Thrill Acres: a theme park to build, paths, rides, stalls and roller coasters laid piece by piece.
+  { id: 'park', kind: 'strategy', icon: '🎢', seeded: true, saves: true, load: () => import('./park/ParkGame.vue') },
   { id: 'delve', kind: 'strategy', icon: '🗝️', seeded: true, saves: true, load: () => import('./delve/DelveGame.vue') },
   { id: 'hauler', kind: 'strategy', icon: '🪐', seeded: true, saves: true, load: () => import('./hauler/HaulerGame.vue') },
   { id: 'brawl', kind: 'strategy', icon: '🧸', seeded: true, saves: true, load: () => import('./brawl/BrawlGame.vue') },

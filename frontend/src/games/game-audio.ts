@@ -13,13 +13,13 @@ const MUSIC: Record<string, TuneName> = {
   // Quick hands.
   breaker: 'arcade', swarm: 'arcade', worm: 'arcade', blocks: 'arcade', crossing: 'arcade', pinball: 'arcade', siege: 'arcade',
   fowl: 'adventure', cat: 'arcade', captcha: 'tech', stonks: 'tech', spam: 'tech',
-  runner: 'race', runner2: 'race', rush: 'race', laps: 'race', horizon: 'race', bumble: 'arcade', lance: 'tech', teacup: 'arcade', wing: 'race',
+  runner: 'race', runner2: 'race', rush: 'race', laps: 'race', isle: 'arcade', horizon: 'race', bumble: 'arcade', lance: 'tech', teacup: 'arcade', wing: 'race',
   // Journeys.
   leap: 'adventure', lantern: 'adventure', vale: 'adventure', wells: 'adventure', kernel: 'tech', city: 'tech', deep: 'spooky', vigil: 'spooky',
   // No hurry.
-  golf: 'cozy', dollhouse: 'cozy', vault: 'cozy',
+  golf: 'cozy', dollhouse: 'cozy', vault: 'cozy', haven: 'cozy',
   // Long games.
-  defense: 'strategy', takeover: 'strategy', manager: 'strategy', colony: 'strategy', front: 'strategy', borough: 'cozy', delve: 'spooky', hauler: 'tech', brawl: 'arcade', realms: 'strategy',
+  defense: 'strategy', takeover: 'strategy', manager: 'strategy', colony: 'strategy', front: 'strategy', borough: 'cozy', park: 'arcade', delve: 'spooky', hauler: 'tech', brawl: 'arcade', realms: 'strategy',
 }
 
 /** The tune [game] plays, if any. */
