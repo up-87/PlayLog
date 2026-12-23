@@ -19,7 +19,7 @@ const MUSIC: Record<string, TuneName> = {
   // No hurry.
   golf: 'cozy', dollhouse: 'cozy', vault: 'cozy',
   // Long games.
-  defense: 'strategy', takeover: 'strategy', manager: 'strategy', colony: 'strategy', front: 'strategy', borough: 'cozy', delve: 'spooky', hauler: 'tech',
+  defense: 'strategy', takeover: 'strategy', manager: 'strategy', colony: 'strategy', front: 'strategy', borough: 'cozy', delve: 'spooky', hauler: 'tech', brawl: 'arcade',
 }
 
 /** The tune [game] plays, if any. */
