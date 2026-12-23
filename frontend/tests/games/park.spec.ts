@@ -11,7 +11,7 @@ import * as p from '@/games/park/park'
 
 const free = () => 'free' as const
 /** A plain circuit: a chain lift up, a turn round, down, back into the station. */
-const LOOP = readTrack('u 3s d r2 r2 d 3s u 3s r2 r2')
+const LOOP = readTrack('u 3s d br r2 r2 bn d 3s u 2s b br r2 r2 bn')
 /** Lays [track] on open land from a station at (10, 10) heading east; false at the first piece that will not go. */
 function laid(track: string, type: CoasterType = 'looping', chain = true): Coaster {
   const c = newCoaster(10, 10, 0, type)
@@ -183,14 +183,14 @@ describe('Thrill Acres', () => {
     }
     park.scenery = []
     const layout = LAYOUTS.find(l => l.id === 'corkscrewJunction')!
-    const trial = p.tryLayout(park, 8, 8, 0, layout)
+    const trial = p.tryLayout(park, 9, 3, 0, layout)
     expect(trial.refused).toBeUndefined()
-    const b = p.placeLayout(park, 8, 8, 0, layout) as p.Building
+    const b = p.placeLayout(park, 9, 3, 0, layout) as p.Building
     expect(typeof b).toBe('object')
     expect(b.coaster!.closed && b.open).toBe(true)
     expect(park.cash).toBe(1e6 - trial.cost)
     // Where it will not fit, nothing is built.
-    expect(p.tryLayout(park, 9, 9, 0, layout).refused).toBe('blocked')
+    expect(p.tryLayout(park, 10, 4, 0, layout).refused).toBe('blocked')
   })
 
   it('brings guests in who ride, eat and pay; litter is swept, months are paid for', () => {

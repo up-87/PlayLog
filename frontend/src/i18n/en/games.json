@@ -8278,7 +8278,7 @@
       "entertainer": "Entertainer: cheers guests up"
     },
     "wage": "{wage} a month",
-    "pieces": {"straight": "Straight", "up": "Tilt up", "down": "Tilt down", "leftS": "Small turn left", "rightS": "Small turn right", "leftM": "Medium turn left", "rightM": "Medium turn right", "leftL": "Large turn left", "rightL": "Large turn right", "bankLeft": "Bank left", "bankRight": "Bank right", "unbank": "Level out the bank", "loop": "Vertical loop", "corkLeft": "Corkscrew left", "corkRight": "Corkscrew right", "launch": "Launch track", "brakes": "Brake run", "chain": "Chain lift", "undo": "Take off the last piece", "complete": "Complete the circuit back to the station"},
+    "pieces": {"straight": "Straight", "up": "Tilt up", "down": "Tilt down", "leftS": "Small turn left", "rightS": "Small turn right", "leftM": "Medium turn left", "rightM": "Medium turn right", "leftL": "Large turn left", "rightL": "Large turn right", "leftX": "Extra-large turn left", "rightX": "Extra-large turn right", "bankLeft": "Bank left", "bankRight": "Bank right", "unbank": "Level out the bank", "loop": "Vertical loop", "corkLeft": "Corkscrew left", "corkRight": "Corkscrew right", "launch": "Launch track", "brakes": "Brake run", "chain": "Chain lift", "undo": "Take off the last piece", "complete": "Complete the circuit back to the station"},
     "trackHint": "Lay the track from the station and bring it back into the station, level and flat, to close it. Tilt up or down step by step: each tilt rounds the slope, turns go where the track is level or gently sloping, and banking rolls the train into a turn of its side as far as its speed needs. Climbs need the chain lift. Point at a piece to see where it goes.",
     "pieceCount": "{n} pieces",
     "excitement": "Excitement",
@@ -8346,7 +8346,7 @@
     "designsTitle": "Design",
     "custom": "Build my own",
     "mirror": "Mirror the design (M)",
-    "layouts": {"meadowHopper": "Meadow Hopper", "squirrelRun": "Squirrel Run", "goldRush": "Gold Rush", "canyonExpress": "Canyon Express", "zigzagAttic": "Zigzag Attic", "cheeseChase": "Cheese Chase", "timberTwister": "Timber Twister", "lumberMill": "Lumber Mill", "oldThunder": "Old Thunder", "corkscrewJunction": "Corkscrew Junction", "steelLoop": "Steel Loop", "danglingDragon": "Dangling Dragon", "freeFallFlyer": "Free Fall Flyer", "rocketRidge": "Rocket Ridge", "lightningLaunch": "Lightning Launch", "skylineGiant": "Skyline Giant", "skyShuttle": "Sky Shuttle"},
+    "layouts": {"meadowHopper": "Meadow Hopper", "squirrelRun": "Squirrel Run", "goldRush": "Gold Rush", "silverVein": "Silver Vein", "badlandsRun": "Badlands Run", "grizzlyRidge": "Grizzly Ridge", "canyonExpress": "Canyon Express", "zigzagAttic": "Zigzag Attic", "cheeseChase": "Cheese Chase", "timberTwister": "Timber Twister", "lumberMill": "Lumber Mill", "oldThunder": "Old Thunder", "corkscrewJunction": "Corkscrew Junction", "steelLoop": "Steel Loop", "danglingDragon": "Dangling Dragon", "freeFallFlyer": "Free Fall Flyer", "rocketRidge": "Rocket Ridge", "lightningLaunch": "Lightning Launch", "skylineGiant": "Skyline Giant", "skyShuttle": "Sky Shuttle"},
     "choice": {
       "scenario": {
         "label": "Scenario",

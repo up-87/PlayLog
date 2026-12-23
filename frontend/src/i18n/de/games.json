@@ -8278,7 +8278,7 @@
       "entertainer": "Maskottchen: muntert Gäste auf"
     },
     "wage": "{wage} im Monat",
-    "pieces": {"straight": "Gerade", "up": "Nach oben neigen", "down": "Nach unten neigen", "leftS": "Enge Kurve links", "rightS": "Enge Kurve rechts", "leftM": "Mittlere Kurve links", "rightM": "Mittlere Kurve rechts", "leftL": "Weite Kurve links", "rightL": "Weite Kurve rechts", "bankLeft": "Überhöhung links", "bankRight": "Überhöhung rechts", "unbank": "Überhöhung aufheben", "loop": "Looping", "corkLeft": "Korkenzieher links", "corkRight": "Korkenzieher rechts", "launch": "Abschussstrecke", "brakes": "Bremsstrecke", "chain": "Kettenlift", "undo": "Letztes Stück entfernen", "complete": "Strecke zurück zum Bahnhof schließen"},
+    "pieces": {"straight": "Gerade", "up": "Nach oben neigen", "down": "Nach unten neigen", "leftS": "Enge Kurve links", "rightS": "Enge Kurve rechts", "leftM": "Mittlere Kurve links", "rightM": "Mittlere Kurve rechts", "leftL": "Weite Kurve links", "rightL": "Weite Kurve rechts", "leftX": "Sehr weite Kurve links", "rightX": "Sehr weite Kurve rechts", "bankLeft": "Überhöhung links", "bankRight": "Überhöhung rechts", "unbank": "Überhöhung aufheben", "loop": "Looping", "corkLeft": "Korkenzieher links", "corkRight": "Korkenzieher rechts", "launch": "Abschussstrecke", "brakes": "Bremsstrecke", "chain": "Kettenlift", "undo": "Letztes Stück entfernen", "complete": "Strecke zurück zum Bahnhof schließen"},
     "trackHint": "Leg die Strecke vom Bahnhof aus und führ sie waagerecht und flach zurück in den Bahnhof, um sie zu schließen. Neige sie Schritt für Schritt hoch oder runter: jede Neigung rundet den Übergang, Kurven gehen auf waagerechter oder sanft geneigter Strecke, und die Überhöhung legt den Zug so weit in eine Kurve ihrer Seite, wie sein Tempo verlangt. Steigungen brauchen den Kettenlift. Zeig auf ein Stück, um zu sehen, wohin es führt.",
     "pieceCount": "{n} Stücke",
     "excitement": "Spannung",
@@ -8346,7 +8346,7 @@
     "designsTitle": "Entwurf",
     "custom": "Selbst bauen",
     "mirror": "Entwurf spiegeln (M)",
-    "layouts": {"meadowHopper": "Wiesenhüpfer", "squirrelRun": "Eichhörnchenflitzer", "goldRush": "Goldrausch", "canyonExpress": "Canyon-Express", "zigzagAttic": "Zickzack-Dachboden", "cheeseChase": "Käsejagd", "timberTwister": "Holzwirbel", "lumberMill": "Sägewerk", "oldThunder": "Alter Donner", "corkscrewJunction": "Korkenzieher-Kreuz", "steelLoop": "Stahlschleife", "danglingDragon": "Baumelnder Drache", "freeFallFlyer": "Freifallflieger", "rocketRidge": "Raketengrat", "lightningLaunch": "Blitzstart", "skylineGiant": "Skyline-Riese", "skyShuttle": "Himmelsshuttle"},
+    "layouts": {"meadowHopper": "Wiesenhüpfer", "squirrelRun": "Eichhörnchenflitzer", "goldRush": "Goldrausch", "silverVein": "Silberader", "badlandsRun": "Ödland-Express", "grizzlyRidge": "Grizzlykamm", "canyonExpress": "Canyon-Express", "zigzagAttic": "Zickzack-Dachboden", "cheeseChase": "Käsejagd", "timberTwister": "Holzwirbel", "lumberMill": "Sägewerk", "oldThunder": "Alter Donner", "corkscrewJunction": "Korkenzieher-Kreuz", "steelLoop": "Stahlschleife", "danglingDragon": "Baumelnder Drache", "freeFallFlyer": "Freifallflieger", "rocketRidge": "Raketengrat", "lightningLaunch": "Blitzstart", "skylineGiant": "Skyline-Riese", "skyShuttle": "Himmelsshuttle"},
     "choice": {
       "scenario": {
         "label": "Szenario",

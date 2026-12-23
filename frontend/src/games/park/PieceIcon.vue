@@ -9,6 +9,7 @@ const TURN: Record<string, { r: number; side: 1 | -1 }> = {
   leftS: { r: 6, side: -1 }, rightS: { r: 6, side: 1 },
   leftM: { r: 10, side: -1 }, rightM: { r: 10, side: 1 },
   leftL: { r: 14, side: -1 }, rightL: { r: 14, side: 1 },
+  leftX: { r: 17, side: -1 }, rightX: { r: 17, side: 1 },
 }
 /** A quarter turn of radius r rising from the bottom edge, to the left or right. */
 function turnPath(r: number, side: 1 | -1) {

@@ -14,7 +14,7 @@ export type Pitch = -2 | -1 | 0 | 1 | 2
 /** How the track is rolled: to the left, not at all, to the right. */
 export type Bank = -1 | 0 | 1
 /** A quarter turn, small, medium or large. */
-export type CurveKind = 'leftS' | 'rightS' | 'leftM' | 'rightM' | 'leftL' | 'rightL'
+export type CurveKind = 'leftS' | 'rightS' | 'leftM' | 'rightM' | 'leftL' | 'rightL' | 'leftX' | 'rightX'
 export type LaidKind = 'straight' | 'up' | 'down' | CurveKind | 'bankLeft' | 'bankRight' | 'unbank' | 'loop' | 'corkLeft' | 'corkRight' | 'launch' | 'brakes'
 export type PieceKind = 'station' | LaidKind
 /**
@@ -24,7 +24,7 @@ export type PieceKind = 'station' | LaidKind
 export type Piece = { x: number; y: number; dir: number; h: number; pitch: Pitch; bank: Bank; kind: PieceKind; chain: boolean }
 
 export type CoasterType = 'family' | 'wooden' | 'mine' | 'mouse' | 'looping' | 'inverted' | 'launched' | 'hyper'
-export type CurveSize = 'S' | 'M' | 'L'
+export type CurveSize = 'S' | 'M' | 'L' | 'X'
 
 export type CoasterSpec = {
   /** What the station costs, and a tile's length of track. */
@@ -43,6 +43,8 @@ export type CoasterSpec = {
   bank: number
   /** How many tiles a slope takes to ease from level to a climb, and from a climb to a steep one: big coasters round their valleys wide. */
   ease: readonly [number, number]
+  /** Over how many metres its crests and valleys are rounded: wide on the big fast ones, as on real coasters. */
+  round: number
   /** Climbs by a chain lift (else by its launch track). */
   chain: boolean
   launchSpeed: number
@@ -60,42 +62,42 @@ export type CoasterSpec = {
 /** The kinds of coaster, from gentle to wild. */
 export const COASTERS: Record<CoasterType, CoasterSpec> = {
   family: {
-    station: 250, track: 30, maxH: 10, curves: ['S', 'M'], steep: false, loop: false, cork: false, launch: false, bank: 35, ease: [1, 1], chain: true, launchSpeed: 0,
+    station: 250, track: 30, maxH: 10, curves: ['S', 'M'], steep: false, loop: false, cork: false, launch: false, bank: 35, ease: [1, 1], round: 1.5, chain: true, launchSpeed: 0,
     cars: 4, seats: 2, friction: 1, thrill: 0.3, intensity: 0.6, nausea: 0.6,
     look: { rail: 0x3ddc84, tie: 0x2a7a4a, support: 0xffd23f, car: 0xff6b9a, trim: 0xffffff },
   },
   mine: {
-    station: 350, track: 38, maxH: 14, curves: ['S', 'M', 'L'], steep: false, loop: false, cork: false, launch: false, bank: 30, ease: [1, 1], chain: true, launchSpeed: 0,
+    station: 350, track: 38, maxH: 14, curves: ['S', 'M', 'L'], steep: false, loop: false, cork: false, launch: false, bank: 30, ease: [1, 1], round: 2, chain: true, launchSpeed: 0,
     cars: 5, seats: 2, friction: 1.15, thrill: 0.8, intensity: 0.75, nausea: 0.8,
     look: { rail: 0x8a8e96, tie: 0x6b4426, support: 0x8a5a30, car: 0x9a5a2a, trim: 0x3a3a40, wood: true, mine: true },
   },
   wooden: {
-    station: 350, track: 36, maxH: 28, curves: ['M', 'L'], steep: true, loop: false, cork: false, launch: false, bank: 50, ease: [2, 2], chain: true, launchSpeed: 0,
+    station: 350, track: 36, maxH: 28, curves: ['M', 'L', 'X'], steep: true, loop: false, cork: false, launch: false, bank: 50, ease: [2, 2], round: 5, chain: true, launchSpeed: 0,
     cars: 4, seats: 4, friction: 1.3, thrill: 0.9, intensity: 1.05, nausea: 1.2,
     look: { rail: 0x9a9ca4, tie: 0x7a5432, support: 0xc8a070, car: 0xd8322c, trim: 0xf0d050, wood: true },
   },
   mouse: {
-    station: 300, track: 34, maxH: 14, curves: ['S', 'M'], steep: true, loop: false, cork: false, launch: false, bank: 0, ease: [1, 1], chain: true, launchSpeed: 0,
+    station: 300, track: 34, maxH: 14, curves: ['S', 'M'], steep: true, loop: false, cork: false, launch: false, bank: 0, ease: [1, 1], round: 1, chain: true, launchSpeed: 0,
     cars: 1, seats: 4, friction: 1.05, thrill: 1.8, intensity: 1, nausea: 1.3,
     look: { rail: 0xe8e8e8, tie: 0x4a4f5a, support: 0x4a90d9, car: 0xffa030, trim: 0x30303a, mouse: true },
   },
   looping: {
-    station: 400, track: 44, maxH: 32, curves: ['M', 'L'], steep: true, loop: true, cork: true, launch: false, bank: 75, ease: [2, 2], chain: true, launchSpeed: 0,
+    station: 400, track: 44, maxH: 32, curves: ['M', 'L', 'X'], steep: true, loop: true, cork: true, launch: false, bank: 75, ease: [2, 2], round: 5, chain: true, launchSpeed: 0,
     cars: 5, seats: 4, friction: 1, thrill: 0.4, intensity: 1, nausea: 1,
     look: { rail: 0xff4a4a, tie: 0xb02828, support: 0xf2f2f2, car: 0x2850c8, trim: 0xffd23f, spine: 0xc83030 },
   },
   inverted: {
-    station: 500, track: 52, maxH: 36, curves: ['M', 'L'], steep: true, loop: true, cork: true, launch: false, bank: 80, ease: [2, 2], chain: true, launchSpeed: 0,
+    station: 500, track: 52, maxH: 36, curves: ['M', 'L', 'X'], steep: true, loop: true, cork: true, launch: false, bank: 80, ease: [2, 2], round: 5, chain: true, launchSpeed: 0,
     cars: 6, seats: 4, friction: 1, thrill: 0.9, intensity: 1.08, nausea: 1.1,
     look: { rail: 0x3a6ad8, tie: 0x23408a, support: 0xffc020, car: 0xf0f0f0, trim: 0x3a6ad8, hangs: true, spine: 0x2a50b0 },
   },
   launched: {
-    station: 600, track: 56, maxH: 44, curves: ['M', 'L'], steep: true, loop: true, cork: true, launch: true, bank: 80, ease: [2, 2], chain: false, launchSpeed: 28,
+    station: 600, track: 56, maxH: 44, curves: ['M', 'L', 'X'], steep: true, loop: true, cork: true, launch: true, bank: 80, ease: [2, 2], round: 5, chain: false, launchSpeed: 28,
     cars: 5, seats: 4, friction: 1, thrill: 1, intensity: 1.05, nausea: 1,
     look: { rail: 0x30303a, tie: 0x18181e, support: 0x9b7bff, car: 0x30d8c0, trim: 0x18181e, spine: 0x48485a },
   },
   hyper: {
-    station: 700, track: 60, maxH: 56, curves: ['M', 'L'], steep: true, loop: false, cork: false, launch: false, bank: 75, ease: [3, 3], chain: true, launchSpeed: 0,
+    station: 700, track: 60, maxH: 56, curves: ['M', 'L', 'X'], steep: true, loop: false, cork: false, launch: false, bank: 75, ease: [3, 3], round: 8, chain: true, launchSpeed: 0,
     cars: 7, seats: 4, friction: 0.95, thrill: 1, intensity: 0.95, nausea: 0.9,
     look: { rail: 0xffd23f, tie: 0xb08a1a, support: 0x4ab0f0, car: 0xe02850, trim: 0xffffff, spine: 0xd0a020 },
   },
@@ -107,13 +109,15 @@ const CURVES: Record<CurveKind, { side: 1 | -1; n: number; size: CurveSize }> = 
   leftS: { side: -1, n: 1, size: 'S' }, rightS: { side: 1, n: 1, size: 'S' },
   leftM: { side: -1, n: 2, size: 'M' }, rightM: { side: 1, n: 2, size: 'M' },
   leftL: { side: -1, n: 3, size: 'L' }, rightL: { side: 1, n: 3, size: 'L' },
+  // The sweeping turns of the big coasters, eighteen metres round.
+  leftX: { side: -1, n: 5, size: 'X' }, rightX: { side: 1, n: 5, size: 'X' },
 }
 export const isCurve = (kind: PieceKind): kind is CurveKind => kind in CURVES
 
 /** The pieces a coaster of [type] has, in the order the builder shows them. */
 export function piecesOf(type: CoasterType): LaidKind[] {
   const spec = COASTERS[type]
-  const curves = (['S', 'M', 'L'] as const).filter(size => spec.curves.includes(size)).flatMap(size => [`left${size}`, `right${size}`] as CurveKind[])
+  const curves = (['S', 'M', 'L', 'X'] as const).filter(size => spec.curves.includes(size)).flatMap(size => [`left${size}`, `right${size}`] as CurveKind[])
   return [
     'straight', 'up', 'down', ...curves,
     ...(spec.bank ? (['bankLeft', 'unbank', 'bankRight'] as const) : []),
@@ -191,12 +195,16 @@ export const TILE_M = 4
 /** How much a tile of track climbs at each pitch, in metres: a climb is 27°, a steep one 56°. */
 const SLOPE: Record<Pitch, number> = { [-2]: -6, [-1]: -2, 0: 0, 1: 2, 2: 6 }
 /** How much a climbing quarter turn climbs, by its size: about a climb's slope along its arc. */
-const CURVE_RISE = [0, 2, 5, 8]
+const CURVE_RISE = [0, 2, 5, 8, 11, 14]
 /** A loop's radius in metres, and the wider one its forces are felt by (loops are tear-shaped). */
-export const LOOP_R = 5.5
+/** A loop's height and its half-width at the bottom, in metres: a teardrop, tight over its top as a real one is. */
+export const LOOP_H = 17
+const LOOP_W = 5.5
+/** How tight it turns over its top, for the speed it needs there. */
+export const LOOP_R = 4
 const LOOP_FEEL = 16
-/** How high a corkscrew lifts the track as it rolls it over. */
-const CORK_H = 4
+/** How far round its axis a corkscrew winds the track, in metres. */
+const CORK_R = 3.5
 const G = 9.81
 
 export function newCoaster(x: number, y: number, dir: number, type: CoasterType = 'looping'): Coaster {
@@ -273,31 +281,37 @@ function trace(p: Piece, spec: CoasterSpec, n = 16): Point[] {
     return out
   }
   if (p.kind === 'loop') {
-    // A circle stood up along the heading over two tiles, edging aside at the top so it clears itself.
-    const count = Math.round(2 * Math.PI * LOOP_R) * 2 + 8
+    // A teardrop stood up along the heading over two tiles, wide at its foot and tight over its top,
+    // edging aside at the top so it clears itself.
+    const count = Math.round(LOOP_H * 3.2) * 2 + 8
     for (let k = 0; k < count; k++) {
       const t = k / count
       const a = t * Math.PI * 2
-      const ahead = t * 2 + (LOOP_R * Math.sin(a)) / TILE_M
+      const up = (1 - Math.cos(a)) / 2
+      const ahead = t * 2 + (LOOP_W * Math.sin(a) * (1 - 0.4 * up)) / TILE_M
       const side = 0.3 * Math.sin(Math.PI * t)
-      out.push({ t, x: ex + fx * ahead + rx * side, y: ey + fy * ahead + ry * side, h: p.h + LOOP_R * (1 - Math.cos(a)), dx: fx, dy: fy, r: 0, roll: 0, bank: 0, loop: a })
+      out.push({ t, x: ex + fx * ahead + rx * side, y: ey + fy * ahead + ry * side, h: p.h + LOOP_H * up, dx: fx, dy: fy, r: 0, roll: 0, bank: 0, loop: a })
     }
     return out
   }
   if (p.kind === 'corkLeft' || p.kind === 'corkRight') {
-    // Three tiles on and one aside, rising over a hump while the track rolls once round.
+    // Three tiles on and one aside: the track winds once round a helix [CORK_R] metres about its
+    // axis, the riders' heads kept to the axis, so it swings out against the roll, up and over, and
+    // back, the riders upside down at its top.
     const side = p.kind === 'corkRight' ? 1 : -1
-    const count = n * 4
+    const count = n * 6
+    const R = CORK_R / TILE_M
     for (let k = 0; k < count; k++) {
       const t = k / count
-      const shift = side * (0.5 - 0.5 * Math.cos(Math.PI * t))
-      const lean = side * 0.5 * Math.PI * Math.sin(Math.PI * t) / 3
+      const turn = 2 * Math.PI * smooth(t)
+      const shift = side * ((0.5 - 0.5 * Math.cos(Math.PI * t)) - R * Math.sin(turn))
+      const lean = side * (0.5 * Math.PI * Math.sin(Math.PI * t) / 3 - R * Math.cos(turn) * 2 * Math.PI * (6 * t * (1 - t)) / 3)
       const dx = fx + rx * lean
       const dy = fy + ry * lean
       const l = Math.hypot(dx, dy)
       out.push({
-        t, x: ex + fx * 3 * t + rx * shift, y: ey + fy * 3 * t + ry * shift, h: p.h + CORK_H * (0.5 - 0.5 * Math.cos(2 * Math.PI * t)),
-        dx: dx / l, dy: dy / l, r: 0, roll: side * 2 * Math.PI * smooth(t), bank: 0, cork: true,
+        t, x: ex + fx * 3 * t + rx * shift, y: ey + fy * 3 * t + ry * shift, h: p.h + CORK_R * (1 - Math.cos(turn)),
+        dx: dx / l, dy: dy / l, r: 0, roll: side * turn, bank: 0, cork: true,
       })
     }
     return out
@@ -369,7 +383,7 @@ export function canAdd(coaster: Coaster, kind: LaidKind, ground: Ground): boolea
   const piece: Piece = { ...end, kind, chain: false }
   const exit = after(piece, spec.ease)
   if (exit.h < 0 || exit.h > spec.maxH) return false
-  if (kind === 'loop' && end.h + 2 * LOOP_R > spec.maxH + 4) return false
+  if (kind === 'loop' && end.h + LOOP_H > spec.maxH + 4) return false
   // A track running down into the ground cannot level out in time.
   if (exit.h + Math.min(0, SLOPE[exit.pitch] / 2) < 0) return false
   const start = coaster.pieces[0]!
@@ -426,15 +440,16 @@ function traceAll(pieces: Piece[], spec: CoasterSpec): (Point & { chain: boolean
 
 /** The track, a sample a metre along it, so a sample's rise is the sine of its slope. */
 export function sample(coaster: Coaster): Sample[] {
-  return measure(traceAll(coaster.pieces, COASTERS[coaster.type]), coaster.closed)
+  return measure(traceAll(coaster.pieces, COASTERS[coaster.type]), coaster.closed, COASTERS[coaster.type].round)
 }
 
 /** Points of a track, smoothed where pieces meet, measured out a metre at a time. */
-function measure(points: (Point & { chain: boolean; station: boolean; launch: boolean; brake: boolean })[], closed: boolean): Sample[] {
+function measure(points: (Point & { chain: boolean; station: boolean; launch: boolean; brake: boolean })[], closed: boolean, round = 1.4): Sample[] {
   const n = points.length
   if (n < 2) return []
-  // Smooth the heights a little, where a climbing turn meets a climb.
-  for (let pass = 0; pass < 60; pass++) {
+  // Round the crests and valleys: a smoothing as wide as [round] metres (the points lie a quarter metre apart).
+  const passes = Math.min(2400, Math.round(2 * (round / 0.25) ** 2))
+  for (let pass = 0; pass < passes; pass++) {
     const h = points.map(s => s.h)
     for (let i = 0; i < n; i++) {
       const p = points[i]!
@@ -464,12 +479,25 @@ function measure(points: (Point & { chain: boolean; station: boolean; launch: bo
     }
     along += d
   }
-  // The chain runs on over the crest, where the slope eases off.
+  // The chain starts where the rounded track starts to rise, before its first chained piece.
+  for (let i = 0; i < out.length; i++) {
+    if (!out[i]!.chain || out[(i - 1 + out.length) % out.length]!.chain) continue
+    for (let k = 1; k < out.length; k++) {
+      const s = out[(i - k + out.length) % out.length]!
+      const next = out[(i - k + 1 + out.length) % out.length]!
+      if (s.chain || s.loop !== undefined || s.h >= next.h - 0.001) break
+      s.chain = true
+    }
+  }
+  // The chain runs on over the crest, up to where the rounded track stops rising, and a little past.
   for (let i = out.length - 1; i >= 0; i--) {
-    if (!out[i]!.chain) continue
-    for (let k = 1; k <= 3; k++) {
+    if (!out[i]!.chain || out[(i + 1) % out.length]!.chain) continue
+    let extra = 3
+    for (let k = 1; k < out.length; k++) {
       const s = out[(i + k) % out.length]!
+      const prev = out[(i + k - 1) % out.length]!
       if (s.chain || s.station || s.loop !== undefined) break
+      if (s.h <= prev.h + 0.002 && --extra < 0) break
       s.chain = true
     }
   }
@@ -507,16 +535,19 @@ export function runTrain(coaster: Coaster, dt: number): 'lap' | 'stalled' | unde
   const length = path.length
   if (train.state === 'loading') return undefined
   const here = at(path, train.s)
-  let a = -G * Math.max(-1, Math.min(1, here.slope)) - (0.012 * G * spec.friction + 0.0007 * train.v * train.v) * Math.sign(train.v)
-  // A turn scrubs a little speed, a tight one more.
-  if (here.r) a -= (0.005 / Math.max(1, Math.abs(here.r) / 4)) * train.v * train.v * Math.sign(train.v)
+  // As on a real train: rolling resistance of about one per cent of its weight (more on wood),
+  // air drag of a 6 t train with a front of some 3 m², and a little more on the wheels in a turn.
+  let a = -G * Math.max(-1, Math.min(1, here.slope)) - (0.009 * G * spec.friction + 0.00028 * train.v * train.v) * Math.sign(train.v)
+  if (here.r) a -= (0.0012 / Math.max(1, Math.abs(here.r) / 4)) * train.v * train.v * Math.sign(train.v)
   train.v += a * dt
   // The chain pulls the train up at a walking pace; the launch track hurls it; the station's tyres push it out.
   if (here.chain && train.v < 3.2) train.v = 3.2
   if (here.launch && train.v < spec.launchSpeed) train.v = Math.min(spec.launchSpeed, Math.max(train.v, 2) + 30 * dt)
   if (here.station && train.s < length / 2 && train.v < 2.5) train.v = 2.5
+  // Drive tyres carry it on from the station to the lift, and along a brake run to the station.
+  if ((here.brake || train.s < liftAt(path)) && train.v < 2.5) train.v = 2.5
   // A brake run holds the train to a crawl; the brakes before the station stop it.
-  if (here.brake && train.v > 4) train.v = Math.max(4, train.v - 14 * dt)
+  if (here.brake && train.v > 4) train.v = Math.max(4, train.v - 25 * dt)
   if (train.s > length - 10 && train.v > 3) train.v -= 7 * dt
   train.s += train.v * dt
   train.since += dt
@@ -582,6 +613,18 @@ export function bankTurns(coaster: Coaster) {
     for (let k = i; k < j; k++) path[k]!.roll = path[k]!.bank * angle
     i = j
   }
+}
+
+const lifts = new WeakMap<Sample[], number>()
+/** How far along the track its first chain lift or launch begins. */
+function liftAt(path: Sample[]): number {
+  let s = lifts.get(path)
+  if (s === undefined) {
+    s = path.findIndex(p => p.chain || p.launch)
+    if (s < 0) s = 0
+    lifts.set(path, s)
+  }
+  return s
 }
 
 /** Runs the train once round on its own and rates the ride. */
@@ -681,7 +724,7 @@ export function testRun(coaster: Coaster): TestResult {
 
 // ── Finishing a circuit ──────────────────────────────────────────────────────
 
-type Node = { end: End; kind?: LaidKind; parent?: Node; cost: number; score?: number; tiles: { x: number; y: number; low: number; high: number }[] }
+type Node = { end: End; kind?: LaidKind; parent?: Node; cost: number; score?: number; v2: number; tiles: { x: number; y: number; low: number; high: number }[] }
 
 /**
  * The pieces that bring [coaster]'s track back round into its station, level and straight, found by
@@ -692,16 +735,23 @@ export function completion(coaster: Coaster, ground: Ground, budget = 60000): La
   if (coaster.closed) return []
   const spec = COASTERS[coaster.type]
   const start = coaster.pieces[0]!
-  const moves = piecesOf(coaster.type).filter(kind => kind === 'straight' || kind === 'up' || kind === 'down' || kind === 'unbank' || kind === 'bankLeft' || kind === 'bankRight' || isCurve(kind))
+  const moves = piecesOf(coaster.type).filter(kind => kind === 'straight' || kind === 'up' || kind === 'down' || kind === 'unbank' || kind === 'bankLeft' || kind === 'bankRight' || kind === 'brakes' || isCurve(kind))
   // A turn costs more the harder it pushes sideways at the speed the train has there, which
   // the height it has fallen from the top tells; banked into, it pushes less.
   const top = Math.max(...coaster.pieces.map(p => p.h), endOf(coaster).h)
   const most = (spec.bank * Math.PI) / 180
-  const turnCost = (e: End, kind: CurveKind) => {
-    const v2 = 2 * G * Math.max(1, top - e.h) * 0.8
+  // The speed squared the train has at the end so far, guessed from how far it has fallen from the
+  // top, less what a brake run takes off (each brake piece some 200 m²/s², down to a crawl).
+  const fall = (h: number) => 2 * G * Math.max(1, top - h) * 0.8
+  let v0 = fall(endOf(coaster).h)
+  for (const p of coaster.pieces) if (p.kind === 'brakes') v0 = 16
+  const lastBrake = coaster.pieces.map(p => p.kind).lastIndexOf('brakes')
+  if (lastBrake >= 0) v0 = Math.min(fall(endOf(coaster).h), 16 + Math.max(0, fall(endOf(coaster).h) - fall(coaster.pieces[lastBrake]!.h)))
+  const turnCost = (e: End, kind: CurveKind, v2: number) => {
     const push = v2 / ((CURVES[kind].n - 0.5) * TILE_M * G)
     const roll = e.bank ? Math.min(most, Math.atan(push)) : 0
-    return 0.3 + Math.max(0, Math.abs(push * Math.cos(roll) - Math.sin(roll)) - 1.2) * 4
+    // Sideways past 1.2 g, and in all (the bank presses the riders into their seats) past 4 g.
+    return 0.3 + Math.max(0, Math.abs(push * Math.cos(roll) - Math.sin(roll)) - 1.2) * 4 + Math.max(0, Math.hypot(1, push) - 4) * 6
   }
   const laid = new Map<number, { low: number; high: number }[]>()
   for (const p of coaster.pieces) {
@@ -711,7 +761,7 @@ export function completion(coaster: Coaster, ground: Ground, budget = 60000): La
     }
   }
   const guess = (e: End) => Math.abs(e.x - start.x) + Math.abs(e.y - start.y) + e.h / 3 + Math.abs(e.pitch) + (e.dir === start.dir ? 0 : 2)
-  const open: Node[] = [{ end: endOf(coaster), cost: 0, tiles: [] }]
+  const open: Node[] = [{ end: endOf(coaster), cost: 0, tiles: [], v2: v0 }]
   const seen = new Set<string>()
   const score = (n: Node) => n.cost + 1.6 * guess(n.end)
   // A binary heap on the score, the most promising node on top.
@@ -752,7 +802,7 @@ export function completion(coaster: Coaster, ground: Ground, budget = 60000): La
       for (let n: Node | undefined = node; n?.kind; n = n.parent) kinds.unshift(n.kind)
       return kinds
     }
-    const key = `${e.x},${e.y},${e.dir},${e.h},${e.pitch},${e.bank}`
+    const key = `${e.x},${e.y},${e.dir},${e.h},${e.pitch},${e.bank},${Math.round(Math.sqrt(node.v2) / 4)}`
     if (seen.has(key)) continue
     seen.add(key)
     for (const kind of moves) {
@@ -773,7 +823,8 @@ export function completion(coaster: Coaster, ground: Ground, budget = 60000): La
       if (clash) continue
       // The train crawls over the top: track kept up there, level, stalls it.
       const crawl = e.pitch === 0 && kind !== 'down' && top - e.h < 4 && e.h > 2 ? 3 : 0
-      push({ end: exit, kind, parent: node, cost: node.cost + lengthOf(kind, e.pitch, spec.ease) + (isCurve(kind) ? turnCost(e, kind) : 0) + (kind.startsWith('bank') || kind === 'unbank' ? 0.6 : 0) + crawl, tiles })
+      const v2 = kind === 'brakes' ? Math.max(16, node.v2 - 200) : Math.max(4, Math.min(fall(exit.h), node.v2 + 2 * G * (e.h - exit.h) * 0.9))
+      push({ end: exit, kind, parent: node, v2, cost: node.cost + lengthOf(kind, e.pitch, spec.ease) + (isCurve(kind) ? turnCost(e, kind, node.v2) : 0) + (kind.startsWith('bank') || kind === 'unbank' ? 0.6 : 0) + (kind === 'brakes' ? 0.5 : 0) + crawl, tiles })
     }
   }
   return undefined
@@ -781,8 +832,8 @@ export function completion(coaster: Coaster, ground: Ground, budget = 60000): La
 
 /** [track] turned the other way round: every left a right, every right a left. */
 export function mirrorTrack(track: string): string {
-  const swap: Record<string, string> = { l1: 'r1', r1: 'l1', l2: 'r2', r2: 'l2', l3: 'r3', r3: 'l3', bl: 'br', br: 'bl', cl: 'cr', cr: 'cl' }
-  return track.replace(/\b(\d*)(l1|r1|l2|r2|l3|r3|bl|br|cl|cr)\b/g, (_, n: string, word: string) => n + swap[word])
+  const swap: Record<string, string> = { l1: 'r1', r1: 'l1', l2: 'r2', r2: 'l2', l3: 'r3', r3: 'l3', l4: 'r4', r4: 'l4', bl: 'br', br: 'bl', cl: 'cr', cr: 'cl' }
+  return track.replace(/\b(\d*)(l1|r1|l2|r2|l3|r3|l4|r4|bl|br|cl|cr)\b/g, (_, n: string, word: string) => n + swap[word])
 }
 
 /** [kinds] in the words [readTrack] reads. */
@@ -794,15 +845,15 @@ export function writeTrack(kinds: LaidKind[]): string {
 // ── Layouts in letters ───────────────────────────────────────────────────────
 
 const LETTERS: Record<string, LaidKind> = {
-  s: 'straight', b: 'brakes', u: 'up', d: 'down', l1: 'leftS', r1: 'rightS', l2: 'leftM', r2: 'rightM', l3: 'leftL', r3: 'rightL',
+  s: 'straight', b: 'brakes', u: 'up', d: 'down', l1: 'leftS', r1: 'rightS', l2: 'leftM', r2: 'rightM', l3: 'leftL', r3: 'rightL', l4: 'leftX', r4: 'rightX',
   bl: 'bankLeft', br: 'bankRight', bn: 'unbank', o: 'loop', cl: 'corkLeft', cr: 'corkRight', x: 'launch',
 }
 
 /**
- * A track written as words: s straight, u and d to pitch up and down, l1 r1 l2 r2 l3 r3 turns of
+ * A track written as words: s straight, u and d to pitch up and down, l1 r1 … l4 r4 turns of
  * the three sizes, bl br bn to bank left, right and level out, o a loop, cl cr corkscrews, x launch
  * track, b a brake run; a number before a word lays it that many times (4s). The climbs before the first drop go
- * up by the chain lift, as do those after a ^.
+ * up by the chain lift; after a ^ the chain also runs along the top, up to the next drop.
  */
 export function readTrack(track: string): { kind: LaidKind; chain: boolean }[] {
   const out: { kind: LaidKind; chain: boolean }[] = []
@@ -819,13 +870,14 @@ export function readTrack(track: string): { kind: LaidKind; chain: boolean }[] {
     if (!kind) throw new Error(`No piece "${word}"`)
     for (let k = 0; k < Number(count || 1); k++) {
       const climbing = pitch > 0 || kind === 'up'
-      if (kind === 'down' && pitch <= 0) lift = false
-      out.push({ kind, chain: climbing && (lift || chain) })
-      if (kind === 'up') pitch++
-      if (kind === 'down') {
-        pitch--
-        if (pitch <= 0) chain = false
+      if (kind === 'down' && pitch <= 0) {
+        lift = false
+        chain = false
       }
+      // A lift marked with ^ keeps its chain on along the top, round a turn there, up to the drop.
+      out.push({ kind, chain: (climbing && lift) || chain })
+      if (kind === 'up') pitch++
+      if (kind === 'down') pitch--
     }
   }
   return out

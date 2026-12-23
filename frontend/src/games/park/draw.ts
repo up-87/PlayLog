@@ -552,13 +552,21 @@ function drawRails(a: Sample, c: Sample, nx: number, ny: number, az: number, cz:
   const la = [a.x - nx * ca, a.y - ny * ca, az + sa] as const
   const rc = [c.x + nx * cc, c.y + ny * cc, cz - sc] as const
   const lc = [c.x - nx * cc, c.y - ny * cc, cz + sc] as const
-  if (look.wood || i % 2 === 0) seg(a.x + nx * 1.7 * ca, a.y + ny * 1.7 * ca, az - 0.08 - sa * 1.7, a.x - nx * 1.7 * ca, a.y - ny * 1.7 * ca, az - 0.08 + sa * 1.7, tie)
+  if (look.wood || i % 2 === 0) seg(a.x + nx * 1.7 * ca, a.y + ny * 1.7 * ca, az - 0.08 - sa * 1.7, a.x - nx * 1.7 * ca, a.y - ny * 1.7 * ca, az - 0.08 + sa * 1.7, tie, look.wood ? 2 : 1)
   if (look.spine !== undefined) {
     // The spine hangs under the rails, on the side away from the riders.
     const down = 0.28
-    seg(a.x - nx * Math.sin(a.roll) * 0.7, a.y - ny * Math.sin(a.roll) * 0.7, az - down * ca, c.x - nx * Math.sin(c.roll) * 0.7, c.y - ny * Math.sin(c.roll) * 0.7, cz - down * cc, rgb(look.spine), 2)
+    const sx0 = a.x - nx * Math.sin(a.roll) * 0.7
+    const sy0 = a.y - ny * Math.sin(a.roll) * 0.7
+    const sx1 = c.x - nx * Math.sin(c.roll) * 0.7
+    const sy1 = c.y - ny * Math.sin(c.roll) * 0.7
+    seg(sx0, sy0, az - down * ca, sx1, sy1, cz - down * cc, shade(rgb(look.spine), 0.62), 4)
+    seg(sx0, sy0, az - down * ca + 0.06, sx1, sy1, cz - down * cc + 0.06, rgb(look.spine), 2)
   }
-  seg(ra[0], ra[1], ra[2], rc[0], rc[1], rc[2], shade(rail, 0.8))
+  // Each rail a tube: its dark underside, then its lit top.
+  seg(ra[0], ra[1], ra[2] - 0.12, rc[0], rc[1], rc[2] - 0.12, shade(rail, 0.5))
+  seg(la[0], la[1], la[2] - 0.12, lc[0], lc[1], lc[2] - 0.12, shade(rail, 0.6))
+  seg(ra[0], ra[1], ra[2], rc[0], rc[1], rc[2], shade(rail, 0.85))
   seg(la[0], la[1], la[2], lc[0], lc[1], lc[2], rail)
 }
 
@@ -571,11 +579,17 @@ function drawSupport(a: Sample, i: number, path: Sample[], nx: number, ny: numbe
   // A loop stands on its own, but for a strut at its bottom.
   if (a.loop !== undefined && !(Math.abs(Math.sin(a.loop)) < 0.2 && Math.cos(a.loop) > 0)) return
   if (look.wood) {
-    if (i % 4 || a.h < 0.6) return
+    // A bent every three metres: two legs, ledgers across every two metres, crossed between them.
+    if (i % 3 || a.h < 0.6) return
     for (const side of [1, -1]) pole(a.x + nx * 2.4 * side, a.y + ny * 2.4 * side, 0, az - 0.1, support, 2)
-    for (let z = 1.6; z < az - 0.4; z += 1.8) seg(a.x + nx * 2.4, a.y + ny * 2.4, z, a.x - nx * 2.4, a.y - ny * 2.4, z, shade(support, 0.85))
+    let low = 0
+    for (let z = 2; z < az - 0.4; z += 2) {
+      seg(a.x + nx * 2.4, a.y + ny * 2.4, z, a.x - nx * 2.4, a.y - ny * 2.4, z, shade(support, 0.85))
+      seg(a.x + nx * 2.4, a.y + ny * 2.4, low, a.x - nx * 2.4, a.y - ny * 2.4, z, shade(support, 0.7))
+      low = z
+    }
     // Crossed braces back to the bent before.
-    const back = path[(i - 4 + path.length) % path.length]!
+    const back = path[(i - 3 + path.length) % path.length]!
     if (back.h > 0.6 && back.loop === undefined) {
       const bz = back.h + 0.3
       seg(a.x - nx * 2.4, a.y - ny * 2.4, 0.2, back.x - nx * 2.4, back.y - ny * 2.4, bz, shade(support, 0.75))
@@ -583,18 +597,44 @@ function drawSupport(a: Sample, i: number, path: Sample[], nx: number, ny: numbe
     }
     return
   }
-  if (i % 3 || a.h < 0.5) return
+  // Steel coasters stand on tube columns every eight metres or so, on concrete footings, a
+  // saddle across under the track; a tall stretch on two columns splayed apart.
+  if (i % 8 || a.h < 0.5) return
+  const w = look.mouse ? 2 : 4
+  const footing = (x: number, y: number) => {
+    const [fx, fy] = P(x, y, 0)
+    rect(pen.px, fx - 3, fy - 1, 7, 3, rgb(0x9a9ea6))
+    rect(pen.px, fx - 3, fy + 2, 7, 1, rgb(0x6a6e76))
+  }
   if (look.hangs) {
     // A column beside the track and an arm out over it.
-    const ox = a.x + nx * 4
-    const oy = a.y + ny * 4
-    pole(ox, oy, 0, az + 0.6, support, 3)
-    seg(ox, oy, az + 0.6, a.x, a.y, az + 0.3, support, 2)
+    const ox = a.x + nx * 5
+    const oy = a.y + ny * 5
+    footing(ox, oy)
+    pole(ox, oy, 0, az + 0.8, support, w)
+    seg(ox, oy, az + 0.8, a.x, a.y, az + 0.4, support, 3)
+    seg(ox, oy, az + 0.8, a.x, a.y, az + 0.4, shade(support, 0.7), 1)
     return
   }
-  pole(a.x, a.y, 0, az - 0.3, support, look.mouse ? 1 : 2)
-  const [fx, fy] = P(a.x, a.y, 0)
-  rect(pen.px, fx - 2, fy - 1, 4, 2, rgb(0x8a8e96))
+  const top = az - 0.35
+  if (a.h > 18 && !look.mouse) {
+    for (const side of [1, -1]) {
+      const gx = a.x + nx * 7 * side
+      const gy = a.y + ny * 7 * side
+      footing(gx, gy)
+      seg(gx, gy, 0, a.x + nx * side, a.y + ny * side, top, shade(support, 0.72), 4)
+      seg(gx, gy, 0, a.x + nx * side, a.y + ny * side, top, support, 2)
+    }
+    for (let z = 6; z < top - 3; z += 8) {
+      const f = 1 - z / top
+      seg(a.x + nx * 7 * f, a.y + ny * 7 * f, z, a.x - nx * 7 * f, a.y - ny * 7 * f, z, shade(support, 0.8), 2)
+    }
+  } else {
+    footing(a.x, a.y)
+    pole(a.x, a.y, 0, top, support, w)
+  }
+  const roll = Math.sin(a.roll) * 0.4
+  seg(a.x + nx * 1.6, a.y + ny * 1.6, top - roll * 1.6, a.x - nx * 1.6, a.y - ny * 1.6, top + roll * 1.6, shade(support, 0.8), 2)
 }
 
 function drawCar(type: CoasterType, k: number, here: Sample, fore: Sample, aft: Sample, riders: Rider[], arms: boolean) {
