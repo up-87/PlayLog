@@ -6,10 +6,18 @@ const INK = '#26231f'
 const RIVER = '#a9d3ec'
 
 /** What the player is drawing now: a line's stops, and the loose end following the finger. */
-export type Draft = { color: number; stops: number[]; loop: boolean; pointer: { x: number; y: number } | null; bad: boolean }
+export type Draft = {
+  color: number; stops: number[]; loop: boolean; pointer: { x: number; y: number } | null; bad: boolean
+  /** While a leg is pulled to a new station: the station the line goes on to after the finger, and the leg hidden meanwhile. */
+  rejoin?: number
+  skip?: { line: number; index: number }
+}
+/** Something from the bar being dragged onto the map: where it is, and the line or station it would go to. */
+export type Carry = { kind: 'train' | 'carriage' | 'hub'; x: number; y: number; line: number | null; station: number | null }
 
 export type Look = {
   draft: Draft | null
+  carry: Carry | null
   /** The line picked in the bar, shown above the others. */
   picked: number | null
   /** Expanding rings where something happened, and their age. */
@@ -105,6 +113,7 @@ export function paint(context: CanvasRenderingContext2D, width: number, height: 
     context.strokeStyle = LINE_COLORS[line.color]!
     context.lineWidth = line.id === look.picked ? 11 : 8
     for (let i = 0; i < legs; i++) {
+      if (look.draft?.skip?.line === line.id && look.draft.skip.index === i) continue
       const a = stationById(game, line.stops[i]!)!
       const b = stationById(game, line.stops[(i + 1) % line.stops.length]!)!
       const key = a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`
@@ -143,6 +152,8 @@ export function paint(context: CanvasRenderingContext2D, width: number, height: 
     if (draft.pointer && last && !draft.loop) {
       context.setLineDash([10, 8])
       track(context, last, draft.pointer, 0)
+      const rejoin = draft.rejoin === undefined ? undefined : stationById(game, draft.rejoin)
+      if (rejoin) track(context, draft.pointer, rejoin, 0)
       context.setLineDash([])
     }
     context.globalAlpha = 1
@@ -155,6 +166,38 @@ export function paint(context: CanvasRenderingContext2D, width: number, height: 
   }
 
   for (const station of game.stations) stationShape(context, station, game, look)
+
+  const carry = look.carry
+  if (carry) {
+    // What is carried from the bar, under the finger; the line or station it would go to ringed.
+    const line = game.lines.find(each => each.id === carry.line)
+    const station = carry.station === null ? undefined : stationById(game, carry.station)
+    if (station) {
+      context.strokeStyle = INK
+      context.lineWidth = 3 * z
+      context.setLineDash([6 * z, 4 * z])
+      context.beginPath()
+      context.arc(station.x, station.y, STATION_R + 9, 0, Math.PI * 2)
+      context.stroke()
+      context.setLineDash([])
+    }
+    context.globalAlpha = carry.line === null && carry.station === null ? 0.5 : 0.9
+    context.save()
+    context.translate(carry.x, carry.y)
+    context.fillStyle = carry.kind === 'hub' ? PAPER : line ? LINE_COLORS[line.color]! : '#999'
+    context.strokeStyle = INK
+    context.lineWidth = carry.kind === 'hub' ? 4 : 1.5
+    if (carry.kind === 'hub') {
+      context.beginPath()
+      context.arc(0, 0, STATION_R + 5, 0, Math.PI * 2)
+    } else {
+      roundRect(context, -13, -7.5, 26, 15, 3)
+    }
+    context.fill()
+    context.stroke()
+    context.restore()
+    context.globalAlpha = 1
+  }
 
   for (const ping of look.pings) {
     context.globalAlpha = Math.max(0, 1 - ping.age / 0.8)

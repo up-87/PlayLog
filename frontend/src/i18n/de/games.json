@@ -8755,9 +8755,9 @@
       "tunnel": "Übrige Tunnel unter dem Fluss"
     },
     "place": {
-      "train": "Tippe unten eine Linie an, um den Zug auf sie zu setzen.",
-      "carriage": "Tippe unten eine Linie an, um den Wagen an ihren Zug zu hängen.",
-      "hub": "Tippe eine Station an, um sie zum Umsteigeknoten zu machen."
+      "train": "Zieh den Zug auf eine Station oder ein Gleis – oder tippe sie an oder unten eine Linie.",
+      "carriage": "Zieh den Wagen auf eine Linie mit Zug – oder tippe sie an oder unten eine Linie.",
+      "hub": "Zieh den Umsteigeknoten auf eine Station – oder tippe sie an."
     },
     "newWeek": "Woche {week}",
     "gotTrain": "Ein neuer Zug steht im Depot. Wähle noch etwas:",
@@ -8775,7 +8775,7 @@
     },
     "guide": {
       "goal": "Bring so viele Fahrgäste ans Ziel wie möglich, bevor eine Station zu lange überfüllt ist.",
-      "how": "Jeder Fahrgast ist eine kleine Form neben einer Station: Er will zu irgendeiner Station dieser Form. Zieh von einer Station über andere, um eine Linie zu zeichnen; ein Zug kommt mit. Zieh den Stummel am Ende einer Linie, um sie zu verlängern oder zu kürzen, zurück zu ihrer ersten Station für einen Ring, oder ein Gleis auf eine Station, um sie dazwischen aufzunehmen. Tippe unten den Punkt einer Linie an, um sie zu wählen: Dann nimmt ein Tipp auf eine ihrer Stationen diese heraus, oder du entfernst die ganze Linie. Fahrgäste finden ihren Weg selbst und steigen um, wo Linien sich treffen. Unter dem Fluss braucht es einen Tunnel. Mehr als sechs Fahrgäste überfüllen eine Station, und ein grauer Keil füllt sich um sie; schließt er sich, ist das Spiel aus. Jede Woche bringt einen neuen Zug und ein Geschenk zur Wahl: eine Linie, einen Wagen, Tunnel oder einen Umsteigeknoten. Halte jederzeit an, um zu planen.",
+      "how": "Jeder Fahrgast ist eine kleine Form neben einer Station: Er will zu irgendeiner Station dieser Form. Zieh von einer Station über andere, um eine Linie zu zeichnen; ein Zug kommt mit. Zieh den Stummel am Ende einer Linie, um sie zu verlängern oder zu kürzen, zurück zu ihrer ersten Station für einen Ring, oder ein Gleis auf eine Station, um sie dazwischen aufzunehmen. Tippe unten den Punkt einer Linie an, um sie zu wählen: Dann nimmt ein Tipp auf eine ihrer Stationen diese heraus, oder du entfernst die ganze Linie. Fahrgäste finden ihren Weg selbst und steigen um, wo Linien sich treffen. Unter dem Fluss braucht es einen Tunnel. Mehr als sechs Fahrgäste überfüllen eine Station, und ein grauer Keil füllt sich um sie; schließt er sich, ist das Spiel aus. Zieh einen freien Zug aus der Leiste auf eine Station oder ein Stück Gleis, damit er dort losfährt; ein Wagen kommt ebenso auf eine Linie, ein Umsteigeknoten auf eine Station. Jede Woche bringt einen neuen Zug und ein Geschenk zur Wahl: eine Linie, einen Wagen, Tunnel oder einen Umsteigeknoten. Halte jederzeit an, um zu planen.",
       "easy": "Vier Tunnel, eine ruhige Stadt, eine Minute, bis eine überfüllte Station schließt.",
       "medium": "Drei Tunnel, eine belebtere Stadt, 42 Sekunden Gedränge.",
       "hard": "Zwei Tunnel, Stationen und Fahrgäste schneller, 30 Sekunden Gedränge."

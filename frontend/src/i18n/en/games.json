@@ -8755,9 +8755,9 @@
       "tunnel": "Tunnels left under the river"
     },
     "place": {
-      "train": "Tap a line below to put the train on it.",
-      "carriage": "Tap a line below to couple the carriage to its train.",
-      "hub": "Tap a station to make it an interchange."
+      "train": "Drag the train onto a station or a track – or tap one, or a line below.",
+      "carriage": "Drag the carriage onto a line with a train – or tap one, or a line below.",
+      "hub": "Drag the interchange onto a station – or tap one."
     },
     "newWeek": "Week {week}",
     "gotTrain": "A new train is in the depot. Choose one more:",
@@ -8775,7 +8775,7 @@
     },
     "guide": {
       "goal": "Carry as many riders as you can before a station is crowded too long.",
-      "how": "Every rider is a small shape waiting beside a station: it wants to reach any station of that shape. Drag from one station across others to draw a line; a train comes with it. Drag the stub at a line's end to lengthen or shorten it, drag back to its first station to close a loop, or drag a track onto a station to put it in between. Tap a line's dot below to pick it: then tap one of its stations to take it off, or take the whole line away. Riders find their own way and change lines where they meet. Crossing the river takes a tunnel. More than six riders crowd a station and a grey wedge fills round it; when it closes, the game is over. Each week brings a new train and a gift to choose: a line, a carriage, tunnels or an interchange. Pause any time to plan.",
+      "how": "Every rider is a small shape waiting beside a station: it wants to reach any station of that shape. Drag from one station across others to draw a line; a train comes with it. Drag the stub at a line's end to lengthen or shorten it, drag back to its first station to close a loop, or drag a track onto a station to put it in between. Tap a line's dot below to pick it: then tap one of its stations to take it off, or take the whole line away. Riders find their own way and change lines where they meet. Crossing the river takes a tunnel. More than six riders crowd a station and a grey wedge fills round it; when it closes, the game is over. Drag a spare train from the bar onto a station or a piece of track to start it there; a carriage goes onto a line the same way, an interchange onto a station. Each week brings a new train and a gift to choose: a line, a carriage, tunnels or an interchange. Pause any time to plan.",
       "easy": "Four tunnels, a slow city, a minute before a crowded station closes.",
       "medium": "Three tunnels, a busier city, 42 seconds of crowding.",
       "hard": "Two tunnels, stations and riders quicker, 30 seconds of crowding."

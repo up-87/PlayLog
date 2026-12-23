@@ -27,7 +27,7 @@ const speed = ref<0 | 1 | 2>(1)
 const holding = ref<'train' | 'carriage' | 'hub' | null>(null)
 const picked = ref<number | null>(null)
 const bestShown = ref(best.get())
-const look: Look = { draft: null, picked: null, pings: [], time: 0 }
+const look: Look = { draft: null, carry: null, picked: null, pings: [], time: 0 }
 let camera: Box = { ...game.value.reveal }
 let view: View = fitView(camera, 300, 300)
 let owed = 0
@@ -123,9 +123,9 @@ function onDown(event: PointerEvent) {
   const g = game.value
   if (g.phase === 'over' || pointerId !== null) return
   const at = world(event)
-  if (holding.value === 'hub') {
-    const station = stationNear(g, at.x, at.y, reach())
-    if (station && giveHub(g, station.id)) sfx('place')
+  if (holding.value) {
+    // Something taken from the bar with a tap goes where the map is tapped next.
+    if (putDown(holding.value, at)) sfx('place')
     holding.value = null
     version.value++
     return
@@ -178,8 +178,12 @@ function start(event: PointerEvent, made: Drag, color: number) {
   const g = game.value
   if (made.kind === 'line') look.draft = { color, stops: [...made.stops], loop: false, pointer: world(event), bad: false }
   else {
+    // The leg pulled: drawn from its first station through the finger and on to its second, itself hidden meanwhile.
     const line = g.lines.find(each => each.id === made.lineId)!
-    look.draft = { color, stops: [...line.stops.slice(0, made.index + 1)], loop: false, pointer: world(event), bad: false }
+    look.draft = {
+      color, stops: [line.stops[made.index]!], loop: false, pointer: world(event), bad: false,
+      rejoin: line.stops[(made.index + 1) % line.stops.length], skip: { line: line.id, index: made.index },
+    }
   }
 }
 
@@ -188,7 +192,13 @@ function onMove(event: PointerEvent) {
   const g = game.value
   const at = world(event)
   look.draft.pointer = at
-  if (drag.kind !== 'line') return
+  if (drag.kind !== 'line') {
+    // The pulled leg snaps to a station it could take in.
+    const line = g.lines.find(each => each.id === (drag as { lineId: number }).lineId)
+    const station = stationNear(g, at.x, at.y, STATION_R + 10)
+    if (station && line && !line.stops.includes(station.id)) look.draft.pointer = { x: station.x, y: station.y }
+    return
+  }
   const station = stationNear(g, at.x, at.y, STATION_R + 10)
   const stops = drag.stops
   if (!station) return
@@ -251,6 +261,87 @@ function onCancel(event: PointerEvent) {
   drag = null
   pointerId = null
   look.draft = null
+}
+
+// ── Putting trains, carriages and interchanges down ─────────────────────────
+
+/** The line at ([x], [y]): one through the station there, or the track there. */
+function lineAt(at: { x: number; y: number }) {
+  const g = game.value
+  const station = stationNear(g, at.x, at.y, reach())
+  const leg = legNear(g, at.x, at.y, Math.max(12, 18 / view.scale))
+  if (station) {
+    const through = g.lines.filter(line => line.stops.includes(station.id))
+    if (through.length) return { line: leg && through.includes(leg.line) ? leg.line : through[0]!, station }
+  }
+  return leg ? { line: leg.line, station: undefined } : undefined
+}
+
+/** Where [kind] would go if let go at [at]: a line for a train or carriage, a station for an interchange. */
+function targetOf(kind: 'train' | 'carriage' | 'hub', at: { x: number; y: number }) {
+  const g = game.value
+  if (kind === 'hub') {
+    const station = stationNear(g, at.x, at.y, reach())
+    return { line: null, station: station && !station.hub ? station.id : null }
+  }
+  const found = lineAt(at)
+  if (!found || (kind === 'carriage' && !g.trains.some(train => train.line === found.line.id))) return { line: null, station: null }
+  return { line: found.line.id, station: found.station?.id ?? null }
+}
+
+function putDown(kind: 'train' | 'carriage' | 'hub', at: { x: number; y: number }) {
+  const g = game.value
+  const target = targetOf(kind, at)
+  if (kind === 'hub') return target.station !== null && giveHub(g, target.station)
+  if (target.line === null) return false
+  return kind === 'train' ? giveTrain(g, target.line, at) : giveCarriage(g, target.line, at)
+}
+
+/** A drag from a bar button: [moved] once it went far enough to be a drag rather than a tap. */
+let carrying: { kind: 'train' | 'carriage' | 'hub'; pointerId: number; x: number; y: number; moved: boolean } | null = null
+
+function onPoolDown(kind: 'train' | 'carriage' | 'hub', event: PointerEvent) {
+  if (game.value.phase === 'over' || carrying) return
+  carrying = { kind, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+  ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
+}
+
+function overMap(event: PointerEvent) {
+  const box = canvas.value?.getBoundingClientRect()
+  return !!box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom
+}
+
+function onPoolMove(event: PointerEvent) {
+  if (!carrying || event.pointerId !== carrying.pointerId) return
+  if (!carrying.moved && Math.hypot(event.clientX - carrying.x, event.clientY - carrying.y) < 8) return
+  carrying.moved = true
+  holding.value = null
+  if (!overMap(event)) {
+    look.carry = null
+    return
+  }
+  const at = world(event)
+  look.carry = { kind: carrying.kind, ...at, ...targetOf(carrying.kind, at) }
+}
+
+function onPoolUp(event: PointerEvent) {
+  if (!carrying || event.pointerId !== carrying.pointerId) return
+  const made = carrying
+  carrying = null
+  look.carry = null
+  // A tap takes it in hand, to put down with a tap on the map or a line in the bar.
+  if (!made.moved) return hold(made.kind)
+  if (overMap(event)) {
+    if (putDown(made.kind, world(event))) sfx('place')
+    else sfx('hit')
+  }
+  version.value++
+}
+
+function onPoolCancel(event: PointerEvent) {
+  if (carrying?.pointerId !== event.pointerId) return
+  carrying = null
+  look.carry = null
 }
 
 // ── The bars ────────────────────────────────────────────────────────────────
@@ -375,13 +466,18 @@ function iconStyle(color: number) {
           v-for="kind in ['train', 'carriage', 'hub'] as const"
           :key="kind"
           type="button"
-          class="h-8 border-2 border-foreground px-2 font-mono text-sm disabled:opacity-35"
+          class="h-8 touch-none border-2 border-foreground px-2 font-mono text-sm disabled:opacity-35"
           :class="[holding === kind ? 'bg-primary text-primary-foreground' : 'bg-background', kind === 'train' && linesFlash ? 'animate-pulse' : '']"
           :disabled="bar.pool[kind === 'train' ? 'trains' : kind === 'carriage' ? 'carriages' : 'hubs'] <= 0"
           :aria-label="t(`games.underline.pool.${kind}`)"
           v-tooltip="t(`games.underline.pool.${kind}`)"
           :data-underline-pool="kind"
-          @click="hold(kind)"
+          @pointerdown.prevent="onPoolDown(kind, $event)"
+          @pointermove="onPoolMove"
+          @pointerup="onPoolUp"
+          @pointercancel="onPoolCancel"
+          @keydown.enter.prevent="hold(kind)"
+          @keydown.space.prevent="hold(kind)"
         >
           {{ { train: '🚆', carriage: '🚃', hub: '⭕' }[kind] }} {{ bar.pool[kind === 'train' ? 'trains' : kind === 'carriage' ? 'carriages' : 'hubs'] }}
         </button>

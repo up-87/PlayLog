@@ -289,30 +289,44 @@ export function removeLine(game: Game, lineId: number) {
   game.routes = null
 }
 
-function addTrainTo(game: Game, line: Line) {
+function addTrainTo(game: Game, line: Line, near?: { x: number; y: number }) {
   const geometry = geometryOf(game, line)
   const others = game.trains.filter(train => train.line === line.id).length
   // A second train starts from the far end, so the two do not run together.
   const end = others % 2 === 1 && !line.loop
   const train: Train = { id: game.nextId++, line: line.id, pos: end ? geometry.length : 0, dir: end ? -1 : 1, cars: 0, riders: [], dwell: 0.5, at: line.stops[end ? line.stops.length - 1 : 0]!, x: 0, y: 0, angle: 0 }
+  if (near) {
+    // Put down by hand: at the station it was dropped on, or on the track where it was dropped.
+    const stop = line.stops.findIndex(id => {
+      const station = stationById(game, id)!
+      return Math.hypot(station.x - near.x, station.y - near.y) <= STATION_R + 10
+    })
+    train.pos = stop >= 0 ? geometry.stopAt[stop]! : nearestOn(geometry, near.x, near.y).distance
+    train.at = stop >= 0 ? line.stops[stop]! : null
+    train.dwell = stop >= 0 ? 0.5 : 0
+    train.dir = !line.loop && train.pos >= geometry.length - 1 ? -1 : 1
+  }
   place(train, geometry)
   game.trains.push(train)
 }
 
-/** A spare train onto [lineId]. */
-export function giveTrain(game: Game, lineId: number) {
+/** A spare train onto [lineId]: where it was dropped, [near], or at the line's end. */
+export function giveTrain(game: Game, lineId: number, near?: { x: number; y: number }) {
   const line = game.lines.find(each => each.id === lineId)
   if (!line || game.pool.trains <= 0) return false
   game.pool.trains--
-  addTrainTo(game, line)
+  addTrainTo(game, line, near)
   return true
 }
 
-/** A spare carriage onto the train of [lineId] with the fewest. */
-export function giveCarriage(game: Game, lineId: number) {
+/** A spare carriage onto a train of [lineId]: the one nearest [near], or the one with the fewest. */
+export function giveCarriage(game: Game, lineId: number, near?: { x: number; y: number }) {
   const trains = game.trains.filter(train => train.line === lineId)
   if (!trains.length || game.pool.carriages <= 0) return false
-  trains.reduce((a, b) => (b.cars < a.cars ? b : a)).cars++
+  const pick = near
+    ? trains.reduce((a, b) => (Math.hypot(b.x - near.x, b.y - near.y) < Math.hypot(a.x - near.x, a.y - near.y) ? b : a))
+    : trains.reduce((a, b) => (b.cars < a.cars ? b : a))
+  pick.cars++
   game.pool.carriages--
   return true
 }

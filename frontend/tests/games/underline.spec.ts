@@ -118,6 +118,24 @@ describe('Underline', () => {
     expect(a!.waiting.length + b!.waiting.length).toBe(1)
   })
 
+  it('starts a spare train where it is dropped: at a station, or on the track', () => {
+    const game = u.newGame('DROP', 'easy')
+    game.tunnelsTotal = 9
+    const [a, b] = game.stations
+    u.setLine(game, null, [a!.id, b!.id], false)
+    const line = game.lines[0]!
+    expect(u.giveTrain(game, line.id, { x: b!.x, y: b!.y })).toBe(true)
+    const atStation = game.trains.at(-1)!
+    expect(atStation.at).toBe(b!.id)
+    expect(Math.hypot(atStation.x - b!.x, atStation.y - b!.y)).toBeLessThan(1)
+    const mid = { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 }
+    expect(u.giveTrain(game, line.id, mid)).toBe(true)
+    const onTrack = game.trains.at(-1)!
+    expect(onTrack.at).toBeNull()
+    expect(Math.hypot(onTrack.x - a!.x, onTrack.y - a!.y)).toBeGreaterThan(u.STATION_R)
+    expect(Math.hypot(onTrack.x - b!.x, onTrack.y - b!.y)).toBeGreaterThan(u.STATION_R)
+  })
+
   it('runs trains round a loop', () => {
     const game = u.newGame('LOOP', 'easy')
     game.tunnelsTotal = 9
