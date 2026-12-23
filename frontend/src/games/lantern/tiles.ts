@@ -1,5 +1,5 @@
 import { area, redUp, tileAt, TILE, type Game } from '../quest/engine'
-import { Buf, noise, rgb, shade, type Color } from '../quest/paint'
+import { Buf, dither, field2, noise, rgb, shade, type Color } from '../quest/paint'
 
 /**
  * Lantern Isle's ground, painted a pixel at a time: grass with tufts and flowers, paths and sand
@@ -60,21 +60,34 @@ function underOver(g: Game, col: number, row: number): string {
 
 // ── The island ──────────────────────────────────────────────────────────────
 
+/** The meadow's four greens, from the shade of a hollow to the sun on a rise. */
+const GREENS = [C('#3d8a30'), C('#4c9a35'), C('#5aa83b'), C('#6ab643')]
+const GREEN_TIPS = [C('#2c6e26'), C('#3a8430'), C('#78c24c'), C('#8ed058')]
+
+/**
+ * Grass in broad patches that run into each other with a dither, as the ground rises and dips;
+ * blades drawn in clumps, darker in the hollows, lit on the rises.
+ */
 function grass(b: Buf, col: number, row: number, x: number, y: number, flowers = false) {
-  b.rect(x, y, TILE, TILE, P.grass)
   for (let j = 0; j < TILE; j++) {
     for (let i = 0; i < TILE; i++) {
-      const v = noise(col * TILE + i, row * TILE + j)
-      if (v < 0.07) b.px(x + i, y + j, P.grassDark)
-      else if (v > 0.965) b.px(x + i, y + j, P.grassLight)
+      const wx = col * TILE + i
+      const wy = row * TILE + j
+      const v = field2(wx, wy, 56, 3) * 3.2 - 0.1
+      const k = Math.max(0, Math.min(3, Math.floor(v) + (dither(wx, wy, v - Math.floor(v)) ? 1 : 0)))
+      b.px(x + i, y + j, GREENS[k]!)
     }
   }
-  // Little tufts, a V of darker blades with a light tip.
-  for (let k = 0; k < 3; k++) {
-    if (n(col, row, k) > 0.55) continue
-    const tx = x + 2 + Math.floor(n(col, row, k + 5) * 11)
-    const ty = y + 3 + Math.floor(n(col, row, k + 9) * 10)
-    b.px(tx, ty, P.grassDeep); b.px(tx + 2, ty, P.grassDeep); b.px(tx + 1, ty + 1, P.grassDeep); b.px(tx + 1, ty - 1, P.grassLight)
+  // Blades: little V shapes, the tone of the patch they grow in, a darker foot and a lit tip.
+  for (let k = 0; k < 5; k++) {
+    if (n(col, row, k) > 0.62) continue
+    const tx = x + 1 + Math.floor(n(col, row, k + 5) * 13)
+    const ty = y + 3 + Math.floor(n(col, row, k + 9) * 11)
+    const level = Math.max(0, Math.min(3, Math.floor(field2(tx - x + col * TILE, ty - y + row * TILE, 56, 3) * 3.2)))
+    const dark = level < 2 ? GREEN_TIPS[0]! : GREEN_TIPS[1]!
+    const tip = level < 2 ? GREENS[2]! : GREEN_TIPS[3]!
+    b.px(tx, ty, dark); b.px(tx + 2, ty, dark); b.px(tx + 1, ty + 1, dark)
+    b.px(tx, ty - 1, tip); b.px(tx + 2, ty - 1, level > 1 ? tip : dark); b.px(tx + 1, ty, GREENS[level]!)
   }
   if (flowers) {
     const colors = [P.flowerA, P.flowerB, P.flowerC, P.flowerD]
@@ -82,8 +95,9 @@ function grass(b: Buf, col: number, row: number, x: number, y: number, flowers =
       const fx = x + 2 + Math.floor(n(col, row, k + 20) * 12)
       const fy = y + 2 + Math.floor(n(col, row, k + 30) * 12)
       const c = colors[Math.floor(n(col, row, k + 40) * 4)]!
+      b.px(fx + 1, fy + 2, GREEN_TIPS[0]!)
       b.px(fx, fy - 1, c); b.px(fx - 1, fy, c); b.px(fx + 1, fy, c); b.px(fx, fy + 1, c); b.px(fx, fy, P.flowerB)
-      b.px(fx, fy + 2, P.grassDeep)
+      b.px(fx + 1, fy + 1, GREEN_TIPS[1]!)
     }
   }
 }
@@ -108,9 +122,15 @@ function blended(b: Buf, g: Game, col: number, row: number, x: number, y: number
   b.rect(x, y, TILE, TILE, base)
   for (let j = 0; j < TILE; j++) {
     for (let i = 0; i < TILE; i++) {
-      const v = noise(col * TILE + i + 999, row * TILE + j)
-      if (v < 0.08) b.px(x + i, y + j, dark)
-      else if (v > 0.93) b.px(x + i, y + j, light)
+      const wx = col * TILE + i
+      const wy = row * TILE + j
+      // Worn and packed in patches, a grain of grit here and there.
+      const f = field2(wx, wy, 40, 11)
+      if (f < 0.36 && dither(wx, wy, (0.36 - f) * 3)) b.px(x + i, y + j, dark)
+      else if (f > 0.64 && dither(wx, wy, (f - 0.64) * 3)) b.px(x + i, y + j, light)
+      const v = noise(wx + 999, wy)
+      if (v < 0.03) b.px(x + i, y + j, dark)
+      else if (v > 0.975) b.px(x + i, y + j, light)
     }
   }
   if (kind === 'p') for (let k = 0; k < 2; k++) if (n(col, row, k + 50) < 0.5) {
@@ -149,6 +169,22 @@ function blended(b: Buf, g: Game, col: number, row: number, x: number, y: number
 function water(b: Buf, g: Game, col: number, row: number, x: number, y: number, char: string) {
   const [base, dark, light] = char === '~' ? [P.sea, P.seaDark, P.seaLight] : char === 's' ? [P.shallow, P.water, P.shallowLight] : [P.water, P.waterDark, P.waterLight]
   b.rect(x, y, TILE, TILE, base)
+  // Deeper further from the shore: the water darkens, in a dither, with the land out of reach.
+  let far = 0
+  for (let d = 1; d <= 3; d++) {
+    const wet = (c: number, r: number) => r < 0 || r >= g.tiles.length || c < 0 || c >= (g.tiles[0]?.length ?? 0) || isWater(tileAt(g, c, r)) || tileAt(g, c, r) === '='
+    const all = wet(col, row + d) && wet(col, row - d) && wet(col + d, row) && wet(col - d, row)
+    if (!all) break
+    far = d
+  }
+  if (far > 0) {
+    for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) {
+      const wx = col * TILE + i
+      const wy = row * TILE + j
+      const k = far / 3 * 0.7 + (field2(wx, wy, 48, 21) - 0.5) * 0.5
+      if (dither(wx, wy, k)) b.px(x + i, y + j, dark)
+    }
+  }
   // Ripples: short light dashes, set in rows.
   for (let j = 1; j < TILE; j += 4) {
     const off = Math.floor(n(col, row + j, 3) * 8)
@@ -181,6 +217,7 @@ function cliff(b: Buf, g: Game, col: number, row: number, x: number, y: number) 
   const solid = (c: string) => c === '#' || c === 'E' && tileAt(g, col, row + 1) !== '#'
   const below = tileAt(g, col, row + 1)
   const face = below !== '#'
+  if (![[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dc, dr]) => tileAt(g, col + dc!, row + dr!) === '#')) return crag(b, col, row, x, y)
   if (face) {
     // A face of rock in vertical slabs, dark at the foot.
     b.rect(x, y, TILE, TILE, P.rock)
@@ -191,6 +228,10 @@ function cliff(b: Buf, g: Game, col: number, row: number, x: number, y: number) 
         else if (noise(col * TILE + i, row * TILE + j, 2) < 0.1) b.px(x + i, y + j, P.rockLight)
       }
     }
+    // In shade towards the foot, and a band of strata across.
+    for (let j = 4; j < TILE; j++) for (let i = 0; i < TILE; i++) if (dither(col * TILE + i, row * TILE + j, (j - 4) / 14)) b.shade(x + i, y + j, 0.32)
+    const band = 5 + Math.floor(n(col >> 2, row, 3) * 5)
+    for (let i = 0; i < TILE; i++) if (noise(col * TILE + i, row, 12) > 0.25) b.px(x + i, y + band, P.rockDark)
     for (let i = 0; i < TILE; i++) {
       b.px(x + i, y + TILE - 1, P.rockDeep)
       b.px(x + i, y + TILE - 2, P.rockDark)
@@ -214,6 +255,26 @@ function cliff(b: Buf, g: Game, col: number, row: number, x: number, y: number) 
   }
 }
 
+/** A lone crag of rock standing out of the grass: a mound of facets, lit from the upper left. */
+function crag(b: Buf, col: number, row: number, x: number, y: number) {
+  grass(b, col, row, x, y)
+  b.oval(x + 8, y + 14, 8, 2.5, P.shadowHard)
+  const tops = [[5, 6, 5], [10, 5, 5], [8, 9, 7]] as const
+  for (const [cx, cy, r] of tops) b.oval(x + cx, y + cy + 1, r + 1, r * 0.9 + 1, P.rockDeep)
+  for (const [cx, cy, r] of tops) b.oval(x + cx, y + cy, r, r * 0.9, P.rock)
+  for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) {
+    const c = b.get(x + i, y + j)
+    if (c !== P.rock) continue
+    // Lit faces up and left, shade to the lower right, cracks between the facets.
+    const lit = i + j < 11 + Math.floor(n(col, row, 4) * 3)
+    if (lit && dither(i, j, 0.6)) b.px(x + i, y + j, P.rockLight)
+    else if (i + j > 19 && dither(i, j, 0.7)) b.px(x + i, y + j, P.rockDark)
+  }
+  b.px(x + 7, y + 6, P.rockDeep); b.px(x + 8, y + 7, P.rockDeep); b.px(x + 8, y + 8, P.rockDeep); b.px(x + 9, y + 9, P.rockDeep)
+  b.px(x + 4, y + 3, C('#e8dcc0')); b.px(x + 5, y + 3, C('#e8dcc0')); b.px(x + 9, y + 2, C('#e8dcc0'))
+  if (n(col, row, 6) < 0.5) { b.px(x + 12, y + 12, P.grassDeep); b.px(x + 13, y + 11, GREENS[2]!); b.px(x + 2, y + 12, GREENS[1]!) }
+}
+
 function fence(b: Buf, g: Game, col: number, row: number, x: number, y: number) {
   const left = tileAt(g, col - 1, row) === 'f'
   const right = tileAt(g, col + 1, row) === 'f'
@@ -229,10 +290,6 @@ function fence(b: Buf, g: Game, col: number, row: number, x: number, y: number) 
   b.rect(x + 6, y + 3, 4, 10, P.woodLight)
   b.rect(x + 9, y + 3, 1, 10, P.woodDark)
   b.hline(x + 6, y + 13, 4, P.shadowHard)
-}
-
-function shadowOn(b: Buf, x: number, y: number, w: number, h: number) {
-  b.rect(x, y, w, h, P.shadow)
 }
 
 /** The tall things of the island, which reach into the tile above. */
@@ -312,6 +369,22 @@ function roof(b: Buf, g: Game, col: number, row: number, x: number, y: number) {
   if (!down) { b.hline(x, y + TILE - 2, TILE, P.roofLine); b.hline(x, y + TILE - 1, TILE, P.shadowHard) }
   if (!left) b.vline(x, y, TILE, P.roofLine)
   if (!right) { b.vline(x + TILE - 1, y, TILE, P.roofLine); b.vline(x + TILE - 2, y, TILE, P.roofDark) }
+  // The ridge across the middle: the far slope in the sun, the near one going into shade.
+  let above = 0
+  while (tileAt(g, col, row - above - 1) === 'm') above++
+  let belowN = 0
+  while (tileAt(g, col, row + belowN + 1) === 'm') belowN++
+  const height = (above + belowN + 1) * TILE
+  const ridge = Math.round(height * 0.42)
+  for (let j = 0; j < TILE; j++) {
+    const hy = above * TILE + j
+    if (hy === ridge || hy === ridge + 1) b.hline(x, y + j, TILE, hy === ridge ? P.roofLight : P.roofLine)
+    else if (hy > ridge + 1) for (let i = 0; i < TILE; i++) {
+      const k = (hy - ridge) / (height - ridge)
+      if (dither(x + i, y + j, 0.5 + k * 0.5)) b.shade(x + i, y + j, 0.12 + k * 0.18)
+    }
+    else if (hy < ridge - 2 && hy > 2) for (let i = 0; i < TILE; i++) if (dither(x + i, y + j, 0.35)) b.px(x + i, y + j, P.roofLight)
+  }
   // A chimney on some roofs.
   if (!up && left && right && noise(col, row, 4) < 0.25) {
     b.rect(x + 5, y - 5, 5, 8, P.stoneDark)
@@ -394,6 +467,8 @@ function towerBase(b: Buf, g: Game, col: number, row: number, x: number, y: numb
 function houseWall(b: Buf, g: Game, col: number, row: number, x: number, y: number) {
   b.rect(x, y, TILE, TILE, P.plaster)
   for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) if (noise(col * 16 + i, row * 16 + j, 8) < 0.06) b.px(x + i, y + j, P.plasterDark)
+  // In the shade of the eaves at the top.
+  if (tileAt(g, col, row - 1) === 'm') for (let j = 0; j < 6; j++) for (let i = 0; i < TILE; i++) b.shade(x + i, y + j, 0.5 - j * 0.08)
   b.hline(x, y, TILE, P.beam)
   b.hline(x, y + 1, TILE, P.beamDark)
   b.hline(x, y + 14, TILE, P.beam)
@@ -676,6 +751,21 @@ function floorAt(b: Buf, th: Theme, id: string, col: number, row: number, x: num
   b.vline(x + 7, y, 8, grout)
   b.vline(x + 15, y + 8, 8, grout)
   b.vline(x + 15, y, 8, grout)
+  // Each flag laid a little differently: some worn pale, some sunk dark, a crack, moss in the damp.
+  const dark = C(shade(th.floor, -0.1))
+  const moss = C(shade(th.accent, -0.35))
+  const damp = id === 'well' || id === 'shrine' || id === 'caves'
+  for (const [fx, fy] of [[0, 0], [8, 0], [0, 8], [8, 8]] as const) {
+    const v = noise(col * 2 + fx, row * 2 + fy, 41)
+    if (v < 0.22 || v > 0.86) for (let j = 1; j < 7; j++) for (let i = 1; i < 7; i++) if (dither(i, j, 0.5)) b.px(x + fx + i, y + fy + j, v < 0.22 ? dark : light)
+    if (v > 0.5 && v < 0.56) for (let k = 0; k < 5; k++) b.px(x + fx + 1 + k, y + fy + 2 + Math.round(Math.sin(k + col) * 1.5 + k * 0.6), grout)
+  }
+  if (damp) for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) {
+    const wx = col * TILE + i
+    const wy = row * TILE + j
+    const f = field2(wx, wy, 40, 33)
+    if (f > 0.66 && dither(wx, wy, (f - 0.66) * 4) && (b.get(x + i, y + j) === grout || f > 0.74)) b.px(x + i, y + j, moss)
+  }
 }
 
 /** A wall seen from above: its face where floor lies below it, a rim where floor lies beside, the void beyond. */
@@ -699,6 +789,7 @@ function wallAt(b: Buf, g: Game, th: Theme, col: number, row: number, x: number,
     }
     b.hline(x, y, TILE, light)
     b.hline(x, y + 1, TILE, light)
+    for (let j = 6; j < TILE - 1; j++) for (let i = 0; i < TILE; i++) if (dither(x + i, y + j, (j - 6) / 12)) b.shade(x + i, y + j, 0.3)
     b.hline(x, y + TILE - 1, TILE, C(shade(th.wall, -0.55)))
   } else if (anyNear) {
     b.rect(x, y, TILE, TILE, top)
@@ -784,8 +875,10 @@ function groundInside(b: Buf, g: Game, col: number, row: number, x: number, y: n
   else floorAt(b, th, id, col, row, x, y)
   // The walls throw a shadow onto the floor below and beside them.
   if (char !== 'w' && char !== 's' && char !== 'v') {
-    if (wallish(tileAt(g, col, row - 1))) shadowOn(b, x, y, TILE, 3)
-    if (wallish(tileAt(g, col - 1, row))) shadowOn(b, x, y, 2, TILE)
+    // Deep under the north wall and fading out; thinner beside a west wall; a corner darker.
+    if (wallish(tileAt(g, col, row - 1)) || doorish(tileAt(g, col, row - 1))) for (let j = 0; j < 7; j++) for (let i = 0; i < TILE; i++) b.shade(x + i, y + j, 0.6 - j * 0.085)
+    if (wallish(tileAt(g, col - 1, row))) for (let i = 0; i < 4; i++) for (let j = 0; j < TILE; j++) b.shade(x + i, y + j, 0.45 - i * 0.1)
+    if (wallish(tileAt(g, col - 1, row - 1))) for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - j; i++) b.shade(x + i, y + j, 0.55)
   }
   switch (char) {
     case 'v': pit(b, g, th, col, row, x, y); break
@@ -940,6 +1033,47 @@ export function groundTile(b: Buf, g: Game, col: number, row: number, x: number,
 export function tallTile(b: Buf, g: Game, col: number, row: number, x: number, y: number) {
   if (area(g).open) tallOver(b, g, col, row, x, y)
   else if (tileAt(g, col, row) === 'A' && tileAt(g, col - 1, row) !== 'A' && tileAt(g, col, row - 1) !== 'A') greatLamp(b, x, y)
+}
+
+// ── Shadows ─────────────────────────────────────────────────────────────────
+
+const house = (c: string) => c === 'm' || c === 'h' || c === 'n'
+
+/** The sun stands high in the upper left: what is tall throws its shade down and to the right. */
+export function shadowTile(b: Buf, g: Game, col: number, row: number, x: number, y: number) {
+  if (!area(g).open) return
+  const char = tileAt(g, col, row)
+  switch (char) {
+    case 'T':
+      b.shadowOval(x + 12, y + 11, 10, 7, 0.5)
+      return
+    case 'm': case 'h': case 'n':
+      if (!house(tileAt(g, col + 1, row))) {
+        const top = !house(tileAt(g, col, row - 1))
+        for (let j = top ? 6 : 0; j < TILE; j++) for (let i = 0; i < 7; i++) if (i < 6 || j % 2) b.shade(x + TILE + i, y + j, i === 6 ? 0.25 : 0.45)
+        if (!house(tileAt(g, col, row + 1))) for (let j = 0; j < 3; j++) for (let i = j; i < 7; i++) b.shade(x + TILE + i, y + TILE + j, 0.4 - j * 0.1)
+      }
+      return
+    case '#': {
+      if (![[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dc, dr]) => tileAt(g, col + dc!, row + dr!) === '#')) return b.shadowOval(x + 13, y + 13, 7, 3.5, 0.45)
+      const right = tileAt(g, col + 1, row)
+      if (right !== '#' && right !== 'E') for (let j = 0; j < TILE; j++) for (let i = 0; i < 6; i++) b.shade(x + TILE + i, y + 4 + j, 0.5 - i * 0.05)
+      if (tileAt(g, col, row + 1) !== '#' && tileAt(g, col, row + 1) !== 'E') for (let i = 0; i < TILE; i++) { b.shade(x + i + 2, y + TILE, 0.4); b.shade(x + i + 3, y + TILE + 1, 0.2) }
+      return
+    }
+    case 'V':
+      if (tileAt(g, col - 1, row) !== 'V' && tileAt(g, col, row - 1) !== 'V') b.shadowOval(x + 34, y + 30, 14, 18, 0.45)
+      return
+    case 'y':
+      if (tileAt(g, col + 1, row) !== 'y') for (let j = 0; j < TILE; j++) for (let i = 0; i < 12; i++) b.shade(x + TILE - 2 + i, y + j + 4, 0.48 - i * 0.02)
+      return
+    case 'R':
+      if (tileAt(g, col + 1, row) !== 'R') for (let j = 0; j < TILE; j++) for (let i = 0; i < 4; i++) b.shade(x + TILE + i, y + j + 3, 0.45)
+      return
+    case 'b': case 'r': case 'Z': case 'g': case 'S': case 'o': case 'i': case 'W': case 'k':
+      b.shadowOval(x + 11, y + 14, 6, 2.5, 0.4)
+      return
+  }
 }
 
 export const pegsUp = (g: Game, char: string) => (char === 'P' ? redUp(g) : !redUp(g))

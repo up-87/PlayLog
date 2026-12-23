@@ -1,3 +1,4 @@
+import type { Actor } from './cine'
 import { Buf } from './paint'
 import {
   darkRoom, npcsHere, TILE, tileAt, VIEW_H, VIEW_W,
@@ -37,7 +38,22 @@ export type Look = {
   darkness: string
   /** How far the hero sees in a dark room. */
   sight(g: Game): number
+  /** The shadow a tile throws on the ground (Buf.shade), painted after all the ground. */
+  shadow?(b: Buf, g: Game, col: number, row: number, x: number, y: number): void
+  /** A cut scene's stand-in (quest/cine.ts). */
+  actor?(context: CanvasRenderingContext2D, g: Game, actor: Actor, x: number, y: number, t: number): void
+  /** Lights in the world this frame, added over everything as a soft glow. */
+  lights?(g: Game, t: number): Light[]
+  /** The colour of the place and the hour: laid over the view, and a darkening at its edges. */
+  grade?(g: Game, t: number): Grade | undefined
+  /** Over the things of the world, in world space: drifting leaves, motes, sparks. */
+  ambient?(context: CanvasRenderingContext2D, g: Game, t: number): void
+  /** Over the world in view space, under the darkness: cloud shadows, rain, scan lines. */
+  sky?(context: CanvasRenderingContext2D, g: Game, t: number): void
 }
+
+export type Light = { x: number; y: number; r: number; color: string; k?: number }
+export type Grade = { multiply?: string; screen?: string; overlay?: string; vignette?: number }
 
 type Kept = { canvas: HTMLCanvasElement; version: number }
 const kept = new Map<string, Kept>()
@@ -56,6 +72,8 @@ function chunkCanvas(look: Look, g: Game, cx: number, cy: number): HTMLCanvasEle
   const col0 = cx * CHUNK
   const row0 = cy * CHUNK
   for (let row = 0; row < CHUNK; row++) for (let col = 0; col < CHUNK; col++) look.ground(b, g, col0 + col, row0 + row, col * TILE, row * TILE)
+  // Shadows thrown down and to the right, by things up to two tiles off the chunk too.
+  if (look.shadow) for (let row = -2; row < CHUNK; row++) for (let col = -2; col < CHUNK; col++) look.shadow(b, g, col0 + col, row0 + row, col * TILE, row * TILE)
   if (look.tall) {
     // Tall things from a row or two below the chunk reach up into it.
     for (let row = -1; row < CHUNK + 2; row++) for (let col = -1; col <= CHUNK; col++) look.tall(b, g, col0 + col, row0 + row, col * TILE, row * TILE)
@@ -123,13 +141,28 @@ export function drawWorld(context: CanvasRenderingContext2D, look: Look, g: Game
   }
   for (const foe of g.foes) if (foe.hp > 0 || foe.def.boss) things.push({ y: foe.y, draw: () => look.foe(context, g, foe, foe.x, foe.y, t) })
   things.push({ y: g.save.y, draw: () => look.hero(context, g, g.save.x, g.save.y, t) })
+  for (const actor of g.cine?.actors ?? []) things.push({ y: actor.y, draw: () => look.actor?.(context, g, actor, actor.x, actor.y, t) })
   things.sort((a, b) => a.y - b.y)
   for (const thing of things) thing.draw()
   for (const bomb of g.bombsOut) look.shot(context, g, { x: bomb.x, y: bomb.y, vx: 0, vy: 0, kind: 'bomb' as never, life: bomb.fuse, mine: true, t: 0 }, bomb.x, bomb.y, t)
   for (const shot of g.shots) look.shot(context, g, shot, shot.x, shot.y, t)
   for (const effect of g.effects) look.effect(context, g, effect, effect.x, effect.y, t)
+  look.ambient?.(context, g, t)
   context.restore()
+  context.save()
+  context.beginPath()
+  context.rect(0, HUD_H, VIEW_W, VIEW_H)
+  context.clip()
+  look.sky?.(context, g, t)
+  const lights = look.lights?.(g, t) ?? []
   if (darkRoom(g) && g.phase !== 'fade') drawDark(context, look, g, camX, camY)
+  // The place's colour first, then the lights over it in their own colour, the edges last.
+  const grade = look.grade?.(g, t)
+  if (grade) drawGrade(context, grade)
+  drawLights(context, lights, camX, camY)
+  if (grade?.vignette) context.drawImage(vignette(grade.vignette), 0, HUD_H)
+  context.restore()
+  drawCine(context, g)
   if (g.phase === 'fade') {
     const k = g.fade < 0.5 ? g.fade * 2 : (1 - g.fade) * 2
     context.fillStyle = `rgba(0,0,0,${Math.min(1, k * 1.15).toFixed(3)})`
@@ -137,6 +170,111 @@ export function drawWorld(context: CanvasRenderingContext2D, look: Look, g: Game
   }
   look.over?.(context, g, t)
   look.hud(context, g, t)
+}
+
+// ── Light and colour ────────────────────────────────────────────────────────
+
+const glows = new Map<string, HTMLCanvasElement>()
+
+/** A round glow in stepped rings, as an old screen would show light. */
+function glow(color: string, r: number): HTMLCanvasElement {
+  const radius = Math.max(4, Math.round(r / 4) * 4)
+  const key = `${color}:${radius}`
+  let canvas = glows.get(key)
+  if (canvas) return canvas
+  canvas = document.createElement('canvas')
+  canvas.width = canvas.height = radius * 2
+  const c = canvas.getContext('2d')
+  if (c) {
+    c.fillStyle = color
+    for (const [k, a] of [[1, 0.16], [0.75, 0.2], [0.5, 0.26], [0.28, 0.34]] as const) {
+      c.globalAlpha = a
+      c.beginPath()
+      const rr = radius * k
+      for (let y = -rr; y <= rr; y += 2) {
+        const w = Math.round(Math.sqrt(Math.max(0, rr * rr - y * y)) / 2) * 2
+        c.rect(radius - w, radius + y, w * 2, 2)
+      }
+      c.fill()
+    }
+  }
+  glows.set(key, canvas)
+  return canvas
+}
+
+function drawLights(context: CanvasRenderingContext2D, lights: Light[], camX: number, camY: number) {
+  if (!lights.length) return
+  context.globalCompositeOperation = 'lighter'
+  for (const light of lights) {
+    const x = light.x - camX
+    const y = light.y - camY + HUD_H
+    if (x < -light.r || y < HUD_H - light.r || x > VIEW_W + light.r || y > SCREEN_H + light.r) continue
+    const canvas = glow(light.color, light.r)
+    context.globalAlpha = light.k ?? 1
+    context.drawImage(canvas, Math.round(x - canvas.width / 2), Math.round(y - canvas.height / 2))
+  }
+  context.globalAlpha = 1
+  context.globalCompositeOperation = 'source-over'
+}
+
+const vignettes = new Map<number, HTMLCanvasElement>()
+
+/** The view's edges darkened in dithered steps. */
+function vignette(k: number): HTMLCanvasElement {
+  const key = Math.round(k * 20)
+  let canvas = vignettes.get(key)
+  if (canvas) return canvas
+  canvas = document.createElement('canvas')
+  canvas.width = VIEW_W
+  canvas.height = VIEW_H
+  const c = canvas.getContext('2d')
+  if (c) {
+    const image = c.createImageData(VIEW_W, VIEW_H)
+    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+    for (let y = 0; y < VIEW_H; y++) {
+      for (let x = 0; x < VIEW_W; x++) {
+        const dx = (x - VIEW_W / 2) / (VIEW_W / 2)
+        const dy = (y - VIEW_H / 2) / (VIEW_H / 2)
+        const d = Math.max(0, Math.sqrt(dx * dx * 0.8 + dy * dy) - 0.55) / 0.6
+        const level = Math.min(1, d) * key / 20
+        const steps = Math.floor(level * 4 + bayer[(y & 3) * 4 + (x & 3)]! / 16) / 4
+        image.data[(y * VIEW_W + x) * 4 + 3] = Math.round(Math.min(1, steps) * 255)
+      }
+    }
+    c.putImageData(image, 0, 0)
+  }
+  vignettes.set(key, canvas)
+  return canvas
+}
+
+function drawGrade(context: CanvasRenderingContext2D, grade: Grade) {
+  for (const [mode, color] of [['multiply', grade.multiply], ['screen', grade.screen], ['overlay', grade.overlay]] as const) {
+    if (!color) continue
+    context.globalCompositeOperation = mode
+    context.fillStyle = color
+    context.fillRect(0, HUD_H, VIEW_W, VIEW_H)
+  }
+  context.globalCompositeOperation = 'source-over'
+}
+
+/** A cut scene's bars, fade and flash. */
+function drawCine(context: CanvasRenderingContext2D, g: Game) {
+  const c = g.cine
+  const bars = c?.bars ?? (g.scene ? 1 : 0)
+  if (c?.dark) {
+    context.fillStyle = `rgba(0,0,0,${c.dark.toFixed(3)})`
+    context.fillRect(0, HUD_H, VIEW_W, VIEW_H)
+  }
+  if (c?.flash) {
+    context.fillStyle = `rgba(255,255,255,${Math.min(1, c.flash).toFixed(3)})`
+    context.fillRect(0, HUD_H, VIEW_W, VIEW_H)
+  }
+  if (bars > 0) {
+    const h = Math.round(20 * bars)
+    context.fillStyle = '#000000'
+    context.fillRect(0, HUD_H, VIEW_W, h)
+    context.fillRect(0, SCREEN_H - h, VIEW_W, h)
+  }
 }
 
 function drawDark(context: CanvasRenderingContext2D, look: Look, g: Game, camX: number, camY: number) {

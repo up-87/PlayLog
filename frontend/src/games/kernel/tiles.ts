@@ -1,5 +1,5 @@
 import { area, redUp, tileAt, TILE, type Game } from '../quest/engine'
-import { Buf, noise, rgb, shade, type Color } from '../quest/paint'
+import { Buf, dither, field2, noise, rgb, shade, type Color } from '../quest/paint'
 
 /**
  * Kernel Quest's ground, painted a pixel at a time: the Grid is a dark circuit board with traces
@@ -47,9 +47,15 @@ const isStream = (c: string) => c === 'w' || c === 's'
 function board(b: Buf, col: number, row: number, x: number, y: number) {
   b.rect(x, y, TILE, TILE, P.board)
   for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) {
-    const v = noise(col * TILE + i, row * TILE + j, 2)
-    if (v < 0.05) b.px(x + i, y + j, P.boardDark)
-    else if (v > 0.975) b.px(x + i, y + j, P.boardLight)
+    const wx = col * TILE + i
+    const wy = row * TILE + j
+    // The board's copper planes: broad darker and lighter fields under the varnish.
+    const f = field2(wx, wy, 72, 5)
+    if (f < 0.4 && dither(wx, wy, (0.4 - f) * 4)) b.px(x + i, y + j, P.boardDark)
+    else if (f > 0.62 && dither(wx, wy, (f - 0.62) * 3)) b.px(x + i, y + j, P.boardLight)
+    const v = noise(wx, wy, 2)
+    if (v < 0.02) b.px(x + i, y + j, P.boardDark)
+    else if (v > 0.99) b.px(x + i, y + j, P.boardLight)
   }
   // A faint grid every 8 pixels.
   for (let k = 0; k < TILE; k += 2) { b.px(x + k, y, P.boardLine); b.px(x, y + k, P.boardLine); b.px(x + k, y + 8, P.boardLine); b.px(x + 8, y + k, P.boardLine) }
@@ -440,7 +446,14 @@ function floorAt(b: Buf, th: Theme, col: number, row: number, x: number, y: numb
   const grout = C(th.grout)
   const light = C(shade(th.floor, 0.14))
   b.rect(x, y, TILE, TILE, floor)
-  for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) if (noise(col * 16 + i, row * 16 + j, 6) < 0.04) b.px(x + i, y + j, C(shade(th.floor, -0.1)))
+  const lower = C(shade(th.floor, -0.12))
+  for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) {
+    const wx = col * TILE + i
+    const wy = row * TILE + j
+    const f = field2(wx, wy, 64, 9)
+    if (f < 0.45 && dither(wx, wy, (0.45 - f) * 3)) b.px(x + i, y + j, lower)
+    else if (noise(wx, wy, 6) < 0.03) b.px(x + i, y + j, lower)
+  }
   b.hline(x, y, TILE, light)
   b.vline(x, y, TILE, light)
   b.hline(x, y + 15, TILE, grout)
@@ -464,6 +477,7 @@ function wallAt(b: Buf, g: Game, th: Theme, col: number, row: number, x: number,
     for (let i = 0; i < TILE; i += 8) b.vline(x + i, y + 2, 13, dark)
     b.hline(x, y + 9, TILE, C(shade(th.accent, -0.3)))
     if ((col % 3) === 0) b.rect(x + 3, y + 8, 3, 3, C(th.accent))
+    for (let j = 10; j < TILE - 1; j++) for (let i = 0; i < TILE; i++) if (dither(i, j, (j - 9) / 7)) b.shade(x + i, y + j, 0.35)
     b.hline(x, y + TILE - 1, TILE, C(shade(th.wall, -0.6)))
   } else if (anyNear) {
     b.rect(x, y, TILE, TILE, C(th.top))
@@ -540,8 +554,8 @@ function groundInside(b: Buf, g: Game, col: number, row: number, x: number, y: n
   if (char === 'w' || char === 's') return stream(b, g, col, row, x, y)
   floorAt(b, th, col, row, x, y)
   if (char !== 'v') {
-    if (wallish(tileAt(g, col, row - 1))) b.rect(x, y, TILE, 3, P.shadow)
-    if (wallish(tileAt(g, col - 1, row))) b.rect(x, y, 2, TILE, P.shadow)
+    if (wallish(tileAt(g, col, row - 1)) || doorish(tileAt(g, col, row - 1))) for (let j = 0; j < 7; j++) for (let i = 0; i < TILE; i++) b.shade(x + i, y + j, 0.62 - j * 0.085)
+    if (wallish(tileAt(g, col - 1, row))) for (let i = 0; i < 4; i++) for (let j = 0; j < TILE; j++) b.shade(x + i, y + j, 0.45 - i * 0.1)
   }
   switch (char) {
     case 'v': return pit(b, g, th, col, row, x, y)
@@ -610,6 +624,36 @@ export function groundTile(b: Buf, g: Game, col: number, row: number, x: number,
 
 export function tallTile(b: Buf, g: Game, col: number, row: number, x: number, y: number) {
   if (tileAt(g, col, row) === 'T') tower(b, col, row, x, y)
+}
+
+// ── Shadows ─────────────────────────────────────────────────────────────────
+
+const hall = (c: string) => c === 'm' || c === 'h' || c === 'n' || c === 'L'
+
+/** The Grid's light falls from the upper left too: towers and halls throw their shade down and right. */
+export function shadowTile(b: Buf, g: Game, col: number, row: number, x: number, y: number) {
+  if (!area(g).open) return
+  const char = tileAt(g, col, row)
+  switch (char) {
+    case 'T':
+      // A long shade from a tall tower, slanting away.
+      for (let j = -6; j < 18; j++) for (let i = 0; i < 9; i++) b.shade(x + 15 + i + Math.floor((j + 6) / 4), y + j, i > 6 ? 0.3 : 0.55)
+      return
+    case 'm': case 'h': case 'n': case 'L':
+      if (!hall(tileAt(g, col + 1, row))) {
+        const top = !hall(tileAt(g, col, row - 1))
+        for (let j = top ? 5 : 0; j < TILE; j++) for (let i = 0; i < 8; i++) b.shade(x + TILE + i, y + j, i > 5 ? 0.3 : 0.55)
+        if (!hall(tileAt(g, col, row + 1))) for (let j = 0; j < 4; j++) for (let i = j; i < 8; i++) b.shade(x + TILE + i, y + TILE + j, 0.5 - j * 0.1)
+      }
+      return
+    case '#':
+      if (tileAt(g, col + 1, row) !== '#') for (let j = 0; j < TILE; j++) for (let i = 0; i < 5; i++) b.shade(x + TILE + i, y + 3 + j, 0.5)
+      if (tileAt(g, col, row + 1) !== '#') for (let i = 0; i < TILE; i++) { b.shade(x + i + 2, y + TILE, 0.45); b.shade(x + i + 3, y + TILE + 1, 0.25) }
+      return
+    case 'b': case 'r': case 'o': case 'S': case 'Z': case 'F': case 'k': case 'z': case 'R':
+      b.shadowOval(x + 11, y + 14, 6, 2.5, 0.45)
+      return
+  }
 }
 
 export const pegsUp = (g: Game, char: string) => (char === 'P' ? redUp(g) : !redUp(g))

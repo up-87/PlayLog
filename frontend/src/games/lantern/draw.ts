@@ -1,10 +1,11 @@
 import { area, bladeAngle, CHARGE, has, roomsOf, TILE, tileAt, VEC, VIEW_H, VIEW_W, type Foe, type Game } from '../quest/engine'
 import { noise } from '../quest/paint'
-import { drawWorld, HUD_H, SCREEN_H, SCREEN_W, type Look } from '../quest/view'
+import type { Actor } from '../quest/cine'
+import { drawWorld, HUD_H, SCREEN_H, SCREEN_W, type Grade, type Light, type Look } from '../quest/view'
 import { write } from '../retro/gfx'
 import { foeSprite, flameColors, heroSprite, heroSwim, iconSprite, npcSprite } from './sprites'
 import { goal } from './story'
-import { groundTile, pegsUp, tallTile, THEMES } from './tiles'
+import { groundTile, pegsUp, shadowTile, tallTile, THEMES } from './tiles'
 import { FLAMES } from './world'
 
 export { SCREEN_H, SCREEN_W }
@@ -31,7 +32,7 @@ function ring(context: CanvasRenderingContext2D, color: string, x: number, y: nu
 }
 
 function shadow(context: CanvasRenderingContext2D, x: number, y: number, w: number) {
-  context.fillStyle = 'rgba(0,0,0,0.3)'
+  context.fillStyle = 'rgba(16,24,56,0.34)'
   context.fillRect(Math.round(x - w / 2) + 1, Math.round(y) - 1, w - 2, 1)
   context.fillRect(Math.round(x - w / 2), Math.round(y), w, 2)
   context.fillRect(Math.round(x - w / 2) + 1, Math.round(y) + 2, w - 2, 1)
@@ -484,11 +485,158 @@ function rain(context: CanvasRenderingContext2D, t: number, amount: number) {
   }
 }
 
+// ── Light, weather and colour ───────────────────────────────────────────────
+
+/** Each dungeon's air: the colour its light takes. */
+const AIR: Record<string, string> = {
+  well: '#c8dcc0', shrine: '#b4d0ec', mine: '#ecc8a4', spire: '#e8e4f4', tower: '#bcb0e4', caves: '#d8c4b0', inside: '#fff0d4', lamp: '#c4c8e0',
+}
+
+function lights(g: Game, t: number): Light[] {
+  const out: Light[] = []
+  const flick = 1 + Math.sin(t * 13) * 0.05 + Math.sin(t * 7.3) * 0.05
+  const c0 = Math.floor(g.camera.x / TILE) - 2
+  const r0 = Math.floor(g.camera.y / TILE) - 2
+  for (let row = r0; row <= r0 + VIEW_H / TILE + 4; row++) {
+    for (let col = c0; col <= c0 + VIEW_W / TILE + 4; col++) {
+      const char = tileAt(g, col, row)
+      if (char === 'l' || char === 'F') out.push({ x: col * TILE + 8, y: row * TILE + 4, r: 40 * flick, color: '#ff9a38', k: 0.8 })
+      else if (char === '%') out.push({ x: col * TILE + 8, y: row * TILE + 12, r: 36 * flick, color: '#ff8a30', k: 0.7 })
+      else if (char === 'i' && area(g).open) out.push({ x: col * TILE + 8, y: row * TILE + 3, r: 14, color: '#ffe080', k: 0.4 })
+      else if (char === 'q') out.push({ x: col * TILE + 8, y: row * TILE + 8, r: 28, color: '#a0c8ff', k: 0.45 })
+    }
+  }
+  for (const shot of g.shots) if (shot.kind === 'flame') out.push({ x: shot.x, y: shot.y, r: 30 * flick, color: '#ff9030' })
+  for (const effect of g.effects) if (effect.kind === 'ring' && effect.t < 0.5) out.push({ x: effect.x, y: effect.y, r: 56 * (1 - effect.t), color: '#fff0a0', k: 0.8 })
+  for (const drop of g.drops) if (drop.kind === 'prize') {
+    const [base] = flameColors(area(g).prize ?? 'ember')
+    out.push({ x: drop.x, y: drop.y - 6, r: 34 + Math.sin(t * 4) * 4, color: base, k: 0.8 })
+  }
+  for (const actor of g.cine?.actors ?? []) if (actor.look.startsWith('icon:')) {
+    const [base] = flameColors(actor.look.slice(5))
+    out.push({ x: actor.x, y: actor.y - 6, r: 40, color: base })
+  }
+  // The hero's lantern, once the ember flame is in it: a warm round about them in the dark.
+  if (!area(g).open && has(g, 'fire')) out.push({ x: g.save.x, y: g.save.y - 4, r: 30 * flick, color: '#ffb050', k: 0.35 })
+  return out
+}
+
+function grade(g: Game): Grade {
+  if (area(g).open) {
+    // The Murk in the east lies under a sickly haze; the rest of the island in warm sun.
+    const murk = g.save.x > 80 * TILE && g.save.y < 20 * TILE
+    return murk ? { multiply: '#c4ccb0', screen: 'rgba(60,70,40,0.12)', vignette: 0.7 } : { multiply: '#fff6e4', screen: 'rgba(255,220,160,0.05)', vignette: 0.45 }
+  }
+  return { multiply: AIR[g.save.area] ?? '#d8d8e0', vignette: 0.85 }
+}
+
+let cloudCanvas: HTMLCanvasElement | undefined
+
+/** A cloud's shadow: a soft blob in two dithered steps. */
+function cloud(): HTMLCanvasElement {
+  if (cloudCanvas) return cloudCanvas
+  const w = 120
+  const h = 70
+  cloudCanvas = document.createElement('canvas')
+  cloudCanvas.width = w
+  cloudCanvas.height = h
+  const c = cloudCanvas.getContext('2d')
+  if (c) {
+    const image = c.createImageData(w, h)
+    const puffs = [[40, 36, 26], [64, 30, 30], [86, 38, 24], [56, 46, 24], [30, 44, 16]] as const
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v = 0
+      for (const [px, py, r] of puffs) v = Math.max(v, 1 - Math.hypot((x - px) / r, (y - py) / (r * 0.8)))
+      if (v <= 0) continue
+      const k = v > 0.25 ? 1 : (x + y) % 2 === 0 ? 1 : 0
+      if (!k) continue
+      const i = (y * w + x) * 4
+      image.data[i] = 10
+      image.data[i + 1] = 20
+      image.data[i + 2] = 50
+      image.data[i + 3] = 46
+    }
+    c.putImageData(image, 0, 0)
+  }
+  return cloudCanvas
+}
+
+function sky(context: CanvasRenderingContext2D, g: Game, t: number) {
+  if (!area(g).open || g.save.area !== 'over') return
+  // Clouds drift slowly over the island from the west, their shadows sliding over hill and roof.
+  const drift = t * 7
+  const cell = 230
+  const x0 = g.camera.x + drift
+  const y0 = g.camera.y + t * 2
+  for (let cy = Math.floor(y0 / cell) - 1; cy <= Math.floor((y0 + VIEW_H) / cell) + 1; cy++) {
+    for (let cx = Math.floor(x0 / cell) - 1; cx <= Math.floor((x0 + VIEW_W) / cell) + 1; cx++) {
+      if (noise(cx, cy, 77) > 0.55) continue
+      const wx = cx * cell + noise(cx, cy, 78) * 110 - drift
+      const wy = cy * cell + noise(cx, cy, 79) * 150 - t * 2
+      context.drawImage(cloud(), Math.round(wx - g.camera.x), Math.round(wy - g.camera.y) + HUD_H)
+    }
+  }
+}
+
+function ambient(context: CanvasRenderingContext2D, g: Game, t: number) {
+  const cam = g.camera
+  if (area(g).open) {
+    // Seeds of grass and pollen on the wind, and two butterflies about the meadows.
+    for (let i = 0; i < 14; i++) {
+      const x = cam.x + ((noise(i, 3) * 400 + t * (14 + noise(i, 4) * 10)) % 300) - 22
+      const y = cam.y + ((noise(i, 5) * 300 + Math.sin(t * 1.3 + i) * 10 + t * 3) % 230) - 8
+      px(context, i % 3 ? 'rgba(255,250,220,0.7)' : 'rgba(255,240,160,0.9)', x, y)
+    }
+    if (g.save.area === 'over') for (let i = 0; i < 2; i++) {
+      const x = cam.x + 60 + i * 120 + Math.sin(t * 0.7 + i * 3) * 50
+      const y = cam.y + 70 + i * 50 + Math.sin(t * 1.1 + i) * 30
+      const flap = Math.floor(t * 10 + i) % 2
+      const color = i ? '#f8f0a0' : '#f8f8ff'
+      px(context, color, x - 2, y - flap, 2, 2)
+      px(context, color, x + 1, y - flap, 2, 2)
+      px(context, '#40302a', x, y, 1, 2)
+    }
+  } else {
+    // Dust hanging in the air, catching what light there is.
+    for (let i = 0; i < 10; i++) {
+      const x = cam.x + ((noise(i, 13) * 300 + Math.sin(t * 0.4 + i) * 12) % VIEW_W)
+      const y = cam.y + ((noise(i, 14) * 300 - t * (2 + noise(i, 15) * 3)) % VIEW_H + VIEW_H) % VIEW_H
+      px(context, 'rgba(255,240,200,0.35)', x, y)
+    }
+  }
+}
+
+function drawActor(context: CanvasRenderingContext2D, g: Game, actor: Actor, x: number, y: number, t: number) {
+  const z = actor.z ?? 0
+  if (actor.look.startsWith('icon:')) {
+    const id = actor.look.slice(5)
+    const [, light] = flameColors(id)
+    shadow(context, x, y + 5, 8)
+    drawCanvas(context, iconSprite(id), x, y + 6 - z + Math.sin(t * 6) * 1.5, actor.alpha ?? 1)
+    if (Math.floor(t * 10) % 2) px(context, light, x + 5 + Math.cos(t * 7) * 3, y - 8 + Math.sin(t * 7) * 3, 2, 2)
+    return
+  }
+  if (actor.look.startsWith('foe:')) {
+    const canvas = foeSprite({ kind: actor.look.slice(4), frame: Math.floor(t * 4) % 2, dir: actor.dir, flash: false, mode: 'idle', hp: 1, max: 1 })
+    drawCanvas(context, canvas, x, y + 8 - z, actor.alpha ?? 1)
+    return
+  }
+  if (actor.look === 'hero') return drawHero(context, g, x, y, t)
+  shadow(context, x, y + 6, 10)
+  drawCanvas(context, npcSprite(actor.look, Math.floor((actor.walk ?? 0) * 6) % 2), x, y + 7 - z, actor.alpha ?? 1)
+}
+
 // ── The look as a whole ─────────────────────────────────────────────────────
 
 const LOOK: Look = {
   ground: groundTile,
   tall: tallTile,
+  shadow: shadowTile,
+  actor: drawActor,
+  lights,
+  grade,
+  sky,
+  ambient,
   live: 'w~slF%PIJHA',
   liveTile,
   hero: drawHero,

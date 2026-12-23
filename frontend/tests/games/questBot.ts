@@ -86,7 +86,7 @@ export class Bot {
   settle(limit = 3000) {
     for (let i = 0; i < limit; i++) {
       const g = this.g
-      if (g.phase === 'play' && !g.scene && g.ending <= 0 && !g.hook && !g.talk) return
+      if (g.phase === 'play' && !g.scene && !g.cine && g.ending <= 0 && !g.hook && !g.talk) return
       if (g.phase === 'won') return
       this.tick(g.phase === 'talk' && i % 2 === 0 ? { attack: true } : {})
     }
@@ -157,7 +157,7 @@ export class Bot {
         this.settle()
         continue
       }
-      if (g.phase !== 'play') {
+      if (g.phase !== 'play' || g.cine) {
         this.tick()
         continue
       }

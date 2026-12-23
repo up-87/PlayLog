@@ -1,10 +1,11 @@
 import { area, bladeAngle, CHARGE, has, roomsOf, TILE, tileAt, VEC, VIEW_H, VIEW_W, type Foe, type Game } from '../quest/engine'
 import { noise } from '../quest/paint'
-import { drawWorld, HUD_H, SCREEN_H, SCREEN_W, type Look } from '../quest/view'
+import type { Actor } from '../quest/cine'
+import { drawWorld, HUD_H, SCREEN_H, SCREEN_W, type Grade, type Light, type Look } from '../quest/view'
 import { write } from '../retro/gfx'
 import { chipColors, foeSprite, heroSprite, heroSwim, iconSprite, npcSprite } from './sprites'
 import { goal } from './story'
-import { groundTile, pegsUp, tallTile, THEMES } from './tiles'
+import { groundTile, pegsUp, shadowTile, tallTile, THEMES } from './tiles'
 import { CHIPS } from './world'
 
 export { SCREEN_H, SCREEN_W }
@@ -470,11 +471,138 @@ function over(context: CanvasRenderingContext2D, g: Game, t: number) {
   for (let y = HUD_H + (Math.floor(t * 30) % 4); y < SCREEN_H; y += 4) context.fillRect(0, y, VIEW_W, 1)
 }
 
+// ── Glow, scan lines and colour ─────────────────────────────────────────────
+
+/** Everything that gives light on the Grid: traces with pulses running along them, streams, screens, doors. */
+function lights(g: Game, t: number): Light[] {
+  const out: Light[] = []
+  const c0 = Math.floor(g.camera.x / TILE) - 2
+  const r0 = Math.floor(g.camera.y / TILE) - 2
+  const th = THEMES[g.save.area] ?? THEMES.over!
+  const open = area(g).open
+  for (let row = r0; row <= r0 + VIEW_H / TILE + 4; row++) {
+    for (let col = c0; col <= c0 + VIEW_W / TILE + 4; col++) {
+      const char = tileAt(g, col, row)
+      const x = col * TILE + 8
+      const y = row * TILE + 8
+      switch (char) {
+        case 'p': {
+          // A pulse of current runs along the traces, out from the plaza.
+          const wave = Math.sin(t * 4 - (Math.abs(col - 47) + Math.abs(row - 38)) * 0.45)
+          if (wave > 0.2) out.push({ x, y, r: 20, color: '#30f0a0', k: (wave - 0.2) * 0.5 })
+          break
+        }
+        case 'w': if ((col + row) % 2 === 0) out.push({ x, y, r: 22, color: '#2060ff', k: 0.22 + Math.sin(t * 2 + col) * 0.06 }); break
+        case 'n': out.push({ x, y: y + 4, r: 26, color: '#40d8ff', k: 0.6 }); break
+        case 'L': out.push({ x, y: y + 4, r: 30, color: '#c060ff', k: 0.5 + Math.sin(t * 3) * 0.15 }); break
+        case 'E': out.push({ x, y, r: 30, color: '#40e0ff', k: 0.6 + Math.sin(t * 5) * 0.2 }); break
+        case 'S': case 'Z': case 'q': out.push({ x, y: y - 2, r: 18, color: '#60d8ff', k: 0.4 + (Math.floor(t * 8 + col) % 9 === 0 ? 0.3 : 0) }); break
+        case 'l': out.push({ x, y: y - 2, r: 34, color: th.accent, k: 0.75 + Math.sin(t * 9 + col) * 0.08 }); break
+        case 'F': out.push({ x, y: y - 6, r: 24, color: th.accent, k: 0.5 }); break
+        case 'R': out.push({ x, y, r: 22, color: '#ff3040', k: 0.35 + Math.sin(t * 11 + row) * 0.15 }); break
+        case 'T': if (open && (col * 7 + row) % 3 === 0) out.push({ x, y: y - 8, r: 14, color: '#40ff90', k: Math.floor(t * 3 + col) % 4 ? 0.35 : 0.1 }); break
+        case 'z': out.push({ x, y: y - 4, r: 20, color: '#ff50c8', k: 0.4 }); break
+        case '^': if (Math.floor(t * 12 + col * 3) % 5 === 0) out.push({ x, y, r: 16, color: '#ffe060', k: 0.8 }); break
+      }
+    }
+  }
+  // Echo glows a little, the foes a hostile red, the shots their own colour.
+  out.push({ x: g.save.x, y: g.save.y - 6, r: 26, color: '#40e8ff', k: 0.35 })
+  for (const foe of g.foes) if (foe.hp > 0) out.push({ x: foe.x, y: foe.y - 4, r: foe.def.boss ? 52 : 18, color: foe.def.boss ? '#ff4060' : '#ff3050', k: foe.def.boss ? 0.45 : 0.25 })
+  for (const shot of g.shots) out.push({ x: shot.x, y: shot.y, r: shot.mine ? 22 : 16, color: shot.mine ? '#60f0ff' : '#ff6040', k: 0.7 })
+  for (const effect of g.effects) if (effect.kind === 'ring' && effect.t < 0.5) out.push({ x: effect.x, y: effect.y, r: 60 * (1 - effect.t), color: '#a0f8ff', k: 0.8 })
+  for (const drop of g.drops) if (drop.kind === 'prize') out.push({ x: drop.x, y: drop.y - 6, r: 36 + Math.sin(t * 4) * 4, color: chipColors(area(g).prize ?? 'logic')[0], k: 0.8 })
+  for (const actor of g.cine?.actors ?? []) if (actor.look.startsWith('icon:')) out.push({ x: actor.x, y: actor.y - 6, r: 40, color: chipColors(actor.look.slice(5))[0], k: 0.55 })
+  return out
+}
+
+function grade(g: Game): Grade {
+  if (area(g).open) return { multiply: '#c8d4e8', vignette: 0.9 }
+  const tint: Record<string, string> = { cache: '#b8e0d4', archive: '#c8c0ec', firewall: '#f0c4b0', kernel: '#d8dce8', caves: '#b8c4d8', inside: '#c8d8ec' }
+  return { multiply: tint[g.save.area] ?? '#c8d0e0', vignette: 0.95 }
+}
+
+let scanCanvas: HTMLCanvasElement | undefined
+
+/** Scan lines over all, the way an old monitor shows the Grid; on the Grid itself, data falling. */
+function sky(context: CanvasRenderingContext2D, g: Game, t: number) {
+  if (area(g).open && g.save.area === 'over') {
+    // Faint columns of digits falling through the air, slower further off.
+    for (let i = 0; i < 18; i++) {
+      const speed = 30 + noise(i, 2) * 50
+      const colX = ((noise(i, 1) * 400 - g.camera.x * 0.5) % 280 + 280) % 280 - 12
+      const head = ((t * speed + noise(i, 3) * 400) % (VIEW_H + 80)) - 40
+      for (let k = 0; k < 7; k++) {
+        const y = head - k * 6
+        if (y < 0 || y > VIEW_H) continue
+        const a = k === 0 ? 0.55 : 0.28 - k * 0.035
+        context.fillStyle = k === 0 ? `rgba(200,255,230,${a})` : `rgba(60,240,160,${a.toFixed(3)})`
+        const bit = noise(i, Math.floor(y / 6) + Math.floor(t * 4), 9) < 0.5
+        if (bit) context.fillRect(Math.round(colX), Math.round(y) + HUD_H, 1, 4)
+        else { context.fillRect(Math.round(colX) - 1, Math.round(y) + HUD_H, 3, 1); context.fillRect(Math.round(colX) - 1, Math.round(y) + HUD_H + 3, 3, 1); context.fillRect(Math.round(colX) - 1, Math.round(y) + HUD_H, 1, 4); context.fillRect(Math.round(colX) + 1, Math.round(y) + HUD_H, 1, 4) }
+      }
+    }
+  }
+  if (!scanCanvas) {
+    scanCanvas = document.createElement('canvas')
+    scanCanvas.width = VIEW_W
+    scanCanvas.height = VIEW_H
+    const c = scanCanvas.getContext('2d')
+    if (c) {
+      c.fillStyle = 'rgba(0,0,0,0.16)'
+      for (let y = 1; y < VIEW_H; y += 2) c.fillRect(0, y, VIEW_W, 1)
+    }
+  }
+  context.drawImage(scanCanvas, 0, HUD_H)
+  // Now and then a bright band rolls down the screen.
+  const roll = (t * 40) % (VIEW_H * 3)
+  if (roll < VIEW_H) {
+    context.fillStyle = 'rgba(160,240,255,0.035)'
+    context.fillRect(0, HUD_H + roll, VIEW_W, 10)
+  }
+}
+
+function ambient(context: CanvasRenderingContext2D, g: Game, t: number) {
+  // Sparks of stray data drifting up, glinting.
+  const cam = g.camera
+  for (let i = 0; i < 12; i++) {
+    const x = cam.x + ((noise(i, 23) * 400 + Math.sin(t * 0.8 + i) * 8) % VIEW_W)
+    const y = cam.y + (((noise(i, 24) * 400 - t * (6 + noise(i, 25) * 8)) % VIEW_H) + VIEW_H) % VIEW_H
+    px(context, i % 4 ? 'rgba(120,255,220,0.5)' : 'rgba(255,255,255,0.8)', x, y)
+  }
+}
+
+function drawActor(context: CanvasRenderingContext2D, g: Game, actor: Actor, x: number, y: number, t: number) {
+  const z = actor.z ?? 0
+  if (actor.look.startsWith('icon:')) {
+    const id = actor.look.slice(5)
+    const [, light] = chipColors(id)
+    shadow(context, x, y + 5, 8)
+    drawCanvas(context, iconSprite(id), x, y + 6 - z + Math.sin(t * 6) * 1.5, actor.alpha ?? 1)
+    if (Math.floor(t * 10) % 2) px(context, light, x + 5 + Math.cos(t * 7) * 3, y - 8 + Math.sin(t * 7) * 3, 2, 2)
+    return
+  }
+  if (actor.look.startsWith('foe:')) {
+    const canvas = foeSprite({ kind: actor.look.slice(4), frame: Math.floor(t * 4) % 2, dir: actor.dir, flash: false, mode: 'idle', hp: 1, max: 1 })
+    drawCanvas(context, canvas, x, y + 8 - z, actor.alpha ?? 1)
+    return
+  }
+  if (actor.look === 'hero') return drawHero(context, g, x, y, t)
+  shadow(context, x, y + 6, 10)
+  drawCanvas(context, npcSprite(actor.look, Math.floor((actor.walk ?? 0) * 6) % 2), x, y + 7 - z, actor.alpha ?? 1)
+}
+
 // ── The look as a whole ─────────────────────────────────────────────────────
 
 const LOOK: Look = {
   ground: groundTile,
   tall: tallTile,
+  shadow: shadowTile,
+  actor: drawActor,
+  lights,
+  grade,
+  sky,
+  ambient,
   live: 'wslFTLPIJH',
   liveTile,
   hero: drawHero,

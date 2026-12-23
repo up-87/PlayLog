@@ -110,7 +110,8 @@ function draw() {
   const b = g.banner ? t(`games.kernel.${g.banner.key}`) : undefined
   if (b !== banner.value) banner.value = b
   const here = placeName(g)
-  if (here !== lastPlace && g.phase === 'play') {
+  // Not while a scene shows somewhere else: the name comes when the view is back with the hero.
+  if (here !== lastPlace && g.phase === 'play' && !g.cine?.actors.length) {
     lastPlace = here
     place.value = t(`games.kernel.places.${here}`)
     window.clearTimeout(placeTimer)

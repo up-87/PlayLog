@@ -439,7 +439,7 @@ function mouse(b: Buf, frame: number) {
 
 // ── Things: tools, keys, cells ──────────────────────────────────────────────
 
-const CHIP_COLORS: Record<string, [string, string]> = { logic: ['#30e0ff', '#c0f8ff'], memory: ['#b070ff', '#e8d0ff'], power: ['#ff8a30', '#ffe0a0'] }
+const CHIP_COLORS: Record<string, [string, string]> = { kernel: ['#e0f0ff', '#ffffff'], logic: ['#30e0ff', '#c0f8ff'], memory: ['#b070ff', '#e8d0ff'], power: ['#ff8a30', '#ffe0a0'] }
 
 export function iconSprite(id: string): HTMLCanvasElement {
   return drawing(`k:icon:${id}`, 14, 14, b => icon(b, id))
@@ -504,6 +504,13 @@ function icon(b: Buf, id: string) {
     case 'shells': case 'shells20':
       // Bits: two coins with a 1 and a 0 on them.
       for (const [x, y] of [[4, 6], [9, 8]] as const) { b.disc(x, y, 3.5, c('#ffd040')); b.disc(x, y, 2.5, c('#e8a820')); b.vline(x, y - 1, 3, c('#fff0a0')) }
+      break
+    case 'kernel':
+      // The whole Kernel: one die, its three cores side by side.
+      for (let k = 3; k < 12; k += 2) { b.px(k, 1, metal); b.px(k, 12, metal); b.px(1, k, metal); b.px(12, k, metal) }
+      b.rect(2, 2, 10, 10, c('#1a1e26'))
+      b.rect(3, 4, 2, 6, c('#30e0ff')); b.rect(6, 4, 2, 6, c('#b070ff')); b.rect(9, 4, 2, 6, c('#ff8a30'))
+      b.hline(3, 3, 8, c('#e0f0ff'))
       break
     default: {
       // A chip: a square die with legs, in its core's colour.

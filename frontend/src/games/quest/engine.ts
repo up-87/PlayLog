@@ -1,5 +1,6 @@
 import type { Level } from '../registry'
 import type { SoundName } from '../retro/sound'
+import { cine, stepCine, type Cine } from './cine'
 import { ARCHETYPES } from './foes'
 
 /**
@@ -260,6 +261,8 @@ export type Game = {
   dead: number
   ending: number
   scene?: { id: string; t: number }
+  /** A little cut scene playing (quest/cine.ts). */
+  cine?: Cine
   charge: number
   /** Foes came out in this room: once they are all down, it is cleared. */
   armed: boolean
@@ -572,7 +575,20 @@ function enterRoom(g: Game) {
     if (def.prize && !g.save.prizes.includes(def.prize)) g.drops.push({ x: at.x + 24, y: at.y, kind: 'prize', life: Infinity, t: 0 })
   }
   const boss = g.foes.find(isBoss)
-  if (boss) {
+  if (boss && !g.quiet && !flag(g, `met:${boss.kind}`)) {
+    // The first meeting: the view goes over to the master, it shows itself, its name comes up.
+    mark(g, `met:${boss.kind}`)
+    const at = { x: boss.x, y: boss.y }
+    cine(g, [
+      { wait: 0.3 },
+      { pan: at, time: 0.9 },
+      { all: [{ shake: 0.6 }, { sound: 'boss' }, { effect: 'ring', at }] },
+      { wait: 0.4 },
+      { run: game => { game.banner = { key: `bosses.${boss.kind}`, t: 2 } } },
+      { wait: 1.3 },
+      { pan: 'hero', time: 0.6 },
+    ])
+  } else if (boss) {
     g.banner = { key: `bosses.${boss.kind}`, t: 2.5 }
     g.sounds.push('boss')
   }
@@ -719,6 +735,12 @@ export function step(g: Game, input: Controls) {
     case 'won': return
   }
   g.save.time += DT
+  if (g.cine) {
+    stepCine(g, { w: VIEW_W, h: VIEW_H }, DT)
+    // The scene over: the view goes back to the hero.
+    if (!g.cine && g.phase === 'play') g.camera = area(g).open ? cameraFor(g, 0, g.save.x, g.save.y) : cameraFor(g, g.room, g.save.x, g.save.y)
+    return
+  }
   if (g.scene) return g.world.story.scene?.(g)
   if (g.ending > 0) {
     g.ending -= DT
@@ -1427,6 +1449,13 @@ function stepFade(g: Game) {
     g.phase = 'play'
     const then = g.fadeTo?.then
     g.fadeTo = undefined
+    // The first steps into a dungeon: black bars, a breath, its name over the door.
+    const def = area(g)
+    if (def.dungeon && !g.quiet && !flag(g, `entered:${def.id}`)) {
+      mark(g, `entered:${def.id}`)
+      cine(g, [{ sound: 'secret' }, { wait: 1.6 }], then)
+      return
+    }
     then?.(g)
   }
 }
@@ -1751,10 +1780,17 @@ function stepDrops(g: Game) {
       }
       s.hp = s.maxHp
       s.prizes.push(prize)
-      g.holding = 'prize'
-      g.sounds.push('item')
       g.dirty = true
-      g.world.story.prize?.(g, prize)
+      // The prize rises, circles the hero closer and closer, and goes into the blade.
+      const from = { x: drop.x, y: drop.y }
+      cine(g, [
+        { add: { id: 'prize', look: `icon:${prize}`, x: from.x, y: from.y, dir: 'down', z: 0 } },
+        { all: [{ move: 'prize', to: { x: s.x + 22, y: s.y - 10 }, time: 0.7, arc: 18 }, { face: 'hero', dir: 'down' }, { sound: 'secret' }] },
+        { orbit: 'prize', around: 'hero', from: 22, to: 2, turns: 2.5, time: 1.6 },
+        { remove: 'prize' },
+        { all: [{ flash: 0.9 }, { sound: 'item' }, { effect: 'ring', at: 'hero' }, { run: game => { game.holding = 'prize' } }] },
+        { wait: 0.4 },
+      ], game => game.world.story.prize?.(game, prize))
     }
   }
   g.drops = g.drops.filter(drop => drop.life > 0)

@@ -1,4 +1,5 @@
 import { area, ask, center, DT, flag, give, goTo, has, mark, say, type Game, type Line, type Npc, type Spot, type Story } from '../quest/engine'
+import { cine, type Beat } from '../quest/cine'
 import { SPOTS } from './overworld'
 import { KERNEL_START, START, type Chip } from './world'
 
@@ -87,9 +88,21 @@ const atSeal = (g: Game, at: Spot) => g.save.area === 'over' && (atSpot(at, SPOT
 /** The Kernel's seal: three slots, a chip for each. */
 function seal(g: Game): boolean {
   if (chips(g).length < 3) say(g, [{ key: 'seal.locked', values: { chips: chips(g).length } }])
-  else say(g, lines('seal.open'), undefined, game => goTo(game, 'kernel', center(KERNEL_START.at), 'up', inside => {
-    if (!flag(inside, 'nullSpoke')) { mark(inside, 'nullSpoke'); say(inside, lines('null.1', 'null.2'), 'null') }
-  }))
+  else say(g, lines('seal.open'), undefined, game => {
+    // The three chips leave Echo, find their places in the seal, and it opens in a flash.
+    const door = { x: (SPOTS.kernelDoor.col + 1) * 16, y: SPOTS.kernelDoor.row * 16 + 8 }
+    const kinds = ['logic', 'memory', 'power'] as const
+    cine(game, [
+      ...kinds.map((chip, i): Beat => ({ add: { id: chip, look: `icon:${chip}`, x: game.save.x + (i - 1) * 10, y: game.save.y - 4, dir: 'down' } })),
+      { all: [{ sound: 'secret' }, ...kinds.map((chip, i): Beat => ({ move: chip, to: { x: door.x + (i - 1) * 12, y: door.y + 14 }, time: 0.9 + i * 0.2, arc: 26 }))] },
+      { all: kinds.map((chip, i): Beat => ({ orbit: chip, around: door, from: 16, to: 3, turns: 1.5 + i * 0.25, time: 1.3 })) },
+      ...kinds.map((chip): Beat => ({ remove: chip })),
+      { all: [{ flash: 1 }, { shake: 0.5 }, { sound: 'boom' }, { effect: 'ring', at: door }] },
+      { wait: 0.8 },
+    ], after => goTo(after, 'kernel', center(KERNEL_START.at), 'up', inside => {
+      if (!flag(inside, 'nullSpoke')) { mark(inside, 'nullSpoke'); say(inside, lines('null.1', 'null.2'), 'null') }
+    }))
+  })
   return true
 }
 
@@ -132,12 +145,50 @@ function scene(g: Game) {
   say(g, lines('ending.2', 'ending.3'), undefined, game => say(game, lines('sudo.end1', 'sudo.end2'), 'sudo', last => say(last, lines('ending.4'), undefined, done => { done.phase = 'won' })))
 }
 
+/**
+ * The first boot: the view on the Kernel's island; Null comes down on it and splits it, the three
+ * chips fly off to their sectors; then down to the plaza, where Echo starts up.
+ */
+function intro(g: Game) {
+  if (g.quiet) return say(g, lines('intro.1', 'intro.2', 'intro.3'))
+  const kernel = { x: (SPOTS.kernelDoor.col + 1) * 16, y: SPOTS.kernelDoor.row * 16 + 20 }
+  const hero = { x: g.save.x, y: g.save.y }
+  const away = { logic: SPOTS.cacheDoor, memory: SPOTS.archiveDoor, power: SPOTS.firewallDoor }
+  const chipsOut = Object.entries(away).map(([chip, spot]) => {
+    const dx = spot.col * 16 - kernel.x
+    const dy = spot.row * 16 - kernel.y
+    const d = Math.hypot(dx, dy)
+    return { chip, to: { x: kernel.x + (dx / d) * 150, y: kernel.y + (dy / d) * 90 + 30 } }
+  })
+  cine(g, [
+    { fade: 'out', time: 0.01 },
+    { pan: kernel, time: 0.01 },
+    { add: { id: 'kernel', look: 'icon:kernel', x: kernel.x, y: kernel.y, dir: 'down' } },
+    { fade: 'in', time: 1 },
+    { say: lines('intro.1') },
+    { add: { id: 'null', look: 'foe:null', x: kernel.x, y: kernel.y - 90, dir: 'down' } },
+    { all: [{ move: 'null', to: { x: kernel.x, y: kernel.y - 22 }, time: 1.4 }, { sound: 'boss' }] },
+    { wait: 0.4 },
+    { all: [{ flash: 1 }, { shake: 0.7 }, { sound: 'boom' }, { remove: 'kernel' }, { effect: 'ring', at: kernel }] },
+    ...chipsOut.map(({ chip }): Beat => ({ add: { id: chip, look: `icon:${chip}`, x: kernel.x, y: kernel.y, dir: 'down' } })),
+    { all: chipsOut.map(({ chip, to }): Beat => ({ move: chip, to, time: 1.1, arc: 30 })) },
+    ...chipsOut.map(({ chip }): Beat => ({ remove: chip })),
+    { all: [{ move: 'null', to: { x: kernel.x + 40, y: kernel.y - 120 }, time: 0.9 }, { sound: 'hurt' }] },
+    { remove: 'null' },
+    { say: lines('intro.2') },
+    { pan: hero, time: 2.2 },
+    { all: [{ flash: 0.8 }, { sound: 'secret' }, { effect: 'ring', at: 'hero' }, { face: 'hero', dir: 'down' }] },
+    { wait: 0.6 },
+    { say: lines('intro.3') },
+  ])
+}
+
 export const STORY: Story = {
   start(g) {
     g.save.dir = 'up'
     // The ping lights beacon nodes it passes: Kernel's sectors have no fire.
     mark(g, 'rangFire')
-    say(g, lines('intro.1', 'intro.2', 'intro.3'))
+    intro(g)
   },
   talk,
   interact,

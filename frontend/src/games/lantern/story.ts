@@ -1,4 +1,5 @@
 import { area, ask, center, DT, flag, give, goTo, has, mark, say, tileAt, type Game, type Line, type Npc, type Spot, type Story } from '../quest/engine'
+import { cine } from '../quest/cine'
 import { SPOTS } from './overworld'
 import { AREAS, BEACH_START, LAMP_SPOT, TOWER_START, type Flame } from './world'
 
@@ -199,7 +200,10 @@ function scene(g: Game) {
 export const STORY: Story = {
   start(g) {
     g.save.dir = 'up'
-    say(g, lines('intro.1', 'intro.2'), undefined, game => say(game, lines('moss.hello1', 'moss.hello2', 'moss.hello3'), 'moss'))
+    const talk = (game: Game) => say(game, lines('intro.1', 'intro.2'), undefined, next => say(next, lines('moss.hello1', 'moss.hello2', 'moss.hello3'), 'moss'))
+    // Out of the dark into the lantern room, the rain at the windows.
+    if (g.quiet) return talk(g)
+    cine(g, [{ fade: 'out', time: 0.01 }, { fade: 'in', time: 1.4 }, { wait: 0.4 }], talk)
   },
   talk,
   interact,
