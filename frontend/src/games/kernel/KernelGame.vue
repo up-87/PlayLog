@@ -9,13 +9,12 @@ import { usePad } from '../retro/pad'
 import { sfx } from '../retro/sound'
 import TouchPad from '../retro/TouchPad.vue'
 import { drawGame, drawMap, SCREEN_H, SCREEN_W } from './draw'
-import { newGame, snapshot, step, type Line, type Save } from './logic'
-import { PLACES } from './world'
+import { goal, newGame, placeName, snapshot, step, usable, type Line, type Save } from './logic'
 
 /**
- * Kernel Quest: the Grid's Kernel chip split in three by Null, three sectors to win them back from,
- * and Echo, a recovery program with a blade of light. Seen from above, a screen at a time; the
- * journey is kept on this device at every door.
+ * Kernel Quest: the Grid's Kernel chip split in three by Null and hidden in the sectors below,
+ * and Echo, a recovery program with a blade of light, to win them back. The Grid is walked freely,
+ * the sectors a room at a time; the journey is kept on this device as it goes.
  */
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
@@ -26,12 +25,16 @@ const keeper = useGameSave<Save>()
 const seedNumber = [...props.seed].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7)
 const game = shallowRef(newGame(props.level, keeper.restored, seedNumber))
 const pad = usePad()
+// On the dev server the game can be looked at from the console (for checking places by hand).
+if (import.meta.env.DEV) (window as unknown as { kernel?: unknown }).kernel = game
 const menu = ref(false)
 const touch = useTouchScreen()
 let done = false
 
+/** What the talk box shows, copied from the game each frame it changes. */
 const talk = ref<{ line: Line; speaker?: string; options?: Line[]; pick: number; more: boolean }>()
 const banner = ref<string>()
+/** The name of the part of the Grid just walked into, shown for a moment. */
 const place = ref<string>()
 let lastPlace = ''
 let placeTimer = 0
@@ -45,7 +48,7 @@ function tick() {
   if (pad.pressed('start') && (g.phase === 'play' || menu.value)) menu.value = !menu.value
   if (menu.value) {
     if (pad.pressed('c') || pad.pressed('right') || pad.pressed('left')) {
-      const owned = g.save.items.filter(item => item !== 'blade')
+      const owned = usable(g)
       if (owned.length) g.save.selected = owned[(owned.indexOf(g.save.selected as never) + (pad.pressed('left') ? owned.length - 1 : 1)) % owned.length] ?? null
     }
     if (pad.pressed('a') || pad.pressed('b')) menu.value = false
@@ -61,6 +64,7 @@ function tick() {
     next: pad.pressed('c'),
     up: pad.pressed('up'),
     down: pad.pressed('down'),
+    hold: pad.held('a'),
   })
   pad.endStep()
   for (const sound of g.sounds) sfx(sound)
@@ -85,6 +89,7 @@ const screen = usePixelScreen(canvas, SCREEN_W, SCREEN_H, () => (touch.value ? 2
   if (menu.value) drawMap(context, g, time)
 })
 
+/** The canvas's width on the page, which the talk box and the map's words keep to. */
 const frameWidth = ref('0px')
 
 function draw() {
@@ -104,7 +109,7 @@ function draw() {
   }
   const b = g.banner ? t(`games.kernel.${g.banner.key}`) : undefined
   if (b !== banner.value) banner.value = b
-  const here = g.save.area === 'over' ? PLACES[g.room.cy]?.[g.room.cx] ?? '' : g.save.area
+  const here = placeName(g)
   if (here !== lastPlace && g.phase === 'play') {
     lastPlace = here
     place.value = t(`games.kernel.places.${here}`)
@@ -119,6 +124,12 @@ const items = computed(() => {
   void menu.value
   return game.value.save.items
 })
+/** What to do next, shown with the map. */
+const aim = computed(() => {
+  void menu.value
+  return t(`games.kernel.${goal(game.value).key}`)
+})
+// The pad comes and goes with a finger or the mouse: the screen makes room for it.
 watch(touch, () => nextTick(screen.fit))
 const touchButtons = computed(() => [
   { button: 'c' as const, label: '⟳', title: t('games.kernel.touch.next') },
@@ -133,23 +144,24 @@ const touchButtons = computed(() => [
     <div class="relative w-full">
       <canvas ref="canvas" class="mx-auto block border-2 border-foreground bg-black [image-rendering:pixelated] shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.kernel.name')" data-kernel-screen />
       <div class="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2" :style="{ width: frameWidth }">
-        <p v-if="place && !banner && !talk" class="pointer-events-none absolute inset-x-0 top-[13%] m-0 text-center font-mono text-sm font-black tracking-[0.2em] text-[#39ff7a] uppercase [text-shadow:0_0_6px_#39ff7a,2px_2px_0_#000]" data-kernel-place>&gt; {{ place }}</p>
-        <p v-if="banner" class="pointer-events-none absolute inset-x-0 top-[12%] m-0 text-center font-mono text-sm font-black tracking-widest text-[#ff3a4a] uppercase [text-shadow:2px_2px_0_#000]" data-kernel-banner>{{ banner }}</p>
-        <div v-if="talk" class="pointer-events-auto absolute inset-x-[3%] bottom-[4%] border-2 border-[#39ff7a] bg-[#020a05]/95 px-3 py-2 font-mono text-[0.8rem] leading-snug text-[#c8ffd8] shadow-[3px_3px_0_#000] sm:text-sm" data-kernel-talk>
-          <p v-if="talk.speaker" class="m-0 mb-0.5 text-[0.7rem] font-black tracking-wide text-[#39ff7a] uppercase">{{ t(`games.kernel.names.${talk.speaker}`) }}</p>
-          <p class="m-0 whitespace-pre-line">{{ lineText(talk.line) }}</p>
-          <ul v-if="talk.options" class="m-0 mt-1 grid list-none gap-0.5 p-0" data-kernel-options>
-            <li v-for="(option, index) in talk.options" :key="index" :class="index === talk.pick ? 'text-[#39ff7a]' : 'text-white/60'">{{ index === talk.pick ? '▶' : '  ' }} {{ lineText(option) }}</li>
-          </ul>
-          <span v-if="talk.more" class="absolute right-2 bottom-1 animate-pulse text-[#39ff7a]">▼</span>
-        </div>
-        <div v-if="menu" class="pointer-events-none absolute inset-x-0 bottom-[6%] grid justify-items-center gap-1 font-mono text-xs text-[#c8ffd8]" data-kernel-menu>
-          <p class="m-0 text-[0.7rem] font-black tracking-widest text-[#39ff7a] uppercase">{{ t(`games.kernel.areas.${game.save.area}`) }}</p>
-          <p class="m-0 flex flex-wrap justify-center gap-x-3">
-            <span v-for="item in items" :key="item" :class="item === game.save.selected ? 'text-[#39ff7a]' : ''">{{ item === game.save.selected ? '▶ ' : '' }}{{ t(`games.kernel.itemNames.${item}`) }}</span>
-          </p>
-          <p class="m-0 text-white/60">{{ t('games.kernel.menuHint') }}</p>
-        </div>
+      <p v-if="place && !banner && !talk" class="pointer-events-none absolute inset-x-0 top-[13%] m-0 text-center font-mono text-base font-black tracking-widest text-[#a0f0ff] uppercase [text-shadow:2px_2px_0_#000] transition-opacity" data-kernel-place>{{ place }}</p>
+      <p v-if="banner" class="pointer-events-none absolute inset-x-0 top-[12%] m-0 text-center font-mono text-sm font-black tracking-widest text-[#40e0ff] uppercase [text-shadow:2px_2px_0_#000]" data-kernel-banner>{{ banner }}</p>
+      <div v-if="talk" class="pointer-events-auto absolute inset-x-[3%] bottom-[4%] border-2 border-[#40e0ff] bg-[#060a14]/95 px-3 py-2 font-mono text-[0.8rem] leading-snug text-white shadow-[3px_3px_0_#000] sm:text-sm" data-kernel-talk>
+        <p v-if="talk.speaker" class="m-0 mb-0.5 text-[0.7rem] font-black tracking-wide text-[#40e0ff] uppercase">{{ t(`games.kernel.names.${talk.speaker}`) }}</p>
+        <p class="m-0 whitespace-pre-line">{{ lineText(talk.line) }}</p>
+        <ul v-if="talk.options" class="m-0 mt-1 grid list-none gap-0.5 p-0" data-kernel-options>
+          <li v-for="(option, index) in talk.options" :key="index" :class="index === talk.pick ? 'text-[#40e0ff]' : 'text-white/70'">{{ index === talk.pick ? '▶' : '  ' }} {{ lineText(option) }}</li>
+        </ul>
+        <span v-if="talk.more" class="absolute right-2 bottom-1 animate-pulse text-[#40e0ff]">▼</span>
+      </div>
+      <div v-if="menu" class="pointer-events-none absolute inset-x-0 bottom-[6%] grid justify-items-center gap-1 font-mono text-xs text-white" data-kernel-menu>
+        <p class="m-0 text-[0.7rem] font-black tracking-widest text-[#40e0ff] uppercase">{{ t(`games.kernel.areas.${game.save.area}`) }}</p>
+        <p class="m-0 flex flex-wrap justify-center gap-x-3">
+          <span v-for="item in items" :key="item" :class="item === game.save.selected ? 'text-[#40e0ff]' : ''">{{ item === game.save.selected ? '▶ ' : '' }}{{ t(`games.kernel.itemNames.${item}`) }}</span>
+        </p>
+        <p class="m-0 max-w-[90%] text-center text-[#a8d8ff]" data-kernel-goal>{{ aim }}</p>
+        <p class="m-0 text-white/60">{{ t('games.kernel.menuHint') }}</p>
+      </div>
       </div>
     </div>
     <TouchPad v-if="touch" class="w-full max-w-[640px]" :pad="pad" :buttons="touchButtons" />

@@ -5218,52 +5218,55 @@
   },
   "kernel": {
     "name": "Kernel Quest",
-    "description": "A top-down adventure inside a computer. Null split the Kernel chip into three and hid them in the sectors under the Grid. Boot up as Echo, a small recovery program with a blade of light, and put the Kernel back together.",
-    "keys": "Arrows/WASD move · Space/J blade & talk · X/K tool · C next tool · Enter map",
+    "description": "An adventure inside a computer, seen from above. Null, once the Grid's own garbage collector, came to think every value unused: it split the Kernel into three chips and hid them in the sectors under the Grid. Boot up as Echo, a small recovery program with a blade of light, win new tools in sectors full of keys and puzzles, and put the Kernel back together.",
+    "keys": "Arrows/WASD move · Space/J blade, talk, open, lift (hold: spin) · X/K use the tool · C/L next tool · Enter/M map",
     "menuHint": "◀ ▶ or C: choose the tool for B",
     "result": "The Grid boots again · {time} · crashed {deaths}×",
     "touch": {
-      "blade": "Blade, talk, open",
+      "blade": "Blade, talk, open (hold to spin)",
       "item": "Use the tool",
       "next": "Next tool",
       "map": "Map"
     },
     "guide": {
-      "goal": "Win back the three chips of the Kernel (Logic, Memory and Power) from the three sectors under the Grid, open the Kernel's seal with them and delete Null.",
-      "how": "You are Echo, a recovery program. Sudo, in the booth in the Boot Plaza, gives you the blade; at full strength it also fires a beam. Each sector hides keys, a master and a tool that opens the way on: the ping flies out and back, lights nodes, dazes foes and fetches bits; fork bombs crack walls and corrupted chips; the pointer pulls you across data streams to ports. Push blocks onto switches, light every node and delete every foe to open gates. Bits buy repairs and bombs at the Bazaar. The Grid keeps a few secrets. Your journey is kept at every door.",
-      "easy": "Four cells, foes hit softly, many cells to pick up, and you reboot with full cells.",
+      "goal": "Win back the three chips of the Kernel — Logic, Memory and Power — from the Cache, the Archive and the Firewall, open the Kernel's seal on its island and delete Null.",
+      "how": "You are Echo, a recovery program. Sudo gives you the blade; at full strength each swing also fires a beam, the only thing that holds a glitch. Each chip makes the blade stronger. Every sector hides small keys, a master key and a tool that opens the way on: the ping lights beacons and strikes crystals out of reach, fork bombs crack walls and corrupted chips, the pointer pulls you to ports across pits and streams. Foes have their ways: some guard their front, some must be flipped or dazed first, each master has one weakness. The map (Enter/M) shows where to go next. The processes of the Grid know a lot; eight cell fragments wait for those who look.",
+      "easy": "Four cells, foes hit softly, repairs are found often, and you reboot with full cells.",
       "medium": "Three cells, as the Grid means it.",
       "hard": "Three cells, every hit takes half a cell more, and repairs are rare."
     },
     "names": {
       "sudo": "Sudo",
-      "vendor": "Vendor.exe",
       "archivist": "The Archivist",
+      "vendor": "Vendor.exe",
+      "cron": "Cron",
+      "fork": "Fork",
+      "kilo": "Kilo",
+      "defrag": "Defrag",
+      "porter": "Port 22",
       "null": "Null"
     },
     "areas": {
       "over": "The Grid",
+      "inside": "Boot Plaza",
+      "caves": "Under the Grid",
       "cache": "Sector 1: The Cache",
       "archive": "Sector 2: The Archive",
       "firewall": "Sector 3: The Firewall",
       "kernel": "The Kernel"
     },
     "places": {
+      "isle": "Kernel Isle",
       "archiveYard": "Archive Yard",
-      "towers": "Server Towers",
-      "kernelIsle": "Kernel Isle",
-      "firewallYard": "Burnt Circuits",
-      "firewallGate": "Firewall Gate",
+      "burnt": "Burnt Circuits",
+      "spring": "Data Spring",
       "junk": "Junk Fields",
-      "crossroads": "Crossroads",
-      "plaza": "Boot Plaza",
-      "traces": "East Traces",
       "bazaar": "The Bazaar",
       "lost": "Lost Sector",
-      "cacheGate": "Cache Gate",
-      "stream": "Data Stream",
-      "southField": "South Board",
-      "spring": "Data Spring",
+      "traces": "North Traces",
+      "plaza": "Boot Plaza",
+      "inside": "Boot Plaza",
+      "caves": "Under the Grid",
       "cache": "The Cache",
       "archive": "The Archive",
       "firewall": "The Firewall",
@@ -5271,32 +5274,55 @@
     },
     "itemNames": {
       "blade": "Blade",
+      "checksum": "Checksum",
       "ping": "Ping",
       "bombs": "Fork bombs",
-      "pointer": "Pointer"
+      "pointer": "Pointer",
+      "grip": "Grip",
+      "codec": "Codec"
+    },
+    "goal": {
+      "sudo": "Find Sudo in the booth on the west side of the Boot Plaza.",
+      "archivist": "Visit the Archivist in the study on the east side of the plaza.",
+      "cache": "Win back the Logic chip from the Cache, down in the south-west of the Grid.",
+      "orb": "From the south shore of the Data Spring, send the ping at the crystal on the islet: it lowers the red pegs of the Archive gate.",
+      "archive": "Through the north-west gate to the Archive: win back the Memory chip.",
+      "chips": "Blow apart the corrupted chips in the wall north of the Bazaar to reach the Burnt Circuits.",
+      "firewall": "Win back the Power chip from the Firewall, in the north-east.",
+      "kernel": "From the shore south of Kernel Isle, fire the pointer at the port across the stream, and open the seal with the three chips.",
+      "null": "Climb to the core of the Kernel and delete Null."
     },
     "intro": {
-      "1": "Deep in the machine lies the Grid, and at its heart the Kernel: one chip of three cores, Logic, Memory and Power, that keeps every program running.",
-      "2": "Then came Null, a daemon that wants every value set to zero. It split the Kernel into three chips and hid them in the sectors under the Grid. Programs freeze. Screens go dark.",
-      "3": "Sudo, the oldest process of all, has booted a fresh one: you, Echo. Find Sudo's booth, here in the Boot Plaza, on the left."
+      "1": "Deep in the machine lies the Grid, and on its island the Kernel: one chip of three cores, Logic, Memory and Power, that keeps every program running.",
+      "2": "Then Null came. It split the Kernel into three chips and hid them in the sectors under the Grid. Since then the screens flicker, and the processes forget themselves.",
+      "3": "Old Sudo has booted a fresh program: you, Echo. Sudo waits in the booth on the west side of this plaza."
     },
     "sudo": {
-      "first1": "Echo! You booted. Good. I am Sudo, and I am far too old to run through sectors myself.",
-      "first2": "Null broke the Kernel into three chips: Logic in the Cache, Memory in the Archive, Power behind the Firewall. Bring them to the seal on Kernel Isle, north of here.",
+      "first1": "Echo! You booted. Good. I am Sudo, the oldest process on the Grid — far too old to run through sectors myself.",
+      "first2": "Null broke the Kernel into three chips: Logic in the Cache, Memory in the Archive, Power behind the Firewall. Bring them to the seal on Kernel Isle.",
       "first3": "You will not get far unarmed down there. Here: the oldest command I know, compiled into a blade.",
-      "cache": "The Cache is south-west: west to the Crossroads, then south. Hold the blade ready, and swing it at full strength to send a beam.",
-      "ping": "A ping! The Archive in the north-west is shut behind a gate. Its node sits in a pool of data — ping it from the shore.",
-      "bombs": "Fork bombs. The Firewall lies north-east, past the Bazaar, behind a row of corrupted chips. Blow them apart.",
-      "pointer": "The pointer will take you to any port across a stream. Bring all three chips home — the Kernel waits on its island.",
-      "kernel": "All three! Go to Kernel Isle, open the seal, and end Null. I'll keep the lights on."
+      "archivist": "Before you go, see the Archivist across the plaza. Old records, old tricks — and something to keep you whole.",
+      "cache": "The Cache is south-west, past the Junk Fields. Hold the blade ready. At full strength it sends a beam ahead.",
+      "orb": "A ping! The Archive gate in the north-west is shut by red pegs. The crystal that drives them sits on the islet in the Data Spring. Ping it from the south shore.",
+      "archive": "The pegs are down. The Archive is through the north-west gate. Mind its maze of pits.",
+      "chips": "Fork bombs. The Firewall lies north-east, past the Bazaar, behind a wall of corrupted chips. Blow them apart.",
+      "firewall": "The chips are gone. The Firewall stands in the Burnt Circuits, north-east. It burns — keep moving.",
+      "kernel": "All three! South of Kernel Isle there is a port on the shore, and one across the stream. The pointer knows the way. Open the seal and end Null.",
+      "null": "Go on, Echo. I'll keep the lights on.",
+      "end1": "You did it. Listen — every fan on the Grid is spinning again.",
+      "end2": "Null was mine, you know. My garbage collector. I told it to free what nobody used, and forgot to tell it when to stop. Thank you for stopping it."
     },
     "archivist": {
-      "hello": "Welcome, little process. I keep what everyone else forgot.",
-      "ping": "Old records say the Cache's tool answers anything that listens, and flies back to the one who sent it.",
-      "bombs": "In the Archive, they say, there is a tool that forks itself until the walls give way. Cracked walls sound hollow when you pass.",
-      "pointer": "Somewhere behind the Firewall lies a pointer. It knows the address of every port, and takes you there.",
-      "chips": "There is a stream in the south with a little island in it, and a pool in the spring with a node in it. And in the Lost Sector, a chip that isn't quite right.",
-      "kernel": "Three chips. I never thought I would write that in the records. Go."
+      "early": "Shh. This is a study. Come back when Sudo has given you something sharper than curiosity.",
+      "hello1": "Welcome, little process. I keep what everyone else forgot. Sudo sent you, I suppose.",
+      "hello2": "Take this checksum. Hold it before you and it turns aside whatever does not add up — shots, sparks, the odd bite.",
+      "cache": "Old records say the Cache's tool answers anything that listens and flies back to the one who sent it. Beacons light where it passes.",
+      "archive": "In the Archive, they say, there is a tool that forks itself until the walls give way. Cracked walls look hollow.",
+      "firewall": "Behind the Firewall lies a pointer. It knows the address of every port, and takes you there.",
+      "kernel": "Three chips. I never thought I would write that in the records. Go.",
+      "record1": "Memory… now I can read the oldest record. Listen.",
+      "record2": "'Process 0x0, Null. Garbage collector. Task: free all memory no one uses.' Written by Sudo, long ago.",
+      "record3": "It did its task too well. It came to think everything unused — even the Kernel. Even us."
     },
     "shop": {
       "hello": "VENDOR.EXE ONLINE. Buy something. You have {bits} bits.",
@@ -5312,29 +5338,94 @@
         "cell": "One more cell installed. Do not let it go to waste."
       }
     },
-    "items": {
-      "blade": "You got the Blade! Press A (Space or J) to swing it. At full strength it sends a beam ahead.",
-      "ping": "You got the Ping! Press B (X or K) to send it out. It lights nodes, dazes foes and brings back what it touches.",
-      "bombs": "You got Fork Bombs! Press B to set one down. They crack walls and break corrupted chips.",
-      "pointer": "You got the Pointer! Press B to fire it at a port and be pulled across, over streams and voids.",
-      "key": "You found a key.",
-      "heart": "One more cell of integrity!",
-      "bits": "A cache of 50 bits!"
+    "cron": {
+      "0": "Tick. I am Cron. I run things on time, and nothing is on time since Null. Sudo is waiting for you.",
+      "1": "Tick. One chip back. The clocks in the Cache have started again.",
+      "2": "Tick, tick. Two chips. Half the screens on the Grid are lit.",
+      "3": "Three chips. It is time, Echo. It is exactly time."
     },
-    "chips": {
-      "logic": "You won back the Logic chip!",
-      "memory": "You won back the Memory chip!",
-      "power": "You won back the Power chip!",
-      "more": "{left} more to go. The sector shuts down behind you.",
-      "all": "All three chips! The seal on Kernel Isle is waiting."
+    "fork": {
+      "lost": "My mouse ran off! It squeaks when it's scared. Last I saw, it went north-west, past the gate…",
+      "thanks": "Mousey! You found it! Here — I saved this cell fragment. You need it more than me.",
+      "later": "It sleeps on my keyboard now. Click, click."
+    },
+    "mouse": {
+      "found": "Squeak! A little lost mouse, trailing its cable. It climbs onto your shoulder.",
+      "home": "It wants to go home. Fork, by the Bazaar, will be glad.",
+      "squeak": "Squeak."
+    },
+    "kilo": {
+      "first": "Kilo. I move heavy data. Wish I could help, but my grip only works with a sector's worth of logic running.",
+      "grip1": "Logic's back! My grip works again — and I've a spare.",
+      "grip2": "There. Now you can lift data blocks and throw them. There's one in front of a cave in the Junk Fields.",
+      "later": "Lift with your legs. Well. With your code."
+    },
+    "defrag": {
+      "first": "Defrag. I tidy the shore. The streams are fragmented; you'd sink.",
+      "codec1": "The Memory chip! I can finally rebuild my codec. Take it.",
+      "codec2": "With it you can swim in the data streams. The islet in the Data Spring holds something — I never could reach it.",
+      "later": "Swim straight. Fragments everywhere otherwise."
+    },
+    "porter": {
+      "first": "Port 22. The gate's red pegs answer to the crystal in the Data Spring. Nothing I can do from here.",
+      "ping": "That ping of yours — from the spring's south shore it would reach the crystal."
     },
     "seal": {
       "locked": "The Kernel's seal. Three slots, {chips} of them filled.",
-      "open": "The three chips click into place, and the seal falls away."
+      "open": "The three chips click into place. The seal falls away, and the doors of the Kernel slide open."
+    },
+    "null": {
+      "1": "So Sudo sent a recovery program. How small. How hopeful.",
+      "2": "Everything here is unused, Echo. Everything goes back to zero. Let me show you."
+    },
+    "hints": {
+      "corrupt": "Corrupted chips, stacked into a wall. Something that forks itself apart might break them.",
+      "corruptHave": "Corrupted chips. A fork bomb would break them.",
+      "pegs": "Red pegs bar the gate. They answer to a crystal somewhere else.",
+      "pegsHave": "Red pegs. The crystal in the Data Spring drives them — the ping would reach it from the south shore.",
+      "block": "A heavy data block. You'd need a firm grip to lift it.",
+      "cracked": "This wall looks cracked.",
+      "crackedHave": "Cracked. A fork bomb would open it."
     },
     "signs": {
-      "plaza": "BOOT PLAZA. Kernel Isle: north. The Bazaar: east. The Cache: west, then south.",
-      "bazaar": "THE BAZAAR. Repairs, fork bombs, rumours. The Firewall: north, behind the corrupted chips."
+      "plaza": "BOOT PLAZA. Sudo: west booth. The Archivist: east. The Bazaar: further east. Kernel Isle: north.",
+      "bazaar": "THE BAZAAR. Repairs, fork bombs, extra cells. The Firewall: north, behind the corrupted chips.",
+      "south": "SOUTH BOARD. The Cache: west, past the Junk Fields.",
+      "cache1": "CACHE HUB. Beacons light when a ping passes them.",
+      "archive1": "ARCHIVE HUB. Some records are kept behind cracked walls.",
+      "firewall1": "FIREWALL HUB. Ports carry the pointer across.",
+      "kernel1": "KERNEL. Every tool will be needed.",
+      "none": "Nothing here."
+    },
+    "items": {
+      "blade": "You got the Blade! Press A (Space or J) to swing it. Hold A and let go to spin; at full strength it fires a beam.",
+      "checksum": "You got the Checksum! Facing them, it turns aside shots and sparks.",
+      "ping": "You got the Ping! Press B (X or K) to send it out. It strikes crystals, dazes foes, lights beacons and brings back bits.",
+      "bombs": "You got Fork Bombs! Press B to set one down. They crack walls and break corrupted chips.",
+      "pointer": "You got the Pointer! Press B to fire it at a port and be pulled across pits and streams.",
+      "grip": "You got the Grip! Press A at a data block or a canister to lift it, again to throw.",
+      "codec": "You got the Codec! Now you can swim in the data streams.",
+      "key": "A small key! It opens a locked door in this sector.",
+      "bosskey": "The master key! It opens the great door to this sector's master.",
+      "map": "The sector map! Press Enter or M to see its rooms.",
+      "compass": "The compass! The map now shows the master's room and the caches still shut.",
+      "heart": "A new cell! Your integrity grows by one cell.",
+      "piece": "A cell fragment!",
+      "pieceCount": "{n} of 4 — four fragments make a whole cell.",
+      "pieceFull": "Four fragments! A whole new cell.",
+      "shells": "Fifty bits!",
+      "shells20": "Twenty bits!",
+      "bombs10": "Ten fork bombs!"
+    },
+    "chips": {
+      "logic": "You won back the Logic chip!",
+      "logicPower": "Hold A until the blade glints, then let go: a spin that lights beacons around you.",
+      "memory": "You won back the Memory chip!",
+      "memoryPower": "Now a swing sends shots and sparks back at whoever fired them.",
+      "power": "You won back the Power chip!",
+      "powerPower": "Your blade strikes twice as hard.",
+      "more": "{left} more to go. The sector lets you go home.",
+      "all": "All three chips! The seal on Kernel Isle is waiting."
     },
     "bosses": {
       "overflow": "Overflow",
@@ -5342,18 +5433,16 @@
       "rootkit": "Rootkit",
       "null": "Null"
     },
-    "null": {
-      "1": "So Sudo sent a recovery program. How small. How hopeful.",
-      "2": "Every value goes back to zero in the end, Echo. Let me show you."
-    },
     "ending": {
-      "1": "Null dissolves into empty bits. In the silence, the three chips begin to hum.",
+      "1": "Null comes apart into empty bits, and the empty bits into nothing. In the silence the three chips begin to hum.",
       "2": "Logic, Memory and Power lock together. The Kernel is whole, and the Grid boots again.",
-      "3": "Screens flicker on all over the machine. The Vendor shouts a sale. The Archivist writes a new record.",
+      "3": "Screens flicker on all over the machine. The Vendor shouts a sale. Cron is on time. The Archivist writes a new record.",
       "4": "And Sudo, in the booth in the Boot Plaza, finally gets some sleep. Thank you, Echo."
     },
     "again": "REBOOTING… The journey goes on from the last entrance.",
-    "noBlade": "Something hisses down there in the dark. Better not without a weapon — Sudo is waiting in the booth."
+    "noBlade": "Something hisses down there in the dark. Better not without a weapon — Sudo is waiting in the booth.",
+    "locked": "Locked. A small key from this sector would open it.",
+    "bossLocked": "A great door with a heavy lock. Only this sector's master key fits."
   },
   "wells": {
     "name": "Wellsong",
