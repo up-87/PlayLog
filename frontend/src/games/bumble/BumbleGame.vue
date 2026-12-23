@@ -65,7 +65,7 @@ function tick() {
   if (f.phase === 'over' && !ended) {
     ended = true
     if (best.offer(f.score)) bestShown.value = f.score
-    window.setTimeout(() => emit('finished', { outcome: 'DONE', score: f.score, text: t('games.bumble.result', { score: f.score }) }), 1100)
+    window.setTimeout(() => emit('finished', { outcome: 'DONE', score: f.score, text: t('games.bumble.result', { score: f.score }), variant: items ? 'items' : undefined }), 1100)
   }
 }
 

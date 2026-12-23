@@ -32,10 +32,10 @@ class HighScoresSpec : FunSpec() {
     private fun account(name: String) = userStore.create(name, "$name@example.test", "correct horse battery staple").id
     private fun MockHttpServletRequestBuilder.by(userId: UUID) = with(jwt().jwt { it.subject(userId.toString()) }).with(csrf())
 
-    private fun play(userId: UUID, score: Int, seed: String = "K7F3Q2", level: String = "easy", minute: Int = 5) =
+    private fun play(userId: UUID, score: Int, seed: String = "K7F3Q2", level: String = "easy", minute: Int = 5, variant: String? = null) =
         mockMvc.perform(
             post("/api/games/sessions").by(userId).contentType(MediaType.APPLICATION_JSON).content(
-                """[{"id":"${UUID.randomUUID()}","game":"breaker","level":"$level","seed":"$seed","startedAt":"2026-12-09T10:00:00Z","endedAt":"2026-12-09T10:${"%02d".format(minute)}:00Z","seconds":60,"outcome":"LOST","score":$score}]""",
+                """[{"id":"${UUID.randomUUID()}","game":"breaker","level":"$level","seed":"$seed","startedAt":"2026-12-09T10:00:00Z","endedAt":"2026-12-09T10:${"%02d".format(minute)}:00Z","seconds":60,"outcome":"LOST","score":$score${variant?.let { ",\"variant\":\"$it\"" } ?: ""}}]""",
             ),
         ).andExpect(status().isOk)
 
@@ -81,6 +81,27 @@ class HighScoresSpec : FunSpec() {
                 .andExpect(jsonPath("$.top[0].score").value(800))
                 .andExpect(jsonPath("$.mine").doesNotExist())
             mockMvc.perform(get("/api/games/breaker/high-scores?level=hard&board=q%25").by(night)).andExpect(status().isBadRequest)
+        }
+
+        test("a variant keeps a table of its own; the plain table has the games played without one") {
+            val tag = UUID.randomUUID().toString().take(6)
+            val plain = account("hv1$tag")
+            val items = account("hv2$tag")
+            play(plain, 40, level = "easy", minute = 3)
+            play(items, 90, level = "easy", minute = 4, variant = "items")
+            mockMvc.perform(get("/api/games/breaker/high-scores?level=easy").by(plain)).andExpect(status().isOk)
+                .andExpect(jsonPath("$.top[?(@.username == 'hv2$tag')]").isEmpty)
+                .andExpect(jsonPath("$.mine.score").value(40))
+            mockMvc.perform(get("/api/games/breaker/high-scores?level=easy&variant=items").by(plain))
+                .andExpect(jsonPath("$.variant").value("items"))
+                .andExpect(jsonPath("$.top[?(@.username == 'hv2$tag')].score").value(90))
+                .andExpect(jsonPath("$.mine").doesNotExist())
+            mockMvc.perform(get("/api/games/breaker/high-scores?level=easy&variant=Items%25").by(plain)).andExpect(status().isBadRequest)
+            mockMvc.perform(
+                post("/api/games/sessions").by(plain).contentType(MediaType.APPLICATION_JSON).content(
+                    """[{"id":"${UUID.randomUUID()}","game":"breaker","level":"easy","seed":"K7F3Q2","startedAt":"2026-12-09T10:00:00Z","endedAt":"2026-12-09T10:05:00Z","seconds":60,"outcome":"LOST","score":10,"variant":"no way"}]""",
+                ),
+            ).andExpect(status().isBadRequest)
         }
     }
 }

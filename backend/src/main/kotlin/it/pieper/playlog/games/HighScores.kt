@@ -22,7 +22,7 @@ import java.util.UUID
 data class HighScore(val rank: Int, val username: String, val score: Int, val at: OffsetDateTime, val mine: Boolean)
 
 /** A game's best: the top of those who show their scores, and the reader's own place, shown or not. */
-data class HighScoreTable(val game: String, val level: String, val top: List<HighScore>, val mine: HighScore?, val board: String? = null)
+data class HighScoreTable(val game: String, val level: String, val top: List<HighScore>, val mine: HighScore?, val board: String? = null, val variant: String? = null)
 
 data class ScoreSharing(val scoresPublic: Boolean)
 
@@ -35,22 +35,23 @@ data class ScoreSharing(val scoresPublic: Boolean)
 @Service
 class HighScores(private val dsl: DSLContext, private val userStore: UserStore) {
     @Transactional(readOnly = true)
-    fun table(userId: UUID, game: String, level: String, limit: Int, board: String? = null): HighScoreTable {
+    fun table(userId: UUID, game: String, level: String, limit: Int, board: String? = null, variant: String? = null): HighScoreTable {
         require(game in SCORED_GAMES) { "This game has no high scores." }
         require(board == null || BOARD.matches(board)) { "A board is the first few characters of a code." }
+        require(variant == null || PlaySessions.VARIANT.matches(variant)) { "A variant is named by a short word." }
         require(level in PlaySessions.LEVELS) { "A level is easy, medium or hard." }
         val best = DSL.max(PLAY_SESSIONS.SCORE).`as`("best")
         val reached = DSL.min(PLAY_SESSIONS.ENDED_AT).`as`("reached")
         // Each account's best, and when it first got there.
         val bests = dsl.select(PLAY_SESSIONS.USER_ID, best)
             .from(PLAY_SESSIONS)
-            .where(counted(game, level, board))
+            .where(counted(game, level, board, variant))
             .groupBy(PLAY_SESSIONS.USER_ID)
             .asTable("bests")
         val bestUser = bests.field(PLAY_SESSIONS.USER_ID)!!
         val bestScore = bests.field(best)!!
         val firstAt = dsl.select(reached).from(PLAY_SESSIONS)
-            .where(counted(game, level, board), PLAY_SESSIONS.USER_ID.eq(bestUser), PLAY_SESSIONS.SCORE.eq(bestScore))
+            .where(counted(game, level, board, variant), PLAY_SESSIONS.USER_ID.eq(bestUser), PLAY_SESSIONS.SCORE.eq(bestScore))
             .asField<OffsetDateTime>("first_at")
         val rows = dsl.select(bestUser, bestScore, firstAt, USERS.USERNAME, USERS.SCORES_PUBLIC)
             .from(bests).join(USERS).on(USERS.ID.eq(bestUser))
@@ -65,7 +66,7 @@ class HighScores(private val dsl: DSLContext, private val userStore: UserStore) 
             val ahead = shown.count { it[bestUser] != userId && (it[bestScore]!! > row[bestScore]!! || (it[bestScore] == row[bestScore] && it[firstAt]!! < row[firstAt]!!)) }
             HighScore(ahead + 1, row[USERS.USERNAME]!!, row[bestScore]!!, row[firstAt]!!, true)
         }
-        return HighScoreTable(game, level, top, own, board)
+        return HighScoreTable(game, level, top, own, board, variant)
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +81,8 @@ class HighScores(private val dsl: DSLContext, private val userStore: UserStore) 
         return ScoreSharing(shown)
     }
 
-    private fun counted(game: String, level: String, board: String?) =
+    /** The games of [game] at [level] that count: of [board]'s codes if given, and of [variant] only (none: the plain game). */
+    private fun counted(game: String, level: String, board: String?, variant: String?) =
         PLAY_SESSIONS.GAME.eq(game)
             .and(PLAY_SESSIONS.DIFFICULTY.eq(level))
             .and(PLAY_SESSIONS.SCORE.isNotNull)
@@ -88,6 +90,7 @@ class HighScores(private val dsl: DSLContext, private val userStore: UserStore) 
             // An editor's code: X and at least 13 more.
             .and(DSL.not(PLAY_SESSIONS.SEED.like("X%").and(DSL.length(PLAY_SESSIONS.SEED).ge(14))))
             .and(if (board == null) DSL.noCondition() else PLAY_SESSIONS.SEED.startsWith(board))
+            .and(if (variant == null) PLAY_SESSIONS.VARIANT.isNull else PLAY_SESSIONS.VARIANT.eq(variant))
 
     companion object {
         /** The games played for points, more being better. */
@@ -101,8 +104,8 @@ class HighScores(private val dsl: DSLContext, private val userStore: UserStore) 
 @RestController
 class HighScoresController(private val highScores: HighScores) {
     @GetMapping("/api/games/{game}/high-scores")
-    fun table(@AuthenticationPrincipal jwt: Jwt, @PathVariable game: String, @RequestParam level: String, @RequestParam(defaultValue = "10") limit: Int, @RequestParam(required = false) board: String?) =
-        highScores.table(jwt.userId(), game, level, limit, board)
+    fun table(@AuthenticationPrincipal jwt: Jwt, @PathVariable game: String, @RequestParam level: String, @RequestParam(defaultValue = "10") limit: Int, @RequestParam(required = false) board: String?, @RequestParam(required = false) variant: String?) =
+        highScores.table(jwt.userId(), game, level, limit, board, variant)
 
     @GetMapping("/api/games/score-sharing")
     fun sharing(@AuthenticationPrincipal jwt: Jwt) = highScores.sharing(jwt.userId())

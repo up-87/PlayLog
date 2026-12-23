@@ -1,28 +1,53 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '../composables/useAuth'
-import type { Level } from './registry'
+import { gameSwitch, type Level } from './registry'
 import type { HighScoreTable } from './stages'
 
-/** The best scores of [game] at [level] of everyone who shows theirs, and the reader's own place. */
-const props = defineProps<{ game: string; level: Level; board?: string; boardLabel?: string }>()
+/**
+ * The best scores of [game] at [level] of everyone who shows theirs, and the reader's own place; for a
+ * game with [variants], one tab each (the first the plain game), opened on the one whose switch is on.
+ */
+const props = defineProps<{ game: string; level: Level; board?: string; boardLabel?: string; variants?: readonly string[] }>()
 const { t, n } = useI18n()
 const { apiFetch } = useAuth()
 const table = ref<HighScoreTable>()
 const error = ref('')
 
-onMounted(async () => {
+const variant = ref(props.variants?.slice(1).find(name => gameSwitch(props.game, name)) ?? props.variants?.[0])
+
+watch(variant, async (shown) => {
+  table.value = undefined
+  error.value = ''
+  const query = new URLSearchParams({ level: props.level, limit: '10' })
+  if (props.board) query.set('board', props.board)
+  // The first variant is the plain game, kept without a name.
+  if (shown && shown !== props.variants?.[0]) query.set('variant', shown)
   try {
-    table.value = await apiFetch<HighScoreTable>(`/api/games/${props.game}/high-scores?level=${props.level}&limit=10${props.board ? `&board=${props.board}` : ''}`)
+    const got = await apiFetch<HighScoreTable>(`/api/games/${props.game}/high-scores?${query}`)
+    if (variant.value === shown) table.value = got
   } catch (cause) {
-    error.value = (cause as Error).message || t('games.stages.failed')
+    if (variant.value === shown) error.value = (cause as Error).message || t('games.stages.failed')
   }
-})
+}, { immediate: true })
 </script>
 
 <template>
   <div class="grid gap-2" data-high-scores-table>
+    <div v-if="variants && variants.length > 1" class="flex gap-1" role="tablist" data-high-scores-variants>
+      <button
+        v-for="name in variants"
+        :key="name"
+        type="button"
+        role="tab"
+        class="border-2 px-3 py-1 text-sm font-bold"
+        :class="variant === name ? 'border-foreground bg-primary text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]' : 'border-foreground/30 bg-card hover:border-foreground'"
+        :aria-selected="variant === name"
+        :data-variant="name"
+        @click="variant = name"
+      >{{ t(`games.${game}.variants.${name}`) }}</button>
+    </div>
     <p class="m-0 text-sm text-muted-foreground">{{ t('games.highScores.intro', { level: t(`games.levels.${level}`) }) }}</p>
     <p v-if="boardLabel" class="m-0 text-sm font-bold" data-high-scores-board>{{ boardLabel }}</p>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>

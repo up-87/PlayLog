@@ -34,6 +34,8 @@ data class PlaySessionRequest(
     val seconds: Int,
     val outcome: Outcome,
     val score: Int? = null,
+    /** The variant it was played in, which keeps high scores of its own (e.g. items); none for the plain game. */
+    val variant: String? = null,
 )
 
 data class PlaySession(
@@ -48,6 +50,7 @@ data class PlaySession(
     val seconds: Int,
     val outcome: Outcome,
     val score: Int?,
+    val variant: String? = null,
 )
 
 /** A game's totals for one account: games played and won, the time, and the best score of games played for a score. */
@@ -80,6 +83,7 @@ class PlaySessions(private val dsl: DSLContext, private val mediaLog: MediaLogTi
                 .set(PLAY_SESSIONS.SECONDS, session.seconds)
                 .set(PLAY_SESSIONS.OUTCOME, session.outcome)
                 .set(PLAY_SESSIONS.SCORE, session.score)
+                .set(PLAY_SESSIONS.VARIANT, session.variant)
                 .set(PLAY_SESSIONS.CREATED_AT, now)
                 .onConflict(PLAY_SESSIONS.ID).doNothing()
                 .execute() == 1
@@ -94,7 +98,7 @@ class PlaySessions(private val dsl: DSLContext, private val mediaLog: MediaLogTi
             .where(PLAY_SESSIONS.USER_ID.eq(userId))
             .orderBy(PLAY_SESSIONS.ENDED_AT.desc())
             .limit(limit.coerceIn(1, 200))
-            .fetch { PlaySession(it.id, it.game, it.difficulty, it.seed, it.language, it.startedAt, it.endedAt, it.seconds, it.outcome, it.score) }
+            .fetch { PlaySession(it.id, it.game, it.difficulty, it.seed, it.language, it.startedAt, it.endedAt, it.seconds, it.outcome, it.score, it.variant) }
 
     /** The totals of each game the account played, the most played first. */
     @Transactional(readOnly = true)
@@ -116,6 +120,7 @@ class PlaySessions(private val dsl: DSLContext, private val mediaLog: MediaLogTi
         require(session.level in LEVELS) { "A level is easy, medium or hard." }
         require(SEED.matches(session.seed)) { "A seed has 4 to 16 letters and digits." }
         require(session.language == null || LANGUAGE.matches(session.language)) { "A language is named by its code." }
+        require(session.variant == null || VARIANT.matches(session.variant)) { "A variant is named by a short word." }
         require(session.seconds in 0..MAX_SECONDS) { "A game lasts at most a day." }
         require(!session.endedAt.isBefore(session.startedAt)) { "A game ends after it starts." }
         require(session.endedAt.isBefore(OffsetDateTime.now().plusMinutes(5))) { "A game cannot end in the future." }
@@ -128,6 +133,7 @@ class PlaySessions(private val dsl: DSLContext, private val mediaLog: MediaLogTi
         private val GAME = Regex("^[a-z0-9-]{1,32}$")
         private val SEED = Regex("^[A-Z0-9]{4,16}$")
         private val LANGUAGE = Regex("^[a-z]{2,3}$")
+        val VARIANT = Regex("^[a-z][a-zA-Z0-9]{0,31}$")
     }
 }
 

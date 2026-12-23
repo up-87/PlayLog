@@ -51,7 +51,8 @@ export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard']
 export type Outcome = 'WON' | 'LOST' | 'DONE' | 'ABANDONED'
 
 /** What a game tells when it is over: how it ended, and its score where it keeps one (e.g. the runner's distance). */
-export type GameResult = { outcome: Exclude<Outcome, 'ABANDONED'>; score?: number; text?: string }
+/** How a game ended; [variant] is the one of [GameInfo.scoreVariants] it was played in, none for the first (the plain game). */
+export type GameResult = { outcome: Exclude<Outcome, 'ABANDONED'>; score?: number; text?: string; variant?: string }
 
 /**
  * A game's component takes the seed and the level it is dealt with and emits `finished` once. It
@@ -88,6 +89,12 @@ export type GameInfo = {
   editor?: boolean
   /** Whether it is played for points, more being better, with global high scores. */
   highScores?: boolean
+  /**
+   * Variants that keep high scores of their own within each level, shown as tabs: the first is the
+   * plain game, which a result names no variant for; another is named in its result. Each is named in
+   * games.json under `<id>.variants.<name>`; one named like a switch is the tab shown while it is on.
+   */
+  scoreVariants?: readonly string[]
   /** Played at the table (alone with bots, or with phones paired): no level, seed or new game of its own; the table logs each game. */
   table?: boolean
   /** What kind of game it is, for the menu's groups: a puzzle, an action game, a board game of two, a game of the table, or a long game of strategy. */
@@ -272,7 +279,7 @@ export const GAMES: readonly GameInfo[] = [
   // A road to the horizon drawn as a ground plane line by line: it steers itself, the car only dodges left and right.
   { id: 'horizon', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./horizon/HorizonGame.vue') },
   // Tap to lift a bee through gaps between bamboo stalks; items only with the switch.
-  { id: 'bumble', kind: 'action', icon: '🐝', seeded: true, highScores: true, switches: ['items'], load: () => import('./bumble/BumbleGame.vue') },
+  { id: 'bumble', kind: 'action', icon: '🐝', seeded: true, highScores: true, switches: ['items'], scoreVariants: ['plain', 'items'], load: () => import('./bumble/BumbleGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },

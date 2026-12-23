@@ -172,7 +172,7 @@ function finished(outcome: GameResult) {
   if (info) sfx(outcome.outcome === 'WON' ? 'win' : outcome.outcome === 'LOST' ? 'lose' : 'over')
 }
 
-function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: number }) {
+function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: number; variant?: string }) {
   if (!info || !seed || logged.value !== undefined) return
   logged.value = playLog.record({
     id: newId(),
@@ -185,6 +185,7 @@ function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: nu
     seconds: seconds.value,
     outcome: outcome.outcome,
     score: outcome.score,
+    variant: outcome.variant,
   })
 }
 
@@ -521,7 +522,7 @@ const resultText = computed(() => {
         </div>
         <p v-if="!isAuthenticated" class="m-0" data-sign-in-needed>{{ t('games.stages.signIn') }} <a href="/" class="font-bold underline">{{ t('games.signInToLog') }}</a></p>
         <StagesPanel v-else-if="overlay === 'stages'" :game="info.id" @play="playStage" />
-        <HighScoresPanel v-else :key="`${level}-${board}`" :game="info.id" :level="level" :board="board" :board-label="boardLabel" />
+        <HighScoresPanel v-else :key="`${level}-${board}`" :game="info.id" :level="level" :board="board" :board-label="boardLabel" :variants="info.scoreVariants" />
         <!-- The game it goes on as once won keeps high scores of its own, shown here, as it has no menu entry. -->
         <template v-if="overlay === 'scores' && isAuthenticated && sequel">
           <strong class="mt-2 text-base" data-sequel-scores>{{ sequel.icon }} {{ t(`games.${sequel.id}.name`) }}</strong>

@@ -19,6 +19,8 @@ export type PlaySession = {
   seconds: number
   outcome: Outcome
   score?: number
+  /** The variant it was played in, which keeps high scores of its own; none for the plain game. */
+  variant?: string
 }
 
 export type QueuedSession = { account: string; session: PlaySession }

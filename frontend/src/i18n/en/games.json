@@ -6184,8 +6184,12 @@
     "switches": {
       "items": {
         "name": "Items",
-        "hint": "Bubbles float in some gaps: a shield that takes one blow, slow time, a tiny bee, double points. Best scores are kept apart."
+        "hint": "Bubbles float in some gaps: a shield that takes one blow, slow time, a tiny bee, double points. High scores are kept apart."
       }
+    },
+    "variants": {
+      "plain": "Plain",
+      "items": "🎁 With items"
     },
     "guide": {
       "goal": "Fly through as many gaps as you can.",

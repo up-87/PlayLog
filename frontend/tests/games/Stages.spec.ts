@@ -81,6 +81,23 @@ describe('Stages', () => {
     expect(wrapper.get('[data-my-rank]').text()).toBe('Your best: 120, place 14')
   })
 
+  it('shows a tab for each variant, opened on the one whose switch is on, the plain one asked without a name', async () => {
+    localStorage.setItem('playlog.bumble.settings', JSON.stringify({ items: true }))
+    const table = (score: number) => ({ game: 'bumble', level: 'easy', top: [{ rank: 1, username: 'ann', score, at: '', mine: false }], mine: null })
+    apiFetch.mockResolvedValueOnce(table(90)).mockResolvedValueOnce(table(40))
+    const wrapper = mount(HighScoresPanel, { props: { game: 'bumble', level: 'easy', variants: ['plain', 'items'] }, global: { plugins: [i18n] } })
+    await flushPromises()
+    expect(apiFetch).toHaveBeenLastCalledWith('/api/games/bumble/high-scores?level=easy&limit=10&variant=items')
+    expect(wrapper.get('[data-variant="items"]').attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('[data-rank="1"]').text()).toContain('90')
+    await wrapper.get('[data-variant="plain"]').trigger('click')
+    await flushPromises()
+    expect(apiFetch).toHaveBeenLastCalledWith('/api/games/bumble/high-scores?level=easy&limit=10')
+    expect(wrapper.get('[data-variant="plain"]').text()).toBe('Plain')
+    expect(wrapper.get('[data-rank="1"]').text()).toContain('40')
+    localStorage.removeItem('playlog.bumble.settings')
+  })
+
   it('saves a board from the editor under a title, while signed in', async () => {
     const save = vi.fn().mockResolvedValue(true)
     const signedIn = ref(false)
