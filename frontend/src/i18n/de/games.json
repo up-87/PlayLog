@@ -5253,6 +5253,601 @@
     "again": "NEUSTART … Die Reise geht am letzten Eingang weiter.",
     "noBlade": "Da unten zischt etwas im Dunkeln. Besser nicht ohne Waffe – Sudo wartet in der Kabine."
   },
+  "wells": {
+    "name": "Quellensang",
+    "description": "Eine Rollenspielreise im Stil der alten Handhelds. Unter der Welt singen vier Quellen, seit dreihundert Jahren versiegelt. In einer Sturmnacht wird das Siegel der Steinquelle unter dem Dorf Hollin gestohlen, und Rowan, der Lehrling der Hüterin, hört die Quelle antworten. Feldkünste für Rätsel, Rundenkämpfe, Irrlichter zum Loslassen und Beschwörungen.",
+    "keys": "Pfeile/WASD gehen · Leertaste/Z reden & wählen · X Feldkunst & zurück · C nächste Kunst · Enter Menü",
+    "result": "Die Quellen singen wieder · {time} · Rowan erreichte Stufe {level}",
+    "thinking": "denkt",
+    "theEnd": "ENDE",
+    "thanks": "Danke fürs Spielen von Quellensang.",
+    "touch": {
+      "talk": "Reden, öffnen, wählen",
+      "art": "Feldkunst, zurück",
+      "next": "Nächste Feldkunst",
+      "menu": "Menü"
+    },
+    "guide": {
+      "goal": "Folge den Entsieglern, die das Siegel der Steinquelle gestohlen haben, finde die Wahrheit über die vier Quellen heraus und halte den auf, der sie trinken will.",
+      "how": "Mit den Pfeilen gehen, mit A reden und Truhen öffnen. Jede Heldin und jeder Held bringt eine Feldkunst mit, mit B gewirkt und mit C gewechselt: Rowans Rücken schiebt Steinsäulen aus der Ferne (auf Platten oder in Lava, die dann erkaltet), Branns Funke brennt Dornen weg und entzündet Feuerschalen, Kestrels Böe bläst Laub fort und dreht Windräder, und mit Lauschen hört sie, was Leute denken; Miras Frost lässt seichtes Wasser zu begehbarem Eis gefrieren. Auf den Wegen und in der Tiefe lauern Feinde. Im Kampf gibst du jeder Figur einen Befehl: zuschlagen, eine Kunst (kostet AP), ein Irrlicht loslassen oder mit losgelassenen Irrlichtern eine Beschwörung rufen. Irrlichter ruhen bei der Figur ihres Elements und stärken sie, solange sie bleiben. Quellsteine heilen die Gruppe und merken sich, wo du nach einem verlorenen Kampf erwachst. Die Reise wird unterwegs auf diesem Gerät gespeichert.",
+      "easy": "Feinde haben weniger Leben, schlagen sanfter zu, kommen seltener und geben mehr Erfahrung.",
+      "medium": "Die Reise, wie sie gemeint ist.",
+      "hard": "Feinde sind zäher und stärker, kommen öfter und geben etwas weniger Erfahrung."
+    },
+    "places": {
+      "hollin": "Hollin",
+      "sanctum": "Das Steinheiligtum",
+      "world": "Aranth",
+      "wood": "Der Flüsterwald",
+      "saltmere": "Salzmeer",
+      "grotto": "Die Gezeitengrotte",
+      "cindral": "Cindral, der Glutgipfel",
+      "crown": "Die Krone"
+    },
+    "names": {
+      "rowan": "Rowan",
+      "brann": "Brann",
+      "kestrel": "Kestrel",
+      "mira": "Mira",
+      "tamsin": "Tamsin",
+      "nell": "Nell",
+      "hald": "Hald",
+      "edda": "Edda",
+      "pip": "Pip",
+      "man": "Dorfbewohner",
+      "woman": "Dorfbewohnerin",
+      "elder": "Einsiedler",
+      "grunt": "Entsiegler",
+      "saffra": "Saffra",
+      "corvin": "Corvin",
+      "ilvane": "Ilvane",
+      "oren": "Oren",
+      "sailor": "Seemann",
+      "merchant": "Händler",
+      "priest": "Novize",
+      "girl": "Mädchen",
+      "fisher": "Fischer",
+      "cat": "Katze",
+      "dog": "Hund",
+      "wispStone": "Stein-Irrlicht",
+      "wispFlame": "Flammen-Irrlicht",
+      "wispGale": "Sturm-Irrlicht",
+      "wispTide": "Gezeiten-Irrlicht",
+      "thornmaw": "Dornenschlund",
+      "warden": "Glutwächter"
+    },
+    "goal": {
+      "brann": "Am Schrein stimmt etwas nicht. Finde Brann.",
+      "sanctum": "Steig hinab ins Steinheiligtum unter dem Schrein.",
+      "escape": "Rücke die Säulen auf die Platten und steig die alte Treppe hinauf.",
+      "wood": "Folge den Entsieglern nach Osten in den Flüsterwald.",
+      "saltmere": "Geh durch den Wald nach Süden, nach Salzmeer am Meer.",
+      "grotto": "Halte Corvin in der Gezeitengrotte hinter dem Hafen von Salzmeer auf.",
+      "cindral": "Überquere die Furt östlich des Flusses mit Frost und steig auf Cindral, den Glutgipfel.",
+      "crown": "Durch das Glutentor an der Aschenstraße zur Krone.",
+      "done": "Die Quellen singen."
+    },
+    "fieldArts": {
+      "shift": "Rücken",
+      "kindle": "Funke",
+      "gust": "Böe",
+      "chill": "Frost",
+      "listen": "Lauschen"
+    },
+    "locked": "Die Tür ist verschlossen. Niemand antwortet.",
+    "wellHums": "Die Quelle summt, tief und leise, wie ein Lied hinter einer Wand.",
+    "shelf0": "Alte Almanache. Pflanztage, Regentage, ein Rezept für Pflaumenmus.",
+    "shelf1": "„Über die vier Quellen“, steht auf dem Rücken. Die Seiten sind fast leer.",
+    "shelf2": "Rechnungsbücher, Briefe und eine gepresste Blume dazwischen.",
+    "gateShut": "Ein Tor aus altem Eisen. Etwas anderswo muss es öffnen.",
+    "pillarHint": "Eine gemeißelte Steinsäule. Mit Rücken (B), ihr zugewandt, schiebst du sie von dir weg.",
+    "pillarHeavy": "Eine gemeißelte Steinsäule. Viel zu schwer, um sie mit der Hand zu schieben.",
+    "brambleHint": "Dichte Dornen. Branns Funke (B) würde sie wegbrennen.",
+    "brambleBlock": "Dichte, stachlige Dornen versperren den Weg.",
+    "leavesHint": "Ein Laubhaufen. Kestrels Böe (B) würde ihn fortblasen.",
+    "leavesBlock": "Ein großer Laubhaufen. Nur ein kräftiger Wind könnte ihn bewegen.",
+    "waterHint": "Seichtes Wasser. Miras Frost (B) würde es zum Darüberlaufen gefrieren lassen.",
+    "waterBlock": "Das Wasser ist hier zu breit.",
+    "pinwheelHint": "Ein Windrad auf einem Pfahl, mit dem Boden verdrahtet. Böe (B) würde es drehen.",
+    "pinwheelBlock": "Ein Windrad auf einem Pfahl. Es braucht Wind.",
+    "brazierHint": "Eine kalte Feuerschale. Funke (B) würde sie entzünden.",
+    "brazierBlock": "Eine kalte Feuerschale voll alter Asche.",
+    "chestEmpty": "Leer.",
+    "foundGold": "{gold} Münzen gefunden!",
+    "foundItem": "{item} ×{count} gefunden!",
+    "wispJoined": "Das Irrlicht {wisp} schließt sich an!",
+    "heroJoined": "{hero} schließt sich der Gruppe an!",
+    "wellstone": "Der Quellstein leuchtet. Die Wunden schließen sich, und die Quelle merkt sich diesen Ort.",
+    "noArts": "Noch antwortet nichts.",
+    "noThought": "Nur ein leises Summen. Keine Worte.",
+    "wokeAgain": "Du erwachst am Quellstein, zerschlagen, aber lebendig. Ein paar Münzen fehlen.",
+    "gateOpens": "Etwas öffnet sich",
+    "wispMeet": "Ein kleines Licht summt und kreist um dich, dann kommt es zur Ruhe, als hätte es gewartet.",
+    "learnedShift": "Rowan hat die Feldkunst Rücken gelernt!",
+    "dawnGift": "100 Münzen und 3 Kräuter erhalten.",
+    "gateToken": "Saffras Zeichen des Glutentors erhalten.",
+    "saffraAlly": "Saffra kämpft an eurer Seite.",
+    "lines": {
+      "nell1": "Ihr seid zurück. Beide. Ich hab kein Auge zugetan.",
+      "nell2": "Dann geh. Tamsin hat recht. Aber komm heim, Rowan. Versprich es mir.",
+      "nellHome1": "Ich hab dir Brot eingepackt. Keine Widerrede.",
+      "nellHome2": "Dein Vater hat die Quelle auch gehört, weißt du. Bevor du geboren wurdest. Es hat ihm Angst gemacht.",
+      "edda1": "Dreihundert Jahre hat das Siegel gehalten. Dreihundert! Und jetzt klauen sie es wie eine Rübe.",
+      "eddaNight": "Rein mit dir, Kind! Hast du die Lichter am Schrein gesehen?",
+      "pip1": "Rowan! Stimmt es, dass du Steine mit Gedanken bewegen kannst? Mach mal! Mach es mit der Katze!",
+      "farmer1": "Wenig Regen dieses Jahr. Jedes Jahr weniger, hat mein Vater gesagt.",
+      "cat": "Mrrp.",
+      "dog": "Wuff! Er wedelt mit der ganzen hinteren Hälfte.",
+      "hermit1": "Kaum jemand geht noch durch den Flüsterwald. Die Bäume hören zu. Sie wissen noch, wer was verbrannt hat.",
+      "hermit2": "Die Rotmäntel sind durchgekommen. Sie haben ein Geschenk für Verfolger dagelassen. Ihr werdet es kauen hören.",
+      "fisher1": "Vor zehn Jahren war hier der Markt. Jetzt fische ich, wo ich meine Netze gekauft hab.",
+      "fisher2": "Das Meer ist nicht zornig, wohlgemerkt. Es ist traurig. Man spürt es.",
+      "sailor1": "Kein Schiff fährt aus. Die Gezeiten ergeben keinen Sinn mehr.",
+      "saltGirl1": "Mama sagt, das Tempelmädchen redet mit dem Wasser. Ich hab's probiert. Es hat nicht geantwortet.",
+      "saltWoman1": "Fremde? Aus dem Norden? Dann habt ihr gesehen, was wir sehen. Es ist überall, oder?",
+      "inn1": "Im Gasthaus steht das Erdgeschoss unter Wasser. Ruht euch am Quellstein auf dem Platz aus, das kostet nichts und ist trockener.",
+      "grottoGuard": "Die Grotte ist gesperrt. Nur die Hüterin der Gezeitenquelle darf hinein. Sprecht mit Mira im Tempel.",
+      "acolyte1": "Bruder Oren hat jede Schriftrolle in Salzmeer gelesen. Zweimal. Er sagt, alle irren sich.",
+      "corvinWaits": "…"
+    },
+    "thoughts": {
+      "nell": "(Er ist ganz wie sein Vater. Bitte, Quelle, gib ihn mir zurück.)",
+      "tamsin": "(Ich habe sie gelehrt, die Siegel seien heilig. Was, wenn ich nur Angst hatte?)",
+      "edda": "(Wenn die Quelle verstummt, gehen zuerst meine Rosen. Dann wir alle.)",
+      "pip": "(Steine! Mit GEDANKEN!)",
+      "farmer": "(Noch ein trockener Sommer, und ich verkaufe den Pflug.)",
+      "cat": "(Fisch. Warm. Fisch. Warum starrt der Junge.)",
+      "grocer": "(Kräuter für zehn, ich verschenke sie praktisch. Harte Zeiten.)",
+      "hald": "(Mein Junge hat Feuer in den Händen. Soll er damit was Besseres tun, als meine Schmiede anzuzünden.)",
+      "hermit": "(Die Jungen gehen, wo die Alten gescheitert sind. Gut. Lasst sie.)",
+      "fisher": "(Ich bleibe, bis das Wasser an meiner Tür ist. Dann an der nächsten.)",
+      "sailor": "(Ginge die Flut zurück und bliebe dort, ich würde den Schlamm küssen.)",
+      "saltGirl": "(Vielleicht antwortet das Wasser nur Großen.)",
+      "saltMerchant": "(Nordleute mit Geld. Die Quellen sind heute gnädig.)",
+      "saltWoman": "(Sie sehen so jung aus. Wer schickt Kinder los, die Welt zu reparieren?)",
+      "innkeeper": "(Vierzig Jahre hab ich dieses Gasthaus geführt. Jetzt führen es die Fische.)",
+      "oren": "(Das Wort hieß nie „versiegeln“. Warum hat es keiner richtig gelesen?)",
+      "acolyte": "(Mira ist zu gütig. Sie gibt dem Meer ihren eigenen Atem, wenn es darum bittet.)",
+      "crownMerchant": "(Selbst am Ende der Welt braucht jemand Tränke.)"
+    },
+    "story": {
+      "wake1": "Donner … nein. Der Boden selbst bebt.",
+      "wake2": "Irgendwo unter dem Dorf schreit etwas Tiefes, Uraltes auf.",
+      "wake3": "Rowan! Rowan, wach auf! Komm raus, schnell!",
+      "nellNight1": "Am Schrein sind Lichter. Tamsin ist allein ins Heiligtum hinunter, bei diesem Sturm!",
+      "nellNight2": "Such Brann, er war draußen bei der Schmiede. Und Rowan – sei vorsichtig.",
+      "notYet": "Mitten in der Nacht? Nicht, solange Tamsin unten am Schrein ist.",
+      "brann1": "Rowan! Ich hab sie gesehen – Leute in roten Mänteln, fünf oder sechs, direkt in den Schrein. Tamsin ist hinterher.",
+      "brann2": "Ich komme mit. Fang gar nicht erst an.",
+      "brann3": "Und … da ist was, das ich dir nie erzählt hab. Pass auf.",
+      "brann4": "Es fing letzten Winter an. Fast hätte ich Papas Schmiede abgefackelt. Ich übe seitdem im Wald.",
+      "brann5": "Unten sind Wurzeln über die Treppe gewachsen. Mit denen wird mein Feuer fertig. Los!",
+      "brannKindle": "Brann kann Funke wirken: Dornen zuwenden und B drücken. Mit C wechselst du zwischen den Feldkünsten.",
+      "seal1": "Der letzte Lehrling der Hüterin kommt gerannt. Zu spät, Junge.",
+      "seal2": "Rowan … lauf. Sie haben das Steinherz.",
+      "seal3": "Die Quellen gehörten nie euch, um sie zu verschließen, Alte.",
+      "seal4": "Draußen in der Aschenöde trinken Kinder Sand, während du ein Loch im Boden bewachst.",
+      "seal5": "Gib es zurück! Das gehört dir nicht!",
+      "seal6": "Lass mich, Saffra. Die brauchen eine Weile, um sich auszugraben.",
+      "seal7": "Der Boden reißt auf. Und darunter singt die Quelle – und etwas in Rowan singt zurück.",
+      "seal8": "Der Stein um ihn fühlt sich nah und leicht an, als könnte er ihn mit einem Gedanken heben.",
+      "seal9": "… Er hat sie gehört. Die Quelle hat ihm geantwortet.",
+      "seal10": "Lass ihn. Wir haben, weswegen wir kamen. Corvin, die Treppe.",
+      "seal11": "Der Rückweg ist weg, kleiner Hüter. Viel Spaß im Dunkeln.",
+      "seal12": "Ihr habt sie gehört. Keiner geht.",
+      "seal13": "Sie haben das Steinherz genommen, das Siegel der Steinquelle. Hollin hat es dreihundert Jahre bewahrt.",
+      "seal14": "Unter Aranth liegen vier Quellen – Stein, Flamme, Sturm und Gezeiten – und jede hat ihr Siegel.",
+      "seal15": "Bricht man alle vier zugleich, flutet das Lied der Welt heraus. So ist das Meer von Vhar verkocht.",
+      "seal16": "Und du, Rowan, hast die Quelle gehört. Das ist Rücken: Du kannst Stein bewegen, ohne ihn zu berühren.",
+      "seal17": "Die alte Treppe liegt östlich der Halle, hinter ihrem Tor. Beschwere beide Platten mit den Säulen, dann öffnet es sich.",
+      "seal18": "Und du? Du bist verletzt.",
+      "seal19": "Ich bin alt, nicht zerbrochen. Ich komme nach. Geht.",
+      "dawn1": "Morgengrauen. Seltsam, dass so eine Nacht enden kann wie jede andere.",
+      "dawn2": "Saffras Leute sind nach Osten, zum Flüsterwald. Sie wollen die Siegel aller vier Quellen sammeln.",
+      "dawn3": "Ich kann ihnen nicht folgen. Ihr zwei schon. Bringt das Steinherz zurück, wenn ihr könnt – und findet heraus, warum sie es wollen.",
+      "dawn4": "Nehmt das. Es ist nicht viel.",
+      "dawn5": "Ruht an den Quellsteinen, wenn ihr verletzt seid. Dort hören die Quellen noch zu.",
+      "dawn6": "Also nach Osten. In den Wald. Ich wollte schon immer wissen, was dahinter liegt.",
+      "tamsinAgain1": "Nach Osten, zum Flüsterwald. Die Entsiegler werden Spuren hinterlassen haben.",
+      "tamsinAgain2": "Und Rowan – die Quelle hat sich entschieden, dir zu antworten. Frag dich, warum.",
+      "thorn1": "Hey! Ihr zwei! Steht nicht rum – das Ding versucht seit einer Stunde, mich zu fressen!",
+      "thorn2": "Was IST das?",
+      "thorn3": "Die Rotmäntel haben es dagelassen. Ein Geschenk für Verfolger. Glückwunsch!",
+      "thorn4": "Danke. Wirklich. Ich bin Kestrel. Ich trage Briefe durch den Norden – das heißt, bis Himmelsfels fiel.",
+      "thorn5": "Vor einem Monat haben die Entsiegler das Sturmsiegel aus dem Turm von Himmelsfels geholt. Ich bin ihnen nach Süden gefolgt, um jemanden zu warnen. Irgendwen.",
+      "thorn6": "Außerdem: Ich höre Dinge. Gedanken, meine ich. Schau nicht so.",
+      "thorn7": "Wirk Lauschen auf jemanden, dann siehst du's. Und ich rufe den Wind – Böe.",
+      "thorn8": "Und wohin sind sie?",
+      "thorn9": "Nach Salzmeer, an der Küste. Darunter liegt die Gezeitenquelle. Ich hab's in ihren Köpfen gehört, klar wie der Tag.",
+      "thorn10": "Der Weg nach Süden führt durchs alte Tor. Die Windräder öffnen es – eins am Ostpfad, eins hinter dem Laub.",
+      "kestrelArts": "Kestrel wirkt Böe auf Laub und Windräder und Lauschen auf Leute, um ihre Gedanken zu hören.",
+      "mira1": "Ihr kommt aus dem Norden, nicht wahr? Das Wasser hat es mir gesagt. Es erschauert, wenn fremde Lieder vorbeiziehen.",
+      "mira2": "Salzmeer versinkt. Jeden Monat steigt die Flut eine Straße höher, und nichts hält sie auf.",
+      "mira3": "Die Gezeitenquelle bricht nicht. Sie versiegt. Und jetzt hat man Rotmäntel an der Grotte gesehen.",
+      "mira4": "Das sind sie. Sie sind schon drin. Ich höre einen von ihnen – groß, wütend, traurig.",
+      "mira5": "Corvin. Er hat letzte Woche nach der Grotte gefragt. Ich habe ihn fortgeschickt. Ich hätte Hilfe holen sollen.",
+      "mira6": "Dann komme ich mit. Ich hüte die Gezeitenquelle, und die Grotte kennt mich.",
+      "mira7": "Und ich kann Wasser gefrieren lassen, um darüberzugehen. Das werdet ihr da unten brauchen.",
+      "miraArts": "Mira wirkt Frost auf seichtes Wasser. Ihre Künste heilen auch: Linderung, Läuterung und später mehr.",
+      "orenBefore1": "Die Grotte liegt hinter dem Hafen, jenseits der Höhle östlich vom Platz.",
+      "orenBefore2": "Ich lese wieder die ältesten Schriftrollen. Etwas darin lässt mir seit Jahren keine Ruhe.",
+      "orenAfter": "Stimmt sie, ein Hüter für jede, an der Krone. Das sagen die ältesten Worte. Jetzt bin ich sicher.",
+      "echo1": "Hört … die Quelle weint. Jemand ist im Herzen der Grotte.",
+      "echo2": "Corvin. Seine Gedanken sind wie Felsen, die bergab rollen.",
+      "corvin1": "Du schon wieder, kleiner Hüter. Und das Tempelmädchen.",
+      "corvin2": "Geh weg von der Quelle, Corvin.",
+      "corvin3": "Saffra sagt, noch ein Siegel, und die Öde trinkt wieder. Ich hab die Kinder dort gesehen, Mädchen.",
+      "corvin4": "Ich nehm's mit deiner Quelle auf.",
+      "corvin5": "… Ihr seid stärker, als ihr ausseht. Ihr alle.",
+      "corvin6": "Behaltet euer Siegel. Es spielt keine Rolle. Der Magister sagt, die Krone braucht nur drei.",
+      "corvin7": "Er ist fort. Die Quelle ist sicher … vorerst. Kommt – Bruder Oren muss das hören.",
+      "truth1": "Es stimmt also. Ich habe die ältesten Rollen hundertmal gelesen. Dort steht nie „versiegeln“. Dort steht „stimmen“.",
+      "truth2": "Die Gründer haben die Quellen nicht verschlossen, um die Welt zu schützen. Sondern weil sie sich nicht einigen konnten, wie man sie singt.",
+      "truth3": "Die Quellen sterben unter ihren Siegeln wie Feuer unter einem Deckel. Tamsin hat eine Krankheit bewacht, kein Heilmittel.",
+      "truth4": "Dann haben die Entsiegler … recht?",
+      "truth5": "Halb. Bricht man alle vier Siegel zugleich, flutet das Lied heraus. Aber stimmt man sie – ein Hüter für jede Quelle, an der Krone, wo ihre Wurzeln sich treffen –, dann singen sie wieder.",
+      "truth6": "„Der Magister.“ Corvin hat es gesagt wie einen Namen.",
+      "truth7": "Ilvane. Ein Gelehrter des alten Reichs. Er war einmal hier und hat nach der Krone gefragt. Seine Fragen gefielen mir nicht.",
+      "truth8": "Dann ist Cindral als Nächstes dran. Die Glutquelle, auf dem Gipfel östlich des Flusses.",
+      "truth9": "Nördlich von hier gibt es eine Furt. Ich lasse sie gefrieren. Gehen wir, bevor sie das Glutsiegel erreichen.",
+      "warden1": "Ein Wächter aus erkaltetem Stein regt sich, geweckt von den Entsieglern. Seine Augen glühen wie Kohlen.",
+      "saffra1": "Hüter. Den ganzen Weg seid ihr gekommen, um mich davon abzuhalten, Menschen zu retten.",
+      "saffra2": "Wir wissen vom Stimmen. Die Siegel zusammen zu brechen, ertränkt die Welt.",
+      "saffra3": "Stimmen! Ein hübsches Wort. Frag die Öde, wie lange sie schon wartet, dass Hüter sich einig werden.",
+      "saffra4": "Corvin, zurück. Die gehören mir.",
+      "saffra5": "Wie … ich bin die Tochter der Glut. Sie hätte mir antworten müssen.",
+      "ilvane1": "Sie hat dir geantwortet, Kind. Sie hat euch allen geantwortet. Darum wart ihr nützlich.",
+      "saffra6": "Magister? Du wolltest uns an der Krone treffen –",
+      "ilvane2": "Pläne ändern sich. Die Siegel, bitte. Alle.",
+      "ilvane3": "Das Gezeitensiegel – es ist aus meinen Händen verschwunden!",
+      "ilvane4": "Saffra, runter!",
+      "ilvane5": "Vier Hüter, vier Lieder, eine Krone. Wenn die Quellen sich öffnen, muss jemand trinken, was herausströmt. Besser ein Gelehrter als eine Flut.",
+      "ilvane6": "Kommt zur Krone, wenn ihr wollt, kleine Hüter. Ich werde Zeugen brauchen.",
+      "saffra7": "Corvin …! Er atmet. Das hat er für mich abgefangen.",
+      "saffra8": "Ich war eine Närrin. Ilvane hat mir erzählt, das Stimmen sei eine Lüge der Hüter, um die Quellen für sich zu behalten.",
+      "saffra9": "Nehmt dieses Zeichen. Es öffnet das Glutentor an der Aschenstraße, den einzigen Weg zur Krone.",
+      "saffra10": "Ich trage Corvin nach Salzmeer. Dann finde ich euch. Ich schulde der Öde Besseres als ihn.",
+      "saffra11": "Sie meint es ernst. Ihre Gedanken sind nur Feuer und Scham. Also zur Krone – nach Südosten, durchs Tor.",
+      "crown1": "Ihr seid gekommen. Gut.",
+      "crown2": "Corvin ist bei Miras Priestern. Er wird leben. Er lässt euch sagen, dass es ihm leidtut. Das hat er noch nie zu jemandem gesagt.",
+      "crown3": "Ilvane ist oben, hinter dem Tor. Die Siegel stecken schon im Stein. Ich spüre, wie die Glut zerrt.",
+      "crown4": "Dann bist du jetzt auf unserer Seite?",
+      "crown5": "Ich bin auf der Seite der Öde. Heute ist das dasselbe. Meine Flamme hält euch auf den Beinen.",
+      "final1": "Zeugen! Wie freundlich.",
+      "final2": "Hört. Die Quellen singen schon lauter. Spürst du es, Rowan? Die ganze Welt lehnt sich heran.",
+      "final3": "Seine Gedanken … da ist nichts. Wie ein Brunnen ohne Grund.",
+      "final4": "Dreihundert Jahre Hüter. Versiegeln, bewachen, streiten. Ich mache dem ein Ende. Eine Kehle für alle vier Lieder.",
+      "final5": "Dann erstick daran.",
+      "final6": "Nein … noch nicht … die Quellen sind noch offen –",
+      "final7": "DANN SOLLEN SIE DURCH MICH STRÖMEN!",
+      "end1": "Das hohle Ding, das Ilvane gewesen war, faltet sich in sich zusammen und ist fort.",
+      "end2": "Die Quellen – sie tosen! Hüter, jetzt!",
+      "end3": "Zusammen. Jeder singt sein eigenes.",
+      "end4": "Stein, Flamme, Sturm und Gezeiten. Vier Lieder, nicht ganz gleich und nie ganz getrennt.",
+      "end5": "Weit im Osten, über der Aschenöde, sammelt sich zum ersten Mal seit dreihundert Jahren eine Wolke. Und es regnet.",
+      "end6": "In Hollin nimmt Tamsin den leeren Siegelstein von der Schreinwand und pflanzt an seiner Stelle einen Garten.",
+      "end7": "In Salzmeer geht die Flut zurück und bleibt dort. Die Fischer verkaufen ihre Netze wieder, wo sie sie gekauft haben.",
+      "end8": "Saffra und Corvin kehren mit Saatgut in die Öde heim. Kestrel trägt eine neue Art Brief nach Norden: eine Einladung zur Krone, jedes Jahr, für alle, die die Quellen hören.",
+      "end9": "Und Rowan, Brann und Mira gehen auf dem langen Weg nach Hause. Jetzt eilt nichts mehr. Die Welt singt."
+    },
+    "items": {
+      "herb": {
+        "name": "Kraut",
+        "text": "Gibt einer Figur 50 Leben zurück."
+      },
+      "tonic": {
+        "name": "Tonikum",
+        "text": "Gibt einer Figur 160 Leben zurück."
+      },
+      "elixir": {
+        "name": "Elixier",
+        "text": "Gibt einer Figur alles Leben und allen Äther zurück."
+      },
+      "ether": {
+        "name": "Äther",
+        "text": "Gibt einer Figur 25 Äther (AP) zurück."
+      },
+      "antidote": {
+        "name": "Gegengift",
+        "text": "Heilt Gift."
+      },
+      "phoenix": {
+        "name": "Glutfeder",
+        "text": "Holt eine gefallene Figur mit halbem Leben zurück."
+      },
+      "smokeBall": {
+        "name": "Rauchkugel",
+        "text": "Flucht aus jedem Kampf außer den großen."
+      }
+    },
+    "gear": {
+      "weapon": {
+        "1": "Eisenwaffen",
+        "2": "Stahlwaffen",
+        "3": "Quellstahlwaffen",
+        "4": "Kronenwaffen"
+      },
+      "armor": {
+        "1": "Lederkleidung",
+        "2": "Schuppenkleidung",
+        "3": "Quellgewebe",
+        "4": "Kronengewand"
+      }
+    },
+    "arts": {
+      "quake": {
+        "name": "Beben",
+        "text": "Der Boden bäumt sich unter allen Feinden auf. Stein."
+      },
+      "mend": {
+        "name": "Flicken",
+        "text": "Heilt eine Figur. Stein."
+      },
+      "stoneskin": {
+        "name": "Steinhaut",
+        "text": "Erhöht die Abwehr der ganzen Gruppe für eine Weile."
+      },
+      "landslide": {
+        "name": "Erdrutsch",
+        "text": "Eine Felswand stürzt auf alle Feinde. Stein."
+      },
+      "mendAll": {
+        "name": "Alle flicken",
+        "text": "Heilt die ganze Gruppe. Stein."
+      },
+      "spire": {
+        "name": "Felsdorn",
+        "text": "Ein Felsdorn bricht unter einem Feind hervor. Stein."
+      },
+      "worldroot": {
+        "name": "Weltwurzel",
+        "text": "Die Wurzeln der Welt erheben sich gegen alle Feinde. Stein."
+      },
+      "flare": {
+        "name": "Flamme",
+        "text": "Ein Feuerball auf einen Feind. Flamme."
+      },
+      "rally": {
+        "name": "Anfeuern",
+        "text": "Erhöht den Angriff der ganzen Gruppe für eine Weile."
+      },
+      "blaze": {
+        "name": "Lohe",
+        "text": "Feuer überspült alle Feinde. Flamme."
+      },
+      "cinderGuard": {
+        "name": "Schmelze",
+        "text": "Verbrennt einen Feind und weicht seine Abwehr auf. Flamme."
+      },
+      "pyre": {
+        "name": "Scheiterhaufen",
+        "text": "Ein tosendes Feuer unter allen Feinden. Flamme."
+      },
+      "sunfall": {
+        "name": "Sonnenfall",
+        "text": "Eine kleine Sonne fällt aufs Schlachtfeld. Flamme."
+      },
+      "bolt": {
+        "name": "Blitz",
+        "text": "Ein Blitz auf einen Feind. Sturm."
+      },
+      "haste": {
+        "name": "Eile",
+        "text": "Erhöht das Tempo der ganzen Gruppe für eine Weile."
+      },
+      "gust": {
+        "name": "Wirbel",
+        "text": "Ein Wirbelwind über allen Feinden; kann lähmen. Sturm."
+      },
+      "shock": {
+        "name": "Schock",
+        "text": "Ein gewaltiger Blitz auf einen Feind; kann lähmen. Sturm."
+      },
+      "thunderhead": {
+        "name": "Gewitter",
+        "text": "Ein Unwetter bricht über alle Feinde herein. Sturm."
+      },
+      "skyrend": {
+        "name": "Himmelsriss",
+        "text": "Der Himmel reißt über allen Feinden auf. Sturm."
+      },
+      "frost": {
+        "name": "Eissplitter",
+        "text": "Eissplitter auf einen Feind. Gezeiten."
+      },
+      "cure": {
+        "name": "Linderung",
+        "text": "Heilt eine Figur gut. Gezeiten."
+      },
+      "purify": {
+        "name": "Läuterung",
+        "text": "Heilt Gift und Lähmung und ein wenig Leben."
+      },
+      "tideheal": {
+        "name": "Flutheilung",
+        "text": "Heilt die ganze Gruppe. Gezeiten."
+      },
+      "glacier": {
+        "name": "Gletscher",
+        "text": "Eis fällt auf alle Feinde. Gezeiten."
+      },
+      "revive": {
+        "name": "Erwecken",
+        "text": "Holt eine gefallene Figur mit halbem Leben zurück."
+      },
+      "deluge": {
+        "name": "Sintflut",
+        "text": "Eine Welle fegt über alle Feinde. Gezeiten."
+      }
+    },
+    "wisps": {
+      "pebble": {
+        "name": "Kiesel",
+        "text": "Stein. Ruht: mehr Leben und Abwehr. Losgelassen: ein harter Schlag, der die Abwehr eines Feindes bricht."
+      },
+      "moss": {
+        "name": "Moos",
+        "text": "Stein. Ruht: mehr Leben und Äther. Losgelassen: heilt die ganze Gruppe."
+      },
+      "cinder": {
+        "name": "Zunder",
+        "text": "Flamme. Ruht: mehr Angriff. Losgelassen: ein brennender Schlag auf einen Feind."
+      },
+      "glow": {
+        "name": "Glimm",
+        "text": "Flamme. Ruht: mehr Äther und Angriff. Losgelassen: stärkt den Angriff der Gruppe sehr."
+      },
+      "zephyr": {
+        "name": "Zephyr",
+        "text": "Sturm. Ruht: mehr Tempo. Losgelassen: erhöht das Tempo der Gruppe sehr."
+      },
+      "squall": {
+        "name": "Bö",
+        "text": "Sturm. Ruht: mehr Angriff und Äther. Losgelassen: Blitze auf alle Feinde; kann lähmen."
+      },
+      "dew": {
+        "name": "Tau",
+        "text": "Gezeiten. Ruht: mehr Äther und Abwehr. Losgelassen: holt eine gefallene Figur zurück."
+      },
+      "brine": {
+        "name": "Sole",
+        "text": "Gezeiten. Ruht: mehr Leben und Angriff. Losgelassen: ein giftiger Schlag."
+      }
+    },
+    "wispState": {
+      "set": "bereit",
+      "spent": "losgelassen",
+      "recovering": "ruht"
+    },
+    "summons": {
+      "monolith": {
+        "name": "Monolith",
+        "text": "Ein gemeißelter Stein so groß wie ein Turm fällt auf alle Feinde. Braucht 2 losgelassene Stein-Irrlichter."
+      },
+      "pyrehawk": {
+        "name": "Glutfalke",
+        "text": "Ein Vogel aus Flammen fegt übers Feld. Braucht 2 losgelassene Flammen-Irrlichter."
+      },
+      "stormstag": {
+        "name": "Sturmhirsch",
+        "text": "Ein Hirsch aus Blitzen springt über alle Feinde. Braucht 2 losgelassene Sturm-Irrlichter."
+      },
+      "deepmaw": {
+        "name": "Tiefenschlund",
+        "text": "Das Meer steigt, seine Kiefer schließen sich; die Gruppe heilt ein wenig. Braucht 2 losgelassene Gezeiten-Irrlichter."
+      },
+      "chorus": {
+        "name": "Vierfacher Chor",
+        "text": "Alle vier Quellen singen zugleich. Braucht je ein losgelassenes Irrlicht jedes Elements."
+      }
+    },
+    "elements": {
+      "stone": "Stein",
+      "flame": "Flamme",
+      "gale": "Sturm",
+      "tide": "Gezeiten"
+    },
+    "foes": {
+      "cellarRat": "Kellerratte",
+      "cavebeetle": "Höhlenkäfer",
+      "grunt": "Entsiegler",
+      "fieldSlime": "Tauschleim",
+      "plainsWolf": "Steppenwolf",
+      "mossSlime": "Moosschleim",
+      "thornling": "Dornling",
+      "duskBat": "Dämmerfledermaus",
+      "greyWolf": "Grauwolf",
+      "capshroom": "Kappenpilz",
+      "thornmaw": "Dornenschlund",
+      "coastCrab": "Küstenkrabbe",
+      "ridgeHarpy": "Gratharpyie",
+      "reefCrab": "Riffkrabbe",
+      "brineEel": "Soleaal",
+      "tideSlime": "Flutschleim",
+      "drownedOne": "Ertrunkener",
+      "corvin": "Corvin",
+      "emberImp": "Glutkobold",
+      "magmaSlug": "Magmamolch",
+      "ashHarpy": "Aschenharpyie",
+      "basaltGolem": "Basaltgolem",
+      "cinderWarden": "Glutwächter",
+      "saffra": "Saffra",
+      "wasteScorpion": "Ödskorpion",
+      "sandScorpion": "Kronenskorpion",
+      "hollowWraith": "Hohlgeist",
+      "crownKnight": "Kronenritter",
+      "choirMage": "Chormagier",
+      "ilvane": "Ilvane",
+      "hollowWell": "Die Hohle Quelle"
+    },
+    "moves": {
+      "bite": "Biss",
+      "spit": "Giftspucke",
+      "dark": "Hohlwelle",
+      "drain": "Entziehen",
+      "roar": "Brüllen",
+      "void": "Auslöschen"
+    },
+    "commands": {
+      "attack": "Kampf",
+      "arts": "Künste",
+      "wisps": "Irrlichter",
+      "summon": "Beschwören",
+      "items": "Dinge",
+      "defend": "Abwehr",
+      "flee": "Flucht"
+    },
+    "battle": {
+      "noEscape": "Flucht misslungen!",
+      "stunned": "Gelähmt – keine Bewegung!",
+      "saffraHeals": "Saffras Flamme heilt die Gruppe",
+      "saffraBurns": "Saffras Flamme versengt die Feinde",
+      "poison": "Das Gift beißt",
+      "noAp": "Nicht genug AP!",
+      "noWisps": "Nicht genug Irrlichter losgelassen!",
+      "allFoes": "Alle Feinde",
+      "allAllies": "Ganze Gruppe",
+      "won": "Sieg!",
+      "rewards": "{xp} Erfahrung · {gold} Münzen",
+      "dropped": "{item} gefunden!",
+      "levelUp": "{hero} ist jetzt Stufe {level}!",
+      "learned": "{art} gelernt!",
+      "fled": "Ihr seid entkommen.",
+      "lost": "Die Gruppe ist gefallen …",
+      "lostHint": "Drück A.",
+      "wake": "Drück A, um am letzten Quellstein zu erwachen."
+    },
+    "menu": {
+      "party": "Gruppe",
+      "items": "Dinge",
+      "wisps": "Irrlichter",
+      "notHere": "Nur im Kampf von Nutzen.",
+      "used": "{hero} hat {item} benutzt.",
+      "noEffect": "Das hätte keine Wirkung.",
+      "onWhom": "Für wen?",
+      "noItems": "Keine Dinge.",
+      "noWisps": "Noch keine Irrlichter. Sie verstecken sich überall in Aranth.",
+      "wispHelp": "Ein Irrlicht ruht bei der Figur seines Elements und stärkt sie. Im Kampf losgelassen, wirkt es; losgelassene Irrlichter lassen sich dann gemeinsam beschwören."
+    },
+    "stats": {
+      "atk": "Ang",
+      "def": "Abw",
+      "agi": "Tem"
+    },
+    "shop": {
+      "hollin": "Hollins Laden",
+      "forge": "Halds Schmiede",
+      "saltmere": "Markt von Salzmeer",
+      "crown": "Ein Händler am Ende der Welt",
+      "poor": "Nicht genug Münzen.",
+      "thanks": "Danke!",
+      "forAll": "für die ganze Gruppe",
+      "weapon": "Angriff +{bonus} für jede Figur.",
+      "armor": "Abwehr +{bonus} für jede Figur.",
+      "nothing": "Hier gibt es nichts mehr für euch.",
+      "welcome": "A kaufen · B gehen"
+    }
+  },
   "deep": {
     "name": "Signal aus der Tiefe",
     "description": "Erkunde eine Forschungsstation, verloren unter dem Eis. Jedes Upgrade öffnet mehr von ihr – bis zu dem, was in ihrem Reaktor gewachsen ist.",

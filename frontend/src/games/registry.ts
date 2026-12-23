@@ -245,6 +245,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'lantern', kind: 'action', icon: '🏮', seeded: false, saves: true, load: () => import('./lantern/LanternGame.vue') },
   // The same kind of journey inside a computer: three chips of the Kernel in three sectors under the Grid, built by hand, kept at every door.
   { id: 'kernel', kind: 'action', icon: '💾', seeded: false, saves: true, load: () => import('./kernel/KernelGame.vue') },
+  // A journey of four young keepers after the seals of the four Wells: towns, dungeons with field arts, turn-based battles, wisps and summons; kept on the device.
+  { id: 'wells', kind: 'action', icon: '🔮', seeded: false, saves: true, load: () => import('./wells/WellsGame.vue') },
   // A station under the ice, explored screen by screen: upgrades open the way, save stations keep it.
   { id: 'deep', kind: 'action', icon: '🛰️', seeded: false, saves: true, load: () => import('./deep/DeepGame.vue') },
   // A keep climbed in one night, stage by stage, with a whip: lives, continues, and points.

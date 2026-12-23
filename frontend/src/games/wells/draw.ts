@@ -1,0 +1,1150 @@
+import { foeSprite, personSprite, shade } from './art'
+import { FOES } from './data'
+import { chestShown, followers, gateOpen, isNight, pinwheelSpun, tileAt, TILE, VIEW_H, VIEW_W, type Actor, type Game } from './logic'
+import { PLACES, type Building, type GameMap, type Theme } from './world'
+
+/** Wellsong's field drawn: the place around the hero, the people in it, light and weather. */
+
+type Ctx = CanvasRenderingContext2D
+
+const box = (c: Ctx, color: string, x: number, y: number, w: number, h: number) => {
+  c.fillStyle = color
+  c.fillRect(x, y, w, h)
+}
+
+function hash(n: number) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
+const h2 = (x: number, y: number) => hash(x * 73.13 + y * 19.71)
+
+type Palette = {
+  grass: string; grassD: string; grassL: string; path: string; pathD: string; sand: string; floor: string; floorD: string; floorL: string
+  wall: string; wallTop: string; wallD: string; water: string; waterL: string; waterD: string; tree: string; treeD: string; treeL: string; trunk: string
+}
+
+const PALETTES: Record<Theme, Palette> = {
+  village: { grass: '#6cc04a', grassD: '#4e9c38', grassL: '#8edc62', path: '#dcbc7c', pathD: '#b8945a', sand: '#ecd898', floor: '#9a9aa6', floorD: '#7a7a88', floorL: '#b8b8c4', wall: '#8a7a6a', wallTop: '#a8988a', wallD: '#5a4a40', water: '#3a8ad8', waterL: '#7ac8f8', waterD: '#2a5aa8', tree: '#2f8f3a', treeD: '#1e6a2a', treeL: '#5ab84a', trunk: '#6b4226' },
+  town: { grass: '#7ac850', grassD: '#5aa43a', grassL: '#9ae070', path: '#d0c8b8', pathD: '#a89c8a', sand: '#f0dca0', floor: '#d0c8b8', floorD: '#a89c8a', floorL: '#e8e0d4', wall: '#9a8a78', wallTop: '#b8a894', wallD: '#6a5a4a', water: '#2a9ac8', waterL: '#7ad8f0', waterD: '#1a6a9a', tree: '#3a9a4a', treeD: '#246a30', treeL: '#6ac85a', trunk: '#6b4226' },
+  forest: { grass: '#4f9e3c', grassD: '#3a7a2c', grassL: '#6cbc4e', path: '#b8945a', pathD: '#8a6a3a', sand: '#d8c080', floor: '#7a6a4a', floorD: '#5a4a32', floorL: '#9a8a62', wall: '#5a5a4a', wallTop: '#7a7a64', wallD: '#3a3a2a', water: '#2a7ab8', waterL: '#6ab8e8', waterD: '#1a4a88', tree: '#2a7a34', treeD: '#185424', treeL: '#4aa040', trunk: '#5a3a22' },
+  world: { grass: '#78c858', grassD: '#5aa840', grassL: '#98e078', path: '#e0c890', pathD: '#c0a46a', sand: '#ecd898', floor: '#9a9aa6', floorD: '#7a7a88', floorL: '#b8b8c4', wall: '#a08a70', wallTop: '#c8b498', wallD: '#6a5a48', water: '#2a7ad0', waterL: '#6ab8f0', waterD: '#1a4a98', tree: '#2f8f3a', treeD: '#1e6a2a', treeL: '#5ab84a', trunk: '#6b4226' },
+  interior: { grass: '#6cc04a', grassD: '#4e9c38', grassL: '#8edc62', path: '#d8b878', pathD: '#b8945a', sand: '#ecd898', floor: '#b88250', floorD: '#946238', floorL: '#d09a64', wall: '#ece0c4', wallTop: '#6a4a32', wallD: '#c8b490', water: '#3a8ad8', waterL: '#7ac8f8', waterD: '#2a5aa8', tree: '#2f8f3a', treeD: '#1e6a2a', treeL: '#5ab84a', trunk: '#6b4226' },
+  cellar: { grass: '#5a6a4a', grassD: '#4a5a3a', grassL: '#6a7a5a', path: '#7a7a84', pathD: '#5a5a64', sand: '#8a8070', floor: '#6c6c78', floorD: '#56565f', floorL: '#82828e', wall: '#4a4a58', wallTop: '#62626f', wallD: '#2c2c36', water: '#2a5a8a', waterL: '#5a8ab8', waterD: '#1a3a5a', tree: '#3a5a2a', treeD: '#2a4a1a', treeL: '#5a7a3a', trunk: '#4a3a2a' },
+  grotto: { grass: '#3a7a6a', grassD: '#2a5a4a', grassL: '#4a9a8a', path: '#5a8aa0', pathD: '#3a6a80', sand: '#9ab0b0', floor: '#4e7a92', floorD: '#3a627a', floorL: '#6a98b0', wall: '#2a4460', wallTop: '#3e6084', wallD: '#16263a', water: '#1a6ab0', waterL: '#5ac0f0', waterD: '#0a3a70', tree: '#2a6a5a', treeD: '#1a4a3a', treeL: '#3a8a7a', trunk: '#3a3a3a' },
+  volcano: { grass: '#5a4a3a', grassD: '#4a3a2a', grassL: '#6a5a4a', path: '#6a4a3a', pathD: '#4a3226', sand: '#7a5a4a', floor: '#5c423a', floorD: '#46302a', floorL: '#74564c', wall: '#3a2622', wallTop: '#5a3c34', wallD: '#1e1210', water: '#ff5a1a', waterL: '#ffd23a', waterD: '#b82a0a', tree: '#3a3a2a', treeD: '#2a2a1a', treeL: '#5a5a3a', trunk: '#2a1a10' },
+  crown: { grass: '#5a4a7a', grassD: '#4a3a6a', grassL: '#6a5a8a', path: '#4a3e66', pathD: '#3a2e56', sand: '#d8c08a', floor: '#433a5e', floorD: '#342c4c', floorL: '#5a4e7a', wall: '#2a1e44', wallTop: '#4a3a70', wallD: '#140c24', water: '#3a6ad8', waterL: '#8ab8ff', waterD: '#1a3a98', tree: '#3a3a5a', treeD: '#2a2a4a', treeL: '#5a5a7a', trunk: '#2a1a2a' },
+}
+
+const OUT = '#1c1424'
+const WALLS = new Set(['W', '#', 'H'])
+
+// ── Ground ─────────────────────────────────────────────────────────────────
+
+function grass(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
+  box(c, p.grass, x, y, 16, 16)
+  const n = h2(tx, ty)
+  c.fillStyle = p.grassD
+  for (let i = 0; i < 4; i++) {
+    const gx = x + Math.floor(hash(n * 10 + i) * 14) + 1
+    const gy = y + Math.floor(hash(n * 20 + i) * 13) + 2
+    c.fillRect(gx, gy, 1, 2)
+    c.fillRect(gx + 1, gy - 1, 1, 2)
+  }
+  if (n > 0.7) box(c, p.grassL, x + Math.floor(n * 10), y + 5, 3, 1)
+  if (n > 0.93) box(c, '#9a9aa6', x + 4, y + 11, 2, 1)
+}
+
+function flowers(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
+  grass(c, p, x, y, tx, ty)
+  const n = h2(tx, ty)
+  const colors = ['#ffffff', '#ffd23f', '#ff8fb8', '#b8a0ff']
+  for (let i = 0; i < 3; i++) {
+    const fx = x + 2 + Math.floor(hash(n * 7 + i) * 11)
+    const fy = y + 2 + Math.floor(hash(n * 9 + i) * 11)
+    box(c, colors[Math.floor(hash(n + i) * 4)]!, fx, fy, 2, 2)
+    box(c, '#e8a020', fx, fy, 1, 1)
+  }
+}
+
+function path(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, theme: Theme) {
+  if (theme === 'town') {
+    // Cobbles.
+    box(c, p.pathD, x, y, 16, 16)
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) {
+      const ox = (r % 2) * 3
+      box(c, h2(tx * 4 + k, ty * 4 + r) > 0.5 ? p.path : shade(p.path, -0.06), x + ox + k * 6 - 2, y + r * 4, 5, 3)
+    }
+    return
+  }
+  box(c, p.path, x, y, 16, 16)
+  const n = h2(tx, ty)
+  c.fillStyle = p.pathD
+  c.fillRect(x + Math.floor(n * 12), y + 4, 2, 1)
+  c.fillRect(x + 10 - Math.floor(n * 6), y + 11, 1, 1)
+  // Grass edges soften where the path meets green.
+  const edge = (dx: number, dy: number) => { const t = tileAt(g, tx + dx, ty + dy); return t === '.' || t === ',' || t === 'T' || t === 't' }
+  c.fillStyle = p.grass
+  if (edge(0, -1)) for (let i = 0; i < 16; i += 3) c.fillRect(x + i, y, 2, 1 + (i % 2))
+  if (edge(0, 1)) for (let i = 1; i < 16; i += 3) c.fillRect(x + i, y + 15 - (i % 2), 2, 1 + (i % 2))
+  if (edge(-1, 0)) for (let i = 0; i < 16; i += 3) c.fillRect(x, y + i, 1 + (i % 2), 2)
+  if (edge(1, 0)) for (let i = 1; i < 16; i += 3) c.fillRect(x + 15 - (i % 2), y + i, 1 + (i % 2), 2)
+}
+
+function sand(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
+  box(c, p.sand, x, y, 16, 16)
+  c.fillStyle = shade(p.sand, -0.12)
+  const n = h2(tx, ty)
+  c.fillRect(x + 2 + Math.floor(n * 10), y + 3, 1, 1)
+  c.fillRect(x + 12 - Math.floor(n * 9), y + 9, 1, 1)
+  c.fillRect(x + 6, y + 13 - Math.floor(n * 4), 2, 1)
+}
+
+function floor(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number, theme: Theme, worn = false) {
+  if (theme === 'interior') {
+    box(c, p.floor, x, y, 16, 16)
+    c.fillStyle = p.floorD
+    c.fillRect(x, y + 3, 16, 1)
+    c.fillRect(x, y + 7, 16, 1)
+    c.fillRect(x, y + 11, 16, 1)
+    c.fillRect(x, y + 15, 16, 1)
+    const off = (tx * 5 + ty * 3) % 12
+    c.fillRect(x + off, y, 1, 3)
+    c.fillRect(x + ((off + 6) % 16), y + 4, 1, 3)
+    c.fillRect(x + ((off + 3) % 16), y + 8, 1, 3)
+    c.fillRect(x + ((off + 9) % 16), y + 12, 1, 3)
+    c.fillStyle = p.floorL
+    c.fillRect(x + 2, y + 1, 3, 1)
+    return
+  }
+  box(c, worn ? shade(p.floor, 0.06) : p.floor, x, y, 16, 16)
+  // Flagstones.
+  c.fillStyle = p.floorD
+  const shift = ty % 2 ? 8 : 0
+  c.fillRect(x, y + 7, 16, 1)
+  c.fillRect(x + ((shift + 3) % 16), y, 1, 7)
+  c.fillRect(x + ((shift + 11) % 16), y + 8, 1, 8)
+  c.fillStyle = p.floorL
+  c.fillRect(x + ((shift + 4) % 16), y + 1, 3, 1)
+  c.fillRect(x + ((shift + 12) % 16), y + 9, 2, 1)
+  const n = h2(tx, ty)
+  if (n > 0.85) box(c, p.floorD, x + 5, y + 11, 2, 1)
+  if (theme === 'crown') {
+    if ((tx + ty) % 2 === 0) box(c, shade(p.floor, 0.05), x + 1, y + 1, 6, 5)
+    if (worn) box(c, '#b8963a', x, y, 16, 1), box(c, '#b8963a', x, y + 15, 16, 1)
+  } else if (worn) {
+    box(c, '#00000014', x + 2, y + 2, 12, 12)
+  }
+}
+
+function water(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, t: number, shallow: boolean, lava: boolean) {
+  const base = lava ? p.water : shallow ? shade(p.water, 0.25) : p.water
+  box(c, base, x, y, 16, 16)
+  const phase = t * (lava ? 1.2 : 2) + tx * 0.7 + ty * 1.3
+  c.fillStyle = lava ? p.waterL : p.waterL
+  for (let i = 0; i < 2; i++) {
+    const wx = x + ((Math.floor(phase * 2 + i * 7 + tx * 3) % 14) + 14) % 14
+    const wy = y + 4 + i * 7 + Math.round(Math.sin(phase + i) * 1)
+    c.fillRect(wx, wy, 3, 1)
+    if (lava) c.fillRect(wx + 1, wy - 1, 1, 1)
+  }
+  if (lava) {
+    c.fillStyle = p.waterD
+    c.fillRect(x + ((tx * 5) % 12), y + ((ty * 7) % 12), 3, 2)
+    if (Math.sin(phase * 1.7) > 0.9) box(c, '#fff4a0', x + 7, y + 7, 2, 2)
+  }
+  if (shallow && !lava) {
+    c.fillStyle = shade(base, 0.25)
+    c.fillRect(x + 3, y + 10, 1, 1)
+    c.fillRect(x + 11, y + 4, 1, 1)
+  }
+  // Shores: a lighter rim where water meets land above, a dark lip below land.
+  const land = (dx: number, dy: number) => { const ch = tileAt(g, tx + dx, ty + dy); return !'~q%i='.includes(ch) }
+  if (land(0, -1)) { box(c, lava ? '#2a1008' : p.waterD, x, y, 16, 2); box(c, lava ? p.waterL : '#ffffff88', x, y + 2, 16, 1) }
+  if (land(-1, 0)) box(c, lava ? '#2a1008' : shade(base, -0.2), x, y, 1, 16), box(c, lava ? p.waterL : '#ffffff55', x + 1, y, 1, 16)
+  if (land(1, 0)) box(c, lava ? '#2a1008' : shade(base, -0.2), x + 15, y, 1, 16)
+  if (land(0, 1)) box(c, lava ? p.waterL : '#ffffff66', x, y + 15, 16, 1)
+}
+
+function ice(c: Ctx, x: number, y: number) {
+  box(c, '#bfefff', x, y, 16, 16)
+  box(c, '#e8fbff', x + 1, y + 1, 14, 2)
+  box(c, '#8ad4f0', x, y + 14, 16, 2)
+  c.fillStyle = '#ffffff'
+  c.fillRect(x + 3, y + 5, 4, 1)
+  c.fillRect(x + 4, y + 6, 1, 1)
+  c.fillRect(x + 10, y + 9, 3, 1)
+}
+
+// ── Walls and things ───────────────────────────────────────────────────────
+
+function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, theme: Theme, char: string) {
+  const below = tileAt(g, tx, ty + 1)
+  const face = !WALLS.has(below) && below !== 'Z'
+  if (theme === 'interior') {
+    if (face) {
+      box(c, p.wall, x, y, 16, 16)
+      box(c, p.wallD, x, y + 9, 16, 7)
+      box(c, shade(p.wallD, -0.15), x, y + 9, 16, 1)
+      box(c, shade(p.wallD, -0.3), x, y + 15, 16, 1)
+      c.fillStyle = shade(p.wall, -0.06)
+      if ((tx % 3) === 1) c.fillRect(x + 7, y + 1, 1, 7)
+    } else box(c, p.wallTop, x, y, 16, 16), box(c, shade(p.wallTop, 0.15), x, y, 16, 1)
+    return
+  }
+  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world') {
+    // A rock cliff.
+    box(c, p.wall, x, y, 16, 16)
+    c.fillStyle = p.wallTop
+    c.fillRect(x + 1, y + 1, 6, 4)
+    c.fillRect(x + 9, y + 3, 5, 3)
+    c.fillStyle = p.wallD
+    c.fillRect(x, y + 6, 16, 1)
+    c.fillRect(x + 7, y, 1, 6)
+    c.fillRect(x + 3, y + 7, 1, 9)
+    c.fillRect(x + 11, y + 7, 1, 9)
+    if (face) box(c, p.wallD, x, y + 14, 16, 2)
+    return
+  }
+  if (face) {
+    // The wall's face, brick on brick, and its cap.
+    box(c, p.wall, x, y, 16, 16)
+    c.fillStyle = p.wallD
+    for (let r = 0; r < 4; r++) {
+      c.fillRect(x, y + r * 4 + 3, 16, 1)
+      const off = r % 2 ? 4 : 0
+      c.fillRect(x + off + 2, y + r * 4, 1, 3)
+      c.fillRect(x + off + 10, y + r * 4, 1, 3)
+    }
+    c.fillStyle = shade(p.wall, 0.12)
+    for (let r = 0; r < 4; r++) c.fillRect(x + (r % 2 ? 6 : 3), y + r * 4, 4, 1)
+    box(c, p.wallTop, x, y, 16, 2)
+    box(c, '#00000055', x, y + 15, 16, 1)
+    if (theme === 'grotto' && h2(tx, ty) > 0.7) box(c, '#6ae8ff', x + 6, y + 6, 2, 3), box(c, '#c8f8ff', x + 6, y + 6, 1, 1)
+    if (theme === 'volcano' && h2(tx, ty) > 0.75) box(c, '#ff6a2a', x + 4, y + 9, 5, 1)
+    if (theme === 'crown' && tx % 4 === 0) box(c, '#b8963a', x + 7, y + 3, 2, 10)
+  } else {
+    box(c, p.wallTop, x, y, 16, 16)
+    c.fillStyle = shade(p.wallTop, -0.1)
+    const n = h2(tx, ty)
+    c.fillRect(x + Math.floor(n * 10), y + 4, 4, 1)
+    c.fillRect(x + 3, y + 10 + Math.floor(n * 3), 5, 1)
+    // A dark edge where the top meets floor beside it.
+    const open = (dx: number, dy: number) => !WALLS.has(tileAt(g, tx + dx, ty + dy))
+    c.fillStyle = p.wallD
+    if (open(-1, 0)) c.fillRect(x, y, 1, 16)
+    if (open(1, 0)) c.fillRect(x + 15, y, 1, 16)
+    if (open(0, -1)) c.fillRect(x, y, 16, 1)
+  }
+  void char
+}
+
+function tree(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
+  box(c, '#00000033', x + 2, y + 13, 13, 3)
+  box(c, p.trunk, x + 6, y + 9, 4, 6)
+  box(c, shade(p.trunk, -0.3), x + 9, y + 9, 1, 6)
+  const n = h2(tx, ty)
+  const lift = n > 0.5 ? 1 : 0
+  c.fillStyle = OUT
+  c.fillRect(x, y - 5 - lift, 16, 14)
+  c.fillRect(x + 2, y - 7 - lift, 12, 18)
+  c.fillStyle = p.tree
+  c.fillRect(x + 1, y - 4 - lift, 14, 12)
+  c.fillRect(x + 3, y - 6 - lift, 10, 16)
+  c.fillStyle = p.treeL
+  c.fillRect(x + 3, y - 4 - lift, 6, 3)
+  c.fillRect(x + 2, y - 2 - lift, 3, 3)
+  c.fillRect(x + 9, y - 1 - lift, 3, 2)
+  c.fillStyle = p.treeD
+  c.fillRect(x + 2, y + 5 - lift, 12, 3)
+  c.fillRect(x + 11, y - 1 - lift, 3, 6)
+  if (n > 0.85) box(c, '#e84a3a', x + 5, y + 1, 2, 2), box(c, '#e84a3a', x + 10, y + 3, 2, 2)
+}
+
+function pine(c: Ctx, p: Palette, x: number, y: number) {
+  box(c, '#00000033', x + 3, y + 13, 11, 3)
+  box(c, p.trunk, x + 7, y + 11, 3, 4)
+  const layers = [[-8, 3], [-3, 5], [2, 7]] as const
+  for (const [dy, half] of layers) {
+    c.fillStyle = OUT
+    for (let i = 0; i <= 6; i++) c.fillRect(x + 8 - Math.round(half * i / 6) - 1, y + dy + i, Math.round(half * i / 6) * 2 + 2, 1)
+    c.fillStyle = shade(p.tree, -0.1)
+    for (let i = 1; i <= 6; i++) c.fillRect(x + 8 - Math.round(half * i / 6), y + dy + i, Math.round(half * i / 6) * 2, 1)
+    c.fillStyle = p.treeL
+    for (let i = 2; i <= 5; i++) c.fillRect(x + 8 - Math.round(half * i / 6), y + dy + i, Math.max(1, Math.round(half * i / 12)), 1)
+  }
+}
+
+function pillar(c: Ctx, x: number, y: number, theme: Theme, onPlate: boolean) {
+  const stone = theme === 'crown' ? '#8a7ab0' : theme === 'volcano' ? '#7a6a64' : theme === 'grotto' ? '#7aa0b8' : '#a89a88'
+  box(c, '#00000044', x + 1, y + 13, 15, 3)
+  box(c, OUT, x + 2, y - 7, 12, 22)
+  box(c, stone, x + 3, y - 6, 10, 20)
+  box(c, shade(stone, 0.25), x + 3, y - 6, 10, 3)
+  box(c, shade(stone, 0.12), x + 4, y - 3, 2, 15)
+  box(c, shade(stone, -0.22), x + 10, y - 3, 3, 17)
+  box(c, shade(stone, -0.35), x + 3, y + 12, 10, 2)
+  // The carved sign of stone.
+  box(c, onPlate ? '#ffd23a' : '#e0a040', x + 7, y + 1, 2, 5)
+  box(c, onPlate ? '#ffd23a' : '#e0a040', x + 6, y + 2, 4, 1)
+}
+
+function plate(c: Ctx, x: number, y: number) {
+  box(c, '#3a3a44', x + 2, y + 2, 12, 12)
+  box(c, '#c8a050', x + 3, y + 3, 10, 10)
+  box(c, '#e8c870', x + 3, y + 3, 10, 2)
+  box(c, '#8a6a30', x + 7, y + 6, 2, 4)
+}
+
+function bramble(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number, theme: Theme) {
+  const thorn = theme === 'crown' ? '#5a2a5a' : theme === 'volcano' ? '#4a3a2a' : '#3a6a2a'
+  const n = h2(tx, ty)
+  box(c, '#00000033', x + 1, y + 12, 14, 3)
+  for (let i = 0; i < 5; i++) {
+    const bx = x + 1 + Math.floor(hash(n * 5 + i) * 11)
+    const by = y + 1 + Math.floor(hash(n * 3 + i) * 9)
+    box(c, OUT, bx - 1, by - 1, 6, 6)
+    box(c, thorn, bx, by, 4, 4)
+    box(c, shade(thorn, 0.3), bx, by, 2, 1)
+    box(c, '#e8e0c0', bx + 4, by + 1, 1, 1)
+  }
+  box(c, '#d84a6a', x + 6, y + 5, 2, 2)
+  void p
+}
+
+function leaves(c: Ctx, x: number, y: number, theme: Theme) {
+  const colors = theme === 'forest' ? ['#c87a2a', '#e8a040', '#a85a1a'] : ['#7a7a80', '#a0a0a8', '#5a5a60']
+  box(c, '#00000033', x + 1, y + 11, 14, 4)
+  box(c, OUT, x + 1, y + 4, 14, 11)
+  box(c, colors[0]!, x + 2, y + 5, 12, 9)
+  box(c, colors[1]!, x + 3, y + 5, 5, 3)
+  box(c, colors[1]!, x + 9, y + 8, 3, 2)
+  box(c, colors[2]!, x + 2, y + 11, 12, 3)
+  box(c, OUT, x + 4, y + 2, 7, 3)
+  box(c, colors[0]!, x + 5, y + 3, 5, 2)
+}
+
+function brazier(c: Ctx, x: number, y: number, lit: boolean, t: number) {
+  box(c, '#00000044', x + 2, y + 12, 12, 3)
+  box(c, OUT, x + 3, y + 4, 10, 10)
+  box(c, '#6a5a50', x + 4, y + 5, 8, 8)
+  box(c, '#8a7a6a', x + 4, y + 5, 8, 2)
+  box(c, '#3a2a24', x + 5, y + 7, 6, 1)
+  box(c, '#4a3a30', x + 6, y + 13, 4, 2)
+  if (!lit) return
+  const f = Math.floor(t * 10) % 3
+  box(c, '#ff5a1a', x + 4, y - 2 + f % 2, 8, 7)
+  box(c, '#ffb03a', x + 5, y - 4 + f, 6, 7)
+  box(c, '#fff4a0', x + 7, y - 1, 2, 4)
+}
+
+function pinwheel(c: Ctx, x: number, y: number, spun: boolean, t: number) {
+  box(c, '#6a4a2a', x + 7, y + 6, 2, 10)
+  box(c, '#00000033', x + 4, y + 13, 8, 2)
+  const a = spun ? t * 10 : 0.3
+  const cx = x + 8
+  const cy = y + 5
+  const colors = ['#e84a6a', '#ffd23a', '#4ab8e8', '#7ad84a']
+  for (let i = 0; i < 4; i++) {
+    const ang = a + (i * Math.PI) / 2
+    for (let r = 1; r <= 5; r++) {
+      const px = Math.round(cx + Math.cos(ang) * r)
+      const py = Math.round(cy + Math.sin(ang) * r)
+      box(c, colors[i]!, px, py, 2, 2)
+    }
+  }
+  box(c, '#ffffff', cx, cy, 2, 2)
+}
+
+function gate(c: Ctx, p: Palette, x: number, y: number, open: boolean) {
+  if (open) {
+    box(c, shade(p.floor, -0.15), x, y, 16, 16)
+    box(c, '#00000044', x, y, 16, 3)
+    return
+  }
+  box(c, OUT, x, y - 2, 16, 18)
+  box(c, '#5a5a6a', x + 1, y - 1, 14, 16)
+  for (let i = 0; i < 4; i++) box(c, '#8a8a9a', x + 2 + i * 4, y, 2, 14), box(c, '#b8b8c8', x + 2 + i * 4, y, 1, 14)
+  box(c, '#3a3a48', x + 1, y + 5, 14, 2)
+  box(c, '#e0a040', x + 7, y + 4, 2, 4)
+}
+
+function chest(c: Ctx, x: number, y: number, open: boolean, wisp: boolean) {
+  const wood = wisp ? '#4a6ab8' : '#a8642a'
+  box(c, '#00000044', x + 2, y + 12, 13, 3)
+  box(c, OUT, x + 2, y + 3, 12, 11)
+  box(c, wood, x + 3, y + 4, 10, 9)
+  box(c, shade(wood, -0.3), x + 3, y + 9, 10, 4)
+  box(c, '#f0c040', x + 3, y + 8, 10, 1)
+  if (open) {
+    box(c, '#1c1424', x + 3, y + 4, 10, 4)
+    box(c, shade(wood, 0.2), x + 3, y + 1, 10, 3)
+  } else {
+    box(c, shade(wood, 0.2), x + 3, y + 4, 10, 2)
+    box(c, '#ffe070', x + 7, y + 7, 2, 3)
+  }
+}
+
+function wellstone(c: Ctx, x: number, y: number, t: number) {
+  box(c, '#00000044', x + 1, y + 12, 14, 3)
+  box(c, OUT, x + 3, y - 6, 10, 20)
+  box(c, '#8a92a8', x + 4, y - 5, 8, 18)
+  box(c, '#b8c0d4', x + 4, y - 5, 3, 18)
+  const glow = 0.6 + Math.sin(t * 3) * 0.4
+  c.globalAlpha = glow
+  box(c, '#7ae8ff', x + 7, y - 2, 2, 10)
+  box(c, '#ffffff', x + 7, y + 1, 2, 2)
+  c.globalAlpha = 1
+}
+
+function theWell(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, t: number, theme: Theme) {
+  const colors: Partial<Record<Theme, string>> = { cellar: '#e0a040', grotto: '#4cc8ff', volcano: '#ff6a2a', crown: '#c8a8ff' }
+  const glow = colors[theme] ?? '#e0a040'
+  box(c, shade(glow, -0.5), x, y, 16, 16)
+  const phase = t * 2 + tx + ty
+  box(c, shade(glow, -0.2), x + 1, y + 1, 14, 14)
+  c.globalAlpha = 0.5 + Math.sin(phase) * 0.3
+  box(c, glow, x + 3, y + 3, 10, 10)
+  box(c, shade(glow, 0.5), x + 6 + Math.round(Math.sin(phase) * 2), y + 6, 3, 3)
+  c.globalAlpha = 1
+  const rim = (dx: number, dy: number) => tileAt(g, tx + dx, ty + dy) !== 'E'
+  c.fillStyle = '#a8a0a0'
+  if (rim(0, -1)) box(c, '#c8c0b8', x, y, 16, 3)
+  if (rim(0, 1)) box(c, '#6a6060', x, y + 13, 16, 3)
+  if (rim(-1, 0)) box(c, '#b8b0a8', x, y, 3, 16)
+  if (rim(1, 0)) box(c, '#8a8280', x + 13, y, 3, 16)
+  void p
+}
+
+function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: number, ty: number) {
+  switch (char) {
+    case 'B':
+      box(c, OUT, x, y - 4, 16, 20)
+      box(c, '#6a4228', x + 1, y - 3, 14, 18)
+      for (let r = 0; r < 3; r++) {
+        box(c, '#3a2214', x + 2, y - 2 + r * 6, 12, 4)
+        for (let k = 0; k < 5; k++) box(c, ['#c84a3a', '#3a7ac8', '#e8c040', '#4a9a4a', '#8a4ab8'][(k + r + tx) % 5]!, x + 2 + k * 2 + (k > 2 ? 1 : 0), y - 2 + r * 6 + (k % 2), 2, 4 - (k % 2))
+      }
+      return
+    case 'b':
+      box(c, OUT, x + 1, y - 2, 14, 18)
+      box(c, '#8a5a3a', x + 2, y - 1, 12, 16)
+      box(c, '#f4f0e8', x + 3, y, 10, 5)
+      box(c, '#4a7ad8', x + 3, y + 5, 10, 9)
+      box(c, '#6a9aec', x + 3, y + 5, 10, 2)
+      return
+    case 'k':
+      box(c, OUT, x, y + 1, 16, 15)
+      box(c, '#9a6a3a', x, y + 2, 16, 13)
+      box(c, '#c08a50', x, y + 2, 16, 4)
+      box(c, '#6a4424', x, y + 13, 16, 2)
+      return
+    case 'c':
+      box(c, '#00000044', x + 2, y + 12, 13, 3)
+      box(c, OUT, x + 2, y + 1, 12, 14)
+      box(c, '#a8743a', x + 3, y + 2, 10, 12)
+      box(c, '#6a4424', x + 3, y + 4, 10, 1)
+      box(c, '#6a4424', x + 3, y + 10, 10, 1)
+      box(c, '#c8945a', x + 4, y + 2, 3, 12)
+      return
+    case 'p':
+      box(c, OUT, x + 4, y + 7, 8, 8)
+      box(c, '#b8643a', x + 5, y + 8, 6, 6)
+      box(c, OUT, x + 2, y - 2, 12, 10)
+      box(c, '#3a9a4a', x + 3, y - 1, 10, 8)
+      box(c, '#6ac85a', x + 4, y, 4, 3)
+      return
+    case 'L':
+      box(c, '#00000033', x + 4, y + 13, 8, 2)
+      box(c, OUT, x + 6, y - 6, 4, 21)
+      box(c, '#3a3a48', x + 7, y - 5, 2, 19)
+      box(c, OUT, x + 4, y - 10, 8, 6)
+      box(c, '#ffe89a', x + 5, y - 9, 6, 4)
+      return
+    case '*':
+      box(c, OUT, x + 4, y - 2, 8, 16)
+      box(c, '#6ae8ff', x + 5, y - 1, 6, 14)
+      box(c, '#c8f8ff', x + 5, y - 1, 2, 10)
+      box(c, '#3aa8d8', x + 9, y + 2, 2, 11)
+      return
+    case 'R':
+      box(c, '#00000044', x + 1, y + 11, 15, 4)
+      box(c, OUT, x + 1, y + 2, 14, 13)
+      box(c, '#8a8070', x + 2, y + 3, 12, 11)
+      box(c, '#a8a090', x + 3, y + 4, 5, 3)
+      box(c, '#5a5048', x + 2, y + 11, 12, 3)
+      box(c, '#6a6058', x + 8, y + 6, 1, 5)
+      return
+    case 'F':
+      box(c, '#00000033', x, y + 12, 16, 2)
+      box(c, OUT, x, y + 3, 16, 3)
+      box(c, '#c8a06a', x, y + 4, 16, 1)
+      box(c, OUT, x, y + 8, 16, 3)
+      box(c, '#c8a06a', x, y + 9, 16, 1)
+      box(c, OUT, x + 2, y, 3, 14)
+      box(c, '#e0bc84', x + 3, y + 1, 1, 12)
+      box(c, OUT, x + 11, y, 3, 14)
+      box(c, '#e0bc84', x + 12, y + 1, 1, 12)
+      return
+    case 'v':
+      box(c, '#05030a', x, y, 16, 16)
+      box(c, '#140c24', x, y, 16, 2)
+      return
+  }
+  void p
+  void ty
+}
+
+/** Ground drawn under a thing that stands on it. */
+function under(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, theme: Theme) {
+  if (theme === 'interior') return floor(c, p, x, y, tx, ty, theme)
+  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world') {
+    const near = [tileAt(g, tx, ty + 1), tileAt(g, tx - 1, ty), tileAt(g, tx + 1, ty)]
+    if (near.includes('_') && !near.includes('.')) return sand(c, p, x, y, tx, ty)
+    if (near.filter(n => n === ':').length >= 2) return path(c, p, g, x, y, tx, ty, theme)
+    return grass(c, p, x, y, tx, ty)
+  }
+  return floor(c, p, x, y, tx, ty, theme)
+}
+
+// ── The world map ──────────────────────────────────────────────────────────
+
+function mountain(c: Ctx, x: number, y: number, tx: number, ty: number, snow: boolean) {
+  const n = h2(tx, ty)
+  box(c, '#6aa848', x, y, 16, 16)
+  c.fillStyle = OUT
+  for (let i = 0; i < 12; i++) c.fillRect(x + 8 - Math.ceil(i * 0.75) - 1, y + 2 + i, Math.ceil(i * 0.75) * 2 + 2, 1)
+  for (let i = 0; i < 12; i++) {
+    const half = Math.ceil(i * 0.75)
+    box(c, '#a08a70', x + 8 - half, y + 3 + i, half, 1)
+    box(c, '#7a6650', x + 8, y + 3 + i, half, 1)
+  }
+  if (snow || n > 0.6) {
+    box(c, '#ffffff', x + 7, y + 3, 2, 2)
+    box(c, '#e8eef8', x + 6, y + 5, 2, 1)
+  }
+}
+
+function worldForest(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
+  grass(c, p, x, y, tx, ty)
+  for (const [dx, dy] of [[1, 2], [8, 0], [4, 7], [10, 8]] as const) {
+    box(c, OUT, x + dx, y + dy, 7, 7)
+    box(c, p.tree, x + dx + 1, y + dy + 1, 5, 5)
+    box(c, p.treeL, x + dx + 1, y + dy + 1, 2, 2)
+  }
+}
+
+function placeIcon(c: Ctx, kind: string, x: number, y: number, t: number) {
+  box(c, '#00000033', x - 2, y + 12, 20, 4)
+  switch (kind) {
+    case 'village':
+    case 'town': {
+      const roofs = kind === 'town' ? ['#2a8a9a', '#c86a3a', '#e8e0d0'] : ['#b8432f', '#3a6ab0', '#4a8a3a']
+      for (const [i, [dx, dy]] of ([[-2, 4], [6, 0], [10, 6]] as const).entries()) {
+        box(c, OUT, x + dx, y + dy, 9, 9)
+        box(c, '#f0e0c0', x + dx + 1, y + dy + 4, 7, 4)
+        box(c, roofs[i]!, x + dx + 1, y + dy + 1, 7, 3)
+        box(c, '#4a3020', x + dx + 3, y + dy + 6, 2, 2)
+      }
+      return
+    }
+    case 'forest':
+      box(c, OUT, x + 2, y + 1, 12, 14)
+      box(c, '#1e5a24', x + 3, y + 2, 10, 12)
+      box(c, '#0a1a0a', x + 6, y + 8, 4, 6)
+      return
+    case 'volcano':
+      box(c, OUT, x - 2, y + 2, 20, 14)
+      box(c, '#5a3a2a', x - 1, y + 4, 18, 11)
+      box(c, '#7a5038', x + 1, y + 6, 6, 8)
+      box(c, '#ff5a1a', x + 5, y + 2, 6, 3)
+      box(c, '#ffd23a', x + 6, y + 2, 4, 1)
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 0.6 + i / 3) % 1
+        c.globalAlpha = 1 - k
+        box(c, '#8a8a8a', x + 6 + Math.sin(k * 6 + i) * 3, y - k * 14, 4, 3)
+        c.globalAlpha = 1
+      }
+      return
+    case 'crown':
+      box(c, OUT, x + 3, y - 8, 10, 24)
+      box(c, '#4a3a70', x + 4, y - 7, 8, 22)
+      box(c, '#6a5a98', x + 4, y - 7, 3, 22)
+      box(c, '#d8b040', x + 3, y - 10, 10, 3)
+      box(c, '#c8a8ff', x + 7, y - 3 + Math.round(Math.sin(t * 2)), 2, 3)
+      return
+  }
+}
+
+// ── Buildings ──────────────────────────────────────────────────────────────
+
+function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: number, part: 'all' | 'roof') {
+  const x = b.x * TILE + ox
+  const y = b.y * TILE + oy
+  const w = b.w * TILE
+  const h = b.h * TILE
+  const wallH = 26
+  const roofTop = y - 6
+  const roofH = h - wallH + 6
+  const walls = b.kind === 'shrine' ? '#b8b4ac' : b.kind === 'temple' ? '#f4f0e8' : b.kind === 'forge' ? '#7a6a62' : '#f0e0c0'
+  const wallsD = shade(walls, -0.25)
+  if (part === 'all') {
+    box(c, '#00000040', x + 3, y + h - 2, w, 4)
+    box(c, OUT, x, y + h - wallH - 1, w, wallH + 1)
+    box(c, walls, x + 1, y + h - wallH, w - 2, wallH - 1)
+    box(c, wallsD, x + 1, y + h - 4, w - 2, 3)
+    if (b.kind === 'house' || b.kind === 'store' || b.kind === 'inn') {
+      // Timber frame.
+      box(c, '#7a5030', x + 1, y + h - wallH, w - 2, 2)
+      for (let i = 0; i <= b.w; i++) box(c, '#7a5030', x + Math.min(w - 3, i * 16), y + h - wallH, 2, wallH - 2)
+    }
+    if (b.kind === 'shrine' || b.kind === 'temple') {
+      for (let i = 0; i < b.w; i++) {
+        box(c, shade(walls, 0.12), x + i * 16 + 3, y + h - wallH + 2, 3, wallH - 5)
+        box(c, wallsD, x + i * 16 + 5, y + h - wallH + 2, 1, wallH - 5)
+      }
+    }
+    // Windows, lit at night.
+    const night = isNight(g)
+    for (let i = 0; i < b.w; i++) {
+      const doorHere = tileAt(g, b.x + i, b.y + b.h - 1) === 'D'
+      if (doorHere) continue
+      if (i % 2 === 0 && b.kind !== 'shrine') {
+        const wx = x + i * 16 + 4
+        const wy = y + h - wallH + 7
+        box(c, OUT, wx, wy, 9, 8)
+        box(c, night ? '#ffd87a' : '#7ab8e8', wx + 1, wy + 1, 7, 6)
+        box(c, night ? '#ffe8a8' : '#b8e0ff', wx + 1, wy + 1, 3, 2)
+        box(c, OUT, wx + 4, wy + 1, 1, 6)
+        box(c, '#7a5030', wx - 1, wy + 8, 11, 2)
+      }
+    }
+    // Door.
+    for (let i = 0; i < b.w; i++) {
+      if (tileAt(g, b.x + i, b.y + b.h - 1) !== 'D') continue
+      const dx = x + i * 16 + 2
+      const dy = y + h - 19
+      if (b.kind === 'shrine') {
+        box(c, OUT, dx - 1, dy - 2, 14, 21)
+        box(c, '#140c10', dx, dy - 1, 12, 20)
+        box(c, '#e0a040', dx + 5, dy - 6, 2, 3)
+      } else {
+        box(c, OUT, dx, dy, 12, 19)
+        box(c, b.kind === 'temple' ? '#2a8ab8' : '#8a5430', dx + 1, dy + 1, 10, 18)
+        box(c, shade(b.kind === 'temple' ? '#2a8ab8' : '#8a5430', 0.2), dx + 2, dy + 2, 3, 15)
+        box(c, '#f0c040', dx + 8, dy + 10, 2, 2)
+      }
+      // A sign over shop doors.
+      if (b.kind === 'store' || b.kind === 'inn' || b.kind === 'forge') {
+        box(c, OUT, dx + 14, dy - 2, 10, 8)
+        box(c, '#e8d8a8', dx + 15, dy - 1, 8, 6)
+        box(c, b.kind === 'inn' ? '#3a6ab0' : b.kind === 'forge' ? '#5a5a6a' : '#3a9a4a', dx + 17, dy + 1, 4, 2)
+      }
+    }
+  }
+  // Roof: a band per row of tiles, eaves over the walls.
+  const roof = b.roof
+  const roofL = shade(roof, 0.2)
+  const roofD = shade(roof, -0.3)
+  box(c, OUT, x - 3, roofTop - 1, w + 6, roofH + 2)
+  if (b.kind === 'temple') {
+    box(c, roof, x - 2, roofTop, w + 4, roofH)
+    for (let r = 0; r < roofH; r += 3) box(c, shade(roof, -0.08), x - 2, roofTop + r, w + 4, 1)
+    box(c, OUT, x + w / 2 - 9, roofTop - 12, 18, 13)
+    box(c, '#2ab4d8', x + w / 2 - 8, roofTop - 11, 16, 12)
+    box(c, '#8ae8ff', x + w / 2 - 6, roofTop - 10, 5, 4)
+    box(c, '#f0c040', x + w / 2 - 1, roofTop - 16, 2, 5)
+  } else {
+    for (let r = 0; r < roofH; r++) {
+      const color = r < 2 ? roofL : r % 4 === 3 ? roofD : roof
+      box(c, color, x - 2, roofTop + r, w + 4, 1)
+    }
+    // Shingles.
+    c.fillStyle = roofD
+    for (let r = 3; r < roofH; r += 4) for (let k = (r / 4) % 2 ? 0 : 4; k < w + 4; k += 8) c.fillRect(x - 2 + k, roofTop + r - 3, 1, 3)
+    box(c, roofD, x - 2, roofTop + roofH - 2, w + 4, 2)
+    box(c, shade(roof, -0.15), x + w / 2 - 1, roofTop, 2, roofH - 2)
+  }
+  if (b.kind === 'forge' || b.kind === 'house') {
+    const cx = x + w - 14
+    box(c, OUT, cx - 1, roofTop - 9, 8, 12)
+    box(c, '#8a6a5a', cx, roofTop - 8, 6, 10)
+    box(c, '#aa8a7a', cx, roofTop - 8, 6, 2)
+    void t
+  }
+  if (b.kind === 'shrine') {
+    box(c, OUT, x + w / 2 - 5, roofTop - 7, 10, 9)
+    box(c, '#e0a040', x + w / 2 - 4, roofTop - 6, 8, 7)
+    box(c, '#ffd27a', x + w / 2 - 4, roofTop - 6, 3, 2)
+  }
+}
+
+// ── Putting it together ────────────────────────────────────────────────────
+
+const TALL = new Set(['T', 't', 'P', 'Q', 'L', '*', 'B', 'Y', 'U', 'u', 'f'])
+
+function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: number, tx: number, ty: number, t: number, stat: boolean) {
+  const theme = map.theme
+  const p = PALETTES[theme]
+  const outdoor = theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world'
+  switch (char) {
+    case '.': return outdoor ? grass(c, p, x, y, tx, ty) : floor(c, p, x, y, tx, ty, theme)
+    case ',': return outdoor ? flowers(c, p, x, y, tx, ty) : floor(c, p, x, y, tx, ty, theme, true)
+    case ':': return path(c, p, g, x, y, tx, ty, theme)
+    case '_': return sand(c, p, x, y, tx, ty)
+    case 'h': return floor(c, p, x, y, tx, ty, 'interior')
+    case 'r':
+      box(c, '#a83a3a', x, y, 16, 16)
+      box(c, '#c85a4a', x + 1, y + 1, 14, 14)
+      if ((tx + ty) % 2 === 0) box(c, '#f0c040', x + 6, y + 6, 4, 4)
+      return
+    case 'o': return floor(c, p, x, y, tx, ty, theme)
+    case 'O': return floor(c, p, x, y, tx, ty, theme, true)
+    case 'X': floor(c, p, x, y, tx, ty, theme); return plate(c, x, y)
+    case 'i': return ice(c, x, y)
+    case 'S': {
+      floor(c, p, x, y, tx, ty, theme)
+      for (let i = 0; i < 4; i++) box(c, shade(p.floorD, -0.1 - i * 0.12), x, y + i * 4, 16, 3), box(c, p.floorL, x, y + i * 4, 16, 1)
+      return
+    }
+    case 'D': return floor(c, p, x, y, tx, ty, theme)
+    case 'C': {
+      wall(c, p, g, x, y, tx, ty, theme, '#')
+      box(c, OUT, x + 1, y + 1, 14, 15)
+      box(c, '#0a0608', x + 2, y + 2, 12, 14)
+      return
+    }
+    case 'n': return worldForest(c, p, x, y, tx, ty)
+    case '^': return mountain(c, x, y, tx, ty, ty < 3)
+    case '=':
+      if (theme === 'world' || theme === 'town' || theme === 'village') {
+        if (stat) water(c, p, g, x, y, tx, ty, 0, false, false)
+        box(c, '#7a5030', x, y, 16, 16)
+        for (let i = 0; i < 4; i++) box(c, '#a8743a', x + 1, y + i * 4, 14, 3)
+        box(c, '#5a3a20', x, y, 1, 16)
+        box(c, '#5a3a20', x + 15, y, 1, 16)
+      }
+      return
+    case '~': return water(c, p, g, x, y, tx, ty, t, false, false)
+    case 'q': return water(c, p, g, x, y, tx, ty, t, true, false)
+    case '%': return water(c, p, g, x, y, tx, ty, t, false, true)
+    case 'W': case 'H': return wall(c, p, g, x, y, tx, ty, theme, char)
+    case '#': return wall(c, p, g, x, y, tx, ty, theme === 'world' ? 'village' : theme, char)
+    case 'Z': return under(c, p, g, x, y, tx, ty, theme)
+    case 'T': under(c, p, g, x, y, tx, ty, theme); return tree(c, p, x, y, tx, ty)
+    case 't': under(c, p, g, x, y, tx, ty, theme); return pine(c, p, x, y)
+    case 'P': under(c, p, g, x, y, tx, ty, theme); return pillar(c, x, y, theme, false)
+    case 'Q': under(c, p, g, x, y, tx, ty, theme); plate(c, x, y); return pillar(c, x, y, theme, true)
+    case 'w': under(c, p, g, x, y, tx, ty, theme); return bramble(c, p, x, y, tx, ty, theme)
+    case 'l': under(c, p, g, x, y, tx, ty, theme); return leaves(c, x, y, theme)
+    case 'u': under(c, p, g, x, y, tx, ty, theme); return brazier(c, x, y, false, t)
+    case 'U': under(c, p, g, x, y, tx, ty, theme); return brazier(c, x, y, true, t)
+    case 'f': under(c, p, g, x, y, tx, ty, theme); return pinwheel(c, x, y, pinwheelSpun(g, tx, ty), t)
+    case 'G': under(c, p, g, x, y, tx, ty, theme); return gate(c, p, x, y, gateOpen(g, tx, ty))
+    case 'Y': under(c, p, g, x, y, tx, ty, theme); return wellstone(c, x, y, t)
+    case 'E': return theWell(c, p, g, x, y, tx, ty, t, theme)
+    default:
+      under(c, p, g, x, y, tx, ty, theme)
+      return furniture(c, p, char, x, y, tx, ty)
+  }
+}
+
+/** Tiles that move: drawn every frame over the still layer. */
+const MOVING = new Set(['~', 'q', '%', 'U', 'f', 'Y', 'E'])
+
+type Layer = { key: string; ground: HTMLCanvasElement; over: HTMLCanvasElement }
+let layer: Layer | undefined
+
+function layerKey(g: Game) {
+  return `${g.map.id}|${JSON.stringify(g.save.changes[g.map.id] ?? {})}|${Object.keys(g.save.flags).length}|${g.save.opened.length}`
+}
+
+/** The still parts of the place, drawn once: the ground, and what stands tall over walkers behind it. */
+function buildLayer(g: Game): Layer {
+  const map = g.map
+  const w = map.tiles[0]!.length * TILE
+  const h = map.tiles.length * TILE
+  const ground = document.createElement('canvas')
+  ground.width = w
+  ground.height = h + TILE
+  const over = document.createElement('canvas')
+  over.width = w
+  over.height = h + TILE
+  const c = ground.getContext('2d')!
+  const o = over.getContext('2d')!
+  for (let ty = 0; ty < map.tiles.length; ty++) {
+    for (let tx = 0; tx < map.tiles[ty]!.length; tx++) {
+      const char = tileAt(g, tx, ty)
+      if (char === '=' && map.theme !== 'interior') water(c, PALETTES[map.theme], g, tx * TILE, ty * TILE, tx, ty, 0, false, false)
+      drawTile(c, g, map, char, tx * TILE, ty * TILE, tx, ty, 0, true)
+      if (TALL.has(char)) {
+        // What rises above its own tile is drawn again over the walkers.
+        o.save()
+        o.beginPath()
+        o.rect(tx * TILE - 4, ty * TILE - 16, TILE + 8, 16)
+        o.clip()
+        drawTile(o, g, map, char, tx * TILE, ty * TILE, tx, ty, 0, true)
+        o.restore()
+      }
+    }
+  }
+  for (const b of map.buildings ?? []) {
+    building(c, g, b, 0, 0, 0, 'all')
+    o.save()
+    o.beginPath()
+    o.rect(b.x * TILE - 4, b.y * TILE - 24, b.w * TILE + 8, 24 + (b.h - 2) * TILE - 6)
+    o.clip()
+    building(o, g, b, 0, 0, 0, 'roof')
+    o.restore()
+  }
+  for (const chestDef of map.chests) {
+    if (!chestShown(g, chestDef)) continue
+    chest(c, chestDef.x * TILE, chestDef.y * TILE, g.save.opened.includes(chestDef.id), !!chestDef.wisp)
+  }
+  if (map.theme === 'world') for (const place of PLACES) placeIcon(c, place.kind, place.x * TILE, place.y * TILE, 0)
+  return { key: layerKey(g), ground, over }
+}
+
+export function camera(g: Game) {
+  const w = g.map.tiles[0]!.length * TILE
+  const h = g.map.tiles.length * TILE
+  const cx = w <= VIEW_W ? (w - VIEW_W) / 2 : Math.max(0, Math.min(w - VIEW_W, g.hero.x - VIEW_W / 2))
+  const cy = h <= VIEW_H ? (h - VIEW_H) / 2 : Math.max(0, Math.min(h - VIEW_H, g.hero.y - VIEW_H / 2 - 8))
+  return { x: Math.round(cx), y: Math.round(cy) }
+}
+
+export function drawField(c: Ctx, g: Game, t: number) {
+  const key = layerKey(g)
+  if (!layer || layer.key !== key) layer = buildLayer(g)
+  const cam = camera(g)
+  const shake = g.shake > 0 ? Math.round(Math.sin(t * 60) * 3 * Math.min(1, g.shake * 3)) : 0
+  const ox = -cam.x + shake
+  const oy = -cam.y
+  box(c, '#000', 0, 0, VIEW_W, VIEW_H)
+  c.drawImage(layer.ground, ox, oy)
+
+  // Moving tiles in view.
+  const map = g.map
+  const x0 = Math.max(0, Math.floor(cam.x / TILE) - 1)
+  const y0 = Math.max(0, Math.floor(cam.y / TILE) - 1)
+  const x1 = Math.min(map.tiles[0]!.length - 1, x0 + VIEW_W / TILE + 2)
+  const y1 = Math.min(map.tiles.length - 1, y0 + VIEW_H / TILE + 2)
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const char = tileAt(g, tx, ty)
+    if (MOVING.has(char)) drawTile(c, g, map, char, tx * TILE + ox, ty * TILE + oy, tx, ty, t, false)
+  }
+  for (const b of map.buildings ?? []) if (b.kind === 'forge' || (b.kind === 'house' && isNight(g))) {
+    // Smoke, over the still roof.
+    const cx = b.x * TILE + b.w * TILE - 14 + ox
+    const top = b.y * TILE - 6 + oy
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.5 + i / 3) % 1
+      c.globalAlpha = (1 - k) * 0.6
+      box(c, '#a8a8b4', cx + 1 + Math.sin(k * 5 + i) * 3, top - 10 - k * 18, 4 + k * 3, 3 + k * 2)
+    }
+    c.globalAlpha = 1
+  }
+  if (map.theme === 'world') for (const place of PLACES) if (place.kind === 'volcano' || place.kind === 'crown') placeIcon(c, place.kind, place.x * TILE + ox, place.y * TILE + oy, t)
+
+  // Walkers, back to front.
+  const walkers: { y: number; draw: () => void }[] = []
+  for (const actor of g.actors) if (!actor.hidden) walkers.push({ y: actor.y, draw: () => drawActor(c, actor, ox, oy, t) })
+  for (const f of followers(g)) walkers.push({ y: f.y, draw: () => drawWalker(c, f.look, f.x + ox, f.y + oy, f.dir, f.walk, t, false) })
+  walkers.push({ y: g.hero.y, draw: () => drawActor(c, g.hero, ox, oy, t) })
+  walkers.sort((a, b) => a.y - b.y)
+  for (const w of walkers) w.draw()
+
+  c.drawImage(layer.over, ox, oy)
+
+  for (const effect of g.effects) drawEffect(c, effect, ox, oy)
+  for (const actor of [g.hero, ...g.actors]) if (actor.bubble) drawBubble(c, actor.bubble.text, actor.x + ox, actor.y + oy - 28)
+
+  drawLight(c, g, ox, oy, t)
+  drawWeather(c, g, t, cam)
+
+  if (g.flash > 0) {
+    c.globalAlpha = Math.min(1, g.flash)
+    box(c, '#ffffff', 0, 0, VIEW_W, VIEW_H)
+    c.globalAlpha = 1
+  }
+  if (g.dark > 0) {
+    if (g.fade?.kind === 'battle') {
+      // Into battle: the screen breaks into shards that flash white.
+      const k = g.dark
+      c.fillStyle = '#ffffff'
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + k * 2
+        c.globalAlpha = k
+        c.beginPath()
+        c.moveTo(VIEW_W / 2, VIEW_H / 2)
+        c.arc(VIEW_W / 2, VIEW_H / 2, 400 * k, a, a + (Math.PI / 12) * k * 1.6)
+        c.fill()
+      }
+      c.globalAlpha = 1
+    } else {
+      c.globalAlpha = g.dark
+      box(c, '#000', 0, 0, VIEW_W, VIEW_H)
+      c.globalAlpha = 1
+    }
+  }
+}
+
+function drawActor(c: Ctx, actor: Actor, ox: number, oy: number, t: number) {
+  if (actor.look === 'thornmaw' || actor.look === 'warden') {
+    const sprite = personSprite(actor.look, 'down', Math.floor(t * 2) % 2)
+    box(c, '#00000044', actor.x + ox - sprite.width / 2 + 4, actor.y + oy + 2, sprite.width - 8, 4)
+    c.drawImage(sprite, Math.round(actor.x + ox - sprite.width / 2), Math.round(actor.y + oy + 6 - sprite.height))
+    return
+  }
+  drawWalker(c, actor.look, actor.x + ox, actor.y + oy, actor.dir, actor.walk, t, !!actor.float)
+}
+
+function drawWalker(c: Ctx, look: Actor['look'], x: number, y: number, dir: Actor['dir'], walk: number, t: number, float: boolean) {
+  const frame = walk > 0 ? Math.floor(walk / 5) % 4 : 0
+  const sprite = personSprite(look, dir, float ? Math.floor(t * 4) % 2 : frame)
+  const lift = float ? Math.round(Math.sin(t * 3) * 2) + 4 : 0
+  c.fillStyle = '#00000044'
+  c.beginPath()
+  c.ellipse(Math.round(x), Math.round(y + 5), float ? 4 : 6, 2, 0, 0, Math.PI * 2)
+  c.fill()
+  if (float) {
+    c.globalCompositeOperation = 'lighter'
+    c.globalAlpha = 0.35 + Math.sin(t * 4) * 0.15
+    c.fillStyle = look === 'wispFlame' ? '#ff5a3c' : look === 'wispGale' ? '#b48cff' : look === 'wispTide' ? '#4cc8ff' : '#e0a040'
+    c.beginPath()
+    c.arc(Math.round(x), Math.round(y - 6 - lift), 10, 0, Math.PI * 2)
+    c.fill()
+    c.globalAlpha = 1
+    c.globalCompositeOperation = 'source-over'
+  }
+  c.drawImage(sprite, Math.round(x - sprite.width / 2), Math.round(y + 6 - sprite.height - lift))
+}
+
+function drawBubble(c: Ctx, text: string, x: number, y: number) {
+  const w = text.length * 4 + 6
+  box(c, OUT, x - w / 2 - 1, y - 1, w + 2, 11)
+  box(c, '#ffffff', x - w / 2, y, w, 9)
+  box(c, '#ffffff', x - 1, y + 9, 3, 2)
+  c.fillStyle = OUT
+  c.font = 'bold 8px monospace'
+  c.textAlign = 'center'
+  c.textBaseline = 'top'
+  c.fillText(text, Math.round(x) + 0.5, y + 1)
+  c.textAlign = 'left'
+}
+
+const ART_COLORS: Record<string, string> = { shift: '#e0a040', kindle: '#ff6a2a', gust: '#c8b0ff', chill: '#8ae8ff', listen: '#ffffff' }
+
+function drawEffect(c: Ctx, e: Game['effects'][number], ox: number, oy: number) {
+  const k = e.t / e.life
+  const x = e.x + ox
+  const y = e.y + oy
+  c.globalCompositeOperation = 'lighter'
+  switch (e.kind) {
+    case 'shift':
+    case 'kindle':
+    case 'gust':
+    case 'chill':
+    case 'listen': {
+      // A glowing hand and a ring of the art's colour pushed forward.
+      const color = ART_COLORS[e.kind]!
+      const v = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[e.dir]
+      c.globalAlpha = 1 - k
+      c.fillStyle = color
+      c.beginPath()
+      c.arc(x + v[0]! * 8, y - 8 + v[1]! * 8, 5 + Math.sin(k * 20) * 2, 0, Math.PI * 2)
+      c.fill()
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + k * 6
+        const r = 6 + k * 20
+        box(c, color, x + v[0]! * (8 + k * 30) + Math.cos(a) * r * 0.5, y - 8 + v[1]! * (8 + k * 30) + Math.sin(a) * r * 0.5, 2, 2)
+      }
+      break
+    }
+    case 'sparkle':
+    case 'wispJoin':
+    case 'heal':
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2
+        const r = 4 + k * 16
+        c.globalAlpha = 1 - k
+        box(c, e.color ?? (e.kind === 'heal' ? '#7ae8ff' : '#fff4a0'), x + Math.cos(a + k * 3) * r, y + Math.sin(a + k * 3) * r - k * 10, 2, 2)
+      }
+      break
+    case 'burst':
+      c.globalAlpha = 1 - k
+      c.fillStyle = e.color ?? '#ffb03a'
+      c.beginPath()
+      c.arc(x, y, 3 + k * 16, 0, Math.PI * 2)
+      c.fill()
+      break
+    case 'smoke':
+      c.globalCompositeOperation = 'source-over'
+      for (let i = 0; i < 6; i++) {
+        c.globalAlpha = (1 - k) * 0.7
+        box(c, i % 2 ? (e.color ?? '#a8a8a8') : '#d8d8d8', x - 6 + i * 2 + Math.sin(i + k * 4) * 4, y - k * 14 - i, 4, 4)
+      }
+      break
+    case 'glint':
+      c.globalAlpha = 1 - k
+      box(c, e.color ?? '#ffffff', x - 4, y, 8, 1)
+      box(c, e.color ?? '#ffffff', x, y - 4, 1, 8)
+      break
+  }
+  c.globalAlpha = 1
+  c.globalCompositeOperation = 'source-over'
+}
+
+// ── Light and weather ──────────────────────────────────────────────────────
+
+const lightCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : undefined
+
+function drawLight(c: Ctx, g: Game, ox: number, oy: number, t: number) {
+  const theme = g.map.theme
+  const night = isNight(g)
+  const darkness: Partial<Record<Theme, string>> = { cellar: 'rgba(10,8,20,0.62)', grotto: 'rgba(0,16,40,0.45)', volcano: 'rgba(30,6,0,0.4)', crown: 'rgba(16,6,36,0.5)', forest: 'rgba(0,20,10,0.18)' }
+  const shadow = night ? (theme === 'interior' ? 'rgba(10,14,40,0.45)' : 'rgba(8,12,44,0.66)') : darkness[theme]
+  if (!shadow || !lightCanvas) return
+  lightCanvas.width = VIEW_W
+  lightCanvas.height = VIEW_H
+  const l = lightCanvas.getContext('2d')!
+  l.fillStyle = shadow
+  l.fillRect(0, 0, VIEW_W, VIEW_H)
+  l.globalCompositeOperation = 'destination-out'
+  const glows: { x: number; y: number; r: number; color: string }[] = []
+  const hole = (x: number, y: number, r: number) => {
+    const grad = l.createRadialGradient(x, y, 0, x, y, r)
+    grad.addColorStop(0, 'rgba(0,0,0,1)')
+    grad.addColorStop(1, 'rgba(0,0,0,0)')
+    l.fillStyle = grad
+    l.beginPath()
+    l.arc(x, y, r, 0, Math.PI * 2)
+    l.fill()
+  }
+  const flicker = 1 + Math.sin(t * 9) * 0.04
+  hole(g.hero.x + ox, g.hero.y + oy - 8, (theme === 'forest' ? 70 : 54) * flicker)
+  const map = g.map
+  for (let ty = 0; ty < map.tiles.length; ty++) for (let tx = 0; tx < map.tiles[ty]!.length; tx++) {
+    const ch = tileAt(g, tx, ty)
+    const x = tx * TILE + 8 + ox
+    const y = ty * TILE + 8 + oy
+    if (x < -60 || y < -60 || x > VIEW_W + 60 || y > VIEW_H + 60) continue
+    if (ch === 'L') hole(x, y - 10, 40 * flicker), glows.push({ x, y: y - 10, r: 22, color: '#ffd87a' })
+    else if (ch === 'U') hole(x, y - 4, 46 * flicker), glows.push({ x, y: y - 4, r: 20, color: '#ff8a2a' })
+    else if (ch === 'Y') hole(x, y - 4, 36), glows.push({ x, y: y - 4, r: 16, color: '#7ae8ff' })
+    else if (ch === 'E') hole(x, y, 34), glows.push({ x, y, r: 14, color: theme === 'volcano' ? '#ff6a2a' : theme === 'grotto' ? '#4cc8ff' : theme === 'crown' ? '#c8a8ff' : '#e0a040' })
+    else if (ch === '%' && (tx + ty) % 2 === 0) hole(x, y, 26), glows.push({ x, y, r: 12, color: '#ff4a0a' })
+    else if (ch === '*') hole(x, y, 24), glows.push({ x, y, r: 10, color: '#6ae8ff' })
+  }
+  if (night) for (const b of map.buildings ?? []) for (let i = 0; i < b.w; i += 2) {
+    const x = b.x * TILE + i * 16 + 8 + ox
+    const y = (b.y + b.h) * TILE - 14 + oy
+    hole(x, y, 22)
+  }
+  for (const actor of g.actors) if (actor.float) hole(actor.x + ox, actor.y + oy - 8, 26)
+  l.globalCompositeOperation = 'source-over'
+  c.drawImage(lightCanvas, 0, 0)
+  c.globalCompositeOperation = 'lighter'
+  for (const glow of glows) {
+    const grad = c.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, glow.r)
+    grad.addColorStop(0, `${glow.color}55`)
+    grad.addColorStop(1, `${glow.color}00`)
+    c.fillStyle = grad
+    c.beginPath()
+    c.arc(glow.x, glow.y, glow.r, 0, Math.PI * 2)
+    c.fill()
+  }
+  c.globalCompositeOperation = 'source-over'
+}
+
+function drawWeather(c: Ctx, g: Game, t: number, cam: { x: number; y: number }) {
+  const theme = g.map.theme
+  if (isNight(g) && theme === 'village') {
+    // The storm: rain and the odd flash of lightning.
+    c.fillStyle = '#a8c0ff88'
+    for (let i = 0; i < 70; i++) {
+      const x = (hash(i) * VIEW_W + t * 60 + cam.x * 0.2) % VIEW_W
+      const y = (hash(i + 99) * VIEW_H + t * 380) % VIEW_H
+      c.fillRect(Math.round(x), Math.round(y), 1, 5)
+    }
+    const bolt = Math.sin(t * 0.7) > 0.995 || Math.sin(t * 1.3 + 2) > 0.997
+    if (bolt) {
+      c.globalAlpha = 0.35
+      box(c, '#e8f0ff', 0, 0, VIEW_W, VIEW_H)
+      c.globalAlpha = 1
+    }
+  }
+  if (theme === 'forest') {
+    // Shafts of light and drifting motes.
+    c.globalCompositeOperation = 'lighter'
+    for (let i = 0; i < 4; i++) {
+      const x = ((i * 97 - cam.x * 0.5) % (VIEW_W + 80) + VIEW_W + 80) % (VIEW_W + 80) - 40
+      c.globalAlpha = 0.06 + Math.sin(t * 0.5 + i) * 0.02
+      c.fillStyle = '#fff8c0'
+      c.beginPath()
+      c.moveTo(x, 0)
+      c.lineTo(x + 24, 0)
+      c.lineTo(x + 84, VIEW_H)
+      c.lineTo(x + 50, VIEW_H)
+      c.fill()
+    }
+    c.globalAlpha = 1
+    for (let i = 0; i < 14; i++) {
+      const x = (hash(i * 3) * VIEW_W + Math.sin(t * 0.7 + i) * 20 - cam.x * 0.3 + VIEW_W * 4) % VIEW_W
+      const y = (hash(i * 7) * VIEW_H + Math.cos(t * 0.5 + i) * 12 + VIEW_H) % VIEW_H
+      c.globalAlpha = 0.5 + Math.sin(t * 3 + i) * 0.5
+      box(c, '#f8ff9a', x, y, 1, 1)
+    }
+    c.globalAlpha = 1
+    c.globalCompositeOperation = 'source-over'
+  }
+  if (theme === 'volcano') {
+    c.globalCompositeOperation = 'lighter'
+    for (let i = 0; i < 24; i++) {
+      const x = (hash(i * 5) * VIEW_W + Math.sin(t + i) * 10) % VIEW_W
+      const y = VIEW_H - ((hash(i * 11) * VIEW_H + t * 30) % VIEW_H)
+      c.globalAlpha = 0.6
+      box(c, i % 3 ? '#ff8a2a' : '#ffd23a', x, y, 1, 1)
+    }
+    c.globalAlpha = 1
+    c.globalCompositeOperation = 'source-over'
+  }
+  if (theme === 'grotto') {
+    for (let i = 0; i < 10; i++) {
+      const x = hash(i * 13) * VIEW_W
+      const y = (hash(i * 17) * VIEW_H + t * 50) % VIEW_H
+      c.globalAlpha = 0.5
+      box(c, '#a8e8ff', x, y, 1, 2)
+    }
+    c.globalAlpha = 1
+  }
+  if (theme === 'crown') {
+    c.globalCompositeOperation = 'lighter'
+    for (let i = 0; i < 18; i++) {
+      const x = (hash(i * 5) * VIEW_W + Math.sin(t * 0.4 + i) * 16 + VIEW_W) % VIEW_W
+      const y = VIEW_H - ((hash(i * 9) * VIEW_H + t * 12) % VIEW_H)
+      c.globalAlpha = 0.4 + Math.sin(t * 2 + i) * 0.3
+      box(c, ['#e0a040', '#ff5a3c', '#b48cff', '#4cc8ff'][i % 4]!, x, y, 1, 1)
+    }
+    c.globalAlpha = 1
+    c.globalCompositeOperation = 'source-over'
+  }
+  if (theme === 'town' || theme === 'world') {
+    // Clouds' shadows drift over the land.
+    c.globalAlpha = 0.08
+    for (let i = 0; i < 3; i++) {
+      const x = ((t * 8 + i * 140 - cam.x * 0.6) % (VIEW_W + 160) + VIEW_W + 160) % (VIEW_W + 160) - 80
+      const y = ((i * 70 - cam.y * 0.6) % VIEW_H + VIEW_H) % VIEW_H
+      c.fillStyle = '#000'
+      c.beginPath()
+      c.ellipse(x, y, 50, 20, 0, 0, Math.PI * 2)
+      c.fill()
+    }
+    c.globalAlpha = 1
+  }
+}
+
+/** A foe as it stands in the field (the bosses waiting). */
+export function fieldFoe(id: keyof typeof FOES) {
+  const foe = FOES[id]
+  return foeSprite(foe.look, foe.colors, 0, 0.5)
+}

@@ -5253,6 +5253,601 @@
     "again": "REBOOTING… The journey goes on from the last entrance.",
     "noBlade": "Something hisses down there in the dark. Better not without a weapon — Sudo is waiting in the booth."
   },
+  "wells": {
+    "name": "Wellsong",
+    "description": "A role-playing journey in the old handheld style. Four Wells sing beneath the world, sealed for three hundred years. On the night of a storm, the seal of the Stone Well is stolen from under the village of Hollin, and Rowan, the keeper's apprentice, hears the Well answer him. Field arts for puzzles, turn-based battles, wisps to let loose and summons.",
+    "keys": "Arrows/WASD walk · Space/Z talk & choose · X field art & back · C next art · Enter menu",
+    "result": "The Wells sing again · {time} · Rowan reached level {level}",
+    "thinking": "thinking",
+    "theEnd": "THE END",
+    "thanks": "Thank you for playing Wellsong.",
+    "touch": {
+      "talk": "Talk, open, choose",
+      "art": "Field art, back",
+      "next": "Next field art",
+      "menu": "Menu"
+    },
+    "guide": {
+      "goal": "Follow the Unsealers who stole the seal of the Stone Well, find the truth about the four Wells, and stop the one who means to drink them.",
+      "how": "Walk with the arrows, talk and open chests with A. Each hero brings a field art, used with B and switched with C: Rowan's Shift moves stone pillars from afar (onto plates, or into lava to cool it), Brann's Kindle burns brambles and lights braziers, Kestrel's Gust blows away leaves and turns pinwheels, and her Listen hears what people think; Mira's Chill freezes shallow water into ice to walk on. Foes meet you on the road and in the deep places. In battle, give each hero an order: strike, an art (costs AP), let a wisp loose, or call a summon with wisps already loosed. Wisps rest with the hero of their element and raise their strength while they stay. Wellstones heal the party and mark where you wake after a lost fight. The journey is kept on this device as you go.",
+      "easy": "Foes have less health and strike more softly, meet you less often, and give more experience.",
+      "medium": "The journey as it is meant.",
+      "hard": "Foes are tougher and stronger, meet you more often, and give a little less experience."
+    },
+    "places": {
+      "hollin": "Hollin",
+      "sanctum": "The Stone Sanctum",
+      "world": "Aranth",
+      "wood": "The Whisperwood",
+      "saltmere": "Saltmere",
+      "grotto": "The Tide Grotto",
+      "cindral": "Cindral, the Ember Peak",
+      "crown": "The Crown"
+    },
+    "names": {
+      "rowan": "Rowan",
+      "brann": "Brann",
+      "kestrel": "Kestrel",
+      "mira": "Mira",
+      "tamsin": "Tamsin",
+      "nell": "Nell",
+      "hald": "Hald",
+      "edda": "Edda",
+      "pip": "Pip",
+      "man": "Villager",
+      "woman": "Villager",
+      "elder": "Hermit",
+      "grunt": "Unsealer",
+      "saffra": "Saffra",
+      "corvin": "Corvin",
+      "ilvane": "Ilvane",
+      "oren": "Oren",
+      "sailor": "Sailor",
+      "merchant": "Merchant",
+      "priest": "Acolyte",
+      "girl": "Girl",
+      "fisher": "Fisher",
+      "cat": "Cat",
+      "dog": "Dog",
+      "wispStone": "Stone wisp",
+      "wispFlame": "Flame wisp",
+      "wispGale": "Gale wisp",
+      "wispTide": "Tide wisp",
+      "thornmaw": "Thornmaw",
+      "warden": "Cinder Warden"
+    },
+    "goal": {
+      "brann": "Something is wrong at the shrine. Find Brann.",
+      "sanctum": "Go down into the Stone Sanctum under the shrine.",
+      "escape": "Shift the pillars onto the plates and climb the old stair out.",
+      "wood": "Follow the Unsealers east into the Whisperwood.",
+      "saltmere": "Go south through the wood to Saltmere by the sea.",
+      "grotto": "Stop Corvin in the Tide Grotto, past Saltmere's harbour.",
+      "cindral": "Cross the ford east of the river with Chill and climb Cindral, the Ember Peak.",
+      "crown": "Through the Ember Gate on the Ashen Road, to the Crown.",
+      "done": "The Wells are singing."
+    },
+    "fieldArts": {
+      "shift": "Shift",
+      "kindle": "Kindle",
+      "gust": "Gust",
+      "chill": "Chill",
+      "listen": "Listen"
+    },
+    "locked": "The door is locked. No one answers.",
+    "wellHums": "The Well hums, low and deep, like a song heard through a wall.",
+    "shelf0": "Old almanacs. Planting days, rain days, a recipe for plum jam.",
+    "shelf1": "\"On the Four Wells,\" says the spine. The pages are mostly blank.",
+    "shelf2": "Ledgers, letters, and a dried flower pressed between them.",
+    "gateShut": "A gate of old iron. Something elsewhere must open it.",
+    "pillarHint": "A carved stone pillar. Use Shift (B) facing it to move it away from you.",
+    "pillarHeavy": "A carved stone pillar. Far too heavy to push by hand.",
+    "brambleHint": "Thick brambles. Brann's Kindle (B) would burn them away.",
+    "brambleBlock": "Thick, thorny brambles block the way.",
+    "leavesHint": "A heap of leaves. Kestrel's Gust (B) would blow it away.",
+    "leavesBlock": "A great heap of leaves. Nothing but a strong wind would move it.",
+    "waterHint": "Shallow water. Mira's Chill (B) would freeze it to walk on.",
+    "waterBlock": "The water is too wide to cross here.",
+    "pinwheelHint": "A pinwheel on a post, wired into the ground. Gust (B) would turn it.",
+    "pinwheelBlock": "A pinwheel on a post. It needs a wind to turn.",
+    "brazierHint": "A cold brazier. Kindle (B) would light it.",
+    "brazierBlock": "A cold brazier, full of old ash.",
+    "chestEmpty": "Empty.",
+    "foundGold": "Found {gold} coins!",
+    "foundItem": "Found {item} ×{count}!",
+    "wispJoined": "The wisp {wisp} joins you!",
+    "heroJoined": "{hero} joins the party!",
+    "wellstone": "The wellstone glows. Your wounds close, and the Well will remember this place.",
+    "noArts": "Nothing answers yet.",
+    "noThought": "Only a quiet hum. No words.",
+    "wokeAgain": "You wake by the wellstone, sore but alive. Some coins are gone.",
+    "gateOpens": "Something opens",
+    "wispMeet": "A little light hums and spins around you, then settles, as if it had been waiting.",
+    "learnedShift": "Rowan learnt the field art Shift!",
+    "dawnGift": "Received 100 coins and 3 Herbs.",
+    "gateToken": "Received Saffra's token of the Ember Gate.",
+    "saffraAlly": "Saffra will fight beside you.",
+    "lines": {
+      "nell1": "You're back. Both of you. I didn't sleep a wink.",
+      "nell2": "Go on, then. Tamsin's right. But come home, Rowan. Promise me.",
+      "nellHome1": "I packed you bread. Don't argue.",
+      "nellHome2": "Your father heard the Well too, you know. Before you were born. It frightened him.",
+      "edda1": "Three hundred years that seal held. Three hundred! And now they're stealing it like a turnip.",
+      "eddaNight": "Get inside, child! Did you see the lights at the shrine?",
+      "pip1": "Rowan! Is it true you can move rocks with your mind? Do it! Do it to the cat!",
+      "farmer1": "Rain's been thin this year. Thinner every year, my father said.",
+      "cat": "Mrrp.",
+      "dog": "Wuff! It wags its whole back half.",
+      "hermit1": "Few walk the Whisperwood now. The trees listen. They remember who burnt what.",
+      "hermit2": "The red cloaks passed through. They left a gift for anyone who followed. You'll hear it chewing.",
+      "fisher1": "Ten years ago this was the market. Now I fish where I bought my nets.",
+      "fisher2": "The sea's not angry, mind. It's sad. You can feel it.",
+      "sailor1": "No ships out. The tides make no sense anymore.",
+      "saltGirl1": "Mother says the temple girl talks to the water. I tried. It didn't answer.",
+      "saltWoman1": "Strangers? From the north? Then you've seen what we see. It's everywhere, isn't it.",
+      "inn1": "The inn's flooded on the ground floor. Rest at the wellstone in the square, it's free and drier.",
+      "grottoGuard": "The grotto is closed. Only the keeper of the Tide Well may pass. Speak to Mira in the temple.",
+      "acolyte1": "Brother Oren has read every scroll in Saltmere. Twice. He says they're all wrong.",
+      "corvinWaits": "..."
+    },
+    "thoughts": {
+      "nell": "(He's so like his father. Please, Well, give him back to me.)",
+      "tamsin": "(I taught them the seals were sacred. What if I was only afraid?)",
+      "edda": "(If the Well goes quiet, my roses go first. Then the rest of us.)",
+      "pip": "(Rocks! With his MIND!)",
+      "farmer": "(One more dry summer and I'll sell the plough.)",
+      "cat": "(Fish. Warm. Fish. Why is the boy staring.)",
+      "grocer": "(Herbs at ten, I'm practically giving them away. Times are hard.)",
+      "hald": "(My boy's got fire in his hands. Let him use it for something better than burning my forge.)",
+      "hermit": "(The young ones walk where the old ones failed. Good. Let them.)",
+      "fisher": "(I'll stay till the water reaches my door. Then the next door.)",
+      "sailor": "(If the tide went out and stayed out, I'd kiss the mud.)",
+      "saltGirl": "(Maybe the water only answers grown-ups.)",
+      "saltMerchant": "(Northerners with coin. The Wells are kind today.)",
+      "saltWoman": "(They look so young. Who sends children to fix the world?)",
+      "innkeeper": "(Forty years I ran this inn. Now the fish run it.)",
+      "oren": "(The word was never 'seal'. Why did no one read it right?)",
+      "acolyte": "(Mira's too kind. She'll give the sea her own breath if it asks.)",
+      "crownMerchant": "(Even at the end of the world, someone needs potions.)"
+    },
+    "story": {
+      "wake1": "Thunder... no. The ground itself is shaking.",
+      "wake2": "Somewhere below the village, something deep and old is crying out.",
+      "wake3": "Rowan! Rowan, wake up! Come outside, quickly!",
+      "nellNight1": "There are lights at the shrine. Tamsin went down into the Sanctum alone, with that storm on!",
+      "nellNight2": "Find Brann, he was out at the forge. And Rowan — be careful.",
+      "notYet": "In the middle of the night? Not while Tamsin is down at the shrine.",
+      "brann1": "Rowan! I saw them — people in red cloaks, five or six, went straight into the shrine. Tamsin went after them.",
+      "brann2": "I'm coming with you. Don't even start.",
+      "brann3": "And... there's something I never told you. Watch.",
+      "brann4": "It started last winter. I nearly burnt Dad's forge down. I've been practising in the woods.",
+      "brann5": "Roots have grown over the stair down below. My fire can deal with those. Let's go!",
+      "brannKindle": "Brann can use Kindle: face brambles and press B. Press C to switch between field arts.",
+      "seal1": "So the keeper's last apprentice comes running. Too late, boy.",
+      "seal2": "Rowan... run. They have the Stoneheart.",
+      "seal3": "The Wells were never yours to cap, old woman.",
+      "seal4": "Out in the Ashen Waste, children drink sand while you guard a hole in the ground.",
+      "seal5": "Give it back! That's not yours!",
+      "seal6": "Let me, Saffra. They'll need a while to dig themselves out.",
+      "seal7": "The floor splits. And under it, the Well sings — and something inside Rowan sings back.",
+      "seal8": "The stone around him feels near and light, as if he could lift it with a thought.",
+      "seal9": "...He heard it. The Well answered him.",
+      "seal10": "Leave him. We have what we came for. Corvin, the stair.",
+      "seal11": "The way back's gone, little keeper. Enjoy the dark.",
+      "seal12": "You heard her. Nobody leaves.",
+      "seal13": "They took the Stoneheart, the seal of the Stone Well. Hollin has kept it for three hundred years.",
+      "seal14": "There are four Wells beneath Aranth — stone, flame, gale and tide — and each has its seal.",
+      "seal15": "Break all four at once, and the song of the world floods out. That is how the Sea of Vhar boiled away.",
+      "seal16": "And you, Rowan, heard the Well. That's Shift: you can move stone without touching it.",
+      "seal17": "The old stair is east of the hall, behind its gate. Weigh down both plates with the pillars and it opens.",
+      "seal18": "And you? You're hurt.",
+      "seal19": "I'm old, not broken. I'll follow you up. Go.",
+      "dawn1": "Dawn. Strange, how a night like that can end like any other.",
+      "dawn2": "Saffra's people went east, towards the Whisperwood. They mean to gather the seals of all four Wells.",
+      "dawn3": "I can't follow them. You two can. Bring the Stoneheart back if you can — and learn why they want it.",
+      "dawn4": "Take these. It isn't much.",
+      "dawn5": "Rest at the wellstones whenever you're hurt. The Wells still listen there.",
+      "dawn6": "East, then. Into the wood. I've always wanted to see what's past it.",
+      "tamsinAgain1": "East, to the Whisperwood. The Unsealers will have left tracks.",
+      "tamsinAgain2": "And Rowan — the Well chose to answer you. Ask yourself why.",
+      "thorn1": "Hey! You two! Don't just stand there — this thing's been trying to eat me for an hour!",
+      "thorn2": "What IS that?",
+      "thorn3": "The red cloaks left it. A gift for anyone following them. Lucky you!",
+      "thorn4": "Thanks. Truly. I'm Kestrel. I carry letters across the north — or I did, until Skyreach fell.",
+      "thorn5": "A month ago the Unsealers took the Gale seal from the tower at Skyreach. I followed them south to warn someone. Anyone.",
+      "thorn6": "Also: I hear things. Thoughts, I mean. Don't make that face.",
+      "thorn7": "Use Listen on someone, you'll see. And I can call the wind — Gust.",
+      "thorn8": "So where did they go?",
+      "thorn9": "Saltmere, on the coast. The Tide Well lies under it. I heard it in their heads, plain as day.",
+      "thorn10": "The way south is through the old gate. Those pinwheels open it — one by the eastern path, one behind the leaves.",
+      "kestrelArts": "Kestrel can use Gust on leaves and pinwheels, and Listen on people to hear their thoughts.",
+      "mira1": "You've come from the north, haven't you? The water told me. It shivers when strange songs pass.",
+      "mira2": "Saltmere is sinking. Every month the tide climbs another street, and nothing we do holds it back.",
+      "mira3": "The Tide Well isn't breaking. It's failing. And now red cloaks have been seen at the grotto.",
+      "mira4": "That's them. They're already inside. I can hear one of them — big, angry, sad.",
+      "mira5": "Corvin. He came asking about the grotto last week. I sent him away. I should have sent for help.",
+      "mira6": "Then I'm coming with you. I keep the Tide Well, and the grotto knows me.",
+      "mira7": "And I can freeze water to walk on. You'll need that down there.",
+      "miraArts": "Mira can use Chill on shallow water. Her arts also heal: Cure, Purify, and more later.",
+      "orenBefore1": "The grotto lies past the harbour, beyond the cave mouth east of the square.",
+      "orenBefore2": "I am reading the oldest scrolls again. Something in them has been bothering me for years.",
+      "orenAfter": "Tune them, one keeper each, at the Crown. That is what the oldest words say. I am sure of it now.",
+      "echo1": "Listen... the Well is crying. Someone is at the heart of the grotto.",
+      "echo2": "Corvin. His thoughts are like rocks rolling downhill.",
+      "corvin1": "You again, little keeper. And the temple girl.",
+      "corvin2": "Step away from the Well, Corvin.",
+      "corvin3": "Saffra says one more seal and the Waste will drink again. I've seen the children there, girl.",
+      "corvin4": "I'll take my chances with your Well.",
+      "corvin5": "...You're stronger than you look. All of you.",
+      "corvin6": "Keep your seal. It won't matter. The Magister says the Crown needs only three.",
+      "corvin7": "He's gone. The Well is safe... for now. Come — Brother Oren must hear this.",
+      "truth1": "So it's true. I've read the oldest scrolls a hundred times. They never say 'seal'. They say 'tune'.",
+      "truth2": "The Founders didn't cap the Wells to protect the world. They capped them because they could not agree how to sing them.",
+      "truth3": "The Wells are dying under their seals, like fires under a lid. Tamsin guarded a sickness, not a cure.",
+      "truth4": "So the Unsealers are... right?",
+      "truth5": "Half right. Break all four seals at once, and the song floods out. But tune them — one keeper for each Well, at the Crown where their roots meet — and they sing again.",
+      "truth6": "'The Magister.' Corvin said it like a name.",
+      "truth7": "Ilvane. A scholar of the old empire. He came here once, asking about the Crown. I did not like his questions.",
+      "truth8": "Then Cindral is next. The Ember Well, on the peak east of the river.",
+      "truth9": "There's a ford north of here. I can freeze it. Let's go before they reach the Ember seal.",
+      "warden1": "A guardian of cooled stone stirs, roused by the Unsealers' passing. Its eyes glow like coals.",
+      "saffra1": "Keepers. You came all this way to stop me saving people.",
+      "saffra2": "We know about the tuning. Breaking the seals together will drown the world.",
+      "saffra3": "Tuning! A pretty word. Ask the Waste how long it has waited for keepers to agree.",
+      "saffra4": "Corvin, stand back. This one is mine.",
+      "saffra5": "How... I'm the Ember's daughter. It should have answered me.",
+      "ilvane1": "It did answer you, child. It answered all of you. That is why you were useful.",
+      "saffra6": "Magister? You said you'd meet us at the Crown—",
+      "ilvane2": "Plans change. The seals, please. All of them.",
+      "ilvane3": "The Tide seal — it's gone from my hands!",
+      "ilvane4": "Saffra, get down!",
+      "ilvane5": "Four keepers, four songs, one Crown. When the Wells open, someone must drink what pours out. Better a scholar than a flood.",
+      "ilvane6": "Come to the Crown if you like, little keepers. I will want witnesses.",
+      "saffra7": "Corvin...! He's breathing. He took that for me.",
+      "saffra8": "I was a fool. Ilvane told me the tuning was a lie the keepers told to keep the Wells for themselves.",
+      "saffra9": "Take this token. It opens the Ember Gate on the Ashen Road, the only way to the Crown.",
+      "saffra10": "I'll carry Corvin to Saltmere. Then I'll find you. I owe the Waste better than him.",
+      "saffra11": "She means it. Her thoughts are all fire and shame. The Crown, then — south-east, past the gate.",
+      "crown1": "You came. Good.",
+      "crown2": "Corvin is with Mira's priests. He'll live. He asked me to tell you he's sorry. He's never said that to anyone.",
+      "crown3": "Ilvane is at the top, beyond the gate. The seals are already in the stone. I can feel the Ember straining.",
+      "crown4": "So you're with us now?",
+      "crown5": "I'm with the Waste. Today, that's the same thing. My flame will keep you standing.",
+      "final1": "Witnesses! How kind.",
+      "final2": "Listen. The Wells are singing louder already. Can you feel it, Rowan? The whole world, leaning in.",
+      "final3": "His thoughts... there's nothing there. Like a well with no bottom.",
+      "final4": "Three hundred years of keepers. Sealing, guarding, arguing. I will end it. One throat for all four songs.",
+      "final5": "Then choke on it.",
+      "final6": "No... not yet... the Wells are still open—",
+      "final7": "THEN LET THEM POUR THROUGH ME!",
+      "end1": "The hollow thing that had been Ilvane folds in on itself, and is gone.",
+      "end2": "The Wells — they're roaring! Keepers, now!",
+      "end3": "Together. Each of us sings our own.",
+      "end4": "Stone, flame, gale and tide. Four songs, not quite the same, and never quite apart.",
+      "end5": "Far to the east, over the Ashen Waste, a cloud gathers for the first time in three hundred years. And it rains.",
+      "end6": "In Hollin, Tamsin takes the empty seal-stone down from the shrine wall and plants a garden in its place.",
+      "end7": "In Saltmere, the tide goes out, and stays out. The fishers sell their nets back where they bought them.",
+      "end8": "Saffra and Corvin go home to the Waste, carrying seeds. Kestrel carries a new kind of letter north: an invitation to the Crown, every year, for whoever hears the Wells.",
+      "end9": "And Rowan, Brann and Mira walk home the long way round. There is no hurry now. The world is singing."
+    },
+    "items": {
+      "herb": {
+        "name": "Herb",
+        "text": "Restores 50 health to one hero."
+      },
+      "tonic": {
+        "name": "Tonic",
+        "text": "Restores 160 health to one hero."
+      },
+      "elixir": {
+        "name": "Elixir",
+        "text": "Restores all health and aether to one hero."
+      },
+      "ether": {
+        "name": "Ether",
+        "text": "Restores 25 aether (AP) to one hero."
+      },
+      "antidote": {
+        "name": "Antidote",
+        "text": "Cures poison."
+      },
+      "phoenix": {
+        "name": "Ember Feather",
+        "text": "Brings a fallen hero back with half their health."
+      },
+      "smokeBall": {
+        "name": "Smoke Ball",
+        "text": "Escape from any battle but the great ones."
+      }
+    },
+    "gear": {
+      "weapon": {
+        "1": "Iron arms",
+        "2": "Steel arms",
+        "3": "Wellsteel arms",
+        "4": "Crown arms"
+      },
+      "armor": {
+        "1": "Leather garb",
+        "2": "Scale garb",
+        "3": "Wellweave garb",
+        "4": "Crown garb"
+      }
+    },
+    "arts": {
+      "quake": {
+        "name": "Quake",
+        "text": "The ground heaves under every foe. Stone."
+      },
+      "mend": {
+        "name": "Mend",
+        "text": "Heals one hero. Stone."
+      },
+      "stoneskin": {
+        "name": "Stoneskin",
+        "text": "Raises the whole party's defence for a while."
+      },
+      "landslide": {
+        "name": "Landslide",
+        "text": "A wall of rock crashes onto every foe. Stone."
+      },
+      "mendAll": {
+        "name": "Mend All",
+        "text": "Heals the whole party. Stone."
+      },
+      "spire": {
+        "name": "Spire",
+        "text": "A spike of rock bursts up under one foe. Stone."
+      },
+      "worldroot": {
+        "name": "Worldroot",
+        "text": "The roots of the world rise against every foe. Stone."
+      },
+      "flare": {
+        "name": "Flare",
+        "text": "A ball of fire at one foe. Flame."
+      },
+      "rally": {
+        "name": "Rally",
+        "text": "Raises the whole party's attack for a while."
+      },
+      "blaze": {
+        "name": "Blaze",
+        "text": "Fire washes over every foe. Flame."
+      },
+      "cinderGuard": {
+        "name": "Melt",
+        "text": "Burns one foe and softens its defence. Flame."
+      },
+      "pyre": {
+        "name": "Pyre",
+        "text": "A roaring fire under every foe. Flame."
+      },
+      "sunfall": {
+        "name": "Sunfall",
+        "text": "A small sun falls on the battlefield. Flame."
+      },
+      "bolt": {
+        "name": "Bolt",
+        "text": "Lightning at one foe. Gale."
+      },
+      "haste": {
+        "name": "Haste",
+        "text": "Raises the whole party's speed for a while."
+      },
+      "gust": {
+        "name": "Gale",
+        "text": "A whirlwind over every foe; may stun. Gale."
+      },
+      "shock": {
+        "name": "Shock",
+        "text": "A great bolt at one foe; may stun. Gale."
+      },
+      "thunderhead": {
+        "name": "Thunderhead",
+        "text": "A storm breaks over every foe. Gale."
+      },
+      "skyrend": {
+        "name": "Skyrend",
+        "text": "The sky tears open over every foe. Gale."
+      },
+      "frost": {
+        "name": "Frost",
+        "text": "Shards of ice at one foe. Tide."
+      },
+      "cure": {
+        "name": "Cure",
+        "text": "Heals one hero well. Tide."
+      },
+      "purify": {
+        "name": "Purify",
+        "text": "Cures poison and stun, and heals a little."
+      },
+      "tideheal": {
+        "name": "Tideheal",
+        "text": "Heals the whole party. Tide."
+      },
+      "glacier": {
+        "name": "Glacier",
+        "text": "Ice falls on every foe. Tide."
+      },
+      "revive": {
+        "name": "Revive",
+        "text": "Brings a fallen hero back with half their health."
+      },
+      "deluge": {
+        "name": "Deluge",
+        "text": "A wave sweeps over every foe. Tide."
+      }
+    },
+    "wisps": {
+      "pebble": {
+        "name": "Pebble",
+        "text": "Stone. Rests: health and defence up. Loosed: a hard blow that cracks a foe's defence."
+      },
+      "moss": {
+        "name": "Moss",
+        "text": "Stone. Rests: health and aether up. Loosed: heals the whole party."
+      },
+      "cinder": {
+        "name": "Cinder",
+        "text": "Flame. Rests: attack up. Loosed: a burning blow at one foe."
+      },
+      "glow": {
+        "name": "Glow",
+        "text": "Flame. Rests: aether and attack up. Loosed: raises the party's attack greatly."
+      },
+      "zephyr": {
+        "name": "Zephyr",
+        "text": "Gale. Rests: speed up. Loosed: raises the party's speed greatly."
+      },
+      "squall": {
+        "name": "Squall",
+        "text": "Gale. Rests: attack and aether up. Loosed: lightning on every foe; may stun."
+      },
+      "dew": {
+        "name": "Dew",
+        "text": "Tide. Rests: aether and defence up. Loosed: brings back a fallen hero."
+      },
+      "brine": {
+        "name": "Brine",
+        "text": "Tide. Rests: health and attack up. Loosed: a blow that poisons."
+      }
+    },
+    "wispState": {
+      "set": "ready",
+      "spent": "loosed",
+      "recovering": "resting"
+    },
+    "summons": {
+      "monolith": {
+        "name": "Monolith",
+        "text": "A carved stone the size of a tower falls on every foe. Needs 2 loosed stone wisps."
+      },
+      "pyrehawk": {
+        "name": "Pyre Hawk",
+        "text": "A bird of flame sweeps the field. Needs 2 loosed flame wisps."
+      },
+      "stormstag": {
+        "name": "Storm Stag",
+        "text": "A stag of lightning leaps over every foe. Needs 2 loosed gale wisps."
+      },
+      "deepmaw": {
+        "name": "Deepmaw",
+        "text": "The sea rises and its jaws close; the party is healed a little. Needs 2 loosed tide wisps."
+      },
+      "chorus": {
+        "name": "Fourfold Chorus",
+        "text": "All four Wells sing at once. Needs one loosed wisp of each element."
+      }
+    },
+    "elements": {
+      "stone": "Stone",
+      "flame": "Flame",
+      "gale": "Gale",
+      "tide": "Tide"
+    },
+    "foes": {
+      "cellarRat": "Cellar Rat",
+      "cavebeetle": "Cave Beetle",
+      "grunt": "Unsealer",
+      "fieldSlime": "Dew Slime",
+      "plainsWolf": "Plains Wolf",
+      "mossSlime": "Moss Slime",
+      "thornling": "Thornling",
+      "duskBat": "Dusk Bat",
+      "greyWolf": "Grey Wolf",
+      "capshroom": "Capshroom",
+      "thornmaw": "Thornmaw",
+      "coastCrab": "Coast Crab",
+      "ridgeHarpy": "Ridge Harpy",
+      "reefCrab": "Reef Crab",
+      "brineEel": "Brine Eel",
+      "tideSlime": "Tide Slime",
+      "drownedOne": "Drowned One",
+      "corvin": "Corvin",
+      "emberImp": "Ember Imp",
+      "magmaSlug": "Magma Newt",
+      "ashHarpy": "Ash Harpy",
+      "basaltGolem": "Basalt Golem",
+      "cinderWarden": "Cinder Warden",
+      "saffra": "Saffra",
+      "wasteScorpion": "Waste Scorpion",
+      "sandScorpion": "Crown Scorpion",
+      "hollowWraith": "Hollow Wraith",
+      "crownKnight": "Crown Knight",
+      "choirMage": "Choir Mage",
+      "ilvane": "Ilvane",
+      "hollowWell": "The Hollow Well"
+    },
+    "moves": {
+      "bite": "Bite",
+      "spit": "Venom Spit",
+      "dark": "Hollow Wave",
+      "drain": "Drain",
+      "roar": "Roar",
+      "void": "Unmaking"
+    },
+    "commands": {
+      "attack": "Fight",
+      "arts": "Arts",
+      "wisps": "Wisps",
+      "summon": "Summon",
+      "items": "Items",
+      "defend": "Defend",
+      "flee": "Run"
+    },
+    "battle": {
+      "noEscape": "Couldn't get away!",
+      "stunned": "Stunned — can't move!",
+      "saffraHeals": "Saffra's flame mends the party",
+      "saffraBurns": "Saffra's flame scorches the foes",
+      "poison": "Poison bites",
+      "noAp": "Not enough AP!",
+      "noWisps": "Not enough wisps loosed!",
+      "allFoes": "All foes",
+      "allAllies": "Whole party",
+      "won": "Victory!",
+      "rewards": "{xp} experience · {gold} coins",
+      "dropped": "Found {item}!",
+      "levelUp": "{hero} is now level {level}!",
+      "learned": "Learnt {art}!",
+      "fled": "You got away.",
+      "lost": "The party has fallen...",
+      "lostHint": "Press A.",
+      "wake": "Press A to wake at the last wellstone."
+    },
+    "menu": {
+      "party": "Party",
+      "items": "Items",
+      "wisps": "Wisps",
+      "notHere": "Only of use in battle.",
+      "used": "{hero} used {item}.",
+      "noEffect": "It would have no effect.",
+      "onWhom": "On whom?",
+      "noItems": "No items.",
+      "noWisps": "No wisps yet. They hide all over Aranth.",
+      "wispHelp": "A wisp rests with the hero of its element and raises their stats. Loose it in battle for its effect; loosed wisps can then be called together as a summon."
+    },
+    "stats": {
+      "atk": "Atk",
+      "def": "Def",
+      "agi": "Agi"
+    },
+    "shop": {
+      "hollin": "Hollin Goods",
+      "forge": "Hald's Forge",
+      "saltmere": "Saltmere Market",
+      "crown": "A merchant at the end of the world",
+      "poor": "Not enough coins.",
+      "thanks": "Thank you!",
+      "forAll": "for the whole party",
+      "weapon": "Attack +{bonus} for each hero.",
+      "armor": "Defence +{bonus} for each hero.",
+      "nothing": "Nothing more for you here.",
+      "welcome": "A to buy · B to leave"
+    }
+  },
   "deep": {
     "name": "Signal Deep",
     "description": "Explore a research station lost under the ice. Every upgrade you find opens more of it, until you reach what grew in its reactor.",

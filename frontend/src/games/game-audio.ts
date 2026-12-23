@@ -15,7 +15,7 @@ const MUSIC: Record<string, TuneName> = {
   fowl: 'adventure', cat: 'arcade', captcha: 'tech', stonks: 'tech', spam: 'tech',
   runner: 'race', runner2: 'race', rush: 'race', laps: 'race', horizon: 'race', bumble: 'arcade',
   // Journeys.
-  leap: 'adventure', lantern: 'adventure', kernel: 'tech', city: 'tech', deep: 'spooky', vigil: 'spooky',
+  leap: 'adventure', lantern: 'adventure', wells: 'adventure', kernel: 'tech', city: 'tech', deep: 'spooky', vigil: 'spooky',
   // No hurry.
   golf: 'cozy', dollhouse: 'cozy', vault: 'cozy',
   // Long games.
