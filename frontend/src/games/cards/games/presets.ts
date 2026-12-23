@@ -60,9 +60,9 @@ export const PRESETS: Partial<Record<CardGameId, readonly Preset[]>> = {
     { key: 'short', options: { wild: true, spotOn: true, dice: 3 } },
   ],
   blackjack: [
-    { key: 'friendly', options: { decks: 1, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: true } },
-    { key: 'casino', options: { decks: 6, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: false } },
-    { key: 'tough', options: { decks: 8, soft17: 'H17', payout: '6:5', doubleAfterSplit: false, surrender: false } },
+    { key: 'friendly', options: { decks: 1, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: true, cut: 75 } },
+    { key: 'casino', options: { decks: 6, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: false, cut: 75 } },
+    { key: 'tough', options: { decks: 8, soft17: 'H17', payout: '6:5', doubleAfterSplit: false, surrender: false, cut: 50 } },
   ],
   holdem: [
     { key: 'cash', options: { limit: 'nolimit', blindTimer: 0 } },

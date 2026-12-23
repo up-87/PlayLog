@@ -12,7 +12,7 @@ export const CASINO_IDS: readonly CasinoId[] = ['horseshoe', 'rose', 'oasis', 'c
 export type Casino = {
   id: CasinoId
   /** The blackjack table's options, as the card table's Black Jack takes them. */
-  blackjack: { decks: number; soft17: 'S17' | 'H17'; payout: '3:2' | '6:5'; doubleAfterSplit: boolean; surrender: boolean; minBet: number; maxBet: number }
+  blackjack: { decks: number; soft17: 'S17' | 'H17'; payout: '3:2' | '6:5'; doubleAfterSplit: boolean; surrender: boolean; minBet: number; maxBet: number; cut: 50 | 65 | 75 | 85 }
   /** Hold'em: the blinds, the bots' level, and the house's cut of a pot won. */
   poker: { blinds: '5/10' | '10/20' | '25/50' | '50/100'; bots: 'easy' | 'medium' | 'hard'; rake: number }
   /** What its bandits give back, and what a coin is worth. */
@@ -37,7 +37,7 @@ export type Casino = {
 export const CASINOS: Record<CasinoId, Casino> = {
   horseshoe: {
     id: 'horseshoe',
-    blackjack: { decks: 1, soft17: 'H17', payout: '3:2', doubleAfterSplit: false, surrender: false, minBet: 5, maxBet: 250 },
+    blackjack: { decks: 1, soft17: 'H17', payout: '3:2', doubleAfterSplit: false, surrender: false, minBet: 5, maxBet: 250, cut: 65 },
     poker: { blinds: '5/10', bots: 'easy', rake: 0.05 },
     slots: { rtp: 0.9, coin: 1 },
     watch: 1.3, cameras: false, guards: 1, cashLimit: 4000, stiff: 0.2, shufflesUp: true,
@@ -45,7 +45,7 @@ export const CASINOS: Record<CasinoId, Casino> = {
   },
   rose: {
     id: 'rose',
-    blackjack: { decks: 6, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: true, minBet: 10, maxBet: 500 },
+    blackjack: { decks: 6, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: true, minBet: 10, maxBet: 500, cut: 75 },
     poker: { blinds: '10/20', bots: 'medium', rake: 0.05 },
     slots: { rtp: 0.93, coin: 5 },
     watch: 1, cameras: false, guards: 2, cashLimit: 8000, stiff: 0.1, shufflesUp: true,
@@ -53,7 +53,7 @@ export const CASINOS: Record<CasinoId, Casino> = {
   },
   oasis: {
     id: 'oasis',
-    blackjack: { decks: 8, soft17: 'H17', payout: '6:5', doubleAfterSplit: true, surrender: false, minBet: 10, maxBet: 1000 },
+    blackjack: { decks: 8, soft17: 'H17', payout: '6:5', doubleAfterSplit: true, surrender: false, minBet: 10, maxBet: 1000, cut: 85 },
     poker: { blinds: '10/20', bots: 'easy', rake: 0.07 },
     slots: { rtp: 0.88, coin: 5 },
     watch: 0.5, cameras: false, guards: 2, cashLimit: 20000, stiff: 0.5, shufflesUp: false,
@@ -61,7 +61,7 @@ export const CASINOS: Record<CasinoId, Casino> = {
   },
   comet: {
     id: 'comet',
-    blackjack: { decks: 2, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: false, minBet: 25, maxBet: 1000 },
+    blackjack: { decks: 2, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: false, minBet: 25, maxBet: 1000, cut: 65 },
     poker: { blinds: '25/50', bots: 'medium', rake: 0.05 },
     slots: { rtp: 0.95, coin: 10 },
     watch: 1.2, cameras: true, guards: 3, cashLimit: 12000, stiff: 0.15, shufflesUp: true,
@@ -69,7 +69,7 @@ export const CASINOS: Record<CasinoId, Casino> = {
   },
   monarch: {
     id: 'monarch',
-    blackjack: { decks: 6, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: true, minBet: 100, maxBet: 5000 },
+    blackjack: { decks: 6, soft17: 'S17', payout: '3:2', doubleAfterSplit: true, surrender: true, minBet: 100, maxBet: 5000, cut: 50 },
     poker: { blinds: '50/100', bots: 'hard', rake: 0.04 },
     slots: { rtp: 0.96, coin: 25 },
     watch: 1.5, cameras: true, guards: 4, cashLimit: 50000, idAbove: 10000, stiff: 0, shufflesUp: true,

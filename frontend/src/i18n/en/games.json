@@ -927,6 +927,13 @@
         "rounds": "Rounds",
         "roundsValues": {
           "0": "Until bust or leave"
+        },
+        "cut": "Cut card after",
+        "cutValues": {
+          "50": "50 %",
+          "65": "65 %",
+          "75": "75 %",
+          "85": "85 %"
         }
       },
       "holdem": {
@@ -1110,6 +1117,8 @@
     },
     "blackjack": {
       "shoe": "{count} cards in the shoe",
+      "decks": "{n} deck | {n} decks",
+      "lastHand": "Last hand, then shuffle",
       "bet": "bet {amount}",
       "total": "Total {total}",
       "placeBet": "Your bet ({min}–{max})",
@@ -1386,6 +1395,7 @@
       "cashedOut": "{who} cashes out",
       "eliminated": "{who} is eliminated",
       "shuffled": "Shuffled",
+      "cutCard": "The cut card is out: shuffle after this hand",
       "dealerBlackjack": "Dealer has blackjack",
       "dealerHas": "Dealer: {total}",
       "doubled": "{who} doubles",
@@ -1651,7 +1661,7 @@
         },
         "tough": {
           "name": "Tough house",
-          "text": "Eight decks, H17, 6:5, no doubling after split"
+          "text": "Eight decks, H17, 6:5, no doubling after split, shuffled at half the shoe"
         }
       },
       "holdem": {
@@ -8598,6 +8608,7 @@
     },
     "rules": {
       "decks": "Decks: {n}",
+      "cut": "Shuffled after {cut} %",
       "s17": "Dealer stands on soft 17",
       "h17": "Dealer hits soft 17",
       "pays": "Blackjack pays {pays}",

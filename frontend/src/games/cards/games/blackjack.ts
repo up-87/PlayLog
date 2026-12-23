@@ -7,6 +7,10 @@ export type BjHand = { cards: Card[]; bet: number; done: boolean; doubled: boole
 export type BjState = BankState & {
   options: Options
   shoe: Card[]
+  /** How many cards are left in the shoe when the cut card comes out. */
+  cutAt: number
+  /** The cut card has come out: the shoe is shuffled before the next hand. */
+  cutOut: boolean
   dealer: Card[]
   hands: BjHand[][]
   /** Each seat's bet for the next hand; 0 while it has not bet. */
@@ -28,17 +32,36 @@ const minBet = (state: BjState) => Number(state.options.minBet)
 const maxBet = (state: BjState) => Number(state.options.maxBet)
 const value = (card: Card) => Math.min(card.rank!, 10) + (card.rank === 14 ? 1 : 0)
 
+/**
+ * All the decks shuffled together into the shoe, with the cut card put in at the table's depth:
+ * at 75 %, three quarters of the cards are dealt before it comes out.
+ */
+export function newShoe(state: BjState, rng: Rng) {
+  const size = Number(state.options.decks) * 52
+  state.shoe = shuffle(standardDeck(Number(state.options.decks)), rng)
+  state.cutAt = Math.round((size * (100 - Number(state.options.cut))) / 100)
+  state.cutOut = false
+}
+
 function draw(state: BjState, rng: Rng, faceUp = true): Card {
-  if (state.shoe.length === 0) state.shoe = shuffle(standardDeck(Number(state.options.decks)), rng)
+  // Only a crowded table at a single deck runs the shoe dry in the middle of a hand.
+  if (state.shoe.length === 0) {
+    newShoe(state, rng)
+    note(state, 'cards.events.shuffled')
+  }
   const card = state.shoe.pop()!
   card.faceUp = faceUp
+  if (!state.cutOut && state.shoe.length <= state.cutAt) {
+    state.cutOut = true
+    note(state, 'cards.events.cutCard')
+  }
   return card
 }
 
 function deal(state: BjState, rng: Rng) {
-  // A shoe three-quarters dealt is shuffled anew before the hand.
-  if (state.shoe.length < standardDeck(Number(state.options.decks)).length / 4) {
-    state.shoe = shuffle(standardDeck(Number(state.options.decks)), rng)
+  // The hand the cut card came out in is played to its end; the shoe is shuffled before the next.
+  if (state.cutOut) {
+    newShoe(state, rng)
     note(state, 'cards.events.shuffled')
   }
   const seats = inPlay(state.bank).filter(seat => state.bets[seat]! > 0)
@@ -162,6 +185,7 @@ export const blackjack: CardGame<BjState, BjAction> = {
     { key: 'minBet', values: [5, 10, 25, 50, 100], initial: 10 },
     { key: 'maxBet', values: [100, 250, 500, 1000, 5000], initial: 500 },
     { key: 'rounds', values: [10, 20, 0], initial: 20 },
+    { key: 'cut', values: [50, 65, 75, 85], initial: 75 },
   ],
 
   setup(seats, options, { rng, tokens }) {
@@ -170,6 +194,8 @@ export const blackjack: CardGame<BjState, BjAction> = {
       bank: newBank(seats, tokens),
       options: checkedOptions(this.options, options),
       shoe: [],
+      cutAt: 0,
+      cutOut: false,
       dealer: [],
       hands: seats.map(() => []),
       bets: seats.map(() => 0),
@@ -178,7 +204,7 @@ export const blackjack: CardGame<BjState, BjAction> = {
       round: 1,
       settledAt: 0,
     }
-    state.shoe = shuffle(standardDeck(Number(state.options.decks)), rng)
+    newShoe(state, rng)
     checkBusts(state, minBet(state))
     return state
   },
@@ -268,6 +294,9 @@ export const blackjack: CardGame<BjState, BjAction> = {
       bets: state.bets,
       current: state.current,
       shoe: state.shoe.length,
+      decks: Number(state.options.decks),
+      cutAt: state.cutAt,
+      cutOut: state.cutOut,
       bank: bankView(state.bank, seat),
       choices: bjChoices(state, seat),
     }

@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button'
 import { sfx } from '../audio'
 import { Random } from '../random'
 import PlayingCard from '../cards/ui/PlayingCard.vue'
-import { blackjackTotal, mask, shuffle, standardDeck, type Card } from '../cards/engine/card-engine'
-import { blackjack, bjChoices, type BjAction, type BjState } from '../cards/games/blackjack'
+import ShoeGauge from '../cards/ui/ShoeGauge.vue'
+import { blackjackTotal, mask, type Card } from '../cards/engine/card-engine'
+import { blackjack, bjChoices, newShoe, type BjAction, type BjState } from '../cards/games/blackjack'
 import { CASINOS, type CasinoId } from './data'
 import { hiLo, trueCount } from './logic'
 
@@ -54,6 +55,8 @@ const v = computed(() => {
     stacks: s.bank.stacks,
     choices: bjChoices(s, 0),
     shoe: s.shoe.length,
+    cutAt: s.cutAt,
+    cutOut: s.cutOut,
   }
 })
 
@@ -129,7 +132,7 @@ function deal() {
   // A watched player who raises the bet sharply at a good count: the dealer shuffles up.
   const tc = trueCount(running, s.shoe.length)
   if (pit.value === 'watch' && CASINOS[props.casino].shufflesUp && lastBet.value && amount >= lastBet.value * 3 && tc >= 1) {
-    s.shoe = shuffle(standardDeck(rules.decks), rng)
+    newShoe(s, rng)
     lastShoe = 0
     say('dealer', 'shuffleUp')
     sfx('flip')
@@ -206,6 +209,7 @@ const myTurn = computed(() => v.value.phase === 'play' && v.value.current.seat =
 const MOVES = ['hit', 'stand', 'double', 'split', 'surrender'] as const
 const houseRules = computed(() => [
   t('games.vegas.rules.decks', { n: rules.decks }),
+  t('games.vegas.rules.cut', { cut: rules.cut }),
   rules.soft17 === 'S17' ? t('games.vegas.rules.s17') : t('games.vegas.rules.h17'),
   t('games.vegas.rules.pays', { pays: rules.payout }),
   ...(rules.doubleAfterSplit ? [t('games.vegas.rules.das')] : []),
@@ -225,8 +229,8 @@ changed()
     </div>
 
     <section class="relative flex flex-col justify-between gap-2 border-2 border-foreground bg-[#1f6f43] p-2 text-white shadow-[4px_4px_0_var(--hard-shadow)]">
-      <div class="flex justify-between text-[0.7rem] font-bold opacity-80">
-        <span>{{ t('games.cards.blackjack.shoe', { count: v.shoe }) }}</span>
+      <div class="flex items-center justify-between gap-2 text-[0.7rem] font-bold">
+        <ShoeGauge :decks="rules.decks" :left="v.shoe" :cut-at="v.cutAt" :cut-out="v.cutOut" />
         <span v-if="counting" data-count>{{ t('games.vegas.count', { running: shown.running > 0 ? `+${shown.running}` : shown.running, true: shown.true > 0 ? `+${shown.true}` : shown.true }) }}</span>
       </div>
       <div class="grid justify-items-center gap-1" data-dealer>

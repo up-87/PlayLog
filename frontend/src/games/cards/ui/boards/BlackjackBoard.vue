@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import PlayingCard from '../PlayingCard.vue'
 import SeatStrip from '../SeatStrip.vue'
 import BankBar from '../BankBar.vue'
+import ShoeGauge from '../ShoeGauge.vue'
 import type { Card } from '../../engine/card-engine'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
@@ -13,6 +14,7 @@ type Hand = { cards: Card[]; bet: number; done: boolean; doubled: boolean; resul
 type View = {
   phase: 'bet' | 'play' | 'settled' | 'over'; round: number; rounds: number; minBet: number; maxBet: number
   dealer: Card[]; dealerTotal: number; hands: Hand[][]; bets: number[]; current: { seat: number; hand: number }; shoe: number
+  decks: number; cutAt: number; cutOut: boolean
   bank: { stacks: number[]; rebuys: number[]; busted: boolean[]; out: boolean[]; canRebuy: boolean; start: number; policy: string | number }
   choices: { hit: boolean; stand: boolean; double: boolean; split: boolean; surrender: boolean }
 }
@@ -43,9 +45,9 @@ const others = computed(() => props.match.seats.length > 1)
   <div class="flex flex-col gap-2 short:gap-1" data-blackjack>
     <div class="board-side">
       <section class="felt relative flex min-h-0 flex-1 flex-col justify-between gap-1 border-2 border-foreground bg-[#1f6f43] p-2 text-white shadow-[4px_4px_0_var(--hard-shadow)] short:gap-1 short:p-1">
-        <div class="flex justify-between text-[0.7rem] font-bold opacity-80">
-          <span>{{ view.rounds ? t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) : t('games.cards.round', { round: view.round }) }}</span>
-          <span>{{ t('games.cards.blackjack.shoe', { count: view.shoe }) }}</span>
+        <div class="flex items-center justify-between gap-2 text-[0.7rem] font-bold">
+          <span class="opacity-80">{{ view.rounds ? t('games.cards.roundOf', { round: view.round, rounds: view.rounds }) : t('games.cards.round', { round: view.round }) }}</span>
+          <ShoeGauge :decks="view.decks" :left="view.shoe" :cut-at="view.cutAt" :cut-out="view.cutOut" />
         </div>
 
         <div class="grid justify-items-center gap-1" data-dealer>

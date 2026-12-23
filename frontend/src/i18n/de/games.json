@@ -927,6 +927,13 @@
         "rounds": "Runden",
         "roundsValues": {
           "0": "Bis pleite oder Abschied"
+        },
+        "cut": "Schnittkarte nach",
+        "cutValues": {
+          "50": "50 %",
+          "65": "65 %",
+          "75": "75 %",
+          "85": "85 %"
         }
       },
       "holdem": {
@@ -1110,6 +1117,8 @@
     },
     "blackjack": {
       "shoe": "{count} Karten im Schlitten",
+      "decks": "{n} Deck | {n} Decks",
+      "lastHand": "Letzte Hand, dann wird gemischt",
       "bet": "Einsatz {amount}",
       "total": "Summe {total}",
       "placeBet": "Dein Einsatz ({min}–{max})",
@@ -1386,6 +1395,7 @@
       "cashedOut": "{who} lässt sich auszahlen",
       "eliminated": "{who} scheidet aus",
       "shuffled": "Neu gemischt",
+      "cutCard": "Die Schnittkarte ist da: nach dieser Hand wird gemischt",
       "dealerBlackjack": "Der Geber hat Blackjack",
       "dealerHas": "Geber: {total}",
       "doubled": "{who} verdoppelt",
@@ -1651,7 +1661,7 @@
         },
         "tough": {
           "name": "Strenges Haus",
-          "text": "Acht Decks, H17, 6:5, kein Verdoppeln nach Teilen"
+          "text": "Acht Decks, H17, 6:5, kein Verdoppeln nach Teilen, gemischt nach dem halben Schlitten"
         }
       },
       "holdem": {
@@ -8598,6 +8608,7 @@
     },
     "rules": {
       "decks": "Decks: {n}",
+      "cut": "Gemischt nach {cut} %",
       "s17": "Bank steht auf Soft 17",
       "h17": "Bank zieht auf Soft 17",
       "pays": "Black Jack zahlt {pays}",

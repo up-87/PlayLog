@@ -6,6 +6,7 @@ import { ScoreTracker } from '@/games/cards/engine/score-tracker'
 import { TokenManager } from '@/games/cards/engine/token-manager'
 import { CARD_GAME_IDS, defaultOptions, type CardGame, type Difficulty, type Seat } from '@/games/cards/engine/types'
 import { colorMatch, type CmState } from '@/games/cards/games/color-match'
+import type { BjState } from '@/games/cards/games/blackjack'
 import { president, power, type PresidentState } from '@/games/cards/games/president'
 import { palace, type PalaceState } from '@/games/cards/games/palace'
 import { decodeSignal, encodeSignal, minifySdp, expandSdp } from '@/games/cards/network/sdp'
@@ -169,6 +170,44 @@ describe('rules codes', () => {
       }
       expect(codes.size, id).toBe(presets!.length)
     }
+  })
+})
+
+describe('Black Jack', () => {
+  it('deals from a shoe of the chosen decks to the cut card, plays that hand out and shuffles before the next', () => {
+    const game = CARD_GAMES.blackjack
+    const rng = new Random('SHOE', 'bj')
+    const tokens = { stacks: [100_000, 100_000, 100_000], start: 100_000, rebuys: 'none' as const }
+    const state = game.setup(seats(3), { ...defaultOptions(game.options), decks: 2, cut: 75, rounds: 0, minBet: 5 }, { rng, tokens, now: 0 }) as BjState
+    expect(state.shoe).toHaveLength(104)
+    expect(state.cutAt).toBe(26)
+    expect(game.view(state, 0)).toMatchObject({ shoe: 104, decks: 2, cutAt: 26, cutOut: false })
+    let shuffles = 0
+    for (let step = 0; step < 4000 && shuffles < 3; step++) {
+      if (state.phase === 'settled') {
+        const wasOut = state.cutOut
+        const left = state.shoe.length
+        game.act(state, -1, { type: 'next' }, rng, 0)
+        for (const seat of [0, 1, 2]) game.act(state, seat, { type: 'bet', amount: 5 }, rng, 0)
+        if (wasOut) {
+          // A fresh shoe of 104, less the cards of the new hand.
+          expect(state.cutOut, `step ${step}`).toBe(false)
+          expect(state.shoe.length).toBeGreaterThan(104 - 30)
+          expect(state.events.some(event => event.key === 'cards.events.shuffled')).toBe(true)
+          shuffles++
+        } else {
+          // No shuffle before the cut card: the shoe only shrinks.
+          expect(state.shoe.length, `step ${step}`).toBeLessThan(left)
+        }
+        continue
+      }
+      const [seat] = game.waiting(state)
+      const action = game.bot(state, seat!, 'hard', rng)
+      expect(game.act(state, seat!, action!, rng, 0)).toBeUndefined()
+      // The cut card comes out when the 79th card is dealt, in the middle of a hand that goes on.
+      if (state.shoe.length <= 26 && state.phase === 'play') expect(state.cutOut).toBe(true)
+    }
+    expect(shuffles).toBe(3)
   })
 })
 
