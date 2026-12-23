@@ -254,6 +254,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'kernel', kind: 'action', icon: '💾', seeded: false, saves: true, load: () => import('./kernel/KernelGame.vue') },
   // A journey of four young keepers after the seals of the four Wells: towns, dungeons with field arts, turn-based battles, wisps and summons; kept on the device.
   { id: 'wells', kind: 'action', icon: '🔮', seeded: false, saves: true, load: () => import('./wells/WellsGame.vue') },
+  // Vegas Heat: a week on the strip with a goal, blackjack by each house's rules, heat, costumes, hiding and running from security.
+  { id: 'vegas', kind: 'action', icon: '🎲', seeded: false, saves: true, load: () => import('./vegas/VegasGame.vue') },
+  // Lucky Reels: three one-armed bandits and a cup of coins.
+  { id: 'reels', kind: 'action', icon: '🍒', seeded: false, saves: true, load: () => import('./reels/ReelsGame.vue') },
   // A station under the ice, explored screen by screen: upgrades open the way, save stations keep it.
   { id: 'deep', kind: 'action', icon: '🛰️', seeded: false, saves: true, load: () => import('./deep/DeepGame.vue') },
   // A keep climbed in one night, stage by stage, with a whip: lives, continues, and points.

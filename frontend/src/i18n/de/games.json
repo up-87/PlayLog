@@ -8442,5 +8442,183 @@
       "medium": "Gegner etwas langsamer beim Feuern; 20 Schrott zum Start.",
       "hard": "Gegner feuern schneller, der Wächter hat alle vier Waffen und volle Schilde; ein kleinerer Rumpf."
     }
+  },
+  "vegas": {
+    "guide": {
+      "goal": "Flieg mit dem Ziel in bar aus Vegas heim, bevor deine Nächte um sind.",
+      "how": "Geh den Strip entlang und in die Kasinos. Jedes spielt Black Jack nach eigenen Hausregeln (Decks, Soft 17, was ein Black Jack zahlt, Verdoppeln nach Teilen, Aufgeben, die Limits), hat einen Pokerraum, in dem das Haus einen Teil deiner Pots nimmt, und Banditen, die mehr oder weniger zurückgeben. Chips gehören einem Kasino, und nur seine Kasse macht Bargeld daraus, bis zu einer Grenze pro Nacht; wer heiß gewinnt, muss vielleicht warten, während der Sicherheitsdienst gerufen wird. Gewinnen und hoch setzen, wenn die Zählung gut ist, macht dich heiß: Der Pit Boss schaut zu, der Dealer mischt neu, du wirst für Black Jack gesperrt, und zuletzt bringt dich der Sicherheitsdienst hinaus – geh still mit oder renn zur Tür. Einen Aufzug, in dem sie dich hinausgeworfen haben, kennen sie: Wer ihn einen Moment sieht, jagt dich. Die Kegel zeigen, was jeder sieht; versteck dich hinter Pflanzen oder auf der Toilette, zieh dich dort um, oder renn (Rennen-Taste halten). Erwischt, wo du schon einmal hinausgeworfen wurdest, kommt die Polizei. Kostüme, ein Zähl-Handbuch, ein falscher Ausweis und Laufschuhe gibt es auf dem Strip; eine Nacht im Motel kühlt jedes Kasino ab. Der Lauf wird auf diesem Gerät gespeichert.",
+      "easy": "1.500 $ sollen in sieben Nächten 10.000 $ werden; der Pit wird langsam warm.",
+      "medium": "1.000 $ sollen in sieben Nächten 15.000 $ werden.",
+      "hard": "1.000 $ sollen in sechs Nächten 25.000 $ werden; der Pit wird schnell heiß."
+    },
+    "name": "Vegas Heat",
+    "description": "Eine Woche auf dem Strip, tausend Dollar und ein großes Ziel. Geh von Kasino zu Kasino, spiel Black Jack nach den Hausregeln jedes Hauses, Poker und die einarmigen Banditen. Gewinnst du zu gut, schaut der Pit Boss zu, der Dealer mischt neu, der Sicherheitsdienst bringt dich hinaus. Kauf Kostüme und komm als jemand anderes wieder, versteck dich hinter den Palmen, renn zur Tür – und bring deine Chips an der Kasse vorbei, denn am Ende zählt nur Bargeld.",
+    "keys": "Pfeile/WASD gehen · Umschalt oder X halten rennt · Leertaste/Z spielen, reden, hinter einer Pflanze verstecken",
+    "touch": {
+      "run": "Rennen (halten)",
+      "act": "Spielen, reden, verstecken"
+    },
+    "you": "Du",
+    "strip": "Der Strip",
+    "night": "Nacht {night} von {nights}",
+    "heat": "Hitze",
+    "banned": "in diesem Aufzug hinausgeworfen",
+    "notNow": "Nicht mit dem Sicherheitsdienst auf den Fersen.",
+    "barred": "Der Pit Boss schüttelt den Kopf: kein Black Jack für dich in diesem Aufzug.",
+    "bannedHere": "Hier haben sie dich in diesem Aufzug hinausgeworfen. Lass dich vom Personal nicht sehen.",
+    "escaped": "Zur Tür hinaus und in die Menge. Sie haben dich verloren.",
+    "walkedOut": "Zur Tür begleitet. Diesen Aufzug kennen sie jetzt.",
+    "won": "Mit {cash} nach {night} Nächten heimgeflogen.",
+    "lost": "Mit {cash} heimgefahren. Das Ziel waren {goal}.",
+    "places": {
+      "motel": "Starlite Motel",
+      "shop": "Mask & Mirror Kostüme",
+      "horseshoe": "Lucky Horseshoe",
+      "rose": "Desert Rose",
+      "oasis": "Oasis Grand",
+      "comet": "Neon Comet",
+      "monarch": "The Monarch"
+    },
+    "prompts": {
+      "blackjack": "Black Jack",
+      "poker": "Pokerraum",
+      "slots": "Bandit",
+      "cashier": "Kasse",
+      "restroom": "Toiletten",
+      "hide": "Hinter der Pflanze verstecken"
+    },
+    "shouts": {
+      "stop": "He! Stehen bleiben!",
+      "there": "Da!",
+      "gone": "Spur verloren.",
+      "busted": "Dich kenn ich doch!",
+      "run": "Festhalten!",
+      "security": "Sicherheit zur Kasse!"
+    },
+    "lines": {
+      "shuffleUp": "Neu gemischt!",
+      "watching": "Schöne Serie. Ich schau mal zu.",
+      "backoff": "Für unser Black Jack bist du zu gut. Alles andere im Haus gern.",
+      "niceHand": "Black Jack, schön!"
+    },
+    "rules": {
+      "decks": "Decks: {n}",
+      "s17": "Bank steht auf Soft 17",
+      "h17": "Bank zieht auf Soft 17",
+      "pays": "Black Jack zahlt {pays}",
+      "das": "Verdoppeln nach Teilen",
+      "surrender": "Aufgeben"
+    },
+    "pitWatching": "Der Pit schaut zu",
+    "count": "Zählung {running} · echt {true}",
+    "buyChips": "Chips kaufen",
+    "leaveTable": "Gehen",
+    "pokerRules": "Hold'em, No Limit, Blinds {small}/{big}",
+    "rake": "Das Haus nimmt {percent} % eines Pots, den du gewinnst",
+    "buyIn": "Einkaufen (mindestens {min})",
+    "sit": "Hinsetzen",
+    "needChips": "Zum Hinsetzen brauchst du {amount} in Chips oder bar.",
+    "rakeTaken": "das Haus nahm {amount}",
+    "blackjackAt": "Black Jack · {casino}",
+    "pokerAt": "Poker · {casino}",
+    "cage": "Kasse · {casino}",
+    "cageLimit": "Zahlt bis zu {limit} pro Nacht aus; heute noch {left}.",
+    "cashOut": "Auszahlen",
+    "cagePaid": "{amount} ausgezahlt.",
+    "cageId": "Sie haben deinen Ausweis kopiert: Jetzt wissen sie, wer du bist.",
+    "cageFakeId": "Sie haben deinen falschen Ausweis kopiert.",
+    "cageLimitHit": "{amount} ausgezahlt, mehr gibt es heute nicht. Den Rest morgen.",
+    "cageVerify": "„Diese Chips müssen geprüft werden. Bitte warten Sie hier.“ Jemand greift zum Telefon.",
+    "wait": "Warten",
+    "never": "Lieber nicht",
+    "restroom": "Toiletten",
+    "hideWhile": "Eine Weile verstecken",
+    "goOut": "Hinausgehen",
+    "shopHint": "Ein Kostüm macht dich zu jemand anderem: Jedes Kasino merkt sich, worin es dich gesehen hat, aber ein Gesicht, das es kennt, bleibt ein wenig bekannt.",
+    "wear": "Anziehen",
+    "looks": {
+      "own": "Eigene Kleidung",
+      "tourist": "Tourist",
+      "cowboy": "Cowboy",
+      "suit": "Anzug",
+      "granny": "Oma",
+      "biker": "Biker",
+      "showbiz": "Showstar",
+      "chef": "Koch"
+    },
+    "items": {
+      "manual": {
+        "name": "Zähl-Handbuch",
+        "text": "Zeigt beim Black Jack die laufende und die echte Zählung. Hoch setzen, wenn sie hoch ist, niedrig, wenn sie niedrig ist."
+      },
+      "fakeId": {
+        "name": "Falscher Ausweis",
+        "text": "Das Monarch will bei großen Auszahlungen einen Ausweis sehen: Es kopiert diesen statt deines."
+      },
+      "shoes": {
+        "name": "Laufschuhe",
+        "text": "Schneller und länger rennen."
+      }
+    },
+    "motelText": "Ein Bett für die Nacht kostet {rent}. Eine neue Nacht kühlt jedes Kasino ab.",
+    "sleep": "Bis zum Abend schlafen",
+    "flyHome": "Als Gewinner heimfliegen",
+    "escortTitle": "Sicherheitsdienst",
+    "escortText": "Zwei Wachleute kommen herüber. „Wir müssen reden. Kommen Sie bitte mit.“",
+    "quietly": "Still mitgehen",
+    "runFor": "Wegrennen",
+    "arrestTitle": "Festgenommen",
+    "arrestText": "Du solltest nicht wiederkommen. Die Polizei nimmt dich mit: Die Chips dieses Kasinos sind weg, eine Strafe ist fällig, und die Nacht endet in einer Zelle.",
+    "caughtTitle": "Erwischt",
+    "caughtText": "Sie bringen dich zur Tür und machen ein Foto. Komm nicht wieder – nicht in diesem Aufzug, und dein Gesicht kennen sie jetzt besser.",
+    "onward": "Weiter",
+    "jackpotTitle": "{amount} am Banditen!",
+    "jackpotText": "Ein Angestellter kommt, runzelt die Stirn über den Automaten und spricht von einer Störung. Das Haus bietet {comp} in Chips für die Mühe.",
+    "takeComp": "Annehmen",
+    "insist": "Auf dem Jackpot bestehen",
+    "jackpotPaid": "Sie haben nachgegeben: {amount} in Chips.",
+    "jailMorning": "Ein Morgen in der Zelle",
+    "morning": "Morgen",
+    "overWon": "Das war die letzte Nacht, und du hast es geschafft.",
+    "overLost": "Das war es: Das Ziel ist nicht mehr zu erreichen.",
+    "morningText": "Als Nächstes Nacht {night} von {nights}. Bargeld {cash} von {goal}.",
+    "intro": "Du landest in Vegas mit {cash}. Du hast {nights} Nächte, um mit {goal} heimzufliegen.",
+    "introTips": {
+      "cash": "Jedes Kasino hat eigene Chips, und nur seine eigene Kasse zahlt sie aus. Am Ende zählt nur Bargeld.",
+      "heat": "Gewinnen und hoch setzen, wenn die Zählung gut ist, macht dich heiß: Der Pit schaut zu, sperrt dich für Black Jack und ruft schließlich den Sicherheitsdienst.",
+      "looks": "Kostüme aus dem Laden machen dich zu jemand anderem. Umziehen kannst du dich auf der Toilette.",
+      "hide": "Hinausgeworfen? Wer vom Personal dich sieht, kommt angerannt. Versteck dich hinter Pflanzen, auf der Toilette, oder renn zur Tür hinaus."
+    },
+    "begin": "Auf den Strip"
+  },
+  "reels": {
+    "guide": {
+      "goal": "Füll den Becher von 100 Münzen bis zum Ziel, oder zahl dich aus, solange du vorn liegst.",
+      "how": "Wähl einen von drei Automaten, wirf eine bis drei Münzen ein und zieh den Hebel. Drei gleiche auf der mittleren Linie zahlen nach der Tabelle, Kirschen zählen von der linken Walze an, und drei Siebenen zahlen mit allen Münzen das Doppelte; der Lucky-Sevens-Automat zahlt stattdessen seinen wachsenden Jackpot. Nach einem verlorenen Dreh bietet ein Automat manchmal an, Walzen für den nächsten zu halten. Mit Auszahlen endet das Spiel mit den Münzen, die du hast.",
+      "easy": "Ziel 250 Münzen; die Automaten geben etwa 97 von 100 zurück.",
+      "medium": "Ziel 400 Münzen; etwa 94 von 100 zurück.",
+      "hard": "Ziel 600 Münzen; etwa 91 von 100 zurück."
+    },
+    "name": "Lucky Reels",
+    "description": "Drei einarmige Banditen und ein Becher mit hundert Münzen. Zieh den Hebel, halte Walzen, wenn der Automat es anbietet, jag den wachsenden Jackpot der Siebener-Maschine – und füll den Becher bis zum Ziel, oder zahl dich aus, solange du vorn liegst.",
+    "controls": "Hebel ziehen (nach unten ziehen oder klicken) oder Leertaste · 1–3 Münzen · Q, W, E halten eine Walze, wenn angeboten",
+    "win": "GEWINN {amount}",
+    "jackpot": "JACKPOT {amount}",
+    "topPrize": "HAUPTGEWINN {amount}",
+    "pull": "Hebel ziehen",
+    "hold": "Halten",
+    "held": "Gehalten",
+    "coins": "Münzen zu {value}",
+    "spin": "Drehen",
+    "pays": "Gewinne",
+    "allCoins": "× {times} mit allen Münzen",
+    "payHint": "Pro gesetzter Münze, auf der mittleren Linie. Kirschen zählen von der linken Walze an.",
+    "goal": "Ziel {goal}",
+    "cashOut": "Auszahlen",
+    "machines": {
+      "classic": "Cherry Classic",
+      "bells": "Golden Bells",
+      "sevens": "Lucky Sevens"
+    }
   }
 }

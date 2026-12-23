@@ -13,9 +13,9 @@ const MUSIC: Record<string, TuneName> = {
   // Quick hands.
   breaker: 'arcade', swarm: 'arcade', worm: 'arcade', blocks: 'arcade', crossing: 'arcade', pinball: 'arcade', siege: 'arcade',
   fowl: 'adventure', cat: 'arcade', captcha: 'tech', stonks: 'tech', spam: 'tech',
-  runner: 'race', runner2: 'race', rush: 'race', laps: 'race', isle: 'arcade', horizon: 'race', bumble: 'arcade', lance: 'tech', teacup: 'arcade', wing: 'race',
+  runner: 'race', runner2: 'race', rush: 'race', laps: 'race', isle: 'arcade', reels: 'arcade', horizon: 'race', bumble: 'arcade', lance: 'tech', teacup: 'arcade', wing: 'race',
   // Journeys.
-  leap: 'adventure', lantern: 'adventure', vale: 'adventure', wells: 'adventure', kernel: 'tech', city: 'tech', deep: 'spooky', vigil: 'spooky',
+  leap: 'adventure', lantern: 'adventure', vale: 'adventure', wells: 'adventure', kernel: 'tech', city: 'tech', vegas: 'adventure', deep: 'spooky', vigil: 'spooky',
   // No hurry.
   golf: 'cozy', dollhouse: 'cozy', vault: 'cozy', haven: 'cozy',
   // Long games.
