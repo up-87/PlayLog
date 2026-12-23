@@ -33,6 +33,9 @@ export default defineConfig({
   plugins: [vue(), tailwindcss(), serviceWorker()],
   define: { ...features, __TABLE_VERSION__: JSON.stringify(tableVersion()) },
   build: {
+    // A game's own files are not listed to preload beside it: the games' registry is on the first
+    // page, and the list of every game's files grew with each game. The service worker keeps them all.
+    modulePreload: { resolveDependencies: (_file, deps, { hostId }) => (/(^|\/)registry-[\w-]+\.js$/.test(hostId) ? [] : deps) },
     rolldownOptions: {
       treeshake: {
         moduleSideEffects: id => !id.replaceAll('\\', '/').includes('/node_modules/@up-87/loglib/'),
