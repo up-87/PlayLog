@@ -3,37 +3,78 @@ import { computed, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import SeatStrip from '../SeatStrip.vue'
-import { BURROWS, hoppers, hopTo, PATH, TOP, type BunnyState } from '../../games/bunny'
+import { BURROWS, hoppers, landing, PATH, SLIDE, SLIDE_TO, TOP, type BunnyState } from '../../games/bunny'
 import type { MatchView } from '../../protocol'
 import { act } from '../../session'
+import { H, HILL, LINE, PEAK, scaleAt, stonesAlong, W } from './bunnyHill'
 import { PIECE_COLORS, useWalk } from './race'
 
-/** Bunny Hill: stepping stones winding up the hill to the clover, burrows among them, the meadow below. */
+/**
+ * Bunny Hill: a grassy hill against the sky, stepping stones winding up its face in switchbacks to
+ * the clover on top, burrows among them, a slope that slides a bunny back down, the meadow in front.
+ * The card row keeps its size whatever it shows, so nothing shifts when a card is turned up.
+ */
 const props = defineProps<{ match: MatchView }>()
 const { t } = useI18n()
 const view = computed(() => props.match.view as BunnyState & { left: number })
 const you = computed(() => props.match.you)
 const myTurn = computed(() => view.value.phase === 'play' && view.value.current === you.value)
-const W = 120
-const H = 112
-const CX = 60
-const CY = 50
 
-/** Where stone [n] lies: a spiral from the foot of the hill up to the top. */
-function stone(n: number): { x: number; y: number } {
-  if (n >= TOP) return { x: CX, y: CY - 2 }
-  const f = (n - 1) / (PATH - 1)
-  const angle = Math.PI / 2 + f * Math.PI * 3.3
-  const radius = 50 - f * 34
-  return { x: CX + Math.cos(angle) * radius * 1.05, y: CY + Math.sin(angle) * radius * 0.82 }
-}
-const stones = Array.from({ length: PATH }, (_, index) => ({ n: index + 1, ...stone(index + 1), burrow: (BURROWS as readonly number[]).includes(index + 1) }))
-const trail = stones.map((each) => `${each.x.toFixed(1)},${each.y.toFixed(1)}`).concat(`${CX},${CY - 2}`).join(' ')
+const placed = stonesAlong(PATH)
+/** Where stone [n] lies; the top is the clover. */
+const stone = (n: number): { x: number; y: number } => (n >= TOP ? { x: PEAK.x, y: PEAK.y } : placed[n - 1]!)
+const stones = placed.map((at, index) => ({ n: index + 1, ...at, s: scaleAt(at.y), burrow: (BURROWS as readonly number[]).includes(index + 1) }))
+
+/** The path in pieces, each as wide as it looks at its height. */
+const trail = (() => {
+  const pieces: { d: string; s: number }[] = []
+  for (let i = 0; i < LINE.length - 1; i += 4) {
+    const part = LINE.slice(i, i + 5)
+    pieces.push({ d: part.map((p, k) => `${k ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), s: scaleAt(part[0]!.y) })
+  }
+  return pieces
+})()
+
+/** The slope, from its stone down to the one at its foot, bowing outwards. */
+const slopeFrom = stone(SLIDE)
+const slopeTo = stone(SLIDE_TO)
+const slopeMid = { x: (slopeFrom.x + slopeTo.x) / 2 + 5, y: (slopeFrom.y + slopeTo.y) / 2 - 2 }
+const slope = `M${slopeFrom.x.toFixed(1)},${slopeFrom.y.toFixed(1)} Q${slopeMid.x.toFixed(1)},${slopeMid.y.toFixed(1)} ${slopeTo.x.toFixed(1)},${slopeTo.y.toFixed(1)}`
+const slopeAt = (v: number) => ({
+  x: (1 - v) ** 2 * slopeFrom.x + 2 * (1 - v) * v * slopeMid.x + v ** 2 * slopeTo.x,
+  y: (1 - v) ** 2 * slopeFrom.y + 2 * (1 - v) * v * slopeMid.y + v ** 2 * slopeTo.y,
+})
+/** The chevrons along the slope, pointing down it. */
+const chevrons = [0.3, 0.5, 0.7].map((u) => {
+  const p = slopeAt(u)
+  const q = slopeAt(u + 0.02)
+  return { ...p, angle: (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI }
+})
+
+/** About how far the hill reaches either side of its middle at height [y]. */
+const hillHalf = (y: number) => 75 * Math.max((y - PEAK.y + 6) / 99, 0) ** 0.75
+/** Tufts and flowers on the hill, always in the same places, kept off the path; smaller higher up. */
+const decor = (() => {
+  let seed = 11
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const out: { x: number; y: number; s: number; kind: 'tuft' | 'flower'; hue: string }[] = []
+  const hues = ['#fff', '#ffd84d', '#ff9ec2', '#c9b5ff']
+  for (let tries = 0; tries < 900 && out.length < 70; tries++) {
+    const y = PEAK.y + 4 + rnd() * (108 - PEAK.y)
+    const x = 80 + (rnd() * 2 - 1) * hillHalf(y) * 0.95
+    const s = scaleAt(y)
+    if (LINE.some((p) => Math.abs(p.y - y) < 5 * s && Math.abs(p.x - x) < 5 * s)) continue
+    if ([0.1, 0.25, 0.4, 0.55, 0.7, 0.85].some((u) => Math.hypot(slopeAt(u).x - x, slopeAt(u).y - y) < 4.5)) continue
+    if (Math.hypot(x - PEAK.x, y - PEAK.y) < 8) continue
+    out.push({ x, y, s, kind: rnd() < 0.6 ? 'tuft' : 'flower', hue: hues[Math.floor(rnd() * hues.length)]! })
+  }
+  return out
+})()
 
 /** Where bunny [bunny] of [seat] waits in the meadow, along the foot of the hill. */
 function meadow(seat: number, bunny: number) {
   const count = props.match.seats.length
-  const x = 8 + ((seat + 0.5) / count) * (W - 16) + (bunny - 1.5) * 5
+  const x = 12 + ((seat + 0.5) / count) * (W - 24) + (bunny - 1.5) * 6
   return { x, y: H - 6 + (bunny % 2) * 1.5 }
 }
 
@@ -43,7 +84,9 @@ const walk = useWalk<number>(
     const last = view.value.last
     if (last?.bunny === undefined || last.from === undefined || last.to === undefined) return undefined
     const start = Math.max(last.from, 0)
-    const path = [last.from, ...Array.from({ length: last.to - start }, (_, n) => start + n + 1)]
+    const top = last.slid ?? last.to
+    const path = [last.from, ...Array.from({ length: Math.max(top - start, 0) }, (_, n) => start + n + 1)]
+    if (last.slid) path.push(last.to)
     return { key: `${last.seat}:${last.bunny}`, path }
   },
   200,
@@ -54,11 +97,11 @@ const bunnies = computed(() => view.value.bunnies.flatMap((places, seat) => plac
   const shown = walk.value?.key === `${seat}:${bunny}` ? walk.value.at : place
   if (shown === -2) return []
   const at = shown <= -1 ? meadow(seat, bunny) : stone(shown)
-  return [{ seat, bunny, place: shown, ...at, live: seat === you.value && choices.value.has(bunny) }]
+  return [{ seat, bunny, place: shown, ...at, s: shown <= -1 ? 1.3 : 1.3 * scaleAt(at.y), live: seat === you.value && choices.value.has(bunny) }]
 })).flat())
-/** Where a bunny chosen would land: a ring on the stone. */
+/** Where a bunny chosen would end: a ring on the stone (past the slope, if it slides). */
 const landings = computed(() => (myTurn.value && view.value.choosing && typeof view.value.card === 'number'
-  ? [...choices.value].map((bunny) => ({ bunny, to: hopTo(view.value, view.value.bunnies[you.value]![bunny]!, view.value.card as number) }))
+  ? [...choices.value].map((bunny) => ({ bunny, ...landing(view.value, view.value.bunnies[you.value]![bunny]!, view.value.card as number) })).filter((each) => each.to >= 1)
   : []))
 
 function hop(bunny: number) {
@@ -85,6 +128,7 @@ const status = computed(() => {
   if (!myTurn.value) return t('games.cards.turnOf', { name: props.match.seats[view.value.current]?.name })
   return view.value.choosing ? t('games.bunny.pick') : t('games.bunny.draw')
 })
+const canDraw = computed(() => myTurn.value && !view.value.choosing)
 </script>
 
 <template>
@@ -93,67 +137,145 @@ const status = computed(() => {
       <SeatStrip :seats="match.seats" :you="you" :current="view.phase === 'play' ? view.current : undefined" :out="match.seats.map((_, seat) => !left(seat))" :autopilot="match.autopilot">
         <template #detail="{ seat }">
           <span class="flex items-center gap-0.5 font-bold" :aria-label="t('games.bunny.left', { count: left(seat) })">
-            <span v-for="bunny in view.bunnies[seat]" :key="bunny" class="size-2.5 rounded-full border border-black/60" :style="{ background: bunny === -2 ? 'transparent' : PIECE_COLORS[seat] }" />
+            <span v-for="(bunny, index) in view.bunnies[seat]" :key="index" class="size-2.5 rounded-full border border-black/60" :style="{ background: bunny === -2 ? 'transparent' : PIECE_COLORS[seat] }" />
           </span>
         </template>
       </SeatStrip>
-      <div class="flex items-center justify-center gap-3">
-        <!-- The deck and the card turned up. -->
-        <button type="button" class="deck relative h-16 w-12 border-2 border-foreground/80" :disabled="!myTurn || view.choosing" :aria-label="t('games.bunny.drawButton')" data-bunny-deck @click="act({ type: 'draw' })">
+      <!-- Fixed sizes all through: the deck, the card's slot and the text beside them never move. -->
+      <div class="mx-auto grid h-16 grid-cols-[3rem_3rem_11rem] items-center gap-3">
+        <button type="button" class="deck relative h-16 w-12 border-2 border-foreground/80" :class="{ ready: canDraw }" :disabled="!canDraw" :aria-label="t('games.bunny.drawButton')" data-bunny-deck @click="act({ type: 'draw' })">
           <span class="absolute inset-0 grid place-items-center text-xl">🐾</span>
-          <span class="absolute right-0.5 bottom-0 text-[0.6rem] font-black text-white">{{ view.left }}</span>
+          <span class="absolute right-0.5 bottom-0 text-[0.6rem] font-black text-white tabular-nums">{{ view.left }}</span>
         </button>
-        <Transition name="flip" mode="out-in">
-          <div v-if="view.card !== undefined" :key="view.cardId" class="card grid h-16 w-12 place-items-center border-2 border-foreground/80 bg-[#fffaf0] text-center leading-none text-[#1d140a]" :class="{ mole: view.card === 'mole' }" data-bunny-card>
-            <svg v-if="view.card === 'mole'" viewBox="-4.5 -4 9 8" class="size-9" aria-hidden="true"><ellipse cx="0" cy="1" rx="3" ry="2.4" fill="#5a3b26" stroke="#2a1a0e" stroke-width="0.35" /><circle cx="0" cy="-0.6" r="1.9" fill="#6b4a32" stroke="#2a1a0e" stroke-width="0.35" /><ellipse cx="0" cy="0.4" rx="0.75" ry="0.55" fill="#f19bb0" /><circle cx="-0.75" cy="-1" r="0.25" fill="#111" /><circle cx="0.75" cy="-1" r="0.25" fill="#111" /><path d="M -2.6 1.6 l -1 0.6 M -2.6 1.9 l -0.6 0.9 M 2.6 1.6 l 1 0.6 M 2.6 1.9 l 0.6 0.9" stroke="#f19bb0" stroke-width="0.4" /></svg>
-            <span v-else class="flex flex-col items-center gap-0.5 text-lg font-black"><span>{{ view.card }}</span><span class="text-[0.6rem]">{{ '🐾'.repeat(view.card) }}</span></span>
-          </div>
-        </Transition>
-        <div class="grid gap-1">
-          <Button v-if="myTurn && !view.choosing" type="button" class="font-black" data-draw @click="act({ type: 'draw' })">🃏 {{ t('games.bunny.drawButton') }}</Button>
-          <p class="m-0 max-w-44 text-sm font-black" role="status">{{ status }}</p>
-          <p v-if="cardText" class="m-0 text-xs text-muted-foreground">{{ cardText }}</p>
+        <div class="slot relative h-16 w-12">
+          <Transition name="flip">
+            <div v-if="view.card !== undefined" :key="view.cardId" class="card absolute inset-0 grid place-items-center border-2 border-foreground/80 bg-[#fffaf0] text-center leading-none text-[#1d140a]" :class="{ mole: view.card === 'mole' }" data-bunny-card>
+              <svg v-if="view.card === 'mole'" viewBox="-4.5 -4 9 8" class="size-9" aria-hidden="true"><ellipse cx="0" cy="1" rx="3" ry="2.4" fill="#5a3b26" stroke="#2a1a0e" stroke-width="0.35" /><circle cx="0" cy="-0.6" r="1.9" fill="#6b4a32" stroke="#2a1a0e" stroke-width="0.35" /><ellipse cx="0" cy="0.4" rx="0.75" ry="0.55" fill="#f19bb0" /><circle cx="-0.75" cy="-1" r="0.25" fill="#111" /><circle cx="0.75" cy="-1" r="0.25" fill="#111" /><path d="M -2.6 1.6 l -1 0.6 M -2.6 1.9 l -0.6 0.9 M 2.6 1.6 l 1 0.6 M 2.6 1.9 l 0.6 0.9" stroke="#f19bb0" stroke-width="0.4" /></svg>
+              <span v-else class="flex flex-col items-center gap-0.5 text-lg font-black"><span>{{ view.card }}</span><span class="text-[0.6rem]">{{ '🐾'.repeat(view.card) }}</span></span>
+            </div>
+          </Transition>
+        </div>
+        <div class="grid h-16 grid-rows-[2rem_1rem_1rem] content-center gap-0.5 overflow-hidden">
+          <Button type="button" class="h-8 font-black" :class="{ invisible: !canDraw }" :tabindex="canDraw ? 0 : -1" data-draw @click="act({ type: 'draw' })">🃏 {{ t('games.bunny.drawButton') }}</Button>
+          <p class="m-0 truncate text-sm leading-4 font-black" role="status">{{ status }}</p>
+          <p class="m-0 truncate text-xs leading-4 text-muted-foreground">{{ cardText }}</p>
         </div>
       </div>
     </div>
     <div class="board-side">
-      <svg :viewBox="`0 0 ${W} ${H}`" class="hill mx-auto w-full max-w-[min(34rem,calc((100svh-15rem)*1.07))] select-none" role="img" :aria-label="t('games.bunny.board')">
+      <svg :viewBox="`0 0 ${W} ${H}`" class="hill mx-auto w-full max-w-[min(40rem,calc((100svh-15rem)*1.29))] select-none" role="img" :aria-label="t('games.bunny.board')">
         <defs>
-          <radialGradient id="bunny-hill" cx="50%" cy="38%" r="60%">
-            <stop offset="0%" stop-color="#9fd86a" />
-            <stop offset="70%" stop-color="#5fae3c" />
-            <stop offset="100%" stop-color="#3f8a2a" />
+          <linearGradient id="bunny-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5db8ea" />
+            <stop offset="70%" stop-color="#bfe7fb" />
+            <stop offset="100%" stop-color="#e4f6ff" />
+          </linearGradient>
+          <linearGradient id="bunny-hill" x1="0" y1="0" x2="1" y2="0.35">
+            <stop offset="0%" stop-color="#a6dc68" />
+            <stop offset="45%" stop-color="#86cb4f" />
+            <stop offset="100%" stop-color="#4d9632" />
+          </linearGradient>
+          <linearGradient id="bunny-depth" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
+            <stop offset="45%" stop-color="#ffffff" stop-opacity="0" />
+            <stop offset="100%" stop-color="#1f4d14" stop-opacity="0.25" />
+          </linearGradient>
+          <linearGradient id="bunny-far" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#8fc7a8" />
+            <stop offset="100%" stop-color="#a9d6b9" />
+          </linearGradient>
+          <linearGradient id="bunny-meadow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#6cbd45" />
+            <stop offset="100%" stop-color="#4f9e30" />
+          </linearGradient>
+          <radialGradient id="bunny-stone" cx="40%" cy="30%" r="75%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="55%" stop-color="#dcd6c8" />
+            <stop offset="100%" stop-color="#9d9584" />
           </radialGradient>
         </defs>
-        <rect x="0" y="0" :width="W" :height="H" fill="#7cc4e8" />
-        <rect x="0" :y="H - 16" :width="W" height="16" fill="#6cbf45" />
-        <ellipse :cx="CX" :cy="CY + 6" rx="60" ry="50" fill="url(#bunny-hill)" stroke="#2f6b1f" stroke-width="0.8" />
-        <ellipse :cx="CX" :cy="CY + 2" rx="38" ry="31" fill="none" stroke="#ffffff22" stroke-width="6" />
-        <polyline :points="trail" fill="none" stroke="#c9a46a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
-        <polyline :points="trail" fill="none" stroke="#e2c690" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-        <g v-for="each in stones" :key="each.n">
+        <!-- Sky, sun, clouds, and hills far off behind. -->
+        <rect x="0" y="0" :width="W" :height="H" fill="url(#bunny-sky)" />
+        <g transform="translate(140 15)">
+          <circle r="9" fill="#ffe27a" opacity="0.3" />
+          <circle r="5.6" fill="#ffd23f" stroke="#f0a800" stroke-width="0.5" />
+        </g>
+        <g fill="#fff" opacity="0.95">
+          <g transform="translate(22 14)"><ellipse rx="8" ry="2.8" /><circle cx="-2.6" cy="-2" r="3" /><circle cx="2.4" cy="-2.6" r="3.6" /></g>
+          <g transform="translate(118 30) scale(0.7)"><ellipse rx="8" ry="2.8" /><circle cx="-2.6" cy="-2" r="3" /><circle cx="2.4" cy="-2.6" r="3.6" /></g>
+          <g transform="translate(50 6) scale(0.5)"><ellipse rx="8" ry="2.8" /><circle cx="-2.6" cy="-2" r="3" /><circle cx="2.4" cy="-2.6" r="3.6" /></g>
+        </g>
+        <path d="M-5,78 C10,58 26,54 40,64 C48,50 60,48 70,60 L90,60 C100,46 116,44 128,58 C138,50 152,52 165,66 V124 H-5 Z" fill="url(#bunny-far)" />
+        <!-- Trees far off at the feet of the hill. -->
+        <g v-for="(tree, index) in [{ x: 8, y: 92, s: 0.9 }, { x: 18, y: 96, s: 1.1 }, { x: 150, y: 90, s: 1 }, { x: 141, y: 95, s: 0.8 }]" :key="`t${index}`" :transform="`translate(${tree.x} ${tree.y}) scale(${tree.s})`">
+          <rect x="-0.8" y="0" width="1.6" height="5" fill="#6b4423" />
+          <circle cy="-2" r="4.4" fill="#3e8a32" />
+          <circle cx="-1.6" cy="-3.2" r="2.6" fill="#57a843" />
+        </g>
+        <!-- The hill: lit from the left, darker to the right and towards its foot. -->
+        <path :d="HILL" transform="translate(2 3)" fill="#2c5f1c" opacity="0.35" />
+        <path :d="HILL" fill="url(#bunny-hill)" stroke="#2f6b1f" stroke-width="0.7" />
+        <path :d="HILL" fill="url(#bunny-depth)" />
+        <!-- Tufts and flowers. -->
+        <g v-for="(each, index) in decor" :key="`d${index}`" :transform="`translate(${each.x.toFixed(1)} ${each.y.toFixed(1)}) scale(${each.s.toFixed(2)})`">
+          <path v-if="each.kind === 'tuft'" d="M-1.5,0.7 L-0.8,-1.2 L0,0.5 L0.6,-1.6 L1.5,0.7" fill="none" stroke="#3f8a2a" stroke-width="0.55" stroke-linejoin="round" />
+          <g v-else>
+            <circle v-for="petal in 5" :key="petal" :cx="Math.cos(petal * 1.2566) * 0.85" :cy="Math.sin(petal * 1.2566) * 0.85" r="0.65" :fill="each.hue" />
+            <circle r="0.5" fill="#f5a800" />
+          </g>
+        </g>
+        <!-- The path: a dirt track with a darker edge, narrower higher up. -->
+        <path v-for="(piece, index) in trail" :key="`pe${index}`" :d="piece.d" fill="none" stroke="#94713f" :stroke-width="8.4 * piece.s" stroke-linecap="round" stroke-linejoin="round" />
+        <path v-for="(piece, index) in trail" :key="`pi${index}`" :d="piece.d" fill="none" stroke="#e6cc93" :stroke-width="6.6 * piece.s" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- The slope down, with chevrons. -->
+        <path :d="slope" fill="none" stroke="#7a4f22" stroke-width="5" stroke-linecap="round" />
+        <path :d="slope" fill="none" stroke="#c98a3e" stroke-width="3.6" stroke-linecap="round" />
+        <path v-for="(each, index) in chevrons" :key="`c${index}`" d="M-0.9,-1.2 L0.6,0 L-0.9,1.2" fill="none" stroke="#fff6dc" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" :transform="`translate(${each.x.toFixed(1)} ${each.y.toFixed(1)}) rotate(${each.angle.toFixed(0)})`" />
+        <!-- The stones and burrows. -->
+        <g v-for="each in stones" :key="each.n" :transform="`translate(${each.x.toFixed(2)} ${each.y.toFixed(2)}) scale(${each.s.toFixed(3)})`">
           <template v-if="view.open.includes(each.n)">
-            <ellipse :cx="each.x" :cy="each.y + 0.4" rx="4.2" ry="3.2" fill="#6b4423" />
-            <ellipse :cx="each.x" :cy="each.y + 0.6" rx="3.2" ry="2.3" fill="#120a04" class="burrow-open" />
+            <ellipse cy="0.4" rx="4.6" ry="2.9" fill="#6b4423" />
+            <ellipse cy="0.6" rx="3.5" ry="2.1" fill="#120a04" class="burrow-open" />
           </template>
-          <ellipse v-else :cx="each.x" :cy="each.y" rx="3.4" ry="2.7" :fill="each.burrow ? '#a58a6a' : '#d8d2c4'" :stroke="each.burrow ? '#5b3f22' : '#8b8576'" stroke-width="0.5" :stroke-dasharray="each.burrow ? '1 0.8' : undefined" />
+          <template v-else-if="each.burrow">
+            <ellipse cy="0.8" rx="4" ry="2.5" fill="#5b3f22" />
+            <ellipse rx="3.8" ry="2.4" fill="#8f6a44" />
+            <ellipse cy="-0.3" rx="2.6" ry="1.4" fill="#a9845a" />
+            <path d="M-2.2,-0.6 Q0,-1.6 2.2,-0.6" fill="none" stroke="#6fb944" stroke-width="0.6" stroke-linecap="round" />
+          </template>
+          <template v-else>
+            <ellipse cy="0.8" rx="3.9" ry="2.4" fill="#00000038" />
+            <ellipse rx="3.8" ry="2.4" fill="url(#bunny-stone)" stroke="#857e6e" stroke-width="0.4" />
+          </template>
+          <!-- The slope's stone: a sign with an arrow down. -->
+          <g v-if="each.n === SLIDE" transform="translate(5 -3.6)" :aria-label="t('games.bunny.slope')" role="img">
+            <line x1="0" y1="0" x2="0" y2="4" stroke="#5b3f22" stroke-width="0.6" />
+            <rect x="-2.2" y="-3" width="4.4" height="3.4" rx="0.4" fill="#ffd23f" stroke="#5b3f22" stroke-width="0.4" />
+            <path d="M-1.2,-2 L0,-0.5 L1.2,-2" fill="none" stroke="#5b3f22" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
         </g>
         <!-- The mole, at the burrow it opened last. -->
-        <g v-if="view.open.length" :key="`mole${view.open.at(-1)}`" :transform="`translate(${stone(view.open.at(-1)!).x + 4.5} ${stone(view.open.at(-1)!).y - 2.5})`"><g class="mole-pop"><ellipse cx="0" cy="1" rx="3" ry="2.4" fill="#5a3b26" stroke="#2a1a0e" stroke-width="0.35" /><circle cx="0" cy="-0.6" r="1.9" fill="#6b4a32" stroke="#2a1a0e" stroke-width="0.35" /><ellipse cx="0" cy="0.4" rx="0.75" ry="0.55" fill="#f19bb0" /><circle cx="-0.75" cy="-1" r="0.25" fill="#111" /><circle cx="0.75" cy="-1" r="0.25" fill="#111" /><path d="M -2.6 1.6 l -1 0.6 M -2.6 1.9 l -0.6 0.9 M 2.6 1.6 l 1 0.6 M 2.6 1.9 l 0.6 0.9" stroke="#f19bb0" stroke-width="0.4" /></g></g>
-        <!-- The clover on top. -->
-        <g :transform="`translate(${CX} ${CY - 2})`">
-          <circle r="7" fill="#3f8a2a" opacity="0.5" />
-          <circle v-for="leaf in 4" :key="leaf" :cx="Math.cos((leaf * Math.PI) / 2) * 2.4" :cy="Math.sin((leaf * Math.PI) / 2) * 2.4" r="2.4" fill="#2fbf3a" stroke="#1a6b22" stroke-width="0.4" />
-          <circle r="0.9" fill="#f5c400" />
+        <g v-if="view.open.length" :key="`mole${view.open.at(-1)}`" :transform="`translate(${stone(view.open.at(-1)!).x + 4.5 * scaleAt(stone(view.open.at(-1)!).y)} ${stone(view.open.at(-1)!).y - 2.5}) scale(${scaleAt(stone(view.open.at(-1)!).y)})`"><g class="mole-pop"><ellipse cx="0" cy="1" rx="3" ry="2.4" fill="#5a3b26" stroke="#2a1a0e" stroke-width="0.35" /><circle cx="0" cy="-0.6" r="1.9" fill="#6b4a32" stroke="#2a1a0e" stroke-width="0.35" /><ellipse cx="0" cy="0.4" rx="0.75" ry="0.55" fill="#f19bb0" /><circle cx="-0.75" cy="-1" r="0.25" fill="#111" /><circle cx="0.75" cy="-1" r="0.25" fill="#111" /><path d="M -2.6 1.6 l -1 0.6 M -2.6 1.9 l -0.6 0.9 M 2.6 1.6 l 1 0.6 M 2.6 1.9 l 0.6 0.9" stroke="#f19bb0" stroke-width="0.4" /></g></g>
+        <!-- The clover on the summit. -->
+        <g :transform="`translate(${PEAK.x} ${PEAK.y - 1})`">
+          <ellipse cy="2.4" rx="6" ry="1.6" fill="#2c5f1c" opacity="0.35" />
+          <path d="M0,0.5 Q0.4,2.4 1.2,3.2" fill="none" stroke="#1a6b22" stroke-width="0.6" stroke-linecap="round" />
+          <circle v-for="leaf in 4" :key="leaf" :cx="Math.cos((leaf * Math.PI) / 2 + Math.PI / 4) * 2" :cy="Math.sin((leaf * Math.PI) / 2 + Math.PI / 4) * 1.7 - 1" r="2.1" fill="#2fbf3a" stroke="#1a6b22" stroke-width="0.4" />
+          <circle cy="-1" r="0.7" fill="#f5c400" />
         </g>
-        <circle v-for="landing in landings" :key="`l${landing.bunny}`" v-bind="{ cx: stone(landing.to).x, cy: stone(landing.to).y }" r="3.8" fill="none" stroke="#111" stroke-width="0.7" stroke-dasharray="1.4 1" class="target" />
+        <!-- The meadow in front, where the bunnies wait. -->
+        <path :d="`M0,${H - 14} Q40,${H - 17} 80,${H - 14} T${W},${H - 14} V${H} H0 Z`" fill="url(#bunny-meadow)" />
+        <g v-for="index in 14" :key="`m${index}`" :transform="`translate(${index * 11 - 3} ${H - 3 - (index % 3) * 3})`">
+          <path d="M-1.5,0.7 L-0.8,-1.2 L0,0.5 L0.6,-1.6 L1.5,0.7" fill="none" stroke="#3a7d24" stroke-width="0.55" stroke-linejoin="round" />
+        </g>
+        <circle v-for="each in landings" :key="`l${each.bunny}`" v-bind="{ cx: stone(each.to).x, cy: stone(each.to).y }" :r="4.4 * scaleAt(stone(each.to).y)" fill="none" stroke="#111" stroke-width="0.7" stroke-dasharray="1.4 1" class="target" />
         <!-- The bunnies. -->
         <g
           v-for="each in bunnies"
           :key="`${each.seat}:${each.bunny}`"
           class="bunny"
           :class="{ live: each.live }"
-          :style="{ transform: `translate(${each.x}px, ${each.y - 2}px) scale(1.45)`, '--fur': PIECE_COLORS[each.seat] }"
+          :style="{ transform: `translate(${each.x}px, ${each.y - 2 * each.s}px) scale(${each.s})`, '--fur': PIECE_COLORS[each.seat] }"
           :data-bunny-piece="`${each.seat}:${each.bunny}`"
           :role="each.live ? 'button' : undefined"
           :aria-label="each.live ? t('games.bunny.hopBunny', { n: each.bunny + 1 }) : undefined"
@@ -180,20 +302,23 @@ const status = computed(() => {
 <style scoped>
 .hill { box-shadow: 4px 4px 0 var(--hard-shadow); }
 .deck { background: repeating-linear-gradient(45deg, #2f6b1f, #2f6b1f 4px, #3f8a2a 4px, #3f8a2a 8px); box-shadow: 3px 3px 0 var(--hard-shadow); }
-.deck:not(:disabled) { cursor: pointer; animation: deck-nudge 1.2s ease-in-out infinite alternate; }
-.card { box-shadow: 3px 3px 0 var(--hard-shadow); }
+.deck.ready { cursor: pointer; outline: 2px solid #ffd23f; outline-offset: 2px; }
+.slot { perspective: 300px; }
+.card { box-shadow: 3px 3px 0 var(--hard-shadow); backface-visibility: hidden; }
 .card.mole { background: #6b4423; color: white; }
 .bunny { transition: transform 190ms ease-out; }
 .bunny.live { cursor: pointer; animation: bunny-bob 0.6s ease-in-out infinite alternate; }
 .burrow-open { animation: burrow 400ms ease-out; transform-box: fill-box; transform-origin: center; }
 .mole-pop { animation: mole 600ms cubic-bezier(0.2, 0.8, 0.3, 1.4); }
 .target { animation: spin 2s linear infinite; transform-box: fill-box; transform-origin: center; }
-.flip-enter-active, .flip-leave-active { transition: transform 0.18s; }
-.flip-enter-from, .flip-leave-to { transform: rotateY(90deg); }
+/* The new card turns over on top of the old one, which goes as it lands: the slot never empties. */
+.flip-enter-active { transition: transform 0.22s ease-out; z-index: 1; }
+.flip-leave-active { transition: opacity 0.22s step-end; }
+.flip-enter-from { transform: rotateY(-90deg); }
+.flip-leave-to { opacity: 0; }
 @keyframes bunny-bob { to { filter: drop-shadow(0 0 1.5px #000); translate: 0 -1px; } }
-@keyframes deck-nudge { to { transform: translateY(-3px); } }
 @keyframes burrow { from { transform: scale(0.1); } }
 @keyframes mole { from { opacity: 0; transform: translateY(4px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bunny, .flip-enter-active, .flip-leave-active { transition: none; } .bunny.live, .deck, .burrow-open, .mole-pop, .target { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bunny, .flip-enter-active, .flip-leave-active { transition: none; } .bunny.live, .burrow-open, .mole-pop, .target { animation: none; } }
 </style>

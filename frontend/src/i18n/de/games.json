@@ -864,6 +864,11 @@
         "deckValues": {
           "normal": "Normal",
           "wild": "Mehr Maulwürfe"
+        },
+        "fallen": "Gefallene Hasen",
+        "fallenValues": {
+          "gone": "Für immer weg",
+          "back": "Zurück auf die Wiese"
         }
       },
       "resort": {
@@ -6799,7 +6804,7 @@
     "description": "Lass deine Hasen den Hügel hinauf zum Kleeblatt hoppeln – während ein Maulwurf unter ihren Füßen Löcher öffnet.",
     "guide": {
       "goal": "Bring als Erster einen Hasen auf das Kleeblatt oben.",
-      "how": "Wenn du dran bist, deckst du eine Karte auf. Eine, zwei oder drei Pfoten: Lass einen deiner Hasen so viele Steine den Weg hinauf hoppeln – einen neuen von der Wiese oder einen, der schon unterwegs ist; Steine mit einem Hasen zählen nicht mit. Der Maulwurf: Er gräbt zu einem anderen Loch und öffnet es. Ein Hase, der dort steht, purzelt hinein und ist aus dem Spiel, ebenso einer, der auf ein offenes Loch hoppelt. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
+      "how": "Wenn du dran bist, deckst du eine Karte auf. Eine, zwei oder drei Pfoten: Lass einen deiner Hasen so viele Steine den Weg hinauf hoppeln – einen neuen von der Wiese oder einen, der schon unterwegs ist; Steine mit einem Hasen zählen nicht mit. Ein Hase, dessen Sprung auf dem Hang endet (dem Stein mit dem Pfeil), rutscht hinunter bis zum Stein an seinem Fuß oder zum nächsten freien darunter. Der Maulwurf: Er gräbt zu einem anderen Loch und öffnet es. Ein Hase, der dort steht, purzelt hinein und ist aus dem Spiel, ebenso einer, der auf ein offenes Loch hoppelt; in den Einstellungen können gefallene Hasen stattdessen zurück auf die Wiese. Das Spiel beginnt sofort gegen Bots; um mit Freunden zu spielen, öffne die Lobby auf der Startseite.",
       "easy": "Die Bots lassen irgendeinen Hasen hoppeln.",
       "medium": "Die Bots meiden Löcher und gehen nach oben, wenn sie können.",
       "hard": "Die Bots lassen auch einen zweiten Hasen nachkommen."
@@ -6815,8 +6820,10 @@
     "events": {
       "mole": "{who} deckt den Maulwurf auf",
       "fell": "Ein Hase von {target} purzelt ins Loch!",
-      "top": "{who} erreicht das Kleeblatt!"
-    }
+      "top": "{who} erreicht das Kleeblatt!",
+      "slide": "{who} rutscht den Hang hinunter!"
+    },
+    "slope": "Der Hang: Ein Hase, der hier landet, rutscht hinunter"
   },
   "resort": {
     "name": "Hotelmeile",

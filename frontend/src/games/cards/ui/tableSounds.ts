@@ -22,7 +22,7 @@ const EVENT_SOUNDS: Record<string, SoundName> = {
   'cards.events.wonBid': 'key', 'cards.events.wordWas': 'talk',
   'ludo.events.captured': 'hit', 'ludo.events.home': 'item', 'ludo.events.threeSixes': 'wrong', 'ludo.events.noMove': 'tick',
   'ladders.events.ladder': 'power', 'ladders.events.snake': 'fall', 'ladders.events.won': 'match',
-  'bunny.events.mole': 'push', 'bunny.events.fell': 'fall', 'bunny.events.top': 'match',
+  'bunny.events.mole': 'push', 'bunny.events.fell': 'fall', 'bunny.events.top': 'match', 'bunny.events.slide': 'fall',
   'resort.events.stay': 'coin', 'resort.events.built': 'place', 'resort.events.refused': 'wrong', 'resort.events.broke': 'fall', 'resort.events.bought': 'key',
   'estate.events.rent': 'coin', 'estate.events.bought': 'key', 'estate.events.built': 'place', 'estate.events.lockup': 'alarm', 'estate.events.broke': 'fall',
   'estate.events.card': 'flip', 'estate.events.jackpot': 'item', 'estate.events.traded': 'match',

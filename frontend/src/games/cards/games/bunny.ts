@@ -5,17 +5,21 @@ import { checkedOptions, nextSeat, note, type BaseState, type CardGame, type Dif
  * Bunny Hill: a path winds up a hill to the clover on top, and under the hill digs a mole. In turn
  * each turns up a card: one, two or three hops for a bunny of their own (a new one from the meadow,
  * or one on the path), squares with a bunny on them not counted; or the mole, which digs to another
- * of the hill's burrows and opens it. A bunny on an open burrow tumbles in and is out of the game,
- * as is one that hops onto it. The first bunny on top wins.
+ * of the hill's burrows and opens it. A bunny on an open burrow tumbles in and is out of the game
+ * (or, with the setting, back in the meadow), as is one that hops onto it. A bunny whose hop ends
+ * on the slope slides down it. The first bunny on top wins.
  */
-export const PATH = 24
+export const PATH = 60
 /** The squares the mole can open. */
-export const BURROWS = [3, 6, 9, 11, 14, 17, 19, 22] as const
+export const BURROWS = [5, 9, 13, 17, 23, 27, 31, 35, 39, 45, 48, 52, 56] as const
+/** The slope: a bunny whose hop ends here slides down to SLIDE_TO, or the next free stone below. */
+export const SLIDE = 43
+export const SLIDE_TO = 22
 export type BunnyCard = 1 | 2 | 3 | 'mole'
 
 const DECKS: Record<string, Record<string, number>> = {
-  normal: { 1: 10, 2: 5, 3: 3, mole: 6 },
-  wild: { 1: 8, 2: 4, 3: 3, mole: 9 },
+  normal: { 1: 8, 2: 7, 3: 5, mole: 6 },
+  wild: { 1: 7, 2: 6, 3: 5, mole: 9 },
 }
 
 export type BunnyState = BaseState & {
@@ -32,7 +36,8 @@ export type BunnyState = BaseState & {
   /** The burrows open now. */
   open: number[]
   current: number
-  last?: { seat: number; bunny?: number; from?: number; to?: number; fell?: { seat: number; bunny: number }[] }
+  /** to is where the bunny ended; slid the slope it reached first, when it slid down. */
+  last?: { seat: number; bunny?: number; from?: number; to?: number; slid?: number; fell?: { seat: number; bunny: number }[] }
   winner?: number
   phase: 'play' | 'over'
 }
@@ -60,6 +65,16 @@ export function hopTo(state: Pick<BunnyState, 'bunnies'>, from: number, hops: nu
   return at
 }
 
+/** Where a bunny on [from] ends after [hops]: [to], and [slid], the slope, when it slides down from there. */
+export function landing(state: Pick<BunnyState, 'bunnies'>, from: number, hops: number): { to: number; slid?: number } {
+  const to = hopTo(state, from, hops)
+  if (to !== SLIDE) return { to }
+  const taken = new Set(state.bunnies.flat())
+  let below = SLIDE_TO
+  while (below >= 1 && taken.has(below)) below--
+  return { to: below >= 1 ? below : -1, slid: SLIDE }
+}
+
 /** The bunnies [seat] may move: one on the path each, and one from the meadow. */
 export function hoppers(state: BunnyState, seat: number): number[] {
   const own = state.bunnies[seat]!
@@ -71,7 +86,7 @@ function tumble(state: BunnyState): { seat: number; bunny: number }[] {
   const fell: { seat: number; bunny: number }[] = []
   state.bunnies.forEach((bunnies, seat) => bunnies.forEach((place, bunny) => {
     if (state.open.includes(place)) {
-      bunnies[bunny] = -2
+      bunnies[bunny] = state.options.fallen === 'back' ? -1 : -2
       fell.push({ seat, bunny })
     }
   }))
@@ -104,6 +119,7 @@ export const bunny: CardGame<BunnyState, BunnyAction> = {
     { key: 'bunnies', values: [4, 3, 2] },
     { key: 'burrows', values: [1, 2] },
     { key: 'deck', values: ['normal', 'wild'] },
+    { key: 'fallen', values: ['gone', 'back'] },
   ],
 
   setup(seats, options, { rng }) {
@@ -154,11 +170,12 @@ export const bunny: CardGame<BunnyState, BunnyAction> = {
       const which = Number(action.bunny)
       if (!hoppers(state, seat).includes(which)) return 'cards.errors.notAllowed'
       const from = state.bunnies[seat]![which]!
-      const to = hopTo(state, from, state.card)
+      const { to, slid } = landing(state, from, state.card)
       state.bunnies[seat]![which] = to
       state.seq++
       const fell = tumble(state)
-      state.last = { seat, bunny: which, from, to, fell }
+      state.last = { seat, bunny: which, from, to, slid, fell }
+      if (slid) note(state, 'bunny.events.slide', { who: seat })
       for (const each of fell) note(state, 'bunny.events.fell', { target: each.seat })
       if (to === TOP) {
         state.winner = seat
@@ -198,7 +215,7 @@ export function bunnyBot(state: BunnyState, seat: number, difficulty: Difficulty
   let bestValue = -Infinity
   for (const which of choices) {
     const from = state.bunnies[seat]![which]!
-    const to = hopTo(state, from, state.card)
+    const { to } = landing(state, from, state.card)
     let value = to === TOP ? 1000 : to
     if (state.open.includes(to)) value -= 500
     else if ((BURROWS as readonly number[]).includes(to)) value -= difficulty === 'hard' ? 9 : 4

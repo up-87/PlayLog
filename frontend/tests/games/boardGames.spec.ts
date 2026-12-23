@@ -4,7 +4,7 @@ import { cryptoRng } from '@/games/cards/engine/card-engine'
 import type { CardGameId, Options, Seat } from '@/games/cards/engine/types'
 import { goalOf, legalMoves, squareOf, type LudoState } from '@/games/cards/games/ludo'
 import { CLASSIC, dealBoard, walk } from '@/games/cards/games/ladders'
-import { hopTo } from '@/games/cards/games/bunny'
+import { hopTo, landing, PATH, SLIDE, SLIDE_TO, type BunnyState } from '@/games/cards/games/bunny'
 import { canBuild, groupOf, SQUARES, streetRent, supplyLeft, type EstateState } from '@/games/cards/games/estate'
 import { ROAD as RESORT_ROAD } from '@/games/cards/games/resort'
 import { ROAD as LIFE_ROAD } from '@/games/cards/games/life'
@@ -92,10 +92,28 @@ describe('Bunny Hill', () => {
   it('does not count squares with a bunny', () => {
     expect(hopTo({ bunnies: [[2, 3], [-1, 5]] }, 1, 2)).toBe(6)
     expect(hopTo({ bunnies: [[-1]] }, -1, 1)).toBe(1)
-    expect(hopTo({ bunnies: [[23, 24]] }, 23, 3)).toBe(25)
+    expect(hopTo({ bunnies: [[PATH - 1, PATH]] }, PATH - 1, 3)).toBe(PATH + 1)
+  })
+  it('slides a bunny whose hop ends on the slope down to the next free stone below its foot', () => {
+    expect(landing({ bunnies: [[SLIDE - 2]] }, SLIDE - 2, 2)).toEqual({ to: SLIDE_TO, slid: SLIDE })
+    expect(landing({ bunnies: [[SLIDE - 2, SLIDE_TO], [SLIDE_TO - 1]] }, SLIDE - 2, 2)).toEqual({ to: SLIDE_TO - 2, slid: SLIDE })
+    expect(landing({ bunnies: [[SLIDE - 2]] }, SLIDE - 2, 3)).toEqual({ to: SLIDE + 1 })
+  })
+  it('lets fallen bunnies go for good, or back to the meadow with the setting', () => {
+    for (const [fallen, place] of [[undefined, -2], ['back', -1]] as const) {
+      const state = CARD_GAMES.bunny.setup(seatsOf(2), fallen ? { fallen } : {}, { rng: cryptoRng, now: 0 }) as BunnyState
+      state.current = 0
+      state.open = [3]
+      state.bunnies[0] = [1, -1, -1, -1]
+      state.deck = [2]
+      expect(CARD_GAMES.bunny.act(state, 0, { type: 'draw' }, cryptoRng, 0)).toBeUndefined()
+      expect(CARD_GAMES.bunny.act(state, 0, { type: 'hop', bunny: 0 }, cryptoRng, 0)).toBeUndefined()
+      expect(state.bunnies[0]![0]).toBe(place)
+    }
   })
   it('plays to the end', async () => {
     for (const players of [2, 4]) expect(await botGame('bunny', players, 'hard')).toBeDefined()
+    expect(await botGame('bunny', 2, 'medium', { fallen: 'back' })).toBeDefined()
     expect(await botGame('bunny', 3, 'easy', { burrows: 2, deck: 'wild', bunnies: 2 })).toBeDefined()
   })
 })
