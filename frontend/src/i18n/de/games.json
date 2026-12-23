@@ -7701,5 +7701,171 @@
       "medium": "Wie gewohnt.",
       "hard": "Gegner treffen doppelt so hart, und die Dornenmutter hält mehr Treffer aus."
     }
+  },
+  "delve": {
+    "name": "Kartengruft",
+    "description": "Steig mit einem Kartendeck zwölf Stockwerke in eine Gruft hinab: kämpfe, raste, kauf ein, wähl deinen Weg und mach dein Deck unterwegs stärker.",
+    "floor": "Stock {floor}/{floors}",
+    "choose": "Wähle den nächsten Raum:",
+    "endTurn": "Zug beenden",
+    "pickFoe": "Tippe einen Gegner an, auf den sie wirkt.",
+    "piles": "Stapel {draw} · Ablage {discard}",
+    "won": "Gewonnen!",
+    "pickCard": "Nimm eine Karte in dein Deck:",
+    "skip": "Keine nehmen",
+    "heal": "Rasten: +{hp} Lebenspunkte",
+    "upgrade": "Eine Karte verbessern",
+    "onwards": "Weiter",
+    "remove": "Eine Karte verbrennen",
+    "take": "Nehmen",
+    "accept": "Annehmen",
+    "decline": "Weitergehen",
+    "victory": "Der Hohle König ist gefallen. Die Tiefe gehört dir!",
+    "fallen": "Gefallen in Stock {floor}.",
+    "rooms": {
+      "fight": "Kampf",
+      "elite": "Elite: stärker, mit einem Relikt",
+      "rest": "Lagerfeuer",
+      "shop": "Laden",
+      "chest": "Truhe",
+      "stranger": "Ein Fremder",
+      "boss": "Boss"
+    },
+    "strangers": {
+      "gold": "Ein grinsender Bergmann bietet dir 50 Gold für ein wenig Blut (6 Lebenspunkte).",
+      "card": "Ein wandernder Barde bringt jedem einen Kniff bei, der zuhört: eine neue Karte.",
+      "heal": "Eine Heilerin an einer Quelle heilt 20 Lebenspunkte für 30 Gold.",
+      "gamble": "Ein würfelnder Geist: gewinn 80 Gold oder verlier 12 Lebenspunkte. Halbe-halbe."
+    },
+    "outcomes": {
+      "left": "Du gehst weiter.",
+      "gold": "+50 Gold, −6 Lebenspunkte.",
+      "card": "Eine neue Karte im Deck.",
+      "heal": "+20 Lebenspunkte, −30 Gold.",
+      "gambleWon": "Die Würfel sind gnädig: +80 Gold!",
+      "gambleLost": "Die Würfel sind grausam: −12 Lebenspunkte."
+    },
+    "fx": {
+      "damage": "{n} Schaden.",
+      "damageAll": "{n} Schaden an alle.",
+      "execute": "+{n} gegen einen Gegner unter der Hälfte.",
+      "block": "{n} Block.",
+      "doubleBlock": "Verdopple deinen Block.",
+      "heal": "Heile {n}.",
+      "weak": "Schwäche {n}.",
+      "weakAll": "Schwäche alle {n}.",
+      "vulnerable": "Bloßstellen {n}.",
+      "vulnerableAll": "Alle bloßstellen {n}.",
+      "poison": "Gift {n}.",
+      "poisonAll": "Gift an alle {n}.",
+      "poisonTimes": "Sein Gift mal {n}.",
+      "strength": "+{n} Stärke.",
+      "thorns": "Dornen {n}.",
+      "plating": "Jedes Zugende: +{n} Block.",
+      "energy": "+{n} Energie.",
+      "draw": "Zieh {n} Karte.",
+      "selfDamage": "Verlier {n} Lebenspunkte.",
+      "exhaust": "Einmal pro Kampf.",
+      "damageHits": "{hits}-mal {n} Schaden.",
+      "damageAllHits": "{hits}-mal {n} Schaden an alle.",
+      "drawMany": "Zieh {n} Karten."
+    },
+    "cards": {
+      "strike": "Hieb",
+      "defend": "Abwehr",
+      "bash": "Schmettern",
+      "cleave": "Rundschlag",
+      "twin": "Doppelschnitt",
+      "heavy": "Wuchtschlag",
+      "jab": "Stoß",
+      "brace": "Wappnen",
+      "parry": "Parade",
+      "venom": "Gift",
+      "scout": "Vorausschauen",
+      "drain": "Aussaugen",
+      "expose": "Bloßstellen",
+      "flurry": "Wirbel",
+      "cloud": "Giftwolke",
+      "catalyst": "Katalysator",
+      "rage": "Wut",
+      "surge": "Aufwallen",
+      "thorns": "Dornenmantel",
+      "execute": "Gnadenstoß",
+      "taunt": "Verhöhnen",
+      "bloodlet": "Aderlass",
+      "plating": "Eisenpanzer",
+      "fortify": "Verschanzen",
+      "inferno": "Inferno",
+      "wall": "Steinwall",
+      "frenzy": "Raserei"
+    },
+    "foes": {
+      "slime": "Schleim",
+      "rat": "Höhlenratte",
+      "bandit": "Bandit",
+      "bat": "Fledermaus",
+      "cultist": "Kultist",
+      "beetle": "Panzerkäfer",
+      "knight": "Gefallener Ritter",
+      "wraith": "Gespenst",
+      "golem": "Golem",
+      "spider": "Spinne",
+      "imp": "Kobold",
+      "ogre": "Oger",
+      "blade": "Zwillingsklinge",
+      "witch": "Moorhexe",
+      "warden": "Steinwächter",
+      "king": "Hohler König"
+    },
+    "relics": {
+      "anchor": {
+        "name": "Anker",
+        "text": "Beginne jeden Kampf mit 10 Block."
+      },
+      "lantern": {
+        "name": "Laterne",
+        "text": "+1 Energie im ersten Zug jedes Kampfs."
+      },
+      "whetstone": {
+        "name": "Wetzstein",
+        "text": "Beginne jeden Kampf mit 1 Stärke."
+      },
+      "herb": {
+        "name": "Heilkraut",
+        "text": "Heile 6 nach jedem gewonnenen Kampf."
+      },
+      "purse": {
+        "name": "Dicker Beutel",
+        "text": "Ein Viertel mehr Gold aus Kämpfen."
+      },
+      "vial": {
+        "name": "Giftfläschchen",
+        "text": "Jedes Gift, das du gibst, ist um 1 stärker."
+      },
+      "heart": {
+        "name": "Eisenherz",
+        "text": "+10 höchste Lebenspunkte."
+      },
+      "ring": {
+        "name": "Dornenring",
+        "text": "Beginne jeden Kampf mit Dornen 2."
+      },
+      "watch": {
+        "name": "Taschenuhr",
+        "text": "Zieh im ersten Zug jedes Kampfs 2 Karten mehr."
+      },
+      "pack": {
+        "name": "Großer Rucksack",
+        "text": "Zieh jeden Zug 1 Karte mehr."
+      }
+    },
+    "controls": "Tippe einen Raum auf der Karte an. Im Kampf tippe eine Karte an, um sie zu spielen (dann einen Gegner, wenn sie einen braucht), und am Ende Zug beenden.",
+    "guide": {
+      "goal": "Erreiche den zwölften Stock und besiege den Hohlen König. Im sechsten wacht der Steinwächter.",
+      "how": "Wähle auf jedem Stock einen der Räume: einen Kampf, eine Elite (härter, mit einem Relikt), ein Lagerfeuer (rasten oder eine Karte verbessern), einen Laden (Karten, ein Relikt, eine Karte verbrennen), eine Truhe oder einen Fremden. Im Kampf hast du jeden Zug drei Energie und fünf Karten; jede Karte kostet Energie (die gelbe Zahl). Gegner zeigen, was sie vorhaben: ⚔️ Angriff, 🛡️ Block, 💪 stärker werden, ☠️ dich verfluchen. Block fängt Schaden bis zu deinem nächsten Zug ab. Stärke kommt auf jeden Treffer, geschwächte Gegner treffen ein Viertel schwächer, bloßgestellte nehmen die Hälfte mehr, und Gift schadet jeden Zug und lässt um eins nach. Nimm nach einem Kampf eine von drei Karten ins Deck, oder keine: Ein schlankes Deck zieht seine besten Karten öfter. Relikte helfen den ganzen Lauf lang. Der Lauf bleibt auf diesem Gerät gespeichert.",
+      "easy": "Gegner ein Fünftel schwächer; du startest mit 80 Lebenspunkten.",
+      "medium": "Gegner etwas schwächer; 72 Lebenspunkte.",
+      "hard": "Gegner zäher und stärker; 65 Lebenspunkte."
+    }
   }
 }

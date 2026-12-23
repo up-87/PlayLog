@@ -7701,5 +7701,171 @@
       "medium": "The usual.",
       "hard": "Foes hurt twice as much and the Thornmother takes more hits."
     }
+  },
+  "delve": {
+    "name": "Delve Deck",
+    "description": "Go down twelve floors of a dungeon with a deck of cards: fight, rest, shop and pick a road, and make your deck stronger on the way.",
+    "floor": "Floor {floor}/{floors}",
+    "choose": "Choose the next room:",
+    "endTurn": "End turn",
+    "pickFoe": "Tap a foe to play it on.",
+    "piles": "draw {draw} · discard {discard}",
+    "won": "Won!",
+    "pickCard": "Take one card into your deck:",
+    "skip": "Take none",
+    "heal": "Rest: +{hp} hit points",
+    "upgrade": "Upgrade a card",
+    "onwards": "Onwards",
+    "remove": "Burn a card",
+    "take": "Take it",
+    "accept": "Accept",
+    "decline": "Walk on",
+    "victory": "The Hollow King has fallen. The deep is yours!",
+    "fallen": "Fallen on floor {floor}.",
+    "rooms": {
+      "fight": "Fight",
+      "elite": "Elite: stronger, with a relic",
+      "rest": "Campfire",
+      "shop": "Shop",
+      "chest": "Chest",
+      "stranger": "A stranger",
+      "boss": "Boss"
+    },
+    "strangers": {
+      "gold": "A grinning miner offers you 50 gold for a little of your blood (6 hit points).",
+      "card": "A wandering bard teaches a trick to those who listen: a new card.",
+      "heal": "A healer by a spring will mend 20 hit points for 30 gold.",
+      "gamble": "A dicing ghost: win 80 gold, or lose 12 hit points. Fifty-fifty."
+    },
+    "outcomes": {
+      "left": "You walk on.",
+      "gold": "+50 gold, −6 hit points.",
+      "card": "A new card in your deck.",
+      "heal": "+20 hit points, −30 gold.",
+      "gambleWon": "The dice are kind: +80 gold!",
+      "gambleLost": "The dice are cruel: −12 hit points."
+    },
+    "fx": {
+      "damage": "Deal {n} damage.",
+      "damageAll": "Deal {n} damage to all.",
+      "execute": "+{n} against a foe below half.",
+      "block": "Gain {n} block.",
+      "doubleBlock": "Double your block.",
+      "heal": "Heal {n}.",
+      "weak": "Weaken {n}.",
+      "weakAll": "Weaken all {n}.",
+      "vulnerable": "Expose {n}.",
+      "vulnerableAll": "Expose all {n}.",
+      "poison": "Poison {n}.",
+      "poisonAll": "Poison all {n}.",
+      "poisonTimes": "Multiply its poison by {n}.",
+      "strength": "+{n} strength.",
+      "thorns": "Thorns {n}.",
+      "plating": "Each turn end: +{n} block.",
+      "energy": "+{n} energy.",
+      "draw": "Draw {n} card.",
+      "selfDamage": "Lose {n} hit points.",
+      "exhaust": "Once per fight.",
+      "damageHits": "Deal {n} damage {hits} times.",
+      "damageAllHits": "Deal {n} damage to all {hits} times.",
+      "drawMany": "Draw {n} cards."
+    },
+    "cards": {
+      "strike": "Strike",
+      "defend": "Defend",
+      "bash": "Bash",
+      "cleave": "Cleave",
+      "twin": "Twin Cut",
+      "heavy": "Heavy Blow",
+      "jab": "Jab",
+      "brace": "Brace",
+      "parry": "Parry",
+      "venom": "Venom",
+      "scout": "Scout Ahead",
+      "drain": "Drain",
+      "expose": "Expose",
+      "flurry": "Flurry",
+      "cloud": "Toxic Cloud",
+      "catalyst": "Catalyst",
+      "rage": "Rage",
+      "surge": "Surge",
+      "thorns": "Thorn Coat",
+      "execute": "Finisher",
+      "taunt": "Taunt",
+      "bloodlet": "Bloodlet",
+      "plating": "Iron Plating",
+      "fortify": "Fortify",
+      "inferno": "Inferno",
+      "wall": "Stone Wall",
+      "frenzy": "Frenzy"
+    },
+    "foes": {
+      "slime": "Slime",
+      "rat": "Cave Rat",
+      "bandit": "Bandit",
+      "bat": "Bat",
+      "cultist": "Cultist",
+      "beetle": "Shell Beetle",
+      "knight": "Fallen Knight",
+      "wraith": "Wraith",
+      "golem": "Golem",
+      "spider": "Spider",
+      "imp": "Imp",
+      "ogre": "Ogre",
+      "blade": "Twin Blade",
+      "witch": "Bog Witch",
+      "warden": "Stone Warden",
+      "king": "Hollow King"
+    },
+    "relics": {
+      "anchor": {
+        "name": "Anchor",
+        "text": "Start each fight with 10 block."
+      },
+      "lantern": {
+        "name": "Lantern",
+        "text": "+1 energy on the first turn of each fight."
+      },
+      "whetstone": {
+        "name": "Whetstone",
+        "text": "Start each fight with 1 strength."
+      },
+      "herb": {
+        "name": "Healing Herb",
+        "text": "Heal 6 after each fight won."
+      },
+      "purse": {
+        "name": "Fat Purse",
+        "text": "A quarter more gold from fights."
+      },
+      "vial": {
+        "name": "Venom Vial",
+        "text": "Each poison you give is 1 stronger."
+      },
+      "heart": {
+        "name": "Iron Heart",
+        "text": "+10 maximum hit points."
+      },
+      "ring": {
+        "name": "Thorn Ring",
+        "text": "Start each fight with thorns 2."
+      },
+      "watch": {
+        "name": "Pocket Watch",
+        "text": "Draw 2 more cards on the first turn of each fight."
+      },
+      "pack": {
+        "name": "Big Pack",
+        "text": "Draw 1 more card every turn."
+      }
+    },
+    "controls": "Tap a room on the map. In a fight, tap a card to play it (then a foe, if it needs one), and End turn when done.",
+    "guide": {
+      "goal": "Reach the twelfth floor and beat the Hollow King. The Stone Warden guards floor 6.",
+      "how": "On each floor pick one of the rooms: a fight, an elite (harder, with a relic), a campfire (rest or upgrade a card), a shop (cards, a relic, burn a card), a chest or a stranger. In a fight you get three energy and five cards each turn; each card costs energy (the yellow number). Foes show what they will do: ⚔️ attack, 🛡️ block, 💪 grow stronger, ☠️ curse you. Block soaks damage until your next turn. Strength adds to each hit, weak foes hit a quarter less, exposed ones take half more, and poison hurts every turn and fades by one. After a fight, take one of three cards into your deck, or none: a lean deck draws its best cards more often. Relics help for the whole run. The run is kept on this device.",
+      "easy": "Foes are a fifth weaker; you start with 80 hit points.",
+      "medium": "Foes a little weaker; 72 hit points.",
+      "hard": "Foes tougher and stronger; 65 hit points."
+    }
   }
 }
