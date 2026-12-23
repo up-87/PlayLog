@@ -27,12 +27,13 @@ export type BaseKind = (typeof BASE_KINDS)[number]
 export const MAX_LEVEL = 3
 
 /** A hex of land: [col] and [row] on the grid (odd rows shifted right), [island] the island it is part of. */
-export type Base = { id: number; col: number; row: number; island: number; x: number; y: number; kind: BaseKind; level: number; owner: Owner; troops: number; reload: number }
+export type Base = { id: number; col: number; row: number; island: number; x: number; y: number; kind: BaseKind; level: number; owner: Owner; troops: number; reload: number; settle?: number }
 export type Squad = { id: number; owner: Owner; from: number; to: number; x: number; y: number; count: number }
 
 export type Event =
   | { kind: 'taken'; base: number; owner: Owner; was: Owner }
   | { kind: 'held'; base: number }
+  | { kind: 'settled'; base: number; from: number; owner: Owner }
   | { kind: 'clash'; x: number; y: number }
   | { kind: 'shot'; base: number; squad: number; x: number; y: number }
   | { kind: 'sent'; owner: Owner; from: number; to: number; count: number }
@@ -76,6 +77,8 @@ export function around(col: number, row: number): [number, number][] {
 /** How close to a hex's middle a squad gets before it is there. */
 const BASE_R = 4
 const CLASH = 6
+/** How far a commander looks for bases to take, from the nearest hex it holds. */
+const REACH = 70
 const RANGE = 42
 
 type Tuning = { think: [number, number]; bold: number; aiStart: number; aiGrowth: number; islands: number; grace: number }
@@ -252,6 +255,7 @@ export function step(game: Game, dt: number) {
     if (base.troops < cap) base.troops = Math.min(cap, base.troops + growthOf(game, base) * dt)
     else if (base.owner !== 0) base.troops = Math.max(cap, base.troops - 0.5 * dt)
   }
+  settleLand(game, dt)
   march(game, dt)
   clash(game)
   shoot(game, dt)
@@ -299,6 +303,34 @@ function arrive(game: Game, squad: Squad, base: Base) {
   } else {
     base.troops = Math.max(0, base.troops - squad.count / defense)
     game.events.push({ kind: 'held', base: base.id })
+  }
+}
+
+/** Seconds between two hexes of grey land a full town settles by itself. */
+export const SETTLE = 4
+
+/**
+ * A full town settles the grey land next to its army's land on its island by itself, one hex every
+ * few seconds, paying for it with the soldiers it would not keep anyway.
+ */
+function settleLand(game: Game, dt: number) {
+  for (const town of game.bases) {
+    if (town.owner === 0 || town.kind === 'land' || town.troops < capOf(town) - 0.5) {
+      town.settle = SETTLE
+      continue
+    }
+    town.settle = (town.settle ?? SETTLE) - dt
+    if (town.settle > 0) continue
+    town.settle = SETTLE
+    const held = new Set(game.bases.filter(b => b.owner === town.owner && b.island === town.island).map(b => `${b.col},${b.row}`))
+    const next = game.bases
+      .filter(b => b.island === town.island && b.owner === 0 && b.kind === 'land' && around(b.col, b.row).some(([c, r]) => held.has(`${c},${r}`)))
+      .sort((a, b) => distance(a, town) - distance(b, town))[0]
+    if (!next || town.troops < next.troops + 2) continue
+    town.troops -= next.troops + 1
+    next.owner = town.owner
+    next.troops = 1
+    game.events.push({ kind: 'settled', base: next.id, from: town.id, owner: town.owner })
   }
 }
 
@@ -391,10 +423,13 @@ export function command(game: Game, owner: Owner) {
   }
   // The cheapest base to win, counting soldiers already on their way and the walk.
   let best: { target: Base; sources: Base[]; score: number; allIn: boolean } | undefined
-  for (const target of game.bases) {
+  // Only what lies within a strait of its own land, unless nothing does.
+  const reachOf = (target: Base) => Math.min(...mine.map(b => distance(b, target)))
+  const inReach = game.bases.filter(b => b.owner !== owner && reachOf(b) <= REACH)
+  for (const target of inReach.length ? inReach : game.bases) {
     if (target.owner === owner) continue
-    // Blue gets a little time to find its feet before red and yellow come for it.
-    if (target.owner === PLAYER && owner !== PLAYER && game.time < tuning.grace) continue
+    // Everyone gets a little time to find their feet: at first red and yellow take only grey land.
+    if (target.owner !== 0 && owner !== PLAYER && game.time < tuning.grace) continue
     // Plain land is taken hex by hex, next to land already held.
     if (target.kind === 'land' && !around(target.col, target.row).some(([c, r]) => mine.some(b => b.col === c && b.row === r))) continue
     const { friends } = incoming(game, target, owner)
