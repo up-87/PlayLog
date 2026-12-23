@@ -317,6 +317,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'park', kind: 'strategy', icon: '🎢', seeded: true, saves: true, load: () => import('./park/ParkGame.vue') },
   { id: 'delve', kind: 'strategy', icon: '🗝️', seeded: true, saves: true, load: () => import('./delve/DelveGame.vue') },
   { id: 'hauler', kind: 'strategy', icon: '🪐', seeded: true, saves: true, load: () => import('./hauler/HaulerGame.vue') },
+  { id: 'ark', kind: 'strategy', icon: '🛸', seeded: true, saves: true, load: () => import('./ark/ArkGame.vue') },
   { id: 'brawl', kind: 'strategy', icon: '🧸', seeded: true, saves: true, load: () => import('./brawl/BrawlGame.vue') },
   { id: 'realms', kind: 'strategy', icon: '🏯', seeded: true, saves: true, load: () => import('./realms/RealmsGame.vue') },
   ...([

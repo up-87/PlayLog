@@ -8279,5 +8279,168 @@
       "medium": "450 guests and a rating of 600 by the end of the second season; 12,000 to start.",
       "hard": "700 guests and a rating of 650 by the end of the second season; 9,000 to start."
     }
+  },
+  "ark": {
+    "name": "Ark Runner",
+    "description": "Fly a seed ark through five sectors ahead of a flaring sun: power its systems, crew its stations, aim your guns room by room, and break the Warden's blockade.",
+    "sector": "Sector {sector}/{sectors}",
+    "hull": "Hull",
+    "fuel": "Fuel: one unit a jump",
+    "missiles": "Missiles",
+    "scrap": "Scrap: to buy and upgrade with",
+    "yard": "Shipyard",
+    "reactor": "Reactor",
+    "reactorHint": "Each bar powers one system bar.",
+    "maxed": "Fully built",
+    "systemsHint": "Shields: a layer for every two bars, each stops one shot. Engines: dodge shots and charge the jump drive. Weapons: bars to power guns. Oxygen: air for the crew. Medbay: heals crew standing in it. Helm: someone must stand there to dodge or jump.",
+    "mapHint": "Tap a beacon linked to yours to jump there (⛽ 1). The flare 🔥 creeps in from the left with every jump and scorches whoever it catches. 🛒 store, 🚪 exit to the next sector, ? unknown.",
+    "next": "Next sector",
+    "engage": "Engage",
+    "pause": "Pause",
+    "resume": "Resume",
+    "pausedHint": "Paused: give orders, then resume. Space pauses too.",
+    "aimHint": "Tap a room of the foe to aim the {weapon} at it.",
+    "crewHint": "Tap a room of the ark to send {name} there.",
+    "jumpAway": "Jump away",
+    "fleeing": "Running",
+    "gunPower": "Power on or off",
+    "missileNote": "Flies through shields; uses a missile.",
+    "beamNote": "Never misses; each shield layer soaks a point.",
+    "store": "Store",
+    "sold": "Sold",
+    "sell": "Sell",
+    "leave": "Leave",
+    "yourGuns": "Your guns:",
+    "onwards": "Onwards",
+    "victory": "The Warden breaks apart and the blockade with it. The ark sails on to Verdance with its seeds!",
+    "lost": "The ark is lost in sector {sector}.",
+    "systems": {
+      "shields": "Shields",
+      "engines": "Engines",
+      "weapons": "Weapons",
+      "oxygen": "Oxygen",
+      "medbay": "Medbay",
+      "helm": "Helm"
+    },
+    "weapons": {
+      "pulse": "Pulse Laser",
+      "burst": "Burst Laser",
+      "heavy": "Heavy Laser",
+      "missile": "Missile Rack",
+      "lance": "Lance Beam",
+      "swarm": "Swarm Laser"
+    },
+    "kinds": {
+      "kin": {
+        "name": "Kin",
+        "text": "Steady all-rounder."
+      },
+      "basalt": {
+        "name": "Basalt",
+        "text": "Stone-skinned: tough and fireproof, but slow."
+      },
+      "wisp": {
+        "name": "Wisp",
+        "text": "Needs no air; quick, but frail."
+      },
+      "tinker": {
+        "name": "Tinker",
+        "text": "Mends systems and breaches twice as fast."
+      }
+    },
+    "foes": {
+      "skiff": "Raider Skiff",
+      "reaver": "Reaver",
+      "drone": "Hollow Drone",
+      "cutter": "Cutter",
+      "tithe": "Tithe Frigate",
+      "warden": "The Warden"
+    },
+    "rewards": {
+      "won": "Ship destroyed!",
+      "crew": "Its crew is gone: the hulk is yours to strip!",
+      "escaped": "It jumped away."
+    },
+    "events": {
+      "derelict": {
+        "text": "A freighter drifts dark and silent, its hatches open.",
+        "a": "Search it",
+        "b": "Leave it be"
+      },
+      "refugees": {
+        "text": "A battered shuttle begs for a place aboard: someone fleeing the flare.",
+        "a": "Take them aboard",
+        "b": "Turn them away"
+      },
+      "asteroids": {
+        "text": "A field of tumbling rocks blocks the straight way on.",
+        "a": "Fly through",
+        "b": "Go round (⛽ 1)"
+      },
+      "trader": {
+        "text": "A lone trader hails you: fuel for scrap, scrap for missiles.",
+        "a": "Buy 4 fuel (⚙️ 12)",
+        "b": "Sell 2 missiles (⚙️ 14)"
+      },
+      "distress": {
+        "text": "A distress call crackles from a small moon.",
+        "a": "Answer it",
+        "b": "Fly on"
+      },
+      "nebula": {
+        "text": "A thick nebula glows nearby: the flare's light would lose you in there.",
+        "a": "Hide in it",
+        "b": "Keep to open space"
+      },
+      "probe": {
+        "text": "An old military probe tumbles past, its racks still loaded.",
+        "a": "Salvage it",
+        "b": "Leave it"
+      },
+      "shrine": {
+        "text": "Pilgrims on a station of white stone offer to mend ship and crew for a gift.",
+        "a": "Give ⚙️ 15",
+        "b": "Politely decline"
+      },
+      "smugglers": {
+        "text": "Smugglers lock their guns on you and ask a toll.",
+        "a": "Fight",
+        "b": "Pay ⚙️ 10"
+      },
+      "wreckfield": {
+        "text": "The wreckage of a great battle glitters ahead.",
+        "a": "Scavenge",
+        "b": "Steer clear"
+      }
+    },
+    "outcomes": {
+      "left": "You fly on.",
+      "salvage": "You strip what is worth having.",
+      "trap": "A booby trap goes off as you dock!",
+      "joined": "{name} joins the crew.",
+      "sabotage": "A saboteur! They wreck the fuel lines and flee.",
+      "around": "The long way round costs fuel.",
+      "scraped": "No fuel to go round: you scrape through.",
+      "mined": "Strong engines dance you through, and you mine a rock on the way.",
+      "battered": "You get through, battered, with a little scrap.",
+      "boughtFuel": "Tanks topped up.",
+      "poor": "You cannot afford it.",
+      "soldMissiles": "The trader pays well.",
+      "thanks": "Grateful miners share what they have.",
+      "gift": "They give you a weapon in thanks.",
+      "hidden": "The nebula hides you: the flare falls behind.",
+      "missiles": "Missiles for the racks.",
+      "blast": "It blows up as you grab it!",
+      "blessed": "Hull patched, crew healed.",
+      "paid": "They let you pass."
+    },
+    "controls": "On the map, tap a linked beacon. In a fight: tap a gun, then a room of the foe to aim it; tap a crew member, then a room of the ark to send them; ▲ ▼ move power. Space pauses.",
+    "guide": {
+      "goal": "Cross five sectors ahead of the flare and beat the Warden at the last exit.",
+      "how": "Each jump costs a unit of fuel, and the flare moves a column closer: a beacon inside it scorches the hull. Fights run in real time and can be paused at any moment. Power from the reactor feeds the systems: shields give a layer for every two bars, and each layer stops one shot, then comes back after a moment. Engines and someone at the helm let you dodge shots and charge the jump drive to flee. Guns fire at the room you aim them at by themselves once charged; a hit breaks that room's system, may start a fire or tear a breach that lets the air out. Crew standing in a room put out fires, seal breaches and mend systems; at a station (helm, weapons, shields, engines) they help it. Kill the foe's hull or its whole crew for scrap, fuel and missiles. Spend scrap in stores and in the shipyard. The run is kept on this device.",
+      "easy": "Foes are weaker and slower to fire; the flare creeps slowly; 30 scrap to start.",
+      "medium": "Foes a little slower to fire; 20 scrap to start.",
+      "hard": "Foes fire faster, the Warden brings all four guns and full shields; a smaller hull."
+    }
   }
 }
