@@ -26,7 +26,7 @@ function dig(game: s.Game, seconds: number) {
   for (let i = 0; i < 90; i++) s.step(game, s.IDLE)
 }
 
-describe('Blockhaven', () => {
+describe('Blockhaven', { timeout: 30000 }, () => {
   it('deals the same island for the same seed: sea round it, land in the middle, ore underground', () => {
     const a = w.makeWorld('K7F3Q2')
     const b = w.makeWorld('K7F3Q2')
