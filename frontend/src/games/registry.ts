@@ -310,6 +310,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'hedges', kind: 'board', icon: '🌿', seeded: false, load: () => import('./hedges/HedgesGame.vue') },
   { id: 'borough', kind: 'strategy', icon: '🏙️', seeded: true, saves: true, load: () => import('./borough/BoroughGame.vue') },
   { id: 'delve', kind: 'strategy', icon: '🗝️', seeded: true, saves: true, load: () => import('./delve/DelveGame.vue') },
+  { id: 'hauler', kind: 'strategy', icon: '🪐', seeded: true, saves: true, load: () => import('./hauler/HaulerGame.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],

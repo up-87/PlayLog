@@ -7867,5 +7867,60 @@
       "medium": "Gegner etwas schwächer; 72 Lebenspunkte.",
       "hard": "Gegner zäher und stärker; 65 Lebenspunkte."
     }
+  },
+  "hauler": {
+    "name": "Sternfrachter",
+    "description": "Handle zwischen acht Planeten mit einem alten Frachter: billig kaufen, teuer verkaufen, Knappheit und Schwemme nutzen, Piraten ausweichen und in hundert Tagen reich werden.",
+    "day": "Tag {day}/{days}",
+    "worth": "Wert {worth} / {goal}",
+    "hint": "Tippe einen Planeten an, um zu sehen, was er zahlt (rechte Spalte), und flieg hin. Grüne Preise sind billig, rote teuer; rote und grüne Schilder auf der Karte sind Knappheit und Schwemme.",
+    "fly": "Fliegen",
+    "good": "Ware",
+    "price": "Hier",
+    "there": "Dort",
+    "max": "Max",
+    "all": "Alle",
+    "refuel": "Tanken ({price} je)",
+    "wait": "Einen Tag warten",
+    "retire": "Reich aufhören",
+    "shipyard": "Werft",
+    "pirates": "Piraten! Sie haben {n} Kisten mitgenommen.",
+    "piratesCash": "Piraten! Nichts an Bord, also nahmen sie {n} Credits.",
+    "shieldsHeld": "Die Piraten drehten vor deinen Schilden ab.",
+    "shortage": "Knappheit an {good}: Preise verdoppelt",
+    "glut": "Schwemme an {good}: Preise halbiert",
+    "won": "Reich mit {worth}!",
+    "lost": "Am Ende nur {worth}.",
+    "upgrades": {
+      "hold": "Größerer Laderaum (+15)",
+      "engine": "Schnellerer Antrieb (+10 Treibstoff)",
+      "shields": "Schilde"
+    },
+    "goods": {
+      "grain": "Getreide",
+      "ore": "Erz",
+      "fuel": "Treibstoff",
+      "meds": "Medizin",
+      "tech": "Technik",
+      "silk": "Seide"
+    },
+    "worlds": {
+      "farm": "Agrarwelt",
+      "mine": "Bergbauwelt",
+      "refinery": "Raffinerie",
+      "lab": "Laborwelt",
+      "forge": "Schmiedewelt",
+      "resort": "Ferienwelt",
+      "colony": "Grenzkolonie",
+      "hub": "Handelsknoten"
+    },
+    "controls": "Tippe einen Planeten auf der Karte an, dann Fliegen. Kaufen und verkaufen mit den Knöpfen unter jeder Ware.",
+    "guide": {
+      "goal": "Sei bis Tag 100 so viel wert wie verlangt (Credits plus Ladung). Hör früher auf, wenn du es geschafft hast, oder handle weiter für mehr Punkte.",
+      "how": "Jeder Planet stellt einige Waren her und verkauft sie billig (grün) und braucht andere und zahlt gut dafür (rot). Tippe einen anderen Planeten an, um zu sehen, was er zahlen würde, dann kauf hier und flieg hin. Jede gekaufte Kiste treibt den Preis etwas hoch, jede verkaufte drückt ihn, und mit den Tagen gleichen sich die Preise wieder aus. Knappheit (rotes Schild) verdoppelt einen Preis auf einem Planeten eine Weile, Schwemme (grünes Schild) halbiert ihn. Fliegen kostet Tage und Treibstoff, und auf langen Strecken lauern Piraten, die ein Drittel der Ladung nehmen. Werften (🔧) verkaufen einen größeren Laderaum, einen schnelleren Antrieb und Schilde. Das Spiel bleibt auf diesem Gerät gespeichert.",
+      "easy": "Erreiche 10.000; wenige Piraten.",
+      "medium": "Erreiche 16.000.",
+      "hard": "Erreiche 22.000; mehr Piraten."
+    }
   }
 }

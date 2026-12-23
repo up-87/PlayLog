@@ -7867,5 +7867,60 @@
       "medium": "Foes a little weaker; 72 hit points.",
       "hard": "Foes tougher and stronger; 65 hit points."
     }
+  },
+  "hauler": {
+    "name": "Star Hauler",
+    "description": "Trade between eight planets in an old freighter: buy cheap, sell dear, ride out shortages and gluts, dodge pirates, and get rich in a hundred days.",
+    "day": "Day {day}/{days}",
+    "worth": "Worth {worth} / {goal}",
+    "hint": "Tap a planet to see what it pays (right column) and fly there. Green prices are cheap, red ones dear; red and green tags on the map are shortages and gluts.",
+    "fly": "Fly",
+    "good": "Goods",
+    "price": "Here",
+    "there": "There",
+    "max": "Max",
+    "all": "All",
+    "refuel": "Refuel ({price} each)",
+    "wait": "Wait a day",
+    "retire": "Retire rich",
+    "shipyard": "Shipyard",
+    "pirates": "Pirates! They took {n} crates.",
+    "piratesCash": "Pirates! Nothing aboard, so they took {n} credits.",
+    "shieldsHeld": "Pirates turned back from your shields.",
+    "shortage": "shortage of {good}: prices double",
+    "glut": "glut of {good}: prices halve",
+    "won": "Rich at {worth}!",
+    "lost": "Only {worth} in the end.",
+    "upgrades": {
+      "hold": "Bigger hold (+15)",
+      "engine": "Faster engine (+10 fuel)",
+      "shields": "Shields"
+    },
+    "goods": {
+      "grain": "Grain",
+      "ore": "Ore",
+      "fuel": "Fuel",
+      "meds": "Medicine",
+      "tech": "Tech",
+      "silk": "Silk"
+    },
+    "worlds": {
+      "farm": "Farm world",
+      "mine": "Mining world",
+      "refinery": "Refinery",
+      "lab": "Lab world",
+      "forge": "Forge world",
+      "resort": "Resort",
+      "colony": "Frontier colony",
+      "hub": "Trade hub"
+    },
+    "controls": "Tap a planet on the map, then Fly. Buy and sell with the buttons under each good.",
+    "guide": {
+      "goal": "Be worth the sum asked (credits plus cargo) by day 100. Retire early once you are there, or trade on for a higher score.",
+      "how": "Each planet makes some goods and sells them cheap (green), and wants others and pays well for them (red). Tap another planet to see what it would pay, then buy here and fly there. Every crate you buy pushes the price up a little and every one you sell pushes it down, and prices ease back over the days. Shortages (red tag) double a price on one planet for a while and gluts (green tag) halve it. Flying takes days and fuel, and long hops risk pirates, who take a third of the cargo. Shipyards (🔧) sell a bigger hold, a faster engine and shields. The game is kept on this device.",
+      "easy": "Reach 10,000; few pirates.",
+      "medium": "Reach 16,000.",
+      "hard": "Reach 22,000; more pirates."
+    }
   }
 }
