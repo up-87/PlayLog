@@ -1,11 +1,13 @@
-import { foeSprite, heroBack, shade } from './art'
+import { foeSprite, shade } from './art'
+import { battleBack } from './battleArt'
+import { bayer } from './shading'
 import { impactTime, type Battle, type Deed, type Unit } from './battle'
 import { ELEMENT_COLOR, FOES, type FoeId, type Ground } from './data'
 import { VIEW_H, VIEW_W } from './logic'
 import type { LookId } from './world'
 
 /**
- * A battle drawn: a backdrop that turns a little as the camera sways, the foes on their ground, the
+ * A battle drawn: a field in perspective that the camera circles, the foes on their ground, the
  * party seen from behind, and each deed with its light, its sparks and its numbers.
  */
 
@@ -23,40 +25,139 @@ function hash(n: number) {
 /** What the screen marks for the player: the foe or hero an order aims at, or all of a side. */
 export type Aim = { side: 'hero' | 'foe'; index: number; all?: boolean } | undefined
 
-type Scene = { sky: [string, string]; far: string; mid: string; ground: [string, string]; detail: string; props: 'hills' | 'trees' | 'pillars' | 'rocks' | 'crystals' | 'spires' | 'void' | 'dunes' | 'waves' }
-const SCENES: Record<Ground, Scene> = {
-  cellar: { sky: ['#14121c', '#2a2634'], far: '#24202e', mid: '#34303e', ground: ['#4a4652', '#2e2a36'], detail: '#5a5664', props: 'pillars' },
-  plains: { sky: ['#5ab0f0', '#c8ecff'], far: '#7aa8d8', mid: '#5aa848', ground: ['#78c050', '#4a8a34'], detail: '#9ad870', props: 'hills' },
-  forest: { sky: ['#2a5a3a', '#7ab87a'], far: '#1e4a2a', mid: '#2a6a34', ground: ['#4a8a38', '#2a5a22'], detail: '#6aac4a', props: 'trees' },
-  coast: { sky: ['#4aa8e8', '#d8f4ff'], far: '#2a7ac0', mid: '#3a9ad0', ground: ['#ecd898', '#c8b070'], detail: '#fff0c0', props: 'waves' },
-  grotto: { sky: ['#06182a', '#1a4a6a'], far: '#0e2a44', mid: '#164064', ground: ['#3a6a88', '#1e3e58'], detail: '#6ae8ff', props: 'crystals' },
-  volcano: { sky: ['#2a0a06', '#8a2a10'], far: '#3a140c', mid: '#4a1e14', ground: ['#5a3a30', '#3a2018'], detail: '#ff6a2a', props: 'rocks' },
-  waste: { sky: ['#e8a868', '#ffe8b8'], far: '#c8946a', mid: '#d8a878', ground: ['#e8c890', '#c09a60'], detail: '#fff0c8', props: 'dunes' },
-  crown: { sky: ['#100828', '#3a2068'], far: '#1e1240', mid: '#2a1a52', ground: ['#4a3a70', '#2a1e48'], detail: '#d8b040', props: 'spires' },
-  void: { sky: ['#000000', '#200a30'], far: '#0a0414', mid: '#140820', ground: ['#1a0e2a', '#06020c'], detail: '#ff4aa8', props: 'void' },
+// ── The battlefield ───────────────────────────────────────────────────────
+//
+// The fight stands on a round field seen in perspective. A camera circles it, slowly while orders
+// are given, and swings towards whoever acts; the ground is drawn a row at a time from a texture of
+// the place (as the old handhelds' scaled backgrounds were), the horizon is a panorama that turns
+// with the camera, and every foe and hero is placed through the same projection.
+
+/** Foes that hover off the ground. */
+const FLYING = new Set(['bat', 'harpy', 'wraith', 'imp', 'hollow'])
+
+type Palette = {
+  sky: [string, string, string]
+  haze: string
+  far: [string, string]
+  mid: [string, string]
+  ground: [string, string, string, string]
+  arena: [string, string]
+  accent: string
+  props: 'hills' | 'trees' | 'pillars' | 'rocks' | 'crystals' | 'spires' | 'void' | 'dunes' | 'waves'
+  under?: boolean
+  stars?: string
 }
 
-const HORIZON = 78
-const FOE_FLOOR = 124
+const PALETTES: Record<Ground, Palette> = {
+  plains: { sky: ['#4a78a8', '#8ab0c8', '#dcd2b0'], haze: '#b8c0a8', far: ['#5a6a88', '#76849c'], mid: ['#34502c', '#4a683a'], ground: ['#2e4422', '#42602e', '#5a7a3a', '#7a8a4a'], arena: ['#6a5638', '#8a7048'], accent: '#a89a5a', props: 'hills' },
+  forest: { sky: ['#1e3428', '#4a6a4e', '#a8b48a'], haze: '#6a8a64', far: ['#1a2e22', '#24402c'], mid: ['#1a3020', '#2a4a2c'], ground: ['#1e3018', '#2c4422', '#3e5a2c', '#5a6a34'], arena: ['#4a3e2a', '#5e4e34'], accent: '#7a8a3a', props: 'trees' },
+  coast: { sky: ['#3e6e9e', '#7aa4c4', '#e4d8bc'], haze: '#c8c8b8', far: ['#2e5a7a', '#3e6e8e'], mid: ['#3a6a8a', '#5a8aa4'], ground: ['#8a7650', '#a89068', '#c4ac80', '#d8c498'], arena: ['#7a6a48', '#968260'], accent: '#e8dcb8', props: 'waves' },
+  grotto: { sky: ['#040a12', '#0a1a28', '#16344a'], haze: '#1a3a50', far: ['#0a1824', '#12283a'], mid: ['#14304a', '#1e4462'], ground: ['#14222e', '#1e323e', '#2a4450', '#3a5a64'], arena: ['#24384a', '#30485a'], accent: '#5ad8f0', props: 'crystals', under: true, stars: '#5ad8f0' },
+  volcano: { sky: ['#140604', '#3a120a', '#7a2a12'], haze: '#5a2214', far: ['#2a0e08', '#3e180e'], mid: ['#2e1610', '#44221a'], ground: ['#24140e', '#3a2418', '#4e3222', '#664430'], arena: ['#3e2a20', '#523828'], accent: '#ff6a2a', props: 'rocks', under: true },
+  waste: { sky: ['#b0703e', '#d8a06a', '#f0d4a0'], haze: '#e0c090', far: ['#a87a54', '#c09068'], mid: ['#b88a5c', '#cca070'], ground: ['#8a6a40', '#a8844e', '#c09c60', '#d4b478'], arena: ['#7e6038', '#987448'], accent: '#e8d4a0', props: 'dunes' },
+  cellar: { sky: ['#08070c', '#14121a', '#24202c'], haze: '#24202c', far: ['#18161e', '#22202a'], mid: ['#2a2834', '#363440'], ground: ['#1e1c24', '#2a2832', '#363440', '#46424e'], arena: ['#302e38', '#3c3a46'], accent: '#6a6676', props: 'pillars', under: true, stars: '#4a4658' },
+  crown: { sky: ['#08041a', '#1e1240', '#4a2e6a'], haze: '#3a2858', far: ['#140c2c', '#20163e'], mid: ['#24184a', '#30225a'], ground: ['#1a1430', '#262040', '#342c52', '#463c68'], arena: ['#2e2648', '#3e3460'], accent: '#c8a040', props: 'spires', stars: '#e0d0ff' },
+  void: { sky: ['#000000', '#0c0414', '#2a0a30'], haze: '#1a0620', far: ['#06020a', '#0e0616'], mid: ['#120818', '#1c0c26'], ground: ['#08040e', '#100818', '#180e24', '#24143a'], arena: ['#140a20', '#20102e'], accent: '#ff4aa8', props: 'void', stars: '#ff8ad8' },
+}
 
-/** Where each foe stands (its feet), spread over the ground. */
-export function foeSpot(b: Battle, index: number, sway: number) {
+const HORIZON = 66
+const FOCAL = 300
+const CAM_HEIGHT = 46
+const CAM_DIST = 160
+/** The distances foes and heroes are drawn at their own size. */
+const FOE_DEPTH = 330
+const HERO_DEPTH = 115
+
+/** Where the camera is: its angle round the field and how far back it stands. */
+const cam = { angle: -0.1, dist: CAM_DIST, time: -1 }
+/** The point the camera turns round: nearer the party than the foes, so the party stays in view. */
+const PIVOT_Z = -45
+
+function aimCamera(b: Battle) {
+  const deed = b.deed
+  let angle = -0.08 + Math.sin(b.time * 0.3) * 0.11
+  let dist = CAM_DIST
+  if (deed) {
+    const k = Math.min(1, b.deedTime / Math.max(0.2, deed.length))
+    if (deed.fx === 'summon') angle = -0.08 + Math.sin(k * Math.PI) * 0.7, dist = CAM_DIST + 40
+    else if (deed.actor.side === 'foe') angle = 0.1 + foeX(b, deed.actor.index) * 0.0015, dist = CAM_DIST + 6
+    else if (deed.fx === 'slash' || deed.fx === 'bite') angle = -0.2, dist = CAM_DIST - 6
+    else angle = -0.24, dist = CAM_DIST + 12
+  }
+  if (b.phase === 'intro') angle = -0.5 + (1 - b.intro / 1.1) * 0.42
+  // Eased, once a frame.
+  if (cam.time < 0 || b.time < cam.time) cam.angle = angle, cam.dist = dist
+  const step = Math.min(1, (b.time - cam.time) * 3.2)
+  cam.angle += (angle - cam.angle) * step
+  cam.dist += (dist - cam.dist) * step
+  cam.time = b.time
+}
+
+type View = { x: number; y: number; depth: number; scale: number }
+
+/** A point on the ground (world x, z) as the camera sees it; [height] lifts it off the ground. */
+function project(wx: number, wz: number, height = 0): View {
+  const fx = Math.sin(cam.angle)
+  const fz = Math.cos(cam.angle)
+  const rx = fz
+  const rz = -fx
+  const relX = wx + fx * cam.dist
+  const relZ = wz - PIVOT_Z + fz * cam.dist
+  const depth = Math.max(20, relX * fx + relZ * fz)
+  const lateral = relX * rx + relZ * rz
+  return { x: VIEW_W / 2 + (lateral * FOCAL) / depth, y: HORIZON + ((CAM_HEIGHT - height) * FOCAL) / depth, depth, scale: FOCAL / depth }
+}
+
+function foeX(b: Battle, index: number) {
   const n = b.foes.length
-  const gap = Math.min(78, 220 / Math.max(1, n))
-  const x = 140 - ((n - 1) * gap) / 2 + index * gap + sway * 0.8
-  return { x, y: FOE_FLOOR + (index % 2) * 4 }
+  const gap = Math.min(58, 176 / Math.max(1, n))
+  return -12 - ((n - 1) * gap) / 2 + index * gap
 }
 
-export function heroSpot(b: Battle, index: number, sway: number) {
+/** Where a foe stands on the field. */
+function foeWorld(b: Battle, index: number) {
+  return { x: foeX(b, index), z: 40 + (index % 2) * 16 }
+}
+
+function heroWorld(b: Battle, index: number) {
   const n = b.heroes.length
-  // The party from behind, waist up, right of the command menu.
-  return { x: 232 - ((n - 1) * 40) / 2 + index * 40 + sway * 0.8, y: 200 }
+  return { x: 22 - ((n - 1) * 17) / 2 + index * 17, z: -95 + (index % 2) * 3 }
+}
+
+/** Where each foe stands (its feet, on the screen) and how big it is drawn. */
+export function foeSpot(b: Battle, index: number) {
+  const w = foeWorld(b, index)
+  const v = project(w.x, w.z)
+  return { ...v, size: v.depth ? FOE_DEPTH / v.depth : 1 }
+}
+
+export function heroSpot(b: Battle, index: number) {
+  const w = heroWorld(b, index)
+  const v = project(w.x, w.z)
+  return { ...v, size: HERO_DEPTH / v.depth }
+}
+
+/** Draws a sprite with its feet at [x], [y], at [size] times its own size. */
+function drawSprite(c: Ctx, sprite: HTMLCanvasElement, x: number, y: number, size: number, alpha = 1) {
+  const w = Math.round(sprite.width * size)
+  const h = Math.round(sprite.height * size)
+  if (alpha < 1) c.globalAlpha = alpha
+  c.drawImage(sprite, Math.round(x - w / 2), Math.round(y - h), w, h)
+  c.globalAlpha = 1
+  return { left: x - w / 2, top: y - h, w, h }
+}
+
+function shadowAt(c: Ctx, x: number, y: number, width: number) {
+  c.fillStyle = '#0000005a'
+  c.beginPath()
+  c.ellipse(Math.round(x), Math.round(y), Math.max(3, width), Math.max(1.5, width * 0.28), 0, 0, Math.PI * 2)
+  c.fill()
 }
 
 export function drawBattle(c: Ctx, b: Battle, aim: Aim, flashLevel: number) {
   const t = b.time
   const deed = b.deed
-  const sway = Math.sin(t * 0.35) * 14 + (deed?.fx === 'summon' ? Math.sin(b.deedTime * 1.2) * 20 : 0)
+  aimCamera(b)
   let shake = 0
   if (deed && b.deedTime > impactTime(deed) - 0.05 && b.deedTime < impactTime(deed) + 0.35) {
     const strong = deed.fx === 'summon' || deed.fx === 'quakeAll' || deed.fx === 'spire' || deed.fx === 'roots' || deed.fx === 'sun' || deed.fx === 'void' || deed.fx === 'wave'
@@ -64,106 +165,135 @@ export function drawBattle(c: Ctx, b: Battle, aim: Aim, flashLevel: number) {
   }
   c.save()
   c.translate(Math.round(shake), 0)
-  drawBackdrop(c, b.ground, t, sway)
+  drawSky(c, b.ground, t)
+  drawGround(c, b.ground, t)
 
-  // The intro: foes slide in from the dark.
   const intro = b.phase === 'intro' ? b.intro / 1.1 : 0
+  type Drawn = { depth: number; draw: () => void }
+  const drawn: Drawn[] = []
 
   // Foes.
   b.foes.forEach((foe, i) => {
     const data = FOES[foe.id as FoeId]
-    const spot = foeSpot(b, i, sway)
     const fallen = foe.hp <= 0 && foe.shownHp <= 0
     if (fallen && foe.hit > 0.8) return
-    const sprite = foeSprite(data.look, data.colors, Math.floor(t * 2 + i) % 2)
-    let x = spot.x - sprite.width / 2 - intro * 140
-    let y = spot.y - sprite.height
+    const w = foeWorld(b, i)
+    let wx = w.x - intro * 160
+    let wz = w.z
+    let lift = FLYING.has(data.look) ? 12 + Math.sin(t * 3 + i) * 3 : 0
     if (deed?.actor.side === 'foe' && deed.actor.index === i) {
-      const k = Math.min(1, b.deedTime / (deed.length * 0.35))
-      const lunge = Math.sin(Math.min(1, k) * Math.PI)
-      y += lunge * 10
-      x += lunge * 6
+      // The foe springs at the party and back.
+      const k = Math.min(1, b.deedTime / (deed.length * 0.4))
+      const lunge = Math.sin(k * Math.PI)
+      const target = deed.outcomes[0]
+      const to = target?.side === 'hero' ? heroWorld(b, target.index) : { x: wx, z: wz - 60 }
+      wx += (to.x - wx) * lunge * 0.45
+      wz += (to.z - wz) * lunge * 0.45
+      lift += lunge * 8
     }
-    if (foe.hit < 0.35 && foe.hp >= 0) x += Math.sin(foe.hit * 60) * 3
-    c.fillStyle = '#00000055'
-    c.beginPath()
-    c.ellipse(spot.x - intro * 140, spot.y, sprite.width * 0.38, 4, 0, 0, Math.PI * 2)
-    c.fill()
-    if (fallen) {
-      // A fallen foe flashes and sinks away in bands.
-      const k = foe.hit / 0.8
-      c.globalAlpha = 1 - k
-      c.drawImage(sprite, 0, 0, sprite.width, sprite.height * (1 - k), Math.round(x), Math.round(y + sprite.height * k), sprite.width, sprite.height * (1 - k))
-      c.globalAlpha = 1
-      return
-    }
-    c.drawImage(sprite, Math.round(x), Math.round(y))
-    if (foe.hit < 0.12) {
-      c.globalCompositeOperation = 'lighter'
-      c.globalAlpha = 0.7
-      c.drawImage(sprite, Math.round(x), Math.round(y))
-      c.globalAlpha = 1
-      c.globalCompositeOperation = 'source-over'
-    }
-    if (foe.status.poison) box(c, '#8ae84a', spot.x - 2, y - 6 + Math.sin(t * 4) * 2, 4, 4)
-    if (foe.status.stun) for (let k = 0; k < 3; k++) box(c, '#ffe85a', spot.x + Math.cos(t * 4 + k * 2) * 10, y - 4 + Math.sin(t * 4 + k * 2) * 3, 2, 2)
-    if (aim && aim.side === 'foe' && (aim.all || aim.index === i)) drawCursor(c, spot.x, y - 6, t)
+    if (foe.hit < 0.35 && foe.hp >= 0) wx += Math.sin(foe.hit * 60) * 2
+    const ground = project(wx, wz)
+    const v = project(wx, wz, lift)
+    const sprite = foeSprite(data.look, data.colors, Math.floor(t * 2 + i) % 2)
+    // Big foes are kept under the top of the screen.
+    const size = Math.min(FOE_DEPTH / ground.depth, (v.y - 10) / sprite.height)
+    drawn.push({ depth: ground.depth, draw: () => {
+      shadowAt(c, ground.x, ground.y, sprite.width * size * 0.36)
+      if (fallen) {
+        // A fallen foe flashes and sinks away in bands.
+        const k = foe.hit / 0.8
+        const wd = Math.round(sprite.width * size)
+        const hd = Math.round(sprite.height * size)
+        c.globalAlpha = 1 - k
+        c.drawImage(sprite, 0, 0, sprite.width, sprite.height * (1 - k), Math.round(v.x - wd / 2), Math.round(v.y - hd + hd * k), wd, Math.max(1, Math.round(hd * (1 - k))))
+        c.globalAlpha = 1
+        return
+      }
+      const box2 = drawSprite(c, sprite, v.x, v.y, size)
+      if (foe.hit < 0.12) {
+        c.globalCompositeOperation = 'lighter'
+        drawSprite(c, sprite, v.x, v.y, size, 0.7)
+        c.globalCompositeOperation = 'source-over'
+      }
+      if (foe.status.poison) box(c, '#8ae84a', v.x - 2, box2.top - 6 + Math.sin(t * 4) * 2, 4, 4)
+      if (foe.status.stun) for (let k = 0; k < 3; k++) box(c, '#ffe85a', v.x + Math.cos(t * 4 + k * 2) * 10, box2.top - 4 + Math.sin(t * 4 + k * 2) * 3, 2, 2)
+      if (aim && aim.side === 'foe' && (aim.all || aim.index === i)) drawCursor(c, v.x, box2.top - 4, t)
+    } })
   })
 
-  // Saffra beside the party in the last fights.
+  // Saffra at the party's side in the last fights.
   if (b.ally === 'saffra') {
-    const sprite = heroBack('saffra', 0)
-    c.globalAlpha = 0.9
-    c.drawImage(sprite, Math.round(18 + sway * 1.4), Math.round(VIEW_H - sprite.height + 18))
-    c.globalAlpha = 1
+    const ground = project(-36, -92)
+    drawn.push({ depth: ground.depth, draw: () => {
+      shadowAt(c, ground.x, ground.y, 12)
+      drawSprite(c, battleBack('saffra', Math.floor(t * 2) % 4), ground.x, ground.y + 2, HERO_DEPTH / ground.depth)
+    } })
   }
 
   // Heroes from behind.
   b.heroes.forEach((hero, i) => {
-    const spot = heroSpot(b, i, sway)
+    const w = heroWorld(b, i)
+    let wx = w.x
+    let wz = w.z + intro * -40
     const asking = b.phase === 'orders' && b.asking === i
-    const frame = asking ? Math.floor(t * 4) % 4 : 0
-    const sprite = heroBack(hero.id as LookId, frame)
-    let x = spot.x - sprite.width / 2
-    let y = spot.y - sprite.height + intro * 60
-    if (asking) y -= 8
-    if (deed?.actor.side === 'hero' && deed.actor.index === i && (deed.fx === 'slash' || deed.fx === 'bite')) {
-      const k = Math.min(1, b.deedTime / (deed.length * 0.5))
+    const acting = deed?.actor.side === 'hero' && deed.actor.index === i
+    let lift = 0
+    if (acting && (deed.fx === 'slash' || deed.fx === 'bite')) {
+      // A run at the foe, a blow, and back.
+      const k = Math.min(1, b.deedTime / (deed.length * 0.55))
       const lunge = Math.sin(k * Math.PI)
-      y -= lunge * 26
-      x -= lunge * 20
-    } else if (deed?.actor.side === 'hero' && deed.actor.index === i) y -= 10
-    if (hero.hit < 0.35) x += Math.sin(hero.hit * 60) * 3
-    if (hero.hp <= 0) {
-      c.globalAlpha = 0.35
-      c.drawImage(sprite, Math.round(x), Math.round(y + 14))
-      c.globalAlpha = 1
-    } else {
-      if (deed?.actor.side === 'hero' && deed.actor.index === i && deed.fx !== 'slash') {
+      const target = deed.outcomes[0]
+      const to = target?.side === 'foe' ? foeWorld(b, target.index) : { x: wx, z: wz + 60 }
+      wx += (to.x - wx) * lunge * 0.8
+      wz += (to.z - 14 - wz) * lunge * 0.8
+      lift = Math.sin(k * Math.PI * 2) > 0 ? Math.sin(k * Math.PI * 2) * 6 : 0
+    } else if (acting) lift = 4
+    else if (asking) lift = 3 + Math.sin(t * 6) * 1
+    if (hero.hit < 0.35) wx += Math.sin(hero.hit * 60) * 1.5
+    const ground = project(wx, wz)
+    const v = project(wx, wz, lift)
+    const size = HERO_DEPTH / ground.depth
+    const frame = Math.floor(t * (asking ? 5 : 2) + i) % 4
+    const sprite = battleBack(hero.id as LookId, frame)
+    drawn.push({ depth: ground.depth, draw: () => {
+      shadowAt(c, ground.x, ground.y, 13 * size)
+      if (hero.hp <= 0) {
+        // Down: kneeling, greyed.
+        c.save()
+        c.filter = 'grayscale(0.8) brightness(0.7)'
+        const h = Math.round(sprite.height * size * 0.7)
+        const wd = Math.round(sprite.width * size)
+        c.drawImage(sprite, 0, 0, sprite.width, sprite.height * 0.7, Math.round(v.x - wd / 2), Math.round(v.y - h), wd, h)
+        c.restore()
+        return
+      }
+      if (acting && deed.fx !== 'slash') {
         // Casting: a glow round the hero in their art's colour.
         const color = ELEMENT_COLOR[deed.element ?? 'stone']
         c.globalCompositeOperation = 'lighter'
-        const grad = c.createRadialGradient(spot.x, y + 24, 0, spot.x, y + 24, 30)
+        const grad = c.createRadialGradient(v.x, v.y - 30 * size, 0, v.x, v.y - 30 * size, 40 * size)
         grad.addColorStop(0, `${color}88`)
         grad.addColorStop(1, `${color}00`)
         c.fillStyle = grad
-        c.fillRect(spot.x - 30, y - 6, 60, 60)
+        c.fillRect(v.x - 40 * size, v.y - 70 * size, 80 * size, 80 * size)
         c.globalCompositeOperation = 'source-over'
       }
-      c.drawImage(sprite, Math.round(x), Math.round(y))
+      const box2 = drawSprite(c, sprite, v.x, v.y + 2, size)
       if (hero.hit < 0.12) {
         c.globalCompositeOperation = 'lighter'
-        c.globalAlpha = 0.6
-        c.drawImage(sprite, Math.round(x), Math.round(y))
-        c.globalAlpha = 1
+        drawSprite(c, sprite, v.x, v.y + 2, size, 0.6)
         c.globalCompositeOperation = 'source-over'
       }
-    }
-    if (aim && aim.side === 'hero' && (aim.all || aim.index === i)) drawCursor(c, spot.x, y + 4, t)
+      if (aim && aim.side === 'hero' && (aim.all || aim.index === i)) drawCursor(c, v.x, box2.top + 2, t)
+    } })
   })
 
-  if (deed) drawDeed(c, b, deed, sway)
+  drawn.sort((p, q) => q.depth - p.depth)
+  for (const d of drawn) d.draw()
+
+  if (deed) drawDeed(c, b, deed)
   c.restore()
+  drawGrain(c, b.ground === 'void' || b.ground === 'crown' ? 0.5 : 0.36)
 
   if (flashLevel > 0) {
     c.globalAlpha = Math.min(1, flashLevel)
@@ -171,10 +301,15 @@ export function drawBattle(c: Ctx, b: Battle, aim: Aim, flashLevel: number) {
     c.globalAlpha = 1
   }
   if (b.phase === 'intro') {
-    // Bars close in, then open as the fight begins.
-    const k = Math.max(0, (b.intro - 0.6) / 0.5)
-    box(c, '#000', 0, 0, VIEW_W, VIEW_H / 2 * k)
-    box(c, '#000', 0, VIEW_H - VIEW_H / 2 * k, VIEW_W, VIEW_H / 2 * k)
+    // The screen breaks open in shards as the fight begins.
+    const k = Math.max(0, (b.intro - 0.55) / 0.55)
+    c.fillStyle = '#000'
+    for (let i = 0; i < 8; i++) {
+      const h = VIEW_H / 8
+      const reach = VIEW_W * Math.min(1, k * (1.4 - (i % 2) * 0.4))
+      if (i % 2) c.fillRect(VIEW_W - reach, i * h, reach, h + 1)
+      else c.fillRect(0, i * h, reach, h + 1)
+    }
   }
 }
 
@@ -184,217 +319,400 @@ function drawCursor(c: Ctx, x: number, y: number, t: number) {
   const cy = Math.round(y) - 8 + bob
   box(c, '#1c1424', cx - 5, cy - 1, 11, 3)
   for (let i = 0; i < 5; i++) box(c, '#1c1424', cx - 4 + i, cy + 1 + i, 9 - i * 2, 1)
-  box(c, '#ffe85a', cx - 4, cy, 9, 1)
-  for (let i = 0; i < 4; i++) box(c, '#ffe85a', cx - 3 + i, cy + 1 + i, 7 - i * 2, 1)
+  box(c, '#ffd86a', cx - 4, cy, 9, 1)
+  for (let i = 0; i < 4; i++) box(c, i < 2 ? '#ffd86a' : '#d89a3a', cx - 3 + i, cy + 1 + i, 7 - i * 2, 1)
 }
 
-// ── Backdrops ──────────────────────────────────────────────────────────────
+// ── The sky and the horizon ────────────────────────────────────────────────
 
-function drawBackdrop(c: Ctx, ground: Ground, t: number, sway: number) {
-  const s = SCENES[ground]
-  const sky = c.createLinearGradient(0, 0, 0, HORIZON)
-  sky.addColorStop(0, s.sky[0])
-  sky.addColorStop(1, s.sky[1])
-  c.fillStyle = sky
-  c.fillRect(0, 0, VIEW_W, HORIZON + 2)
+/** Smooth noise round the circle: [a] an angle, the same value every full turn. */
+function ring(a: number, period: number, seed: number) {
+  const u = (((a / (Math.PI * 2)) % 1) + 1) % 1 * period
+  const i = Math.floor(u)
+  const f = u - i
+  const v0 = hash(((i % period) + seed * 131) * 1.7)
+  const v1 = hash((((i + 1) % period) + seed * 131) * 1.7)
+  const s = f * f * (3 - 2 * f)
+  return v0 + (v1 - v0) * s
+}
 
-  if (ground === 'plains' || ground === 'coast' || ground === 'waste') {
-    // Clouds.
-    for (let i = 0; i < 5; i++) {
-      const x = ((i * 90 + t * 4 + sway * 0.2) % (VIEW_W + 100)) - 50
-      const y = 12 + (i % 3) * 14
-      c.fillStyle = ground === 'waste' ? '#fff4e0aa' : '#ffffffcc'
-      c.beginPath()
-      c.ellipse(x, y, 26, 6, 0, 0, Math.PI * 2)
-      c.ellipse(x + 12, y - 4, 14, 6, 0, 0, Math.PI * 2)
-      c.fill()
-    }
+const rgbCache = new Map<string, [number, number, number]>()
+function rgb(hex: string): [number, number, number] {
+  let v = rgbCache.get(hex)
+  if (!v) {
+    v = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+    rgbCache.set(hex, v)
   }
-  if (ground === 'void' || ground === 'crown' || ground === 'grotto' || ground === 'cellar') {
-    for (let i = 0; i < 30; i++) {
-      c.globalAlpha = 0.4 + Math.sin(t * 2 + i) * 0.3
-      box(c, ground === 'void' ? '#ff8ad8' : ground === 'crown' ? '#e8d8ff' : ground === 'grotto' ? '#6ae8ff' : '#6a6680', (hash(i) * VIEW_W + sway * 0.1) % VIEW_W, hash(i + 7) * HORIZON, 1, 1)
+  return v
+}
+function mix(a: string, b: string, k: number) {
+  const p = rgb(a)
+  const q = rgb(b)
+  return `rgb(${Math.round(p[0] + (q[0] - p[0]) * k)},${Math.round(p[1] + (q[1] - p[1]) * k)},${Math.round(p[2] + (q[2] - p[2]) * k)})`
+}
+
+/** A band of sky, dithered between its two colours as the old screens did. */
+function ditherBand(c: Ctx, top: number, height: number, from: string, to: string) {
+  const steps = 6
+  for (let s = 0; s < steps; s++) {
+    const y0 = Math.round(top + (height * s) / steps)
+    const y1 = Math.round(top + (height * (s + 1)) / steps)
+    c.fillStyle = mix(from, to, s / steps)
+    c.fillRect(0, y0, VIEW_W, y1 - y0)
+    // A checker of the next shade on the band's lower rows.
+    c.fillStyle = mix(from, to, (s + 1) / steps)
+    for (let y = y1 - 2; y < y1; y++) for (let x = (y & 1); x < VIEW_W; x += 2) c.fillRect(x, y, 1, 1)
+  }
+}
+
+function drawSky(c: Ctx, ground: Ground, t: number) {
+  const p = PALETTES[ground]
+  ditherBand(c, 0, HORIZON * 0.55, p.sky[0], p.sky[1])
+  ditherBand(c, HORIZON * 0.55, HORIZON * 0.45 + 1, p.sky[1], p.sky[2])
+  const column = (x: number) => cam.angle + Math.atan((x - VIEW_W / 2) / FOCAL)
+  const screenOf = (a: number) => {
+    let d = a - cam.angle
+    d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI
+    if (Math.abs(d) > 0.9) return undefined
+    return VIEW_W / 2 + Math.tan(d) * FOCAL
+  }
+
+  if (p.stars) {
+    for (let i = 0; i < 70; i++) {
+      const x = screenOf(hash(i) * Math.PI * 2)
+      if (x === undefined) continue
+      c.globalAlpha = 0.35 + Math.sin(t * 2 + i) * 0.3
+      box(c, p.stars, x, hash(i + 7) * HORIZON * 0.8, 1, 1)
     }
     c.globalAlpha = 1
   }
-  if (ground === 'waste') {
-    c.fillStyle = '#fff4c0'
-    c.beginPath()
-    c.arc(250 + sway * 0.1, 26, 12, 0, Math.PI * 2)
-    c.fill()
-  }
-
-  // Far layer: a skyline of the place.
-  c.fillStyle = s.far
-  c.beginPath()
-  c.moveTo(0, HORIZON)
-  for (let x = 0; x <= VIEW_W; x += 8) {
-    const wx = x - sway * 0.4
-    const hgt = ground === 'cellar' || ground === 'grotto' || ground === 'volcano' || ground === 'crown' ? 40 + Math.sin(wx * 0.05) * 18 + hash(Math.floor(wx / 8)) * 10 : 16 + Math.sin(wx * 0.03) * 10 + Math.sin(wx * 0.11) * 4
-    c.lineTo(x, HORIZON - hgt)
-  }
-  c.lineTo(VIEW_W, HORIZON)
-  c.fill()
-
-  // Ceiling for places under the ground.
-  if (ground === 'cellar' || ground === 'grotto' || ground === 'volcano') {
-    c.fillStyle = shade(s.far, -0.3)
-    c.beginPath()
-    c.moveTo(0, 0)
-    for (let x = 0; x <= VIEW_W; x += 10) c.lineTo(x, 10 + Math.sin((x - sway * 0.5) * 0.07) * 6 + hash(Math.floor((x - sway * 0.5) / 10)) * 8)
-    c.lineTo(VIEW_W, 0)
-    c.fill()
-    // Stalactites.
+  if (ground === 'waste' || ground === 'plains' || ground === 'coast') {
+    // The sun low in the haze, and long clouds drifting.
+    const sx = screenOf(0.9)
+    if (sx !== undefined) {
+      const sun = c.createRadialGradient(sx, 22, 2, sx, 22, 46)
+      sun.addColorStop(0, '#fff4d0')
+      sun.addColorStop(0.2, '#ffe0a0aa')
+      sun.addColorStop(1, '#ffd08000')
+      c.fillStyle = sun
+      c.fillRect(sx - 46, 0, 92, HORIZON)
+    }
     for (let i = 0; i < 9; i++) {
-      const x = ((i * 41 - sway * 0.5) % VIEW_W + VIEW_W) % VIEW_W
-      c.beginPath()
-      c.moveTo(x - 4, 12)
-      c.lineTo(x + 4, 12)
-      c.lineTo(x, 26 + hash(i) * 14)
-      c.fill()
+      const x = screenOf(hash(i * 3) * Math.PI * 2 + t * 0.004)
+      if (x === undefined) continue
+      const y = 8 + hash(i * 5) * 34
+      const w = 24 + hash(i * 7) * 30
+      c.fillStyle = mix(p.sky[2], '#ffffff', 0.35)
+      c.fillRect(Math.round(x - w / 2), Math.round(y), Math.round(w), 2)
+      c.fillRect(Math.round(x - w / 3), Math.round(y - 2), Math.round(w * 0.55), 2)
+      c.fillStyle = mix(p.sky[1], p.sky[2], 0.5)
+      c.fillRect(Math.round(x - w / 2 + 3), Math.round(y + 2), Math.round(w - 6), 1)
     }
   }
 
-  // Mid layer props.
-  const midShift = sway * 0.8
-  c.fillStyle = s.mid
-  switch (s.props) {
-    case 'hills':
-      c.beginPath()
-      c.moveTo(0, HORIZON + 2)
-      for (let x = 0; x <= VIEW_W; x += 6) c.lineTo(x, HORIZON - 6 + Math.sin((x - midShift) * 0.04) * 5)
-      c.lineTo(VIEW_W, HORIZON + 2)
-      c.fill()
-      break
-    case 'trees':
-      for (let i = 0; i < 12; i++) {
-        const x = ((i * 34 - midShift) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20
-        const h = 30 + hash(i) * 20
-        box(c, '#2a1a10', x - 2, HORIZON - h * 0.3, 4, h * 0.3 + 4)
-        c.fillStyle = i % 2 ? s.mid : shade(s.mid, -0.15)
+  // Far ridges: a jagged line round the whole horizon, lit on its rim.
+  const tall = p.under ? 34 : ground === 'crown' ? 26 : 20
+  for (let x = 0; x < VIEW_W; x++) {
+    const a = column(x)
+    const hgt = (ring(a, 9, 1) * 0.6 + ring(a, 31, 2) * 0.3 + ring(a, 97, 3) * 0.1) * tall + 4
+    const top = Math.round(HORIZON - hgt)
+    c.fillStyle = p.far[0]
+    c.fillRect(x, top, 1, HORIZON - top)
+    c.fillStyle = p.far[1]
+    c.fillRect(x, top, 1, 1)
+    const slope = ring(a + 0.002, 31, 2) - ring(a - 0.002, 31, 2)
+    if (slope > 0) c.fillRect(x, top + 1, 1, Math.min(4, Math.round(slope * 400)))
+  }
+  // Nearer: hills, trees, rocks or spires, also turning with the camera, but faster.
+  for (let x = 0; x < VIEW_W; x++) {
+    const a = column(x) * 1.25
+    let hgt = 0
+    switch (p.props) {
+      case 'hills': case 'dunes': hgt = ring(a, 13, 5) * 9 + 2; break
+      case 'trees': hgt = ring(a, 40, 6) * 10 + Math.abs(Math.sin(a * 60)) * 6 + 8; break
+      case 'waves': hgt = 5; break
+      default: hgt = ring(a, 20, 7) * 7 + 2
+    }
+    const top = Math.round(HORIZON - hgt)
+    c.fillStyle = p.mid[0]
+    c.fillRect(x, top, 1, HORIZON - top + 1)
+    if ((x + top) % 3 === 0) {
+      c.fillStyle = p.mid[1]
+      c.fillRect(x, top, 1, 1)
+    }
+  }
+  // Tall things standing round the field.
+  const props = p.props === 'pillars' || p.props === 'spires' || p.props === 'crystals' || p.props === 'rocks'
+  if (props) {
+    for (let i = 0; i < 14; i++) {
+      const x = screenOf((i / 14) * Math.PI * 2 + hash(i) * 0.2)
+      if (x === undefined) continue
+      const h = 18 + hash(i * 9) * 22
+      const w = 6 + hash(i * 4) * 6
+      if (p.props === 'crystals') {
+        c.fillStyle = i % 2 ? '#1e6a8a' : '#2a8ab0'
         c.beginPath()
-        c.ellipse(x, HORIZON - h * 0.55, 13, h * 0.4, 0, 0, Math.PI * 2)
-        c.fill()
-      }
-      break
-    case 'pillars':
-      for (let i = 0; i < 6; i++) {
-        const x = ((i * 62 - midShift) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20
-        box(c, s.mid, x - 7, 14, 14, HORIZON - 12)
-        box(c, shade(s.mid, 0.15), x - 7, 14, 4, HORIZON - 12)
-        box(c, shade(s.mid, 0.2), x - 10, 14, 20, 4)
-      }
-      break
-    case 'crystals':
-      for (let i = 0; i < 8; i++) {
-        const x = ((i * 46 - midShift) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20
-        const h = 14 + hash(i) * 18
-        c.fillStyle = i % 2 ? '#2a8ab8' : '#3ab8e8'
-        c.beginPath()
-        c.moveTo(x - 6, HORIZON)
+        c.moveTo(x - w / 2, HORIZON + 1)
         c.lineTo(x, HORIZON - h)
-        c.lineTo(x + 6, HORIZON)
+        c.lineTo(x + w / 2, HORIZON + 1)
         c.fill()
         c.globalAlpha = 0.5 + Math.sin(t * 2 + i) * 0.3
-        box(c, '#c8f8ff', x - 1, HORIZON - h + 4, 1, h * 0.5)
+        box(c, '#b8f4ff', x - 1, HORIZON - h + 4, 1, h * 0.5)
         c.globalAlpha = 1
-      }
-      break
-    case 'rocks':
-      for (let i = 0; i < 7; i++) {
-        const x = ((i * 52 - midShift) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20
-        c.fillStyle = s.mid
+      } else if (p.props === 'rocks') {
+        c.fillStyle = p.mid[0]
         c.beginPath()
-        c.moveTo(x - 14, HORIZON)
-        c.lineTo(x - 4, HORIZON - 22 - hash(i) * 14)
-        c.lineTo(x + 10, HORIZON)
+        c.moveTo(x - w, HORIZON + 1)
+        c.lineTo(x - w * 0.3, HORIZON - h)
+        c.lineTo(x + w * 0.4, HORIZON - h * 0.8)
+        c.lineTo(x + w, HORIZON + 1)
         c.fill()
-        box(c, '#ff6a2a', x - 4, HORIZON - 4, 6, 1)
+        box(c, p.accent, x - w * 0.3, HORIZON - h + 2, 1, h * 0.6)
+      } else {
+        box(c, p.mid[0], x - w / 2, HORIZON - h, w, h + 1)
+        box(c, p.mid[1], x - w / 2, HORIZON - h, 2, h + 1)
+        box(c, p.mid[1], x - w / 2 - 2, HORIZON - h - 3, w + 4, 3)
+        if (p.props === 'spires') {
+          c.globalAlpha = 0.6 + Math.sin(t * 2 + i) * 0.3
+          box(c, ['#e0a040', '#ff5a3c', '#b48cff', '#4cc8ff'][i % 4]!, x - 1, HORIZON - h + 6, 2, 4)
+          c.globalAlpha = 1
+        }
       }
-      // A river of lava behind.
-      box(c, '#ff5a1a', 0, HORIZON - 3, VIEW_W, 3)
-      box(c, '#ffd23a', 0, HORIZON - 3, VIEW_W, 1)
-      break
-    case 'spires':
-      for (let i = 0; i < 6; i++) {
-        const x = ((i * 60 - midShift) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20
-        box(c, s.mid, x - 5, HORIZON - 50, 10, 52)
-        box(c, s.detail, x - 6, HORIZON - 52, 12, 3)
-        c.globalAlpha = 0.6 + Math.sin(t * 2 + i) * 0.3
-        box(c, ['#e0a040', '#ff5a3c', '#b48cff', '#4cc8ff'][i % 4]!, x - 1, HORIZON - 44, 2, 4)
-        c.globalAlpha = 1
-      }
-      break
-    case 'dunes':
+    }
+  }
+  if (p.props === 'rocks') {
+    box(c, '#ff5a1a', 0, HORIZON - 2, VIEW_W, 2)
+    box(c, '#ffc23a', 0, HORIZON - 2, VIEW_W, 1)
+  }
+  if (p.props === 'void') {
+    for (let i = 0; i < 5; i++) {
+      const r = (t * 20 + i * 40) % 200
+      c.strokeStyle = `rgba(255,74,168,${0.4 * (1 - r / 200)})`
       c.beginPath()
-      c.moveTo(0, HORIZON + 2)
-      for (let x = 0; x <= VIEW_W; x += 6) c.lineTo(x, HORIZON - 8 + Math.sin((x - midShift) * 0.025) * 7)
-      c.lineTo(VIEW_W, HORIZON + 2)
-      c.fill()
-      break
-    case 'waves':
-      box(c, s.mid, 0, HORIZON - 10, VIEW_W, 12)
-      for (let i = 0; i < 16; i++) box(c, '#ffffffaa', ((i * 23 + t * 10 - midShift) % VIEW_W + VIEW_W) % VIEW_W, HORIZON - 8 + (i % 3) * 3, 6, 1)
-      break
-    case 'void':
-      for (let i = 0; i < 5; i++) {
-        const r = ((t * 20 + i * 40) % 200)
-        c.strokeStyle = `rgba(255,74,168,${0.4 * (1 - r / 200)})`
-        c.beginPath()
-        c.ellipse(VIEW_W / 2 + sway, HORIZON, r * 1.6, r * 0.4, 0, 0, Math.PI * 2)
-        c.stroke()
-      }
-      break
+      c.ellipse(VIEW_W / 2, HORIZON, r * 1.6, r * 0.4, 0, 0, Math.PI * 2)
+      c.stroke()
+    }
   }
+  if (p.under) {
+    // A rock ceiling hanging over the field, with teeth.
+    for (let x = 0; x < VIEW_W; x++) {
+      const a = column(x) * 1.6
+      const hgt = 6 + ring(a, 23, 8) * 10 + (ring(a, 90, 9) > 0.7 ? (ring(a, 90, 9) - 0.7) * 80 : 0)
+      c.fillStyle = shade(p.far[0], -0.3)
+      c.fillRect(x, 0, 1, Math.round(hgt))
+      c.fillStyle = p.far[1]
+      c.fillRect(x, Math.round(hgt), 1, 1)
+    }
+  }
+}
 
-  // The ground, banded for depth, with a lit arena.
-  const groundGrad = c.createLinearGradient(0, HORIZON, 0, VIEW_H)
-  groundGrad.addColorStop(0, s.ground[1])
-  groundGrad.addColorStop(0.4, s.ground[0])
-  groundGrad.addColorStop(1, shade(s.ground[1], -0.2))
-  c.fillStyle = groundGrad
-  c.fillRect(0, HORIZON, VIEW_W, VIEW_H - HORIZON)
-  for (let i = 0; i < 14; i++) {
-    const depth = i / 14
-    const y = HORIZON + depth * depth * (VIEW_H - HORIZON)
-    c.fillStyle = `rgba(0,0,0,${0.05 + depth * 0.03})`
-    c.fillRect(0, Math.round(y), VIEW_W, 1)
+// ── The ground ─────────────────────────────────────────────────────────────
+
+const TEX = 256
+const textures = new Map<Ground, Uint8ClampedArray>()
+
+/** The ground of a place as a texture: earth of three tones dithered, tufts and stones, and the worn round field the fight is on. */
+function groundTexture(ground: Ground): Uint8ClampedArray {
+  let tex = textures.get(ground)
+  if (tex) return tex
+  const p = PALETTES[ground]
+  tex = new Uint8ClampedArray(TEX * TEX * 3)
+  const tones = p.ground.map(rgb)
+  const arena = p.arena.map(rgb)
+  const accent = rgb(p.accent)
+  const noise = (x: number, y: number, size: number, seed: number) => {
+    const gx = x / size
+    const gy = y / size
+    const ix = Math.floor(gx)
+    const iy = Math.floor(gy)
+    const fx = gx - ix
+    const fy = gy - iy
+    const n = TEX / size
+    const v = (i: number, j: number) => hash((((i % n) + n) % n) * 57 + (((j % n) + n) % n) * 131 + seed * 977)
+    const sx = fx * fx * (3 - 2 * fx)
+    const sy = fy * fy * (3 - 2 * fy)
+    return (v(ix, iy) * (1 - sx) + v(ix + 1, iy) * sx) * (1 - sy) + (v(ix, iy + 1) * (1 - sx) + v(ix + 1, iy + 1) * sx) * sy
   }
-  // Tufts or stones scattered, moving with the camera by depth.
-  for (let i = 0; i < 40; i++) {
-    const depth = hash(i * 3)
-    const y = HORIZON + 4 + depth * depth * (VIEW_H - HORIZON)
-    const x = ((hash(i * 5) * (VIEW_W + 80) - sway * (0.6 + depth * 1.2)) % (VIEW_W + 80) + VIEW_W + 80) % (VIEW_W + 80) - 40
-    const size = 1 + Math.round(depth * 3)
-    box(c, s.detail, x, y, size + 1, Math.max(1, size - 1))
+  const paved = ground === 'cellar' || ground === 'crown'
+  for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+    const n = noise(x, y, 32, 1) * 0.55 + noise(x, y, 8, 2) * 0.3 + hash(x * 7.1 + y * 13.3) * 0.15
+    const level = n * 3 + (bayer(x, y) - 0.5) * 0.55
+    let color = tones[Math.max(0, Math.min(3, Math.floor(level)))]!
+    // The round field in the middle: worn, its edge broken.
+    const dx = ((x + TEX / 2) % TEX) - TEX / 2
+    const dy = ((y + TEX / 2) % TEX) - TEX / 2
+    const r = Math.hypot(dx, dy) + (noise(x, y, 16, 3) - 0.5) * 18
+    if (r < 92) color = arena[(noise(x, y, 6, 4) + bayer(x, y) * 0.4) > 0.75 ? 1 : 0]!
+    else if (r < 100 && bayer(x, y) > (r - 92) / 8) color = arena[0]!
+    if (paved && r > 100) {
+      // Flagstones.
+      const sx = (x + (Math.floor(y / 24) % 2) * 12) % 24
+      if (y % 24 === 0 || sx === 0) color = tones[0]!
+      else if (y % 24 === 1 || sx === 1) color = tones[3]!
+    }
+    const i = (y * TEX + x) * 3
+    tex[i] = color[0]
+    tex[i + 1] = color[1]
+    tex[i + 2] = color[2]
   }
-  c.fillStyle = 'rgba(255,255,255,0.06)'
-  c.beginPath()
-  c.ellipse(140 + sway * 0.8, FOE_FLOOR, 130, 18, 0, 0, Math.PI * 2)
-  c.fill()
+  // Tufts, stones, cracks.
+  for (let k = 0; k < 900; k++) {
+    const x = Math.floor(hash(k * 3.3) * TEX)
+    const y = Math.floor(hash(k * 7.7) * TEX)
+    const kind = hash(k * 1.9)
+    const put = (px: number, py: number, c: [number, number, number]) => {
+      const i = ((((py % TEX) + TEX) % TEX) * TEX + (((px % TEX) + TEX) % TEX)) * 3
+      tex![i] = c[0]
+      tex![i + 1] = c[1]
+      tex![i + 2] = c[2]
+    }
+    if (kind < 0.55) {
+      const tip = hash(k * 5.1) < 0.25 ? accent : tones[3]!
+      put(x, y, tip)
+      put(x + 1, y - 1, tip)
+      put(x - 1, y - 1, tones[3]!)
+      put(x, y + 1, tones[0]!)
+    } else if (kind < 0.85) {
+      put(x, y, tones[3]!)
+      put(x + 1, y, tones[3]!)
+      put(x, y + 1, tones[0]!)
+      put(x + 1, y + 1, tones[0]!)
+    } else {
+      for (let j = 0; j < 7; j++) put(x + j, y + Math.round(Math.sin(j + k) * 1.5), tones[0]!)
+    }
+  }
+  textures.set(ground, tex)
+  return tex
+}
+
+let groundImage: ImageData | undefined
+let groundCanvas: HTMLCanvasElement | undefined
+
+function drawGround(c: Ctx, ground: Ground, t: number) {
+  const rows = VIEW_H - HORIZON
+  if (!groundCanvas) {
+    groundCanvas = document.createElement('canvas')
+    groundCanvas.width = VIEW_W
+    groundCanvas.height = rows
+    groundImage = groundCanvas.getContext('2d')!.createImageData(VIEW_W, rows)
+  }
+  const tex = groundTexture(ground)
+  const out = groundImage!.data
+  const haze = rgb(PALETTES[ground].haze)
+  const fx = Math.sin(cam.angle)
+  const fz = Math.cos(cam.angle)
+  const camX = -fx * cam.dist
+  const camZ = PIVOT_Z - fz * cam.dist
+  const lava = ground === 'volcano'
+  for (let row = 0; row < rows; row++) {
+    const depth = (CAM_HEIGHT * FOCAL) / (row + 0.5)
+    const fog = Math.min(0.55, Math.max(0, (depth - 400) / 2200))
+    const step = depth / FOCAL
+    // The row's left end, and how far each pixel goes along it.
+    const lateral0 = -VIEW_W / 2 * step
+    let wx = camX + fx * depth + fz * lateral0
+    let wz = camZ + fz * depth - fx * lateral0
+    const dx = fz * step
+    const dz = -fx * step
+    // Near the camera, a little darker (the foreground in shadow).
+    const dim = 1 - Math.max(0, (row - rows * 0.75) / rows) * 0.6
+    let o = row * VIEW_W * 4
+    for (let x = 0; x < VIEW_W; x++) {
+      const u = Math.floor(wx * 1.1) & (TEX - 1)
+      const v = Math.floor((wz + 25) * 1.1) & (TEX - 1)
+      const i = (v * TEX + u) * 3
+      let r = tex[i]! * dim
+      let g = tex[i + 1]! * dim
+      let b = tex[i + 2]! * dim
+      if (fog) {
+        r += (haze[0] - r) * fog
+        g += (haze[1] - g) * fog
+        b += (haze[2] - b) * fog
+      }
+      out[o] = r
+      out[o + 1] = g
+      out[o + 2] = b
+      out[o + 3] = 255
+      o += 4
+      wx += dx
+      wz += dz
+    }
+  }
+  groundCanvas.getContext('2d')!.putImageData(groundImage!, 0, 0)
+  c.drawImage(groundCanvas, 0, HORIZON)
+  if (lava) {
+    // Lava glow breathing at the horizon.
+    const glow = c.createLinearGradient(0, HORIZON, 0, HORIZON + 30)
+    glow.addColorStop(0, `rgba(255,90,30,${0.35 + Math.sin(t * 2) * 0.1})`)
+    glow.addColorStop(1, 'rgba(255,90,30,0)')
+    c.fillStyle = glow
+    c.fillRect(0, HORIZON, VIEW_W, 30)
+  }
+}
+
+// ── Grit ───────────────────────────────────────────────────────────────────
+
+let grainCanvas: HTMLCanvasElement | undefined
+
+/** A fixed grain and a vignette over the picture: the screen of an old handheld, not a clean vector. */
+export function drawGrain(c: Ctx, strength: number) {
+  if (!grainCanvas) {
+    grainCanvas = document.createElement('canvas')
+    grainCanvas.width = VIEW_W
+    grainCanvas.height = VIEW_H
+    const g = grainCanvas.getContext('2d')!
+    const image = g.createImageData(VIEW_W, VIEW_H)
+    for (let i = 0; i < VIEW_W * VIEW_H; i++) {
+      const x = i % VIEW_W
+      const y = Math.floor(i / VIEW_W)
+      const n = hash(i * 1.37)
+      const v = n > 0.5 ? 255 : 0
+      image.data[i * 4] = v
+      image.data[i * 4 + 1] = v
+      image.data[i * 4 + 2] = v
+      image.data[i * 4 + 3] = Math.abs(n - 0.5) > 0.42 ? 26 : 0
+      // The vignette, in the same picture.
+      const ex = (x - VIEW_W / 2) / (VIEW_W / 2)
+      const ey = (y - VIEW_H / 2) / (VIEW_H / 2)
+      const edge = Math.max(0, Math.hypot(ex * 0.9, ey) - 0.72)
+      if (edge > 0 && edge * 2.2 > bayer(x, y) * 0.9) {
+        image.data[i * 4] = 0
+        image.data[i * 4 + 1] = 0
+        image.data[i * 4 + 2] = 0
+        image.data[i * 4 + 3] = Math.min(150, 50 + edge * 260)
+      }
+    }
+    g.putImageData(image, 0, 0)
+  }
+  c.globalAlpha = strength
+  c.drawImage(grainCanvas, 0, 0)
+  c.globalAlpha = 1
 }
 
 // ── Deeds ──────────────────────────────────────────────────────────────────
 
-function unitPoint(b: Battle, side: 'hero' | 'foe', index: number, sway: number) {
+function unitPoint(b: Battle, side: 'hero' | 'foe', index: number) {
   if (side === 'foe') {
-    const spot = foeSpot(b, index, sway)
+    const spot = foeSpot(b, index)
     const foe = FOES[b.foes[index]!.id as FoeId]
-    const height = foeSprite(foe.look, foe.colors, 0).height
-    return { x: spot.x, y: spot.y - height / 2, top: spot.y - height, foot: spot.y }
+    const lift = FLYING.has(foe.look) ? 12 * spot.scale : 0
+    const sprite = foeSprite(foe.look, foe.colors, 0)
+    const height = sprite.height * Math.min(spot.size, (spot.y - lift - 10) / sprite.height)
+    return { x: spot.x, y: spot.y - lift - height / 2, top: spot.y - lift - height, foot: spot.y }
   }
-  const spot = heroSpot(b, index, sway)
-  return { x: spot.x, y: spot.y - 40, top: spot.y - 56, foot: spot.y - 6 }
+  const spot = heroSpot(b, index)
+  const height = 60 * spot.size
+  return { x: spot.x, y: spot.y - height * 0.55, top: spot.y - height, foot: spot.y }
 }
 
-function drawDeed(c: Ctx, b: Battle, deed: Deed, sway: number) {
+function drawDeed(c: Ctx, b: Battle, deed: Deed) {
   const time = b.deedTime
   const impact = impactTime(deed)
-  const from = unitPoint(b, deed.actor.side, deed.actor.index, sway)
+  const from = unitPoint(b, deed.actor.side, deed.actor.index)
   const color = deed.element ? ELEMENT_COLOR[deed.element] : '#ffffff'
-  const targets = deed.outcomes.map(o => ({ o, p: unitPoint(b, o.side, o.index, sway) }))
+  const targets = deed.outcomes.map(o => ({ o, p: unitPoint(b, o.side, o.index) }))
 
-  if (deed.fx === 'summon') drawSummon(c, b, deed, sway)
+  if (deed.fx === 'summon') drawSummon(c, b, deed)
   else {
     c.save()
     c.globalCompositeOperation = 'lighter'
@@ -739,7 +1057,11 @@ function arrow(c: Ctx, x: number, y: number, color: string, up: boolean) {
 
 // ── Summons ────────────────────────────────────────────────────────────────
 
-function drawSummon(c: Ctx, b: Battle, deed: Deed, sway: number) {
+function drawSummon(c: Ctx, b: Battle, deed: Deed) {
+  // The middle of the foes' ground, where the summon strikes.
+  const centre = project(-12, 48)
+  const FOE_FLOOR = centre.y
+  const sway = centre.x - 140
   const t = b.deedTime
   const length = deed.length
   const impact = impactTime(deed)
@@ -826,7 +1148,7 @@ function drawSummon(c: Ctx, b: Battle, deed: Deed, sway: number) {
       c.stroke()
       if (t > impact - 0.1 && t < impact + 0.8) {
         for (const o of deed.outcomes) {
-          const p = unitPoint(b, o.side, o.index, sway)
+          const p = unitPoint(b, o.side, o.index)
           c.beginPath()
           let lx = p.x
           c.moveTo(lx, 0)

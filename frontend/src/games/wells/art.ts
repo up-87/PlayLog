@@ -1,4 +1,5 @@
 import type { FoeLook } from './data'
+import { volumize } from './shading'
 import type { Dir, LookId } from './world'
 
 /**
@@ -337,7 +338,7 @@ export function personSprite(look: LookId, dir: Dir, frame: number): HTMLCanvasE
   let canvas = personCache.get(key)
   if (!canvas) {
     const p = PEOPLE[look]
-    canvas = p ? toCanvas(personGrid(p, dir === 'left' ? 'right' : dir, frame), dir === 'left') : creatureSprite(look, frame)
+    canvas = volumize(p ? toCanvas(personGrid(p, dir === 'left' ? 'right' : dir, frame), dir === 'left') : creatureSprite(look, frame))
     personCache.set(key, canvas)
   }
   return canvas
@@ -481,7 +482,7 @@ export function foeSprite(look: FoeLook, colors: readonly [string, string, strin
   const key = `${look}:${colors.join()}:${frame}:${scale}`
   let canvas = foeCache.get(key)
   if (!canvas) {
-    canvas = drawFoe(look, colors, frame)
+    canvas = volumize(drawFoe(look, colors, frame))
     if (scale !== 1) {
       const small = document.createElement('canvas')
       small.width = Math.round(canvas.width * scale)

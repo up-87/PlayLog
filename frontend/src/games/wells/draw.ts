@@ -1,4 +1,6 @@
 import { foeSprite, personSprite, shade } from './art'
+import { drawGrain } from './battleDraw'
+import { bayer } from './shading'
 import { FOES } from './data'
 import { chestShown, followers, gateOpen, isNight, pinwheelSpun, SLIDE_TIME, tileAt, TILE, VIEW_H, VIEW_W, type Actor, type Game } from './logic'
 import { PLACES, type Building, type GameMap, type Theme } from './world'
@@ -23,7 +25,7 @@ type Palette = {
   wall: string; wallTop: string; wallD: string; water: string; waterL: string; waterD: string; tree: string; treeD: string; treeL: string; trunk: string
 }
 
-const PALETTES: Record<Theme, Palette> = {
+const RAW_PALETTES: Record<Theme, Palette> = {
   village: { grass: '#6cc04a', grassD: '#4e9c38', grassL: '#8edc62', path: '#dcbc7c', pathD: '#b8945a', sand: '#ecd898', floor: '#9a9aa6', floorD: '#7a7a88', floorL: '#b8b8c4', wall: '#8a7a6a', wallTop: '#a8988a', wallD: '#5a4a40', water: '#3a8ad8', waterL: '#7ac8f8', waterD: '#2a5aa8', tree: '#2f8f3a', treeD: '#1e6a2a', treeL: '#5ab84a', trunk: '#6b4226' },
   town: { grass: '#7ac850', grassD: '#5aa43a', grassL: '#9ae070', path: '#d0c8b8', pathD: '#a89c8a', sand: '#f0dca0', floor: '#d0c8b8', floorD: '#a89c8a', floorL: '#e8e0d4', wall: '#9a8a78', wallTop: '#b8a894', wallD: '#6a5a4a', water: '#2a9ac8', waterL: '#7ad8f0', waterD: '#1a6a9a', tree: '#3a9a4a', treeD: '#246a30', treeL: '#6ac85a', trunk: '#6b4226' },
   forest: { grass: '#4f9e3c', grassD: '#3a7a2c', grassL: '#6cbc4e', path: '#b8945a', pathD: '#8a6a3a', sand: '#d8c080', floor: '#7a6a4a', floorD: '#5a4a32', floorL: '#9a8a62', wall: '#5a5a4a', wallTop: '#7a7a64', wallD: '#3a3a2a', water: '#2a7ab8', waterL: '#6ab8e8', waterD: '#1a4a88', tree: '#2a7a34', treeD: '#185424', treeL: '#4aa040', trunk: '#5a3a22' },
@@ -35,6 +37,53 @@ const PALETTES: Record<Theme, Palette> = {
   crown: { grass: '#5a4a7a', grassD: '#4a3a6a', grassL: '#6a5a8a', path: '#4a3e66', pathD: '#3a2e56', sand: '#d8c08a', floor: '#433a5e', floorD: '#342c4c', floorL: '#5a4e7a', wall: '#2a1e44', wallTop: '#4a3a70', wallD: '#140c24', water: '#3a6ad8', waterL: '#8ab8ff', waterD: '#1a3a98', tree: '#3a3a5a', treeD: '#2a2a4a', treeL: '#5a5a7a', trunk: '#2a1a2a' },
 }
 
+/** The palettes a little earthier: less sweet, a touch warmer, as worn paint is. */
+function earthy(hex: string) {
+  if (!hex.startsWith('#') || hex.length !== 7) return hex
+  let r = parseInt(hex.slice(1, 3), 16)
+  let g = parseInt(hex.slice(3, 5), 16)
+  let b = parseInt(hex.slice(5, 7), 16)
+  const lum = r * 0.3 + g * 0.59 + b * 0.11
+  r += (lum - r) * 0.2
+  g += (lum - g) * 0.2
+  b += (lum - b) * 0.2
+  r *= 1.03
+  b *= 0.95
+  return `#${[r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`
+}
+const PALETTES = Object.fromEntries(Object.entries(RAW_PALETTES).map(([theme, p]) => [theme, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, theme === 'volcano' && k.startsWith('water') ? v : earthy(v)]))])) as Record<Theme, Palette>
+
+/** Smooth noise over the whole map (pixel coordinates), so ground tiles blend into each other. */
+function worldNoise(px: number, py: number, size: number, seed: number) {
+  const gx = px / size
+  const gy = py / size
+  const ix = Math.floor(gx)
+  const iy = Math.floor(gy)
+  const fx = gx - ix
+  const fy = gy - iy
+  const v = (i: number, j: number) => hash(i * 57.3 + j * 131.7 + seed * 977)
+  const sx = fx * fx * (3 - 2 * fx)
+  const sy = fy * fy * (3 - 2 * fy)
+  return (v(ix, iy) * (1 - sx) + v(ix + 1, iy) * sx) * (1 - sy) + (v(ix, iy + 1) * (1 - sx) + v(ix + 1, iy + 1) * sx) * sy
+}
+
+/** Patches of light and shade over a ground tile, dithered: the ground stops looking like a grid. */
+function mottle(c: Ctx, x: number, y: number, tx: number, ty: number, light: string, dark: string, amount = 1) {
+  for (let by = 0; by < 16; by += 2) for (let bx = 0; bx < 16; bx += 2) {
+    const px = tx * 16 + bx
+    const py = ty * 16 + by
+    const n = worldNoise(px, py, 28, 1) * 0.6 + worldNoise(px, py, 7, 2) * 0.4
+    const v = n + (bayer(px >> 1, py >> 1) - 0.5) * 0.3
+    if (v > 1 - 0.3 * amount) {
+      c.fillStyle = light
+      c.fillRect(x + bx, y + by, 2, 2)
+    } else if (v < 0.3 * amount) {
+      c.fillStyle = dark
+      c.fillRect(x + bx, y + by, 2, 2)
+    }
+  }
+}
+
 const OUT = '#1c1424'
 const WALLS = new Set(['W', '#', 'H'])
 
@@ -42,6 +91,7 @@ const WALLS = new Set(['W', '#', 'H'])
 
 function grass(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
   box(c, p.grass, x, y, 16, 16)
+  mottle(c, x, y, tx, ty, shade(p.grass, 0.08), shade(p.grass, -0.12))
   const n = h2(tx, ty)
   c.fillStyle = p.grassD
   for (let i = 0; i < 4; i++) {
@@ -77,6 +127,7 @@ function path(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
     return
   }
   box(c, p.path, x, y, 16, 16)
+  mottle(c, x, y, tx, ty, shade(p.path, 0.07), shade(p.path, -0.12))
   const n = h2(tx, ty)
   c.fillStyle = p.pathD
   c.fillRect(x + Math.floor(n * 12), y + 4, 2, 1)
@@ -92,6 +143,7 @@ function path(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
 
 function sand(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
   box(c, p.sand, x, y, 16, 16)
+  mottle(c, x, y, tx, ty, shade(p.sand, 0.07), shade(p.sand, -0.1))
   c.fillStyle = shade(p.sand, -0.12)
   const n = h2(tx, ty)
   c.fillRect(x + 2 + Math.floor(n * 10), y + 3, 1, 1)
@@ -117,6 +169,7 @@ function floor(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number,
     return
   }
   box(c, worn ? shade(p.floor, 0.06) : p.floor, x, y, 16, 16)
+  mottle(c, x, y, tx, ty, shade(p.floor, 0.06), shade(p.floor, -0.14), 0.8)
   // Flagstones.
   c.fillStyle = p.floorD
   const shift = ty % 2 ? 8 : 0
@@ -163,6 +216,46 @@ function water(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty
   if (land(-1, 0)) box(c, lava ? '#2a1008' : shade(base, -0.2), x, y, 1, 16), box(c, lava ? p.waterL : '#ffffff55', x + 1, y, 1, 16)
   if (land(1, 0)) box(c, lava ? '#2a1008' : shade(base, -0.2), x + 15, y, 1, 16)
   if (land(0, 1)) box(c, lava ? p.waterL : '#ffffff66', x, y + 15, 16, 1)
+  // Deep water fades into shallows: a dither along the edge.
+  if (!shallow && !lava) {
+    const light = shade(p.water, 0.25)
+    c.fillStyle = light
+    const shal = (dx: number, dy: number) => 'qi'.includes(tileAt(g, tx + dx, ty + dy))
+    for (let i = 0; i < 16; i += 2) {
+      if (shal(0, -1)) c.fillRect(x + i, y, 1, 1), c.fillRect(x + i + 1, y + 1, 1, 1), c.fillRect(x + i, y + 2, 1, 1)
+      if (shal(0, 1)) c.fillRect(x + i, y + 15, 1, 1), c.fillRect(x + i + 1, y + 14, 1, 1), c.fillRect(x + i, y + 13, 1, 1)
+      if (shal(-1, 0)) c.fillRect(x, y + i, 1, 1), c.fillRect(x + 1, y + i + 1, 1, 1), c.fillRect(x + 2, y + i, 1, 1)
+      if (shal(1, 0)) c.fillRect(x + 15, y + i, 1, 1), c.fillRect(x + 14, y + i + 1, 1, 1), c.fillRect(x + 13, y + i, 1, 1)
+    }
+  }
+  // Round the corners where land meets land around the water.
+  const theme = g.map.theme
+  if (lava || theme === 'interior') return
+  const corners: [number, number, number, number][] = [[-1, -1, 0, 0], [1, -1, 16, 0], [-1, 1, 0, 16], [1, 1, 16, 16]]
+  for (const [dx, dy, cx, cy] of corners) {
+    const soft = (ddx: number, ddy: number) => '.,:_'.includes(tileAt(g, tx + ddx, ty + ddy))
+    if (!soft(dx, 0) || !soft(0, dy)) continue
+    const r = 6
+    c.save()
+    c.beginPath()
+    c.rect(x + (cx ? 16 - r : 0), y + (cy ? 16 - r : 0), r, r)
+    c.clip()
+    c.beginPath()
+    c.rect(x - 1, y - 1, 18, 18)
+    c.arc(x + (cx ? 16 - r : r), y + (cy ? 16 - r : r), r, 0, Math.PI * 2, true)
+    c.clip('evenodd')
+    under(c, p, g, x, y, tx + dx, ty + dy, theme)
+    c.restore()
+    // The rim follows the curve.
+    c.strokeStyle = cy ? '#ffffff66' : p.waterD
+    c.lineWidth = 1
+    c.beginPath()
+    const ox = x + (cx ? 16 - r : r)
+    const oy = y + (cy ? 16 - r : r)
+    const start = dx < 0 ? (dy < 0 ? Math.PI : Math.PI / 2) : (dy < 0 ? -Math.PI / 2 : 0)
+    c.arc(ox + 0.5 * (cx ? -1 : 1), oy + 0.5 * (cy ? -1 : 1), r - 0.5, start, start + Math.PI / 2)
+    c.stroke()
+  }
 }
 
 function ice(c: Ctx, x: number, y: number) {
@@ -256,25 +349,39 @@ function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
   void char
 }
 
-function tree(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
-  box(c, '#00000033', x + 2, y + 13, 13, 3)
-  box(c, p.trunk, x + 6, y + 9, 4, 6)
-  box(c, shade(p.trunk, -0.3), x + 9, y + 9, 1, 6)
+function tree(c: Ctx, p: Palette, x0: number, y: number, tx: number, ty: number) {
+  // Each tree a little its own: its shade, its lean, where the light catches it.
   const n = h2(tx, ty)
+  const m = h2(ty * 3 + 1, tx * 5 + 2)
+  const x = x0 + (m < 0.25 ? -1 : m > 0.75 ? 1 : 0)
+  const tone = (n - 0.5) * 0.12
+  const leaf = shade(p.tree, tone)
+  const leafL = shade(p.treeL, tone)
+  const leafD = shade(p.treeD, tone)
+  box(c, '#00000033', x0 + 2, y + 13, 13, 3)
+  box(c, p.trunk, x0 + 6, y + 9, 4, 6)
+  box(c, shade(p.trunk, -0.3), x0 + 9, y + 9, 1, 6)
   const lift = n > 0.5 ? 1 : 0
   c.fillStyle = OUT
   c.fillRect(x, y - 5 - lift, 16, 14)
   c.fillRect(x + 2, y - 7 - lift, 12, 18)
-  c.fillStyle = p.tree
+  c.fillStyle = leaf
   c.fillRect(x + 1, y - 4 - lift, 14, 12)
   c.fillRect(x + 3, y - 6 - lift, 10, 16)
-  c.fillStyle = p.treeL
-  c.fillRect(x + 3, y - 4 - lift, 6, 3)
-  c.fillRect(x + 2, y - 2 - lift, 3, 3)
-  c.fillRect(x + 9, y - 1 - lift, 3, 2)
-  c.fillStyle = p.treeD
+  c.fillStyle = leafL
+  if (m < 0.5) {
+    c.fillRect(x + 3, y - 4 - lift, 6, 3)
+    c.fillRect(x + 2, y - 2 - lift, 3, 3)
+    c.fillRect(x + 9, y - 1 - lift, 3, 2)
+  } else {
+    c.fillRect(x + 5, y - 5 - lift, 5, 2)
+    c.fillRect(x + 3, y - 3 - lift, 4, 3)
+    c.fillRect(x + 8, y + 1 - lift, 2, 2)
+  }
+  c.fillStyle = leafD
   c.fillRect(x + 2, y + 5 - lift, 12, 3)
   c.fillRect(x + 11, y - 1 - lift, 3, 6)
+  c.fillRect(x + 6, y + 2 - lift, 2, 1)
   if (n > 0.85) box(c, '#e84a3a', x + 5, y + 1, 2, 2), box(c, '#e84a3a', x + 10, y + 3, 2, 2)
 }
 
@@ -707,6 +814,21 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
     box(c, OUT, x, y + h - wallH - 1, w, wallH + 1)
     box(c, walls, x + 1, y + h - wallH, w - 2, wallH - 1)
     box(c, wallsD, x + 1, y + h - 4, w - 2, 3)
+    // Weather: stains on the plaster, darker low down, and a footing of stones.
+    for (let by = y + h - wallH + 2; by < y + h - 4; by += 2) for (let bx = x + 1; bx < x + w - 1; bx += 2) {
+      const n = worldNoise(bx, by, 9, 4) + (bayer(bx >> 1, by >> 1) - 0.5) * 0.25 + (by - (y + h - wallH)) / wallH * 0.18
+      if (n > 0.78) box(c, shade(walls, -0.1), bx, by, 2, 2)
+      else if (n < 0.2) box(c, shade(walls, 0.06), bx, by, 2, 2)
+    }
+    for (let sx = x + 1; sx < x + w - 1; sx += 5) {
+      const n = hash(sx * 0.7 + b.y)
+      box(c, shade('#8a8478', (n - 0.5) * 0.3), sx, y + h - 4, Math.min(4, x + w - 1 - sx), 3)
+      box(c, '#4a443c', sx + 4, y + h - 4, 1, 3)
+    }
+    // The eaves' shadow on the wall.
+    c.globalAlpha = 0.35
+    box(c, '#000', x + 1, y + h - wallH, w - 2, 3)
+    c.globalAlpha = 1
     if (b.kind === 'house' || b.kind === 'store' || b.kind === 'inn') {
       // Timber frame.
       box(c, '#7a5030', x + 1, y + h - wallH, w - 2, 2)
@@ -768,15 +890,31 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
     box(c, '#8ae8ff', x + w / 2 - 6, roofTop - 10, 5, 4)
     box(c, '#f0c040', x + w / 2 - 1, roofTop - 16, 2, 5)
   } else {
-    for (let r = 0; r < roofH; r++) {
-      const color = r < 2 ? roofL : r % 4 === 3 ? roofD : roof
-      box(c, color, x - 2, roofTop + r, w + 4, 1)
+    // Shingles in staggered rows, each its own: lighter at the ridge, darker towards the eaves,
+    // some weathered, moss creeping in low down.
+    const rows = Math.ceil(roofH / 4)
+    for (let r = 0; r < rows; r++) {
+      const ry = roofTop + r * 4
+      const k = r / Math.max(1, rows - 1)
+      const band = shade(roof, 0.16 - k * 0.32)
+      box(c, band, x - 2, ry, w + 4, Math.min(4, roofTop + roofH - ry))
+      for (let sx = (r % 2) * 4 - 4; sx < w + 4; sx += 8) {
+        const n = hash(b.x * 13 + b.y * 7 + r * 31 + sx * 0.37)
+        const sxc = x - 2 + sx
+        const cw = Math.min(8, x + w + 2 - sxc)
+        if (cw <= 0) continue
+        const cx0 = Math.max(x - 2, sxc)
+        if (n > 0.8) box(c, shade(band, 0.1), cx0, ry, cw - (cx0 - sxc), 3)
+        else if (n < 0.14) box(c, shade(band, -0.14), cx0, ry, cw - (cx0 - sxc), 3)
+        if (n > 0.9 && k > 0.4) box(c, '#5a7a3a', cx0 + 2, ry + 1, 3, 2)
+        box(c, shade(band, -0.32), cx0, ry + 3, cw - (cx0 - sxc), 1)
+        if (sxc >= x - 2) box(c, shade(band, -0.24), sxc, ry, 1, 3)
+      }
     }
-    // Shingles.
-    c.fillStyle = roofD
-    for (let r = 3; r < roofH; r += 4) for (let k = (r / 4) % 2 ? 0 : 4; k < w + 4; k += 8) c.fillRect(x - 2 + k, roofTop + r - 3, 1, 3)
+    // The ridge and the eaves.
+    box(c, roofL, x - 2, roofTop, w + 4, 1)
+    box(c, shade(roof, 0.3), x - 2, roofTop + 1, w + 4, 1)
     box(c, roofD, x - 2, roofTop + roofH - 2, w + 4, 2)
-    box(c, shade(roof, -0.15), x + w / 2 - 1, roofTop, 2, roofH - 2)
   }
   if (b.kind === 'forge' || b.kind === 'house') {
     const cx = x + w - 14
@@ -988,6 +1126,7 @@ export function drawField(c: Ctx, g: Game, t: number) {
   // Effects glow: drawn over the dark.
   for (const effect of g.effects) drawEffect(c, effect, ox, oy)
   drawWeather(c, g, t, cam)
+  drawGrain(c, 0.3)
   for (const actor of [g.hero, ...g.actors]) if (actor.bubble) drawBubble(c, actor.bubble.text, actor.x + ox, actor.y + oy - 28)
 
   if (g.flash > 0) {

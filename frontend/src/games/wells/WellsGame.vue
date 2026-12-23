@@ -11,6 +11,7 @@ import TouchPad from '../retro/TouchPad.vue'
 import { personSprite, portrait } from './art'
 import type { LookId } from './world'
 import { alive, canSummon, giveOrder, takeBack, tryFlee, wispHolders, type Order } from './battle'
+import { iconUrl } from './icons'
 import { drawBattle, type Aim } from './battleDraw'
 import { ARTS, artsAt, ELEMENT_COLOR, GEAR, HERO_DATA, ITEM_DATA, SUMMON_IDS, SUMMONS, WISP_DATA, type ArtId, type ItemId, type SummonId, type Target, type WispId } from './data'
 import { drawField } from './draw'
@@ -72,7 +73,6 @@ const shopState = reactive({ row: 0, message: '' })
 
 type Command = 'attack' | 'arts' | 'wisps' | 'summon' | 'items' | 'defend' | 'flee'
 const COMMANDS: Command[] = ['attack', 'arts', 'wisps', 'summon', 'items', 'defend', 'flee']
-const icons: Record<Command, string> = { attack: '⚔', arts: '✦', wisps: '❖', summon: '✺', items: '◈', defend: '⛨', flee: '➜' }
 const bm = reactive({ level: 'command' as 'command' | 'list' | 'target', command: 0, list: 0, kind: '' as '' | 'arts' | 'wisps' | 'summon' | 'items', order: undefined as Order | undefined, target: 'foe' as Target, aim: 0 })
 
 type Entry = { id: string; label: string; detail: string; enabled: boolean; color?: string; target: Target }
@@ -540,6 +540,7 @@ const goal = computed(() => {
   const g = game.value
   const steps: [string, string][] = [['brann', 'brann'], ['sealSeen', 'sanctum'], ['sanctumDone', 'escape'], ['kestrel', 'wood'], ['mira', 'saltmere'], ['grottoDone', 'grotto'], ['cindralDone', 'cindral'], ['crownDone', 'crown']]
   const next = steps.find(([flag]) => !has(g, flag))
+  if (next?.[1] === 'saltmere' && (g.map.id === 'saltmere' || g.map.id === 'temple')) return tw('goal.miraTemple')
   return tw(`goal.${next ? next[1] : 'done'}`)
 })
 
@@ -611,43 +612,43 @@ const touchButtons = computed(() => [
       <canvas ref="canvas" class="mx-auto block border-2 border-foreground bg-black [image-rendering:pixelated] shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.wells.name')" data-wells-screen />
       <div class="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 font-mono text-[0.72rem] leading-snug text-white sm:text-sm" :style="{ width: frameWidth }">
         <!-- The place's name. -->
-        <p v-if="view.banner && view.phase === 'field'" class="absolute inset-x-0 top-[10%] m-0 text-center text-base font-black tracking-[0.25em] text-[#ffe9a8] uppercase [text-shadow:0_0_8px_#e0a040,2px_2px_0_#000]" data-wells-banner>{{ view.banner }}</p>
+        <p v-if="view.banner && view.phase === 'field'" class="absolute inset-x-0 top-[10%] m-0 text-center text-base font-black tracking-[0.25em] text-[#f4dca0] uppercase [text-shadow:0_0_8px_#e0a040,2px_2px_0_#000]" data-wells-banner>{{ view.banner }}</p>
 
         <!-- Field: the chosen art and the coins. -->
         <template v-if="view.phase === 'field' && !view.talk && !view.menu && !view.shop && !view.notice">
           <span v-if="view.art" class="win absolute bottom-[3%] left-[2%] px-2 py-0.5 text-[0.65rem] sm:text-xs" data-wells-art>B ▸ {{ tw(`fieldArts.${view.art}`) }}</span>
-          <span class="win absolute top-[3%] right-[2%] px-2 py-0.5 text-[0.65rem] text-[#ffe070] sm:text-xs" data-wells-gold>{{ view.gold }} ¤</span>
+          <span class="win absolute top-[3%] right-[2%] px-2 py-0.5 text-[0.65rem] text-[#f0c868] sm:text-xs" data-wells-gold>{{ view.gold }} ¤</span>
         </template>
 
         <!-- Talk. -->
         <div v-if="view.talk" class="win pointer-events-auto absolute inset-x-[3%] bottom-[4%] flex gap-2 px-2 py-1.5" :class="view.talk.thought ? 'thought' : ''" data-wells-talk>
-          <img v-if="view.talk.face" :src="view.talk.face" alt="" class="size-12 shrink-0 border-2 border-[#c8d8ff] bg-[#3a5ab8] [image-rendering:pixelated] sm:size-16" />
+          <img v-if="view.talk.face" :src="view.talk.face" alt="" class="size-12 shrink-0 border-2 border-[#9a7440] bg-[#3a2a1e] [image-rendering:pixelated] sm:size-16" />
           <div class="min-w-0 flex-1">
-            <p v-if="view.talk.speaker" class="m-0 text-[0.65rem] font-black tracking-wide text-[#ffe070] uppercase sm:text-xs">{{ view.talk.speaker }}<span v-if="view.talk.thought"> · {{ tw('thinking') }}</span></p>
+            <p v-if="view.talk.speaker" class="m-0 text-[0.65rem] font-black tracking-wide text-[#f0c868] uppercase sm:text-xs">{{ view.talk.speaker }}<span v-if="view.talk.thought"> · {{ tw('thinking') }}</span></p>
             <p class="m-0 whitespace-pre-line" :class="view.talk.thought ? 'italic text-[#e8d8ff]' : ''">{{ view.talk.text }}</p>
             <ul v-if="view.talk.options" class="m-0 mt-1 grid list-none gap-0.5 p-0">
-              <li v-for="(option, index) in view.talk.options" :key="index" :class="index === view.talk.pick ? 'text-[#ffe070]' : 'text-white/60'">{{ index === view.talk.pick ? '▶' : ' ' }} {{ option }}</li>
+              <li v-for="(option, index) in view.talk.options" :key="index" :class="index === view.talk.pick ? 'text-[#f0c868]' : 'text-white/60'">{{ index === view.talk.pick ? '▶' : ' ' }} {{ option }}</li>
             </ul>
           </div>
-          <span v-if="view.talk.more" class="absolute right-2 bottom-1 animate-bounce text-[#ffe070]">▼</span>
+          <span v-if="view.talk.more" class="absolute right-2 bottom-1 animate-bounce text-[#f0c868]">▼</span>
         </div>
 
         <!-- Something found or learnt. -->
-        <div v-if="view.notice" class="win absolute top-[38%] left-1/2 -translate-x-1/2 px-4 py-2 text-center font-bold text-[#ffe9a8]" data-wells-notice>✦ {{ view.notice }} ✦</div>
+        <div v-if="view.notice" class="win absolute top-[38%] left-1/2 -translate-x-1/2 px-4 py-2 text-center font-bold text-[#f4dca0]" data-wells-notice>✦ {{ view.notice }} ✦</div>
 
         <!-- The menu. -->
         <div v-if="view.menu" class="win pointer-events-auto absolute inset-[3%] flex flex-col gap-1 overflow-hidden p-2" data-wells-menu>
           <div class="flex items-center gap-1">
             <button v-for="tab in TABS" :key="tab" type="button" class="tab" :class="menu.tab === tab ? 'on' : ''" @click="menu.tab = tab; menu.row = 0">{{ tw(`menu.${tab}`) }}</button>
-            <span class="ml-auto text-[#ffe070]">{{ view.gold }} ¤</span>
+            <span class="ml-auto text-[#f0c868]">{{ view.gold }} ¤</span>
             <button type="button" class="tab" @click="closeMenu">✕</button>
           </div>
-          <p class="m-0 text-[0.65rem] text-[#a8c8ff] sm:text-xs">▸ {{ goal }}</p>
+          <p class="m-0 text-[0.65rem] text-[#c8b088] sm:text-xs">▸ {{ goal }}</p>
           <div class="min-h-0 flex-1 overflow-y-auto">
             <div v-if="menu.tab === 'party'" class="grid gap-1 sm:grid-cols-2">
               <div v-for="(p, i) in party" :key="p.m.id" class="row" :class="[menu.row === i ? 'on' : '', menu.choosingHero ? 'cursor-pointer' : '']" @click="menu.choosingHero ? useOn(i) : (menu.row = i)">
                 <div class="flex items-center gap-2">
-                  <img :src="faceOf(p.m.id)" alt="" class="size-8 border border-[#c8d8ff] [image-rendering:pixelated]" />
+                  <img :src="faceOf(p.m.id)" alt="" class="size-8 border border-[#9a7440] [image-rendering:pixelated]" />
                   <div class="flex-1">
                     <p class="m-0 font-black"><span :style="{ color: ELEMENT_COLOR[p.element] }">●</span> {{ tw(`names.${p.m.id}`) }} <span class="text-white/70">Lv {{ p.m.level }}</span></p>
                     <div class="bar"><i class="hp" :style="{ width: pct(p.m.hp, p.max.hp) }" /></div>
@@ -668,7 +669,7 @@ const touchButtons = computed(() => [
                 {{ tw(`items.${id}.name`) }} <span class="float-right">×{{ n }}</span>
                 <span v-if="menu.row === i" class="block text-[0.65rem] text-white/70">{{ tw(`items.${id}.text`) }}</span>
               </button>
-              <p v-if="menu.choosingHero" class="m-0 text-[#ffe070]">{{ tw('menu.onWhom') }} {{ tw(`names.${game.save.party[menu.hero]!.id}`) }} ◀ ▶</p>
+              <p v-if="menu.choosingHero" class="m-0 text-[#f0c868]">{{ tw('menu.onWhom') }} {{ tw(`names.${game.save.party[menu.hero]!.id}`) }} ◀ ▶</p>
             </div>
             <div v-else class="grid gap-0.5">
               <p v-if="!game.save.wisps.length" class="m-0 text-white/60">{{ tw('menu.noWisps') }}</p>
@@ -679,56 +680,59 @@ const touchButtons = computed(() => [
               <p class="m-0 mt-1 text-[0.65rem] text-white/60">{{ tw('menu.wispHelp') }}</p>
             </div>
           </div>
-          <p v-if="menu.message" class="m-0 text-[#ffe070]">{{ menu.message }}</p>
+          <p v-if="menu.message" class="m-0 text-[#f0c868]">{{ menu.message }}</p>
         </div>
 
         <!-- A shop. -->
         <div v-if="view.shop" class="win pointer-events-auto absolute inset-x-[8%] inset-y-[6%] flex flex-col gap-1 p-2" data-wells-shop>
           <div class="flex items-center">
-            <p class="m-0 font-black text-[#ffe070]">{{ tw(`shop.${view.shop}`) }}</p>
-            <span class="ml-auto text-[#ffe070]">{{ view.gold }} ¤</span>
+            <p class="m-0 font-black text-[#f0c868]">{{ tw(`shop.${view.shop}`) }}</p>
+            <span class="ml-auto text-[#f0c868]">{{ view.gold }} ¤</span>
             <button type="button" class="tab ml-1" @click="leaveShop">✕</button>
           </div>
           <div class="min-h-0 flex-1 overflow-y-auto">
             <button v-for="(ware, i) in wares" :key="i" type="button" class="row w-full text-left" :class="shopState.row === i ? 'on' : ''" @click="buy(i)">
               <template v-if="ware.kind === 'item'">{{ tw(`items.${ware.id}.name`) }} <span class="text-white/60">×{{ game.save.items[ware.id] ?? 0 }}</span></template>
               <template v-else>{{ tw(`gear.${ware.slot}.${ware.tier}`) }} <span class="text-white/60">({{ tw('shop.forAll') }})</span></template>
-              <span class="float-right text-[#ffe070]">{{ ware.price }} ¤</span>
+              <span class="float-right text-[#f0c868]">{{ ware.price }} ¤</span>
               <span v-if="shopState.row === i" class="block text-[0.65rem] text-white/70">{{ ware.kind === 'item' ? tw(`items.${ware.id}.text`) : tw(`shop.${ware.slot}`, { bonus: GEAR[ware.slot][ware.tier]!.bonus }) }}</span>
             </button>
             <p v-if="!wares.length" class="m-0 text-white/60">{{ tw('shop.nothing') }}</p>
           </div>
-          <p class="m-0 text-[#ffe070]">{{ shopState.message || tw('shop.welcome') }}</p>
+          <p class="m-0 text-[#f0c868]">{{ shopState.message || tw('shop.welcome') }}</p>
         </div>
 
         <!-- Battle. -->
         <template v-if="view.phase === 'battle' && battle">
           <div class="absolute top-[2%] right-[1%] left-[1%] flex justify-end gap-1" data-wells-status>
-            <div v-for="(u, i) in battleHeroes" :key="u.id" class="win w-[23%] max-w-36 px-1 py-0.5 text-[0.6rem] sm:text-[0.7rem]" :class="[battle.phase === 'orders' && battle.asking === i ? 'ring-2 ring-[#ffe070]' : '', u.hp <= 0 ? 'opacity-60' : '']">
+            <div v-for="(u, i) in battleHeroes" :key="u.id" class="win w-[23%] max-w-36 px-1 py-0.5 text-[0.6rem] sm:text-[0.7rem]" :class="[battle.phase === 'orders' && battle.asking === i ? 'ring-2 ring-[#f0c868]' : '', u.hp <= 0 ? 'opacity-60' : '']">
               <p class="m-0 truncate font-black">{{ tw(`names.${u.id}`) }}<span v-if="u.status.poison" class="text-[#9ae84a]"> ☠</span></p>
               <div class="bar"><i class="hp" :style="{ width: pct(u.shownHp, u.maxHp) }" /></div>
-              <p class="m-0 flex justify-between"><span>{{ Math.round(u.shownHp) }}</span><span class="text-[#7ad8ff]">{{ u.ap }}</span></p>
+              <div class="bar"><i class="ap" :style="{ width: pct(u.ap, u.maxAp) }" /></div>
+              <p class="m-0 flex justify-between"><span>{{ Math.round(u.shownHp) }}</span><span class="text-[#8ad0e0]">{{ u.ap }}</span></p>
             </div>
           </div>
-          <p v-if="deedName" class="win absolute top-[22%] left-1/2 m-0 -translate-x-1/2 px-3 py-0.5 text-center font-bold whitespace-nowrap text-[#ffe9a8]" data-wells-deed>{{ deedName }}</p>
+          <p v-if="deedName" class="win absolute top-[22%] left-1/2 m-0 -translate-x-1/2 px-3 py-0.5 text-center font-bold whitespace-nowrap text-[#f4dca0]" data-wells-deed>{{ deedName }}</p>
           <div v-if="battle.phase === 'orders'" class="pointer-events-auto absolute bottom-[3%] left-[2%] flex items-end gap-1" data-wells-commands>
-            <div class="win grid w-28 gap-0 p-1 sm:w-32">
-              <p class="m-0 mb-0.5 text-[0.65rem] font-black text-[#ffe070] uppercase">{{ askingName }}</p>
-              <button v-for="(command, i) in COMMANDS" :key="command" type="button" class="cmd" :class="[bm.command === i ? 'on' : '', (command === 'flee' && (battle.boss || battle.noFlee)) ? 'opacity-40' : '']" @click="chooseCommand(i)">{{ icons[command] }} {{ tw(`commands.${command}`) }}</button>
+            <div class="grid gap-0.5">
+              <p class="win m-0 justify-self-start px-2 py-0.5 text-[0.65rem] sm:text-xs"><span class="font-black text-[#f0c868] uppercase">{{ askingName }}</span> · {{ tw(`commands.${COMMANDS[bm.command]}`) }}</p>
+              <div class="win flex gap-0.5 p-1">
+                <button v-for="(command, i) in COMMANDS" :key="command" type="button" class="icon" :class="[bm.command === i ? 'on' : '', (command === 'flee' && (battle.boss || battle.noFlee)) ? 'opacity-40' : '']" :title="tw(`commands.${command}`)" :aria-label="tw(`commands.${command}`)" @click="chooseCommand(i)"><img :src="iconUrl(command)" alt="" /></button>
+              </div>
             </div>
             <div v-if="bm.level !== 'command' && bm.order?.kind !== 'attack' && bm.order?.kind !== 'defend'" class="win grid max-h-40 w-36 gap-0 overflow-y-auto p-1 sm:w-44">
               <button v-for="(entry, i) in battleList" :key="entry.id" type="button" class="cmd flex justify-between" :class="[bm.list === i ? 'on' : '', entry.enabled ? '' : 'opacity-40']" @click="chooseEntry(i)">
                 <span><span :style="{ color: entry.color }">●</span> {{ entry.label }}</span><span class="text-white/70">{{ entry.detail }}</span>
               </button>
             </div>
-            <div v-if="bm.level === 'target'" class="win max-w-40 px-2 py-1 text-[#ffe070]">▸ {{ aimName }}
+            <div v-if="bm.level === 'target'" class="win max-w-40 px-2 py-1 text-[#f0c868]">▸ {{ aimName }}
               <button type="button" class="cmd mt-1 block w-full text-center" @click="confirmTarget">OK</button>
             </div>
           </div>
           <p v-if="listHelp" class="win absolute right-[2%] bottom-[3%] m-0 max-w-[38%] px-2 py-1 text-[0.65rem] text-white/85">{{ listHelp }}</p>
           <div v-if="battle.phase === 'end'" class="win pointer-events-auto absolute top-1/2 left-1/2 w-[70%] -translate-x-1/2 -translate-y-1/2 p-3 text-center" data-wells-result @click="finishBattle">
             <template v-if="battle.end === 'won' && battle.rewards">
-              <p class="m-0 text-base font-black text-[#ffe070]">{{ tw('battle.won') }}</p>
+              <p class="m-0 text-base font-black text-[#f0c868]">{{ tw('battle.won') }}</p>
               <p class="m-0">{{ tw('battle.rewards', { xp: battle.rewards.xp, gold: battle.rewards.gold }) }}</p>
               <p v-for="item in battle.rewards.items" :key="item" class="m-0 text-[#a8e8ff]">{{ tw('battle.dropped', { item: tw(`items.${item}.name`) }) }}</p>
               <p v-for="up in battle.rewards.levels" :key="up.hero" class="m-0 text-[#7aff9a]">{{ tw('battle.levelUp', { hero: tw(`names.${up.hero}`), level: up.level }) }}<template v-for="art in up.arts" :key="art"><br />✦ {{ tw('battle.learned', { art: tw(`arts.${art}.name`) }) }}</template></p>
@@ -748,7 +752,7 @@ const touchButtons = computed(() => [
         </div>
 
         <div v-if="view.phase === 'won'" class="pointer-events-auto absolute inset-0 grid place-content-center gap-2 text-center" data-wells-end @click="game.ending > 4 && finishGame()">
-          <p class="m-0 text-2xl font-black tracking-[0.3em] text-[#ffe9a8] [text-shadow:0_0_10px_#e0a040,2px_2px_0_#000]">{{ tw('theEnd') }}</p>
+          <p class="m-0 text-2xl font-black tracking-[0.3em] text-[#f4dca0] [text-shadow:0_0_10px_#e0a040,2px_2px_0_#000]">{{ tw('theEnd') }}</p>
           <p class="m-0 text-[#e8d8ff] [text-shadow:1px_1px_0_#000]">{{ tw('thanks') }}</p>
         </div>
       </div>
@@ -759,23 +763,29 @@ const touchButtons = computed(() => [
 
 <style scoped>
 .win {
-  border: 2px solid #c8d8ff;
-  background: linear-gradient(180deg, rgb(48 70 160 / 0.96), rgb(16 24 80 / 0.96));
-  box-shadow: 3px 3px 0 #000, inset 0 0 0 1px #1a2460;
+  /* Dark tooled leather in a bronze frame. */
+  border: 2px solid #9a7440;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgb(52 40 30 / 0.96), rgb(24 18 14 / 0.97));
+  box-shadow: 3px 3px 0 #000, inset 0 0 0 1px #1a120a, inset 0 0 0 2px rgb(232 192 120 / 0.28), inset 0 8px 14px -10px rgb(255 220 160 / 0.25);
+  color: #ecdcbc;
   text-shadow: 1px 1px 0 #000;
+  border-radius: 3px;
 }
 .win.thought {
-  background: linear-gradient(180deg, rgb(80 48 140 / 0.96), rgb(30 16 70 / 0.96));
+  background: linear-gradient(180deg, rgb(56 44 64 / 0.96), rgb(26 20 32 / 0.97));
   border-style: dashed;
+  border-color: #a888c0;
 }
 .tab {
-  border: 1px solid #c8d8ff80;
+  border: 1px solid rgb(154 116 64 / 0.6);
   padding: 0 0.4rem;
-  color: #fff;
+  color: #ecdcbc;
 }
 .tab.on {
-  background: #ffe070;
-  color: #1a1a3a;
+  background: linear-gradient(180deg, #e0b060, #a8743a);
+  color: #1a120a;
   text-shadow: none;
 }
 .row {
@@ -784,22 +794,46 @@ const touchButtons = computed(() => [
   display: block;
 }
 .row.on {
-  border-color: #ffe070;
-  background: rgb(255 224 112 / 0.12);
+  border-color: #c8964a;
+  background: rgb(232 176 88 / 0.14);
 }
 .cmd {
   padding: 0.05rem 0.3rem;
   text-align: left;
-  color: #fff;
+  color: #ecdcbc;
 }
 .cmd.on {
-  background: rgb(255 224 112 / 0.9);
-  color: #1a1a3a;
+  background: linear-gradient(90deg, rgb(224 168 88 / 0.95), rgb(138 90 42 / 0.6));
+  color: #1a120a;
   text-shadow: none;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid #3a2a18;
+  background: linear-gradient(180deg, #2e2218, #1a120c);
+  border-radius: 2px;
+}
+.icon img {
+  width: 1.25rem;
+  height: 1.25rem;
+  image-rendering: pixelated;
+  opacity: 0.75;
+}
+.icon.on {
+  border-color: #f0c868;
+  background: linear-gradient(180deg, #6a4a24, #3a2612);
+  box-shadow: 0 0 6px rgb(240 200 104 / 0.6);
+  transform: translateY(-2px);
+}
+.icon.on img {
+  opacity: 1;
 }
 .bar {
   height: 4px;
-  background: #0a0e30;
+  background: #140e0a;
   border: 1px solid #000;
   margin-top: 1px;
 }
@@ -808,9 +842,9 @@ const touchButtons = computed(() => [
   height: 100%;
 }
 .bar .hp {
-  background: linear-gradient(90deg, #3ad85a, #9aff6a);
+  background: linear-gradient(90deg, #5a8a34, #b8d86a);
 }
 .bar .ap {
-  background: linear-gradient(90deg, #2a8ae8, #7ad8ff);
+  background: linear-gradient(90deg, #2a6a8a, #8ad0e0);
 }
 </style>
