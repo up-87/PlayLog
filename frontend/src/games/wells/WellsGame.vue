@@ -719,7 +719,7 @@ const touchButtons = computed(() => [
             <div class="grid gap-0.5">
               <p class="win m-0 justify-self-start px-2 py-0.5 text-[0.65rem] sm:text-xs"><span class="font-black text-[#f0c868] uppercase">{{ askingName }}</span> · {{ tw(`commands.${COMMANDS[bm.command]}`) }}</p>
               <div class="win flex gap-0.5 p-1">
-                <button v-for="(command, i) in COMMANDS" :key="command" type="button" class="icon" :class="[bm.command === i ? 'on' : '', (command === 'flee' && (battle.boss || battle.noFlee)) ? 'opacity-40' : '']" :title="tw(`commands.${command}`)" :aria-label="tw(`commands.${command}`)" @click="chooseCommand(i)"><img :src="iconUrl(command)" alt="" /></button>
+                <button v-for="(command, i) in COMMANDS" :key="command" type="button" class="icon" :class="[bm.command === i ? 'on' : '', (command === 'flee' && (battle.boss || battle.noFlee)) ? 'opacity-40' : '']" v-tooltip="tw(`commands.${command}`)" :aria-label="tw(`commands.${command}`)" @click="chooseCommand(i)"><img :src="iconUrl(command)" alt="" /></button>
               </div>
             </div>
             <div v-if="bm.level !== 'command' && bm.order?.kind !== 'attack' && bm.order?.kind !== 'defend'" class="win grid max-h-40 w-36 gap-0 overflow-y-auto p-1 sm:w-44">

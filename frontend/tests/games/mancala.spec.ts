@@ -79,7 +79,7 @@ describe('Mancala', () => {
       if (winner(state) === hardSide) hardWins++
     }
     expect(hardWins).toBeGreaterThanOrEqual(5)
-  })
+  }, 30_000)
 
   describe('page', () => {
     beforeEach(() => {

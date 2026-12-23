@@ -199,7 +199,7 @@ const money = (value: number) => `${value < 0 ? '−' : ''}${Math.abs(Math.round
           class="grid justify-items-center border-2 px-1 py-1 leading-tight"
           :class="tool === each ? 'border-foreground bg-primary text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]' : 'border-foreground/30 bg-card'"
           :data-tool="each"
-          :title="t(`games.borough.toolNames.${each}`)"
+          v-tooltip="t(`games.borough.toolNames.${each}`)"
           @click="tool = each"
         >
           <span class="text-lg">{{ TOOL_ICON[each] }}</span>
