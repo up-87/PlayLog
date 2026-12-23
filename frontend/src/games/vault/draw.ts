@@ -775,22 +775,14 @@ export function paint(context: CanvasRenderingContext2D, game: Game, view: View)
   if (view.banner) {
     context.globalAlpha = Math.min(1, view.banner.life)
     context.font = 'bold 10px monospace'
-    // Wrapped onto more lines when it is wider than the screen.
-    const lines: string[] = []
-    for (const word of view.banner.text.split(' ')) {
-      const last = lines[lines.length - 1]
-      if (last !== undefined && context.measureText(`${last} ${word}`).width <= W - 20) lines[lines.length - 1] = `${last} ${word}`
-      else lines.push(word)
-    }
-    const width = Math.min(W - 8, Math.max(...lines.map(line => context.measureText(line).width)) + 12)
-    const height = 3 + lines.length * 12
+    const width = context.measureText(view.banner.text).width + 12
     const bx = Math.round((W - width) / 2)
     context.fillStyle = '#2b2233'
-    context.fillRect(bx + 2, 6, width, height)
+    context.fillRect(bx + 2, 6, width, 15)
     context.fillStyle = view.banner.danger ? '#ff4b4b' : '#ffe14a'
-    context.fillRect(bx, 4, width, height)
+    context.fillRect(bx, 4, width, 15)
     context.fillStyle = view.banner.danger ? '#ffffff' : '#2b2233'
-    lines.forEach((line, i) => context.fillText(line, bx + 6, 7 + i * 12))
+    context.fillText(view.banner.text, bx + 6, 7)
     context.globalAlpha = 1
   }
 }

@@ -5048,9 +5048,9 @@
     "guide": {
       "goal": "Wipe red and yellow off the islands by taking all their towns. An army with no town left is beaten, and its land falls back to nobody. You lose when blue has no town and no squad left.",
       "how": "The islands are made of hexes, and every hex is held on its own, in its army's colour; grey-green ones belong to nobody yet. Towns (camps, barracks, bunkers) fill up with soldiers by themselves, faster the more plain land around them their army holds on the same island. Plain land makes no soldiers; it keeps those sent to it.\nDrag from one of your blue hexes to any other hex (or tap yours, then the target) to send a squad: half its soldiers, or all but one with \"All\". Drag across several blue hexes to send from all of them at once. Squads march over land and sail over the sea in boats. Reaching one of your own hexes, a squad joins it; at any other it fights, and if it brings more soldiers than the hex holds, the hex is yours. Squads of different armies that meet on the way fight.\nBunkers hold out better and shoot at enemy squads going by. Choose a town and \"Build up\" to spend its soldiers on making it hold more and fill faster, or build a camp on plain land you hold. Red and yellow fight each other too: let them wear each other down, then strike. Keys: A switches half and all, U builds, Escape lets go.",
-      "easy": "Red and yellow think slowly, start small, and for the first two minutes only take land nobody holds.",
-      "medium": "Red and yellow think quickly and grow a little faster; after the first minute they attack you and each other.",
-      "hard": "Red and yellow start strong, grow faster, think fast and attack almost at once."
+      "easy": "Red and yellow think slowly, start small and leave you alone for the first two minutes.",
+      "medium": "Red and yellow think quickly, grow a little faster and come for you after the first minute.",
+      "hard": "Red and yellow start strong, grow faster, think fast and come for you almost at once."
     }
   },
   "rush": {

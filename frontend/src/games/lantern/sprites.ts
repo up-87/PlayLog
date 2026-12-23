@@ -1,5 +1,6 @@
 import type { Dir } from '../quest/engine'
-import { Buf, drawing, rgb, shade, sprite } from '../quest/paint'
+import { ball, chibi, recolorOutline, type Chibi } from '../quest/chibi'
+import { Buf, drawing, rgb, shade } from '../quest/paint'
 
 /**
  * Lantern Isle's people and creatures. The hero (Wren, in the yellow hood) is drawn pixel by
@@ -7,86 +8,16 @@ import { Buf, drawing, rgb, shade, sprite } from '../quest/paint'
  * outlined, so each can turn, blink, wind up and be struck in white.
  */
 const OUT = '#1c1420'
-const HERO_COLORS = {
-  o: OUT, h: '#f2c230', H: '#b8861a', s: '#f4c494', S: '#c88a62', e: '#1c1420', r: '#8a4a22',
-  t: '#3c7cd2', T: '#2a5498', b: '#6a4222', B: '#5a3418', w: '#ffffff',
-}
+/** Wren in the yellow hood, a blue tunic belted brown, pale leggings. */
+const WREN: Chibi = { skin: '#f4c494', hair: '#a85a2a', hat: 'hood', hatColor: '#f2c230', hatTrim: '#ffe890', top: '#3c7cd2', trim: '#6a4222', legs: '#e8dcc0', shoes: '#6a4222', size: 'hero', eyes: '#2a4a8a' }
 
-const HERO_DOWN = [
-  '....oooooo....',
-  '...ohhhhhho...',
-  '..ohhhhhhhho..',
-  '..ohhhhhhhHo..',
-  '.ohhrrrrrrhHo.',
-  '.ohrssssssrHo.',
-  '.ohsessssesHo.',
-  '..osssssssso..',
-  '...oSssssSo...',
-  '..ottbbbbtto..',
-  '.osttttttttso.',
-  '.ostTTTTTTtso.',
-  '..oTTttttTTo..',
-  '..oTTo..oTTo..',
-  '..oBBo..oBBo..',
-  '..ooo....ooo..',
-]
-const HERO_UP = [
-  '....oooooo....',
-  '...ohhhhhho...',
-  '..ohhhhhhhho..',
-  '..ohhhhhhhHo..',
-  '.ohhhhhhhhhHo.',
-  '.ohhhhhhhhhHo.',
-  '.oHhhhhhhhHHo.',
-  '..oHhhhhhHHo..',
-  '...oHHHHHHo...',
-  '..ottbbbbtto..',
-  '.osttttttttso.',
-  '.ostTTTTTTtso.',
-  '..oTTttttTTo..',
-  '..oTTo..oTTo..',
-  '..oBBo..oBBo..',
-  '..ooo....ooo..',
-]
-const HERO_SIDE = [
-  '....ooooo.....',
-  '...ohhhhho....',
-  '..ohhhhhhhoo..',
-  '..ohhhhhhhhho.',
-  '.ohhhhrrrsso..',
-  '.ohhhrsssseo..',
-  '.oHhhsssssso..',
-  '..oHhssssSo...',
-  '...oHHSSSo....',
-  '...otbbbbo....',
-  '..ostttttso...',
-  '..otTTTTTto...',
-  '...oTTttTo....',
-  '...oTo.oTo....',
-  '...oBo.oBBo...',
-  '...ooo.oooo...',
-]
-const legsTogether = (rows: string[], side: boolean) => [
-  ...rows.slice(0, 13),
-  ...(side ? ['....oTTTo.....', '....oBBBo.....', '....ooooo.....'] : ['...oTTooTTo...', '...oBBooBBo...', '...ooo..ooo...']),
-]
-const HERO_FRAMES: Record<'down' | 'up' | 'side', string[][]> = {
-  down: [HERO_DOWN, legsTogether(HERO_DOWN, false)],
-  up: [HERO_UP, legsTogether(HERO_UP, false)],
-  side: [HERO_SIDE, legsTogether(HERO_SIDE, true)],
-}
-export const HERO_SWIM = HERO_DOWN.slice(0, 9)
-
-/** The hero's drawing for [dir], step [frame], in white when [flash]. */
+/** The hero's drawing for [dir], step [frame] (0 standing, 1–4 walking), in white when [flash]. */
 export function heroSprite(dir: Dir, frame: number, flash = false): HTMLCanvasElement {
-  const rows = HERO_FRAMES[dir === 'left' || dir === 'right' ? 'side' : dir][frame % 2]!
-  const colors = flash ? Object.fromEntries(Object.entries(HERO_COLORS).map(([k, v]) => [k, k === 'o' ? v : '#ffffff'])) : HERO_COLORS
-  return sprite(rows, colors, dir === 'left')
+  return chibi('wren', WREN, { dir, frame, flash }, OUT)
 }
 
 export function heroSwim(dir: Dir): HTMLCanvasElement {
-  const rows = HERO_FRAMES[dir === 'left' || dir === 'right' ? 'side' : dir][0]!.slice(0, 9)
-  return sprite(rows, HERO_COLORS, dir === 'left')
+  return chibi('wren', WREN, { dir, frame: 0, swim: true }, OUT)
 }
 
 // ── Shapes ──────────────────────────────────────────────────────────────────
@@ -97,9 +28,8 @@ const outline = c(OUT)
 /** A rounded body with its shading: outline, dark, base, a light spot. */
 function blob(b: Buf, cx: number, cy: number, rx: number, ry: number, base: string, light = 0.3) {
   b.oval(cx, cy, rx + 1, ry + 1, outline)
-  b.oval(cx, cy, rx, ry, c(shade(base, -0.3)))
-  b.oval(cx - 1, cy - 1, rx - 1, ry - 1, c(base))
-  b.oval(cx - rx * 0.4, cy - ry * 0.45, Math.max(1, rx * 0.3), Math.max(1, ry * 0.25), c(shade(base, light)))
+  ball(b, cx, cy, rx, ry, base)
+  if (light > 0.4) b.px(cx - rx * 0.45, cy - ry * 0.55, c('#ffffff'))
 }
 
 /** Everything painted turns white but the outline: a foe just struck, or winding up. */
@@ -128,6 +58,7 @@ export function foeSprite(f: FoeLook): HTMLCanvasElement {
   const canvas = drawing(`${f.kind}:${f.frame}:${dir}:${f.flash}:${f.mode}`, size, size, b => {
     paintFoe(b, f.kind, f.frame, dir, f.mode)
     if (f.flash) whiten(b)
+    else recolorOutline(b, outline)
   })
   if (f.dir !== 'left') return canvas
   return drawing(`${f.kind}:${f.frame}:left:${f.flash}:${f.mode}`, size, size, b => {
@@ -380,76 +311,30 @@ function paintFoe(b: Buf, kind: string, f: number, dir: Dir, mode: string) {
 
 // ── The people of the island ────────────────────────────────────────────────
 
-type Person = { skin: string; hair: string; style: 'short' | 'long' | 'bald' | 'bun' | 'hood' | 'cap' | 'veil' | 'hat'; body: string; extra?: 'beard' | 'apron' | 'staff' | 'net' | 'spyglass' | 'spear' | 'pipe'; height?: number }
-
-const PEOPLE: Record<string, Person> = {
-  keeper: { skin: '#e8b890', hair: '#e8e8e8', style: 'bald', body: '#3a4a7a', extra: 'beard' },
-  gran: { skin: '#e8b890', hair: '#d8d8d8', style: 'bun', body: '#8a5a8a', extra: 'apron' },
-  baker: { skin: '#f0c098', hair: '#a85a2a', style: 'bun', body: '#e8e0d0', extra: 'apron' },
-  merchant: { skin: '#c89068', hair: '#2a1a10', style: 'cap', body: '#4a8a5a' },
-  netmaker: { skin: '#d8a070', hair: '#5a3a1a', style: 'long', body: '#4a6a9a', extra: 'net' },
-  miller: { skin: '#e8b890', hair: '#c8a060', style: 'hat', body: '#c8b080', extra: 'beard' },
-  sister: { skin: '#f0c8a0', hair: '#2a2a3a', style: 'veil', body: '#2a2a3a' },
-  kid: { skin: '#f0c098', hair: '#d8a030', style: 'short', body: '#d85a3a', height: 0.8 },
-  fisher: { skin: '#c88a5a', hair: '#3a2a1a', style: 'cap', body: '#3a5a7a', extra: 'beard' },
-  angler: { skin: '#d8a070', hair: '#8a8a8a', style: 'hat', body: '#6a7a4a', extra: 'pipe' },
-  lookout: { skin: '#e0a878', hair: '#c84a2a', style: 'short', body: '#7a4a3a', extra: 'spyglass' },
-  hermit: { skin: '#d8a878', hair: '#9a9a9a', style: 'hood', body: '#6a5a3a', extra: 'staff' },
-  watch: { skin: '#e0b088', hair: '#4a3a2a', style: 'cap', body: '#5a5a7a', extra: 'spear' },
-  maren: { skin: '#f0c098', hair: '#c88a3a', style: 'long', body: '#2a6a8a' },
-  spirit: { skin: '#c0e0f0', hair: '#e0f0ff', style: 'bald', body: '#80b0d8', extra: 'beard' },
+const PEOPLE: Record<string, Chibi> = {
+  keeper: { skin: '#e8b890', hair: '#e8e8e8', hairStyle: 'bald', top: '#3a4a7a', trim: '#2a2a3a', beard: '#ececec', legs: '#2a2a40', size: 'adult' },
+  gran: { skin: '#e8b890', hair: '#d8d8e0', hairStyle: 'bun', top: '#8a5a8a', apron: '#f4f0e4', robe: true, size: 'adult', glasses: true },
+  baker: { skin: '#f0c098', hair: '#a85a2a', hairStyle: 'bun', top: '#d86a5a', apron: '#f8f4ea', robe: true, size: 'adult' },
+  merchant: { skin: '#c89068', hair: '#2a1a10', hat: 'cap', hatColor: '#2e6a40', hatTrim: '#f0c030', top: '#4a8a5a', trim: '#8a5a2a', size: 'adult' },
+  netmaker: { skin: '#d8a070', hair: '#5a3a1a', hairStyle: 'long', top: '#4a6a9a', trim: '#c8b080', held: 'net', size: 'adult' },
+  miller: { skin: '#e8b890', hair: '#c8a060', hairStyle: 'short', hat: 'hat', hatColor: '#c8a050', hatTrim: '#8a5a2a', top: '#c8b080', trim: '#6a4a2a', beard: '#c8a060', size: 'tall' },
+  sister: { skin: '#f0c8a0', hair: '#2a2a3a', hat: 'veil', hatColor: '#2a2a44', hatTrim: '#f0f0f0', top: '#2a2a44', trim: '#f0f0f0', robe: true, size: 'adult' },
+  kid: { skin: '#f0c098', hair: '#d8a030', hairStyle: 'spiky', top: '#d85a3a', legs: '#4a4a7a', size: 'kid' },
+  fisher: { skin: '#c88a5a', hair: '#3a2a1a', hairStyle: 'short', hat: 'cap', hatColor: '#2a4a6a', top: '#3a5a7a', trim: '#e8d070', beard: '#3a2a1a', legs: '#5a4a3a', size: 'adult' },
+  angler: { skin: '#d8a070', hair: '#8a8a8a', hairStyle: 'short', hat: 'hat', hatColor: '#7a8a4a', top: '#6a7a4a', trim: '#4a3a2a', held: 'pipe', size: 'adult' },
+  lookout: { skin: '#e0a878', hair: '#c84a2a', hairStyle: 'tail', hat: 'band', hatTrim: '#f0e0a0', top: '#7a4a3a', trim: '#3a2a1a', held: 'spyglass', size: 'adult' },
+  hermit: { skin: '#d8a878', hair: '#b0b0b0', hat: 'hood', hatColor: '#6a5a3a', top: '#6a5a3a', trim: '#a08050', robe: true, held: 'staff', heldColor: '#a0e0ff', beard: '#c8c8c8', size: 'adult' },
+  watch: { skin: '#e0b088', hair: '#4a3a2a', hairStyle: 'short', hat: 'helm', hatColor: '#9aa0b0', hatTrim: '#c8a040', top: '#5a5a7a', trim: '#8a5a2a', held: 'spear', size: 'tall' },
+  maren: { skin: '#f0c098', hair: '#c88a3a', hairStyle: 'long', top: '#2a6a8a', trim: '#f0e0c0', robe: true, size: 'adult', eyes: '#2a6a5a' },
+  spirit: { skin: '#c0e0f0', hair: '#e0f0ff', hairStyle: 'bald', top: '#80b0d8', trim: '#e0f0ff', beard: '#e8f4ff', robe: true, size: 'adult', pale: true },
 }
 
-export function npcSprite(look: string, frame: number): HTMLCanvasElement {
-  if (look === 'seal') return drawing(`seal:${frame}`, 22, 18, b => seal(b, frame))
-  if (look === 'cat') return drawing(`cat:${frame}`, 16, 14, b => cat(b, frame))
+/** A person of the island (or a seal, a cat) in [frame] (0 standing, 1–4 walking, 5 breathing), facing [dir]. */
+export function npcSprite(look: string, frame: number, dir: Dir = 'down'): HTMLCanvasElement {
+  if (look === 'seal') return drawing(`seal:${frame % 2}`, 22, 18, b => seal(b, frame % 2))
+  if (look === 'cat') return drawing(`cat:${frame % 2}`, 16, 14, b => cat(b, frame % 2))
   const p = PEOPLE[look] ?? PEOPLE.keeper!
-  return drawing(`npc:${look}:${frame}`, 18, 24, b => person(b, p, frame))
-}
-
-function person(b: Buf, p: Person, frame: number) {
-  const k = p.height ?? 1
-  const cx = 9
-  const foot = 23
-  const top = foot - Math.round(20 * k)
-  const body = p.body
-  // Robe or tunic, feet, arms.
-  b.rect(cx - 3, foot - 2, 2, 2, c('#3a2a1a')); b.rect(cx + 1, foot - 2, 2, 2, c('#3a2a1a'))
-  const bodyTop = top + Math.round(9 * k)
-  for (let y = bodyTop; y < foot - 1; y++) {
-    const w = 4 + Math.floor((y - bodyTop) / 3)
-    b.hline(cx - w, y, w * 2, c(body))
-    b.px(cx + w - 1, y, c(shade(body, -0.3)))
-  }
-  b.hline(cx - 4, bodyTop, 8, c(shade(body, 0.25)))
-  if (p.extra === 'apron') b.rect(cx - 3, bodyTop + 3, 6, foot - bodyTop - 4, c('#f4f0e4'))
-  const arm = frame ? 1 : 0
-  b.rect(cx - 6, bodyTop + 1 + arm, 2, 6, c(shade(body, -0.15)))
-  b.rect(cx + 4, bodyTop + 1 - arm, 2, 6, c(shade(body, -0.15)))
-  b.px(cx - 6, bodyTop + 7 + arm, c(p.skin)); b.px(cx + 5, bodyTop + 7 - arm, c(p.skin))
-  // Head.
-  const hy = top + 4
-  b.disc(cx, hy, 4, c(p.skin))
-  b.px(cx - 2, hy, c(OUT)); b.px(cx + 1, hy, c(OUT))
-  b.px(cx - 3, hy + 1, c(shade(p.skin, -0.15)))
-  const hair = c(p.hair)
-  switch (p.style) {
-    case 'short': b.rect(cx - 4, hy - 4, 8, 3, hair); b.px(cx - 4, hy - 1, hair); b.px(cx + 3, hy - 1, hair); break
-    case 'long': b.rect(cx - 4, hy - 4, 8, 3, hair); b.rect(cx - 5, hy - 2, 2, 8, hair); b.rect(cx + 3, hy - 2, 2, 8, hair); break
-    case 'bun': b.rect(cx - 4, hy - 4, 8, 2, hair); b.disc(cx, hy - 5, 2, hair); break
-    case 'bald': b.hline(cx - 4, hy - 1, 2, hair); b.hline(cx + 2, hy - 1, 2, hair); b.px(cx - 1, hy - 4, c('#ffffff80')); break
-    case 'hood': b.rect(cx - 5, hy - 5, 10, 4, c(body)); b.rect(cx - 5, hy - 2, 2, 6, c(body)); b.rect(cx + 3, hy - 2, 2, 6, c(body)); break
-    case 'cap': b.rect(cx - 4, hy - 5, 8, 3, c(shade(body, -0.2))); b.hline(cx - 5, hy - 2, 10, c(shade(body, -0.4))); break
-    case 'veil': b.rect(cx - 5, hy - 5, 10, 3, hair); b.rect(cx - 5, hy - 2, 2, 9, hair); b.rect(cx + 3, hy - 2, 2, 9, hair); b.hline(cx - 3, hy - 3, 6, c('#f0f0f0')); break
-    case 'hat': b.rect(cx - 3, hy - 7, 6, 4, c('#8a6a3a')); b.hline(cx - 6, hy - 3, 12, c('#6a4a2a')); break
-  }
-  if (p.extra === 'beard') { b.rect(cx - 3, hy + 2, 6, 4, hair); b.px(cx, hy + 6, hair) }
-  if (p.extra === 'staff') { b.vline(cx + 7, top - 1, foot - top, c('#7a5a3a')); b.disc(cx + 7, top - 1, 1.5, c('#a0e0ff')) }
-  if (p.extra === 'spear') { b.vline(cx + 7, top - 3, foot - top + 2, c('#7a5a3a')); b.rect(cx + 6, top - 5, 3, 3, c('#c8c8d0')) }
-  if (p.extra === 'net') for (let i = 0; i < 4; i++) b.hline(cx - 7, bodyTop + 2 + i * 2, 3, c('#d8c8a0'))
-  if (p.extra === 'spyglass') b.rect(cx + 4, hy, 5, 2, c('#c8a040'))
-  if (p.extra === 'pipe') { b.hline(cx + 1, hy + 3, 4, c('#5a3a1a')); b.px(cx + 5, hy + 2, c('#5a3a1a')) }
-  b.outline(0, 0, b.w, b.h, c(OUT))
+  return chibi(look, p, { dir, frame }, OUT)
 }
 
 function seal(b: Buf, frame: number) {

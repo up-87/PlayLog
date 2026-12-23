@@ -108,7 +108,7 @@ function drawHero(context: CanvasRenderingContext2D, g: Game, x: number, y: numb
   if (blink && g.hurt < 0.6) return
   shadow(context, x, foot - 1, 10)
   const moving = g.walk > 0 && g.phase === 'play'
-  const frame = moving ? Math.floor(g.walk * 7) % 2 : 0
+  const frame = moving ? 1 + (Math.floor(g.walk * 9) % 4) : 0
   if (s.dir === 'up' && has(g, 'shield')) px(context, '#2a5a8a', x + 3, y - 7, 4, 7)
   if (g.swing > 0 || g.spin > 0) {
     // The sword behind when it sweeps above the hero, in front below.
@@ -131,11 +131,11 @@ function drawHero(context: CanvasRenderingContext2D, g: Game, x: number, y: numb
   }
   if (g.carry) {
     const lift = g.lift > 0 ? g.lift * 30 : 0
-    if (g.carry === 'r') { context.fillStyle = '#4a5462'; context.fillRect(x - 6, y - 21 + lift, 12, 10); context.fillStyle = '#8a98a8'; context.fillRect(x - 6, y - 21 + lift, 12, 4); context.fillStyle = '#40a8ff'; context.fillRect(x - 3, y - 15 + lift, 6, 2) }
-    else if (g.carry === 'b') { context.fillStyle = '#d8dce4'; context.fillRect(x - 5, y - 21 + lift, 10, 11); context.fillStyle = '#5a606a'; context.fillRect(x - 3, y - 18 + lift, 5, 1); context.fillRect(x - 3, y - 15 + lift, 4, 1) }
-    else { context.fillStyle = '#8a98a8'; context.fillRect(x - 5, y - 20 + lift, 10, 10); context.fillStyle = '#40a8ff'; context.fillRect(x - 5, y - 16 + lift, 10, 2) }
+    if (g.carry === 'r') { context.fillStyle = '#4a5462'; context.fillRect(x - 6, y - 26 + lift, 12, 10); context.fillStyle = '#8a98a8'; context.fillRect(x - 6, y - 26 + lift, 12, 4); context.fillStyle = '#40a8ff'; context.fillRect(x - 3, y - 20 + lift, 6, 2) }
+    else if (g.carry === 'b') { context.fillStyle = '#d8dce4'; context.fillRect(x - 5, y - 26 + lift, 10, 11); context.fillStyle = '#5a606a'; context.fillRect(x - 3, y - 23 + lift, 5, 1); context.fillRect(x - 3, y - 20 + lift, 4, 1) }
+    else { context.fillStyle = '#8a98a8'; context.fillRect(x - 5, y - 25 + lift, 10, 10); context.fillStyle = '#40a8ff'; context.fillRect(x - 5, y - 21 + lift, 10, 2) }
   }
-  if (g.holding && g.phase === 'talk') drawCanvas(context, iconSprite(g.holding === 'prize' ? s.prizes[s.prizes.length - 1] ?? 'logic' : g.holding), x, y - 10 + Math.sin(t * 4))
+  if (g.holding && g.phase === 'talk') drawCanvas(context, iconSprite(g.holding === 'prize' ? s.prizes[s.prizes.length - 1] ?? 'logic' : g.holding), x, y - 16 + Math.sin(t * 4))
 }
 
 // ── Foes ────────────────────────────────────────────────────────────────────
@@ -420,7 +420,7 @@ function hud(context: CanvasRenderingContext2D, g: Game, t: number) {
     if (s.bossKeys.includes(s.area)) { context.drawImage(iconSprite('bosskey'), x, 1); x += 14 }
   }
   // The chips won back, as three small squares.
-  const fx = 158
+  const fx = SCREEN_W - 98
   for (const [i, chip] of CHIPS.entries()) {
     const got = s.prizes.includes(chip)
     const [base, light] = chipColors(chip)
@@ -435,7 +435,7 @@ function hud(context: CanvasRenderingContext2D, g: Game, t: number) {
     const colI = i % perRow
     const fill = Math.max(0, Math.min(2, s.hp - i * 2))
     const low = s.hp <= 2 && Math.floor(t * 4) % 2 === 0
-    heart(context, 176 + colI * 8, (hearts > perRow ? 1 : 4) + rowI * 7 + (low && fill > 0 ? -1 : 0), fill)
+    heart(context, SCREEN_W - 80 + colI * 8, (hearts > perRow ? 1 : 4) + rowI * 7 + (low && fill > 0 ? -1 : 0), fill)
   }
   // A master's strength, under the bar while it fights.
   const boss = g.foes.find(f => f.def.boss && f.hp > 0)
@@ -528,9 +528,9 @@ let scanCanvas: HTMLCanvasElement | undefined
 function sky(context: CanvasRenderingContext2D, g: Game, t: number) {
   if (area(g).open && g.save.area === 'over') {
     // Faint columns of digits falling through the air, slower further off.
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < Math.round(VIEW_W / 14); i++) {
       const speed = 30 + noise(i, 2) * 50
-      const colX = ((noise(i, 1) * 400 - g.camera.x * 0.5) % 280 + 280) % 280 - 12
+      const colX = ((noise(i, 1) * 400 - g.camera.x * 0.5) % (VIEW_W + 24) + VIEW_W + 24) % (VIEW_W + 24) - 12
       const head = ((t * speed + noise(i, 3) * 400) % (VIEW_H + 80)) - 40
       for (let k = 0; k < 7; k++) {
         const y = head - k * 6
@@ -543,7 +543,7 @@ function sky(context: CanvasRenderingContext2D, g: Game, t: number) {
       }
     }
   }
-  if (!scanCanvas) {
+  if (scanCanvas?.width !== VIEW_W) {
     scanCanvas = document.createElement('canvas')
     scanCanvas.width = VIEW_W
     scanCanvas.height = VIEW_H
@@ -589,7 +589,7 @@ function drawActor(context: CanvasRenderingContext2D, g: Game, actor: Actor, x: 
   }
   if (actor.look === 'hero') return drawHero(context, g, x, y, t)
   shadow(context, x, y + 6, 10)
-  drawCanvas(context, npcSprite(actor.look, Math.floor((actor.walk ?? 0) * 6) % 2), x, y + 7 - z, actor.alpha ?? 1)
+  drawCanvas(context, npcSprite(actor.look, actor.walk ? 1 + (Math.floor(actor.walk * 8) % 4) : 0, actor.dir), x, y + 7 - z, actor.alpha ?? 1)
 }
 
 // ── The look as a whole ─────────────────────────────────────────────────────
@@ -611,7 +611,12 @@ const LOOK: Look = {
     const frame = Math.floor(t * 1.6 + npc.at.col) % 2
     const foot = y + 7
     shadow(context, x, foot - 1, 10)
-    const canvas = npcSprite(npc.look, frame)
+    // They turn to the hero when the hero comes near.
+    const hx = g.save.x - x
+    const hy = g.save.y - y
+    const near = hx * hx + hy * hy < 44 * 44 && g.phase !== 'fade'
+    const facing = near ? (Math.abs(hx) > Math.abs(hy) ? (hx > 0 ? 'right' : 'left') : hy > 0 ? 'down' : 'up') : 'down'
+    const canvas = npcSprite(npc.look, frame ? 5 : 0, facing)
     // The Vendor's screen flickers; the others stand.
     drawCanvas(context, canvas, x, foot - (npc.look === 'vendor' && Math.floor(t * 3) % 7 === 0 ? 1 : 0))
     void g

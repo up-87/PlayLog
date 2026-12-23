@@ -22,9 +22,18 @@ import { ARCHETYPES } from './foes'
  * J crystal orb (a blow swaps the pegs)  P red peg  I blue peg  Y the master  1–9 foes by the area's legend.
  */
 export const TILE = 16
-export const VIEW_COLS = 16
+/** Columns in view: 16 at the least, more on a wide screen (see setViewCols). */
+export let VIEW_COLS = 16
 export const VIEW_ROWS = 13
-export const VIEW_W = VIEW_COLS * TILE
+export let VIEW_W = VIEW_COLS * TILE
+/** The columns of one screen of a map, as the map counts the screens it has seen. */
+const SCREEN_COLS = 16
+
+/** Shows [cols] columns: what a wide window has room for. The view follows at the next step. */
+export function setViewCols(cols: number) {
+  VIEW_COLS = Math.max(16, Math.round(cols))
+  VIEW_W = VIEW_COLS * TILE
+}
 export const VIEW_H = VIEW_ROWS * TILE
 export const DT = 1 / 60
 
@@ -225,7 +234,7 @@ export type Game = {
   roomAt: Int16Array
   room: number
   camera: { x: number; y: number }
-  shift?: { from: { x: number; y: number }; to: { x: number; y: number }; t: number; dx: number; dy: number }
+  shift?: { from: { x: number; y: number }; to: { x: number; y: number }; t: number; dx: number; dy: number; fromRoom?: number }
   phase: Phase
   fade: number
   fadeTo?: { area: string; x: number; y: number; dir?: Dir; then?: (g: Game) => void }
@@ -533,7 +542,9 @@ const overlaps = (p: { x: number; y: number }, half: number, col: number, row: n
  */
 export function cameraFor(g: Game, room: number, x: number, y: number, keep?: { x: number; y: number }) {
   const r = g.rooms[room] ?? g.rooms[0]!
-  if (keep && (r.c1 - r.c0 + 1) * TILE <= VIEW_W && (r.r1 - r.r0 + 1) * TILE <= VIEW_H
+  // A map narrower or lower than the view is always shown in the middle.
+  const small = (g.tiles[0]?.length ?? 0) * TILE <= VIEW_W || g.tiles.length * TILE <= VIEW_H
+  if (keep && !small && (r.c1 - r.c0 + 1) * TILE <= VIEW_W && (r.r1 - r.r0 + 1) * TILE <= VIEW_H
     && r.c0 * TILE >= keep.x && (r.c1 + 1) * TILE <= keep.x + VIEW_W && r.r0 * TILE >= keep.y && (r.r1 + 1) * TILE <= keep.y + VIEW_H) return { ...keep }
   const fit = (at: number, from: number, to: number, size: number) => {
     const min = from * TILE
@@ -603,7 +614,7 @@ function bossSpot(g: Game) {
 function markVisited(g: Game) {
   const def = area(g)
   const list = (g.save.visited[def.id] ??= [])
-  const here = def.open ? `${Math.floor(g.save.x / VIEW_W)},${Math.floor(g.save.y / VIEW_H)}` : String(g.room)
+  const here = def.open ? `${Math.floor(g.save.x / (SCREEN_COLS * TILE))},${Math.floor(g.save.y / VIEW_H)}` : String(g.room)
   if (!list.includes(here)) {
     list.push(here)
     g.dirty = true
@@ -1398,8 +1409,9 @@ function startShift(g: Game, room: number) {
   const s = g.save
   const v = VEC[s.dir]
   const from = { ...g.camera }
+  const fromRoom = g.room
   g.room = room
-  g.shift = { from, to: cameraFor(g, room, s.x + v.x * 20, s.y + v.y * 20, from), t: 0, dx: v.x, dy: v.y }
+  g.shift = { from, to: cameraFor(g, room, s.x + v.x * 20, s.y + v.y * 20, from), t: 0, dx: v.x, dy: v.y, fromRoom }
   g.phase = 'shift'
   g.foes = []
   g.shots = []

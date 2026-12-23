@@ -24,7 +24,9 @@ export function themeColor(name: string) {
  * enlarged without smoothing, as large as the game's panel lets it be with [reserve] CSS pixels left
  * for what is around it (or as much as [reserve] says now, for room that comes and goes; call fit then).
  */
-export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: number, height: number, reserve: number | (() => number), paint: (context: CanvasRenderingContext2D) => void) {
+export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, wide: number | ((room: number) => number), height: number, reserve: number | (() => number), paint: (context: CanvasRenderingContext2D) => void) {
+  // A screen whose width follows the window: [wide] gives the width for the room there is, in the screen's pixels.
+  let width = typeof wide === 'function' ? wide(height) : wide
   const buffer = document.createElement('canvas')
   buffer.width = width
   buffer.height = height
@@ -36,7 +38,18 @@ export function usePixelScreen(canvas: Ref<HTMLCanvasElement | null>, width: num
     const area = element.closest<HTMLElement>('[data-game-area]')
     const given = typeof reserve === 'function' ? reserve() : reserve
     const room = Math.max(120, (area?.clientHeight || window.innerHeight * 0.7) - Math.min(given, area ? measuredReserve(element, area) : given))
-    let scale = Math.min(element.parentElement.clientWidth / width, room / height)
+    const across = element.parentElement.clientWidth
+    if (typeof wide === 'function') {
+      // As high as the room lets it be, then as many pixels across as fit at that scale.
+      let tall = room / height
+      if (tall >= 2) tall = Math.floor(tall * 2) / 2
+      const w = wide(Math.floor(across / tall))
+      if (w !== width) {
+        width = w
+        buffer.width = w
+      }
+    }
+    let scale = Math.min(across / width, room / height)
     if (scale >= 2) scale = Math.floor(scale * 2) / 2
     const ratio = window.devicePixelRatio || 1
     element.style.width = `${Math.floor(width * scale)}px`

@@ -1,7 +1,7 @@
 import type { Actor } from './cine'
 import { Buf } from './paint'
 import {
-  darkRoom, npcsHere, TILE, tileAt, VIEW_H, VIEW_W,
+  area, darkRoom, npcsHere, setViewCols, TILE, tileAt, VIEW_H, VIEW_W,
   type Block, type Drop, type Effect, type Foe, type Game, type Npc, type Shot,
 } from './engine'
 
@@ -11,8 +11,18 @@ import {
  * the game's own [Look].
  */
 export const HUD_H = 16
-export const SCREEN_W = VIEW_W
+export let SCREEN_W = VIEW_W
 export const SCREEN_H = VIEW_H + HUD_H
+
+/**
+ * The screen's width for a window [room] pixels wide at the screen's scale: as many columns as fit,
+ * from 16 (the old square screen) to 32 (a wide full screen, with room to spare).
+ */
+export function fitScreen(room: number) {
+  setViewCols(Math.min(32, Math.max(16, Math.floor(room / TILE))))
+  SCREEN_W = VIEW_W
+  return SCREEN_W
+}
 const CHUNK = 16
 
 export type Look = {
@@ -148,6 +158,7 @@ export function drawWorld(context: CanvasRenderingContext2D, look: Look, g: Game
   for (const shot of g.shots) look.shot(context, g, shot, shot.x, shot.y, t)
   for (const effect of g.effects) look.effect(context, g, effect, effect.x, effect.y, t)
   look.ambient?.(context, g, t)
+  dimOthers(context, look, g, camX, camY)
   context.restore()
   context.save()
   context.beginPath()
@@ -170,6 +181,35 @@ export function drawWorld(context: CanvasRenderingContext2D, look: Look, g: Game
   }
   look.over?.(context, g, t)
   look.hud(context, g, t)
+}
+
+/**
+ * A wide view shows more than the room the hero is in: the rooms beside it stay in sight but dim,
+ * the way a lamp lights one room of a house (both rooms while the view slides between them).
+ */
+function dimOthers(context: CanvasRenderingContext2D, look: Look, g: Game, camX: number, camY: number) {
+  if (area(g).open) return
+  const r = g.rooms[g.room]
+  if (!r) return
+  let { c0, r0, c1, r1 } = r
+  const was = g.shift?.fromRoom !== undefined ? g.rooms[g.shift.fromRoom] : undefined
+  if (was && g.phase === 'shift') { c0 = Math.min(c0, was.c0); r0 = Math.min(r0, was.r0); c1 = Math.max(c1, was.c1); r1 = Math.max(r1, was.r1) }
+  const x0 = c0 * TILE
+  const y0 = r0 * TILE
+  const x1 = (c1 + 1) * TILE
+  const y1 = (r1 + 1) * TILE
+  if (x0 <= camX && y0 <= camY && x1 >= camX + VIEW_W && y1 >= camY + VIEW_H) return
+  context.fillStyle = look.void
+  context.globalAlpha = 0.74
+  const L = camX - 2
+  const T = camY - 2
+  const R = camX + VIEW_W + 2
+  const B = camY + VIEW_H + 2
+  if (y0 > T) context.fillRect(L, T, R - L, y0 - T)
+  if (y1 < B) context.fillRect(L, y1, R - L, B - y1)
+  if (x0 > L) context.fillRect(L, Math.max(T, y0), x0 - L, Math.min(B, y1) - Math.max(T, y0))
+  if (x1 < R) context.fillRect(x1, Math.max(T, y0), R - x1, Math.min(B, y1) - Math.max(T, y0))
+  context.globalAlpha = 1
 }
 
 // ── Light and colour ────────────────────────────────────────────────────────
@@ -219,9 +259,9 @@ function drawLights(context: CanvasRenderingContext2D, lights: Light[], camX: nu
 
 const vignettes = new Map<number, HTMLCanvasElement>()
 
-/** The view's edges darkened in dithered steps. */
+/** The view's edges darkened softly. */
 function vignette(k: number): HTMLCanvasElement {
-  const key = Math.round(k * 20)
+  const key = Math.round(k * 20) * 1000 + VIEW_W
   let canvas = vignettes.get(key)
   if (canvas) return canvas
   canvas = document.createElement('canvas')
@@ -230,15 +270,14 @@ function vignette(k: number): HTMLCanvasElement {
   const c = canvas.getContext('2d')
   if (c) {
     const image = c.createImageData(VIEW_W, VIEW_H)
-    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
     for (let y = 0; y < VIEW_H; y++) {
       for (let x = 0; x < VIEW_W; x++) {
         const dx = (x - VIEW_W / 2) / (VIEW_W / 2)
         const dy = (y - VIEW_H / 2) / (VIEW_H / 2)
         const d = Math.max(0, Math.sqrt(dx * dx * 0.8 + dy * dy) - 0.55) / 0.6
-        const level = Math.min(1, d) * key / 20
-        const steps = Math.floor(level * 4 + bayer[(y & 3) * 4 + (x & 3)]! / 16) / 4
-        image.data[(y * VIEW_W + x) * 4 + 3] = Math.round(Math.min(1, steps) * 255)
+        const level = Math.min(1, d) * Math.round(k * 20) / 20
+        // Smooth, eased in: a dither here crawled over the ground at the edges like sand.
+        image.data[(y * VIEW_W + x) * 4 + 3] = Math.round(Math.min(1, level * level * (3 - 2 * level)) * 200)
       }
     }
     c.putImageData(image, 0, 0)

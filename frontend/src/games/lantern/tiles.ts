@@ -24,7 +24,9 @@ const C = (hex: string) => rgb(hex)
 const P = {
   grass: C('#5aa53a'), grassDark: C('#46902f'), grassDeep: C('#357a28'), grassLight: C('#7cc24a'), grassPale: C('#9ad65e'),
   path: C('#d4b67c'), pathDark: C('#b8975c'), pathLight: C('#e8cf98'), pebble: C('#977445'),
+  pathSoftDark: C('#c6a76c'), pathSoftLight: C('#dec28a'),
   sand: C('#ead69a'), sandDark: C('#cfb878'), sandLight: C('#f8eaba'),
+  sandSoftDark: C('#dcc689'), sandSoftLight: C('#f2e0aa'),
   water: C('#3480cc'), waterDark: C('#2766ae'), waterLight: C('#6cb0ec'), foam: C('#e6f4ff'), shallow: C('#5aa6dc'), shallowLight: C('#8ccaf0'),
   sea: C('#275ca8'), seaDark: C('#1e4a8e'), seaLight: C('#4c88cc'),
   rock: C('#8e7c64'), rockTop: C('#a99a7c'), rockLight: C('#c8b894'), rockDark: C('#605140'), rockDeep: C('#3e3328'),
@@ -74,7 +76,9 @@ function grass(b: Buf, col: number, row: number, x: number, y: number, flowers =
       const wx = col * TILE + i
       const wy = row * TILE + j
       const v = field2(wx, wy, 56, 3) * 3.2 - 0.1
-      const k = Math.max(0, Math.min(3, Math.floor(v) + (dither(wx, wy, v - Math.floor(v)) ? 1 : 0)))
+      // Flat patches, dithered only in a thin seam where one tone meets the next.
+      const seam = Math.max(0, Math.min(1, (v - Math.floor(v) - 0.38) / 0.24))
+      const k = Math.max(0, Math.min(3, Math.floor(v) + (dither(wx, wy, seam) ? 1 : 0)))
       b.px(x + i, y + j, GREENS[k]!)
     }
   }
@@ -120,17 +124,20 @@ function blended(b: Buf, g: Game, col: number, row: number, x: number, y: number
   const dark = kind === 'p' ? P.pathDark : P.sandDark
   const light = kind === 'p' ? P.pathLight : P.sandLight
   b.rect(x, y, TILE, TILE, base)
+  const softDark = kind === 'p' ? P.pathSoftDark : P.sandSoftDark
+  const softLight = kind === 'p' ? P.pathSoftLight : P.sandSoftLight
   for (let j = 0; j < TILE; j++) {
     for (let i = 0; i < TILE; i++) {
       const wx = col * TILE + i
       const wy = row * TILE + j
       // Worn and packed in patches, a grain of grit here and there.
+      // Soft blotches in flat tones, the way the handhelds painted earth, not a sieve of dots.
       const f = field2(wx, wy, 40, 11)
-      if (f < 0.36 && dither(wx, wy, (0.36 - f) * 3)) b.px(x + i, y + j, dark)
-      else if (f > 0.64 && dither(wx, wy, (f - 0.64) * 3)) b.px(x + i, y + j, light)
+      if (f < 0.32) b.px(x + i, y + j, softDark)
+      else if (f > 0.68) b.px(x + i, y + j, softLight)
       const v = noise(wx + 999, wy)
-      if (v < 0.03) b.px(x + i, y + j, dark)
-      else if (v > 0.975) b.px(x + i, y + j, light)
+      if (v < 0.006) { b.px(x + i, y + j, light); b.px(x + i + 1, y + j, base); b.px(x + i, y + j + 1, dark); b.px(x + i + 1, y + j + 1, dark) }
+      else if (v > 0.992) b.px(x + i, y + j, softDark)
     }
   }
   if (kind === 'p') for (let k = 0; k < 2; k++) if (n(col, row, k + 50) < 0.5) {

@@ -107,7 +107,7 @@ function drawHero(context: CanvasRenderingContext2D, g: Game, x: number, y: numb
   if (blink && g.hurt < 0.6) return
   shadow(context, x, foot - 1, 10)
   const moving = g.walk > 0 && g.phase === 'play'
-  const frame = moving ? Math.floor(g.walk * 7) % 2 : 0
+  const frame = moving ? 1 + (Math.floor(g.walk * 9) % 4) : 0
   if (s.dir === 'up' && has(g, 'shield')) px(context, '#3a5aa0', x + 3, y - 7, 4, 7)
   if (g.swing > 0 || g.spin > 0) {
     // The sword behind when it sweeps above the hero, in front below.
@@ -130,10 +130,10 @@ function drawHero(context: CanvasRenderingContext2D, g: Game, x: number, y: numb
   }
   if (g.carry) {
     const lift = g.lift > 0 ? g.lift * 30 : 0
-    if (g.carry === 'r') { context.fillStyle = '#8a8a96'; context.fillRect(x - 6, y - 21 + lift, 12, 10); context.fillStyle = '#b0b0bc'; context.fillRect(x - 5, y - 20 + lift, 6, 4) }
-    else { context.fillStyle = '#a8603a'; context.fillRect(x - 5, y - 20 + lift, 10, 10); context.fillStyle = '#5a3420'; context.fillRect(x - 3, y - 22 + lift, 6, 3) }
+    if (g.carry === 'r') { context.fillStyle = '#8a8a96'; context.fillRect(x - 6, y - 26 + lift, 12, 10); context.fillStyle = '#b0b0bc'; context.fillRect(x - 5, y - 25 + lift, 6, 4) }
+    else { context.fillStyle = '#a8603a'; context.fillRect(x - 5, y - 25 + lift, 10, 10); context.fillStyle = '#5a3420'; context.fillRect(x - 3, y - 27 + lift, 6, 3) }
   }
-  if (g.holding && g.phase === 'talk') drawCanvas(context, iconSprite(g.holding === 'prize' ? s.prizes[s.prizes.length - 1] ?? 'ember' : g.holding), x, y - 10 + Math.sin(t * 4))
+  if (g.holding && g.phase === 'talk') drawCanvas(context, iconSprite(g.holding === 'prize' ? s.prizes[s.prizes.length - 1] ?? 'ember' : g.holding), x, y - 16 + Math.sin(t * 4))
 }
 
 // ── Foes ────────────────────────────────────────────────────────────────────
@@ -397,7 +397,7 @@ function hud(context: CanvasRenderingContext2D, g: Game, t: number) {
     if (s.bossKeys.includes(s.area)) { context.drawImage(iconSprite('bosskey'), x, 1); x += 14 }
   }
   // The flames found, as small lights.
-  const fx = 158
+  const fx = SCREEN_W - 98
   for (const [i, f] of FLAMES.entries()) {
     const got = s.prizes.includes(f)
     const [base, light] = flameColors(f)
@@ -412,7 +412,7 @@ function hud(context: CanvasRenderingContext2D, g: Game, t: number) {
     const colI = i % perRow
     const fill = Math.max(0, Math.min(2, s.hp - i * 2))
     const low = s.hp <= 2 && Math.floor(t * 4) % 2 === 0
-    heart(context, 176 + colI * 8, (hearts > perRow ? 1 : 4) + rowI * 7 + (low && fill > 0 ? -1 : 0), fill)
+    heart(context, SCREEN_W - 80 + colI * 8, (hearts > perRow ? 1 : 4) + rowI * 7 + (low && fill > 0 ? -1 : 0), fill)
   }
   // A master's strength, under the bar while it fights.
   const boss = g.foes.find(f => f.def.boss && f.hp > 0)
@@ -532,7 +532,7 @@ function grade(g: Game): Grade {
 
 let cloudCanvas: HTMLCanvasElement | undefined
 
-/** A cloud's shadow: a soft blob in two dithered steps. */
+/** A cloud's shadow: a soft blob. */
 function cloud(): HTMLCanvasElement {
   if (cloudCanvas) return cloudCanvas
   const w = 120
@@ -548,13 +548,12 @@ function cloud(): HTMLCanvasElement {
       let v = 0
       for (const [px, py, r] of puffs) v = Math.max(v, 1 - Math.hypot((x - px) / r, (y - py) / (r * 0.8)))
       if (v <= 0) continue
-      const k = v > 0.25 ? 1 : (x + y) % 2 === 0 ? 1 : 0
-      if (!k) continue
+      // Soft at the rim in three even steps, no checkerboard to crawl over the ground as it drifts.
       const i = (y * w + x) * 4
       image.data[i] = 10
       image.data[i + 1] = 20
       image.data[i + 2] = 50
-      image.data[i + 3] = 46
+      image.data[i + 3] = v > 0.3 ? 40 : v > 0.15 ? 27 : 14
     }
     c.putImageData(image, 0, 0)
   }
@@ -582,9 +581,9 @@ function ambient(context: CanvasRenderingContext2D, g: Game, t: number) {
   const cam = g.camera
   if (area(g).open) {
     // Seeds of grass and pollen on the wind, and two butterflies about the meadows.
-    for (let i = 0; i < 14; i++) {
-      const x = cam.x + ((noise(i, 3) * 400 + t * (14 + noise(i, 4) * 10)) % 300) - 22
-      const y = cam.y + ((noise(i, 5) * 300 + Math.sin(t * 1.3 + i) * 10 + t * 3) % 230) - 8
+    for (let i = 0; i < Math.round(VIEW_W / 18); i++) {
+      const x = cam.x + ((noise(i, 3) * 900 + t * (14 + noise(i, 4) * 10)) % (VIEW_W + 44)) - 22
+      const y = cam.y + ((noise(i, 5) * 300 + Math.sin(t * 1.3 + i) * 10 + t * 3) % (VIEW_H + 22)) - 8
       px(context, i % 3 ? 'rgba(255,250,220,0.7)' : 'rgba(255,240,160,0.9)', x, y)
     }
     if (g.save.area === 'over') for (let i = 0; i < 2; i++) {
@@ -623,7 +622,7 @@ function drawActor(context: CanvasRenderingContext2D, g: Game, actor: Actor, x: 
   }
   if (actor.look === 'hero') return drawHero(context, g, x, y, t)
   shadow(context, x, y + 6, 10)
-  drawCanvas(context, npcSprite(actor.look, Math.floor((actor.walk ?? 0) * 6) % 2), x, y + 7 - z, actor.alpha ?? 1)
+  drawCanvas(context, npcSprite(actor.look, actor.walk ? 1 + (Math.floor(actor.walk * 8) % 4) : 0, actor.dir), x, y + 7 - z, actor.alpha ?? 1)
 }
 
 // ── The look as a whole ─────────────────────────────────────────────────────
@@ -647,7 +646,12 @@ const LOOK: Look = {
     shadow(context, x, foot - 1, 10)
     let alpha = 1
     if (npc.look === 'spirit') alpha = 0.65 + Math.sin(t * 2) * 0.15
-    const canvas = npcSprite(npc.look, frame)
+    // They turn to the hero when the hero comes near.
+    const hx = g.save.x - x
+    const hy = g.save.y - y
+    const near = hx * hx + hy * hy < 44 * 44 && g.phase !== 'fade'
+    const facing = near ? (Math.abs(hx) > Math.abs(hy) ? (hx > 0 ? 'right' : 'left') : hy > 0 ? 'down' : 'up') : 'down'
+    const canvas = npcSprite(npc.look, frame ? 5 : 0, facing)
     // Grandpa Moss turned to stone the night of the storm, until the light comes home.
     if (npc.id === 'moss' && g.save.flags.includes('stone') && !g.save.flags.includes('relit')) context.filter = 'grayscale(1) brightness(0.9)'
     drawCanvas(context, canvas, x, foot - (npc.look === 'spirit' ? 3 + Math.sin(t * 2) * 2 : 0), alpha)

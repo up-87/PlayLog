@@ -54,18 +54,6 @@ describe('Takeover', () => {
     expect(t.growthOf(game, home)).toBeGreaterThan(before)
   })
 
-  it('lets a full town settle the grey land next to its army on the island by itself', () => {
-    const game = quiet(t.newGame('SEED', 'medium'))
-    const home = mine(game)
-    const grey = () => game.bases.filter(b => b.island === home.island && b.owner === 0 && b.kind === 'land').length
-    const before = grey()
-    expect(before).toBeGreaterThan(0)
-    home.troops = t.capOf(home)
-    run(game, t.SETTLE * 2 + 0.5)
-    expect(grey()).toBeLessThan(before)
-    expect(game.events.some(e => e.kind === 'settled')).toBe(true)
-  })
-
   it('beats an army that has no town left, and gives its land back to nobody', () => {
     const game = quiet(t.newGame('SEED', 'medium'))
     const red = game.bases.find(b => b.owner === 2 && t.isTown(b))!

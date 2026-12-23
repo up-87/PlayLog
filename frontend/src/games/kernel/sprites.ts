@@ -1,5 +1,6 @@
 import type { Dir } from '../quest/engine'
-import { Buf, drawing, rgb, shade, sprite } from '../quest/paint'
+import { ball, chibi, recolorOutline, type Chibi } from '../quest/chibi'
+import { Buf, drawing, rgb, shade } from '../quest/paint'
 
 /**
  * Kernel Quest's programs and processes. Echo, the recovery program in the white helmet with the
@@ -8,81 +9,15 @@ import { Buf, drawing, rgb, shade, sprite } from '../quest/paint'
  * turn, blink, wind up and be struck in white.
  */
 const OUT = '#060a14'
-const HERO_COLORS = {
-  o: OUT, h: '#e8f0ff', H: '#98a8c8', v: '#30e0ff', V: '#0a7898', b: '#30e0ff',
-  t: '#2a3a5c', T: '#1a2442', l: '#60f0ff', B: '#121a2c',
-}
-
-const BODY = [
-  '..ottbbbbtto..',
-  '.olttttttttlo.',
-  '.oltTTTTTTtlo.',
-  '..oTTttttTTo..',
-  '..oTTo..oTTo..',
-  '..oBBo..oBBo..',
-  '..ooo....ooo..',
-]
-const HERO_DOWN = [
-  '....oooooo....',
-  '...ohhhhhho...',
-  '..ohhhhhhhho..',
-  '..ohhhhhhhHo..',
-  '.ohhvvvvvvhHo.',
-  '.ohvVvvvvVvHo.',
-  '.ohvvvvvvvvHo.',
-  '..oHhhhhhhHo..',
-  '...oHHHHHHo...',
-  ...BODY,
-]
-const HERO_UP = [
-  '....oooooo....',
-  '...ohhhvhho...',
-  '..ohhhhvhhho..',
-  '..ohhhhvhhHo..',
-  '.ohhhhhvhhhHo.',
-  '.ohhhhhvhhhHo.',
-  '.oHhhhhvhhHHo.',
-  '..oHhhhhhHHo..',
-  '...oHHHHHHo...',
-  ...BODY,
-]
-const HERO_SIDE = [
-  '....ooooo.....',
-  '...ohhhhho....',
-  '..ohhhhhhhoo..',
-  '..ohhhhhhhhho.',
-  '.ohhhhvvvvvo..',
-  '.ohhhvVvvvVo..',
-  '.oHhhvvvvvvo..',
-  '..oHhhhhhHo...',
-  '...oHHHHHo....',
-  '...otbbbbo....',
-  '..oltttttlo...',
-  '..otTTTTTto...',
-  '...oTTttTo....',
-  '...oTo.oTo....',
-  '...oBo.oBBo...',
-  '...ooo.oooo...',
-]
-const legsTogether = (rows: string[], side: boolean) => [
-  ...rows.slice(0, 13),
-  ...(side ? ['....oTTTo.....', '....oBBBo.....', '....ooooo.....'] : ['...oTTooTTo...', '...oBBooBBo...', '...ooo..ooo...']),
-]
-const HERO_FRAMES: Record<'down' | 'up' | 'side', string[][]> = {
-  down: [HERO_DOWN, legsTogether(HERO_DOWN, false)],
-  up: [HERO_UP, legsTogether(HERO_UP, false)],
-  side: [HERO_SIDE, legsTogether(HERO_SIDE, true)],
-}
+/** Echo, the recovery program: a white helmet with a cyan visor, a navy suit with lit seams. */
+const ECHO: Chibi = { skin: '#e8f0ff', hat: 'helm', hatColor: '#e8f0ff', hatTrim: '#30e0ff', visor: '#30e0ff', top: '#2a3a5c', trim: '#30e0ff', legs: '#1a2442', shoes: '#121a2c', size: 'hero', pale: true }
 
 export function heroSprite(dir: Dir, frame: number, flash = false): HTMLCanvasElement {
-  const rows = HERO_FRAMES[dir === 'left' || dir === 'right' ? 'side' : dir][frame % 2]!
-  const colors = flash ? Object.fromEntries(Object.entries(HERO_COLORS).map(([k, v]) => [k, k === 'o' ? v : '#ffffff'])) : HERO_COLORS
-  return sprite(rows, colors, dir === 'left')
+  return chibi('k:echo', ECHO, { dir, frame, flash }, OUT)
 }
 
 export function heroSwim(dir: Dir): HTMLCanvasElement {
-  const rows = HERO_FRAMES[dir === 'left' || dir === 'right' ? 'side' : dir][0]!.slice(0, 9)
-  return sprite(rows, HERO_COLORS, dir === 'left')
+  return chibi('k:echo', ECHO, { dir, frame: 0, swim: true }, OUT)
 }
 
 // ── Shapes ──────────────────────────────────────────────────────────────────
@@ -92,9 +27,8 @@ const outline = c(OUT)
 
 function blob(b: Buf, cx: number, cy: number, rx: number, ry: number, base: string, light = 0.3) {
   b.oval(cx, cy, rx + 1, ry + 1, outline)
-  b.oval(cx, cy, rx, ry, c(shade(base, -0.3)))
-  b.oval(cx - 1, cy - 1, rx - 1, ry - 1, c(base))
-  b.oval(cx - rx * 0.4, cy - ry * 0.45, Math.max(1, rx * 0.3), Math.max(1, ry * 0.25), c(shade(base, light)))
+  ball(b, cx, cy, rx, ry, base)
+  if (light > 0.4) b.px(cx - rx * 0.45, cy - ry * 0.55, c('#ffffff'))
 }
 
 /** A box with an outline, a lit top and a dark bottom. */
@@ -128,6 +62,7 @@ export function foeSprite(f: FoeLook): HTMLCanvasElement {
   const canvas = drawing(`k:${f.kind}:${f.frame}:${dir}:${f.flash}:${f.mode}`, size, size, b => {
     paintFoe(b, f.kind, f.frame, dir, f.mode)
     if (f.flash) whiten(b)
+    else recolorOutline(b, outline)
   })
   if (f.dir !== 'left') return canvas
   return drawing(`k:${f.kind}:${f.frame}:left:${f.flash}:${f.mode}`, size, size, b => {
@@ -362,70 +297,22 @@ function paintFoe(b: Buf, kind: string, f: number, dir: Dir, mode: string) {
 
 // ── The Grid's people ───────────────────────────────────────────────────────
 
-type Person = { face: string; body: string; trim: string; head: 'helm' | 'hood' | 'crt' | 'antenna' | 'cap' | 'bun' | 'round'; extra?: 'beard' | 'scroll' | 'cart' | 'staff' | 'clock' | 'wrench'; height?: number }
-
-const PEOPLE: Record<string, Person> = {
-  sudo: { face: '#e0e8ff', body: '#6a4ab0', trim: '#ffd040', head: 'hood', extra: 'beard' },
-  archivist: { face: '#f0e0c0', body: '#3a5a8a', trim: '#c0a0ff', head: 'round', extra: 'scroll' },
-  vendor: { face: '#40ff90', body: '#2a3a4a', trim: '#ff50c8', head: 'crt', extra: 'cart' },
-  cron: { face: '#e8e8e8', body: '#5a5a6a', trim: '#ffc040', head: 'cap', extra: 'clock' },
-  fork: { face: '#e0f0ff', body: '#d8603a', trim: '#ffffff', head: 'antenna', height: 0.8 },
-  kilo: { face: '#c8d0d8', body: '#7a6a3a', trim: '#ffd040', head: 'helm', extra: 'wrench', height: 1.1 },
-  defrag: { face: '#e0e8f0', body: '#3a8a8a', trim: '#a0ffff', head: 'bun', extra: 'staff' },
-  porter: { face: '#e0e0e0', body: '#5a6a8a', trim: '#e04040', head: 'helm' },
+const PEOPLE: Record<string, Chibi> = {
+  sudo: { skin: '#e0e8ff', hair: '#e8e8ff', hat: 'hood', hatColor: '#6a4ab0', hatTrim: '#ffd040', top: '#6a4ab0', trim: '#ffd040', robe: true, beard: '#eef0ff', size: 'tall', pale: true, eyes: '#6a4ab0' },
+  archivist: { skin: '#f0e0c0', hair: '#8a7aa8', hairStyle: 'bun', top: '#3a5a8a', trim: '#c0a0ff', robe: true, glasses: true, held: 'scroll', size: 'adult' },
+  vendor: { skin: '#40ff90', hat: 'crt', hatColor: '#6a7484', top: '#2a3a4a', trim: '#ff50c8', held: 'cart', heldColor: '#ff50c8', size: 'adult' },
+  cron: { skin: '#e8e8e8', hair: '#9a9aa8', hairStyle: 'short', hat: 'cap', hatColor: '#4a4a5a', hatTrim: '#ffc040', top: '#5a5a6a', trim: '#ffc040', held: 'clock', size: 'adult', pale: true },
+  fork: { skin: '#e0f0ff', hair: '#ff9a40', hairStyle: 'spiky', hat: 'antenna', hatTrim: '#ff8a50', top: '#d8603a', trim: '#ffffff', legs: '#3a3a5a', size: 'kid' },
+  kilo: { skin: '#c8d0d8', hair: '#5a5a6a', hairStyle: 'short', hat: 'helm', hatColor: '#8a98a8', hatTrim: '#ffd040', top: '#7a6a3a', trim: '#3a3a2a', held: 'wrench', size: 'tall', pale: true },
+  defrag: { skin: '#e0e8f0', hair: '#a0ffff', hairStyle: 'long', top: '#3a8a8a', trim: '#a0ffff', robe: true, held: 'staff', heldColor: '#a0ffff', size: 'adult', pale: true },
+  porter: { skin: '#e0e0e0', hair: '#4a4a5a', hairStyle: 'short', hat: 'helm', hatColor: '#8a98a8', hatTrim: '#e04040', top: '#5a6a8a', trim: '#e04040', size: 'adult', pale: true },
 }
 
-export function npcSprite(look: string, frame: number): HTMLCanvasElement {
-  if (look === 'mouse') return drawing(`k:mouse:${frame}`, 16, 14, b => mouse(b, frame))
+/** A program of the Grid (or the lost mouse) in [frame] (0 standing, 1–4 walking, 5 breathing), facing [dir]. */
+export function npcSprite(look: string, frame: number, dir: Dir = 'down'): HTMLCanvasElement {
+  if (look === 'mouse') return drawing(`k:mouse:${frame % 2}`, 16, 14, b => mouse(b, frame % 2))
   const p = PEOPLE[look] ?? PEOPLE.porter!
-  return drawing(`k:npc:${look}:${frame}`, 18, 24, b => person(b, p, frame))
-}
-
-function person(b: Buf, p: Person, frame: number) {
-  const k = p.height ?? 1
-  const cx = 9
-  const foot = 23
-  const top = foot - Math.round(20 * k)
-  const body = p.body
-  b.rect(cx - 3, foot - 2, 2, 2, c('#141a24')); b.rect(cx + 1, foot - 2, 2, 2, c('#141a24'))
-  const bodyTop = top + Math.round(9 * k)
-  for (let y = bodyTop; y < foot - 1; y++) {
-    const w = 4 + Math.floor((y - bodyTop) / 3)
-    b.hline(cx - w, y, w * 2, c(body))
-    b.px(cx + w - 1, y, c(shade(body, -0.3)))
-  }
-  b.hline(cx - 4, bodyTop, 8, c(p.trim))
-  b.vline(cx, bodyTop + 1, foot - bodyTop - 2, c(shade(p.trim, -0.2)))
-  const arm = frame ? 1 : 0
-  b.rect(cx - 6, bodyTop + 1 + arm, 2, 6, c(shade(body, -0.15)))
-  b.rect(cx + 4, bodyTop + 1 - arm, 2, 6, c(shade(body, -0.15)))
-  const hy = top + 4
-  switch (p.head) {
-    case 'crt':
-      // A little monitor for a head, a smile on its screen.
-      b.rect(cx - 5, hy - 4, 10, 8, c('#5a6470'))
-      b.rect(cx - 4, hy - 3, 8, 6, c('#0a2018'))
-      b.px(cx - 2, hy - 1, c(p.face)); b.px(cx + 1, hy - 1, c(p.face)); b.hline(cx - 2, hy + 1, 4, c(p.face))
-      break
-    default: {
-      b.disc(cx, hy, 4, c(p.face))
-      b.px(cx - 2, hy, c(OUT)); b.px(cx + 1, hy, c(OUT))
-      const trim = c(p.trim)
-      if (p.head === 'hood') { b.rect(cx - 5, hy - 5, 10, 4, c(body)); b.rect(cx - 5, hy - 2, 2, 6, c(body)); b.rect(cx + 3, hy - 2, 2, 6, c(body)); b.px(cx, hy - 5, trim) }
-      if (p.head === 'helm') { b.rect(cx - 4, hy - 5, 8, 3, c('#8a98a8')); b.hline(cx - 4, hy - 2, 8, trim) }
-      if (p.head === 'cap') { b.rect(cx - 4, hy - 5, 8, 3, c(shade(body, -0.2))); b.hline(cx - 5, hy - 2, 10, trim) }
-      if (p.head === 'antenna') { b.vline(cx, hy - 8, 4, c('#8a98a8')); b.disc(cx, hy - 8, 1.2, trim) }
-      if (p.head === 'bun') { b.rect(cx - 4, hy - 4, 8, 2, trim); b.disc(cx, hy - 5, 2, trim) }
-      if (p.head === 'round') { b.rect(cx - 4, hy - 1, 3, 2, c('#202020')); b.rect(cx + 1, hy - 1, 3, 2, c('#202020')); b.hline(cx - 1, hy - 1, 2, c('#202020')) }
-    }
-  }
-  if (p.extra === 'beard') { b.rect(cx - 3, hy + 2, 6, 5, c('#e8e8ff')); b.px(cx, hy + 7, c('#e8e8ff')) }
-  if (p.extra === 'scroll') { b.rect(cx + 4, bodyTop + 3, 5, 6, c('#f0e8c8')); b.hline(cx + 4, bodyTop + 3, 5, c('#a08a5a')) }
-  if (p.extra === 'staff') { b.vline(cx + 7, top - 1, foot - top, c('#5a6a7a')); b.disc(cx + 7, top - 1, 1.5, c(p.trim)) }
-  if (p.extra === 'wrench') { b.vline(cx + 7, bodyTop, 9, c('#a8b0b8')); b.rect(cx + 6, bodyTop - 1, 3, 2, c('#a8b0b8')) }
-  if (p.extra === 'clock') { b.disc(cx - 7, bodyTop + 5, 2.5, c('#ffc040')); b.px(cx - 7, bodyTop + 4, c(OUT)); b.px(cx - 6, bodyTop + 5, c(OUT)) }
-  if (p.extra === 'cart') { b.rect(cx + 4, bodyTop + 5, 5, 4, c('#ff50c8')); b.px(cx + 5, foot - 2, c(OUT)); b.px(cx + 8, foot - 2, c(OUT)) }
-  b.outline(0, 0, b.w, b.h, c(OUT))
+  return chibi(`k:${look}`, p, { dir, frame }, OUT)
 }
 
 function mouse(b: Buf, frame: number) {
