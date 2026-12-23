@@ -5466,6 +5466,9 @@
       "hard": "Foes are tougher and stronger, meet you more often, and give a little less experience."
     },
     "places": {
+      "dunmere": "Dunmere",
+      "spire": "The Glass Spire",
+      "spireTop": "The Spire's Top",
       "hollin": "Hollin",
       "sanctum": "The Stone Sanctum",
       "world": "Aranth",
@@ -5476,6 +5479,10 @@
       "crown": "The Crown"
     },
     "names": {
+      "ama": "Ama",
+      "tobi": "Tobi",
+      "carrier": "Water carrier",
+      "prism": "Prism Warden",
       "rowan": "Rowan",
       "brann": "Brann",
       "kestrel": "Kestrel",
@@ -5508,6 +5515,8 @@
       "warden": "Cinder Warden"
     },
     "goal": {
+      "dunmere": "A ward of glass-light shuts the Crown. Saffra's home, Dunmere, lies west of it in the Waste: ask her about it.",
+      "spire": "Climb the Glass Spire south of Dunmere and break the source of Ilvane's ward.",
       "brann": "Something is wrong at the shrine. Find Brann.",
       "sanctum": "Go down into the Stone Sanctum under the shrine.",
       "escape": "Shift the pillars onto the plates and climb the old stair out.",
@@ -5532,6 +5541,8 @@
     "shelf1": "\"On the Four Wells,\" says the spine. The pages are mostly blank.",
     "shelf2": "Ledgers, letters, and a dried flower pressed between them.",
     "gateShut": "A gate of old iron. Something elsewhere must open it.",
+    "wardBlock": "A wall of humming glass-light bars the stair. It does not move for any art.",
+    "wardFallen": "Ilvane's ward over the Crown is broken.",
     "pillarHint": "A carved stone pillar. Use Shift (B) facing it to move it away from you.",
     "pillarHeavy": "A carved stone pillar. Far too heavy to push by hand.",
     "brambleHint": "Thick brambles. Brann's Kindle (B) would burn them away.",
@@ -5560,6 +5571,12 @@
     "gateToken": "Received Saffra's token of the Ember Gate.",
     "saffraAlly": "Saffra will fight beside you.",
     "lines": {
+      "corvinD1": "Don't look at me like that. I'm mending.",
+      "corvinD2": "The Spire to the south was his workshop. He grinds the light there until it cuts.",
+      "ama1": "Saffra is my sister’s girl. She left to save us and came back ashamed. Be kind to her.",
+      "ama2": "The cistern has been dry three summers. We drink what the carriers bring from Saltmere.",
+      "tobi1": "Is it true you’ve seen the sea? Is it really all water?",
+      "carrier1": "Two days to Saltmere and two back, for four jars. Someone has to.",
       "nell1": "You're back. Both of you. I didn't sleep a wink.",
       "nell2": "Go on, then. Tamsin's right. But come home, Rowan. Promise me.",
       "nellHome1": "I packed you bread. Don't argue.",
@@ -5583,6 +5600,11 @@
       "corvinWaits": "..."
     },
     "thoughts": {
+      "corvin": "(If I can still stand, I can still help. Tomorrow. Maybe.)",
+      "ama": "(Let them be the ones who bring the rain back. Please.)",
+      "tobi": "(If I grow up a wielder I’ll make it rain every day.)",
+      "carrier": "(My feet know the road better than my head does.)",
+      "dunMerchant": "(Strangers with coin. Good. The well won’t fill my purse.)",
       "nell": "(He's so like his father. Please, Well, give him back to me.)",
       "tamsin": "(I taught them the seals were sacred. What if I was only afraid?)",
       "edda": "(If the Well goes quiet, my roses go first. Then the rest of us.)",
@@ -5603,6 +5625,37 @@
       "crownMerchant": "(Even at the end of the world, someone needs potions.)"
     },
     "story": {
+      "home1": "You found me. This is Dunmere — or what the drought left of it.",
+      "home2": "That glass at the Crown is Ilvane’s ward. He made it in the Spire, south of here, where he lived while he “taught” me.",
+      "home3": "Light is bent there through a great prism. Break the prism and the ward breaks with it.",
+      "home4": "You brought Corvin here, not to Saltmere?",
+      "home5": "Home was closer. And he wanted to see what we were fighting for. A dry hole in the sand.",
+      "home6": "The Spire’s halls are shut by Ilvane’s locks. You’ll need every art you have.",
+      "home7": "Her well is quiet like the others were. Once the Wells are tuned it will sing again.",
+      "home8": "Then we break a prism. I’m good at breaking things.",
+      "home9": "Go. I’ll keep watch over my people, and over him.",
+      "saffraWait1": "The Spire stands south of Dunmere. Break its prism, and the way to the Crown is open.",
+      "spire1": "Listen… the walls hum. Every pane is singing the same cold note.",
+      "spire2": "He drank the light here before he drank the Wells.",
+      "spire3": "The halls left and right. Something in each must open the way up.",
+      "journal1": "A journal lies open, in a neat and patient hand.",
+      "journal2": "“Day 300. The keepers tune the Wells and call it care. I call it a leash.”",
+      "journal3": "“The girl from Dunmere believes me. Her people die of thirst while Saltmere bathes. She will help.”",
+      "journal4": "“When I hold all four, there will be no thirst and no keepers. Only me.”",
+      "journal5": "He used her drought against her. He knew all along.",
+      "journal6": "Then we finish this. For Dunmere too.",
+      "prism1": "You found my study. How diligent.",
+      "prism2": "My warden keeps the ward. I keep the Crown. Do try to keep up.",
+      "prism3": "It’s only his voice, caught in the glass. He isn’t here.",
+      "prism4": "The prism shatters. Far to the east, a hum dies away.",
+      "prism5": "I saw the light go out over the Crown. You did it.",
+      "prism6": "I read his journal too, once, and didn’t understand. Now I do.",
+      "prism7": "Her thoughts are clear for once. Not fire. Just resolve.",
+      "prism8": "Rest a moment. Then go to the Crown. I’ll be at the stair.",
+      "ward1": "Wait — that hum. It’s glass-light, like the ward on the Cindral gate. Ilvane sealed the stair.",
+      "ward2": "Saffra came from the Waste. Maybe her people know this glass. Dunmere is west of here.",
+      "ward2b": "Saffra said the Spire feeds this. We break the prism, the wall falls.",
+      "ward3": "The ward still stands. The Spire first.",
       "wake1": "Thunder... no. The ground itself is shaking.",
       "wake2": "Somewhere below the village, something deep and old is crying out.",
       "wake3": "Rowan! Rowan, wake up! Come outside, quickly!",
@@ -5698,10 +5751,10 @@
       "saffra7": "Corvin...! He's breathing. He took that for me.",
       "saffra8": "I was a fool. Ilvane told me the tuning was a lie the keepers told to keep the Wells for themselves.",
       "saffra9": "Take this token. It opens the Ember Gate on the Ashen Road, the only way to the Crown.",
-      "saffra10": "I'll carry Corvin to Saltmere. Then I'll find you. I owe the Waste better than him.",
+      "saffra10": "I'll carry Corvin home to Dunmere. Then I'll find you. I owe the Waste better than him.",
       "saffra11": "She means it. Her thoughts are all fire and shame. The Crown, then — south-east, past the gate.",
       "crown1": "You came. Good.",
-      "crown2": "Corvin is with Mira's priests. He'll live. He asked me to tell you he's sorry. He's never said that to anyone.",
+      "crown2": "Corvin is mending in Dunmere. He asked me to tell you he's sorry. He's never said that to anyone.",
       "crown3": "Ilvane is at the top, beyond the gate. The seals are already in the stone. I can feel the Ember straining.",
       "crown4": "So you're with us now?",
       "crown5": "I'm with the Waste. Today, that's the same thing. My flame will keep you standing.",
@@ -5873,6 +5926,7 @@
       }
     },
     "wisps": {
+      "mirage": { "name": "Mirage", "text": "Gale. Rests: speed and defence up. Loosed: a shimmer that strikes all foes and dulls their attack." },
       "pebble": {
         "name": "Pebble",
         "text": "Stone. Rests: health and defence up. Loosed: a hard blow that cracks a foe's defence."
@@ -5940,6 +5994,11 @@
       "tide": "Tide"
     },
     "foes": {
+      "dustShade": "Dust Shade",
+      "brassGolem": "Brass Golem",
+      "mirrorAdept": "Mirror Adept",
+      "glassBat": "Glass Bat",
+      "prismWarden": "Prism Warden",
       "cellarRat": "Cellar Rat",
       "cavebeetle": "Cave Beetle",
       "grunt": "Unsealer",
@@ -6027,6 +6086,7 @@
       "agi": "Agi"
     },
     "shop": {
+      "dunmere": "Dunmere's last stall",
       "hollin": "Hollin Goods",
       "forge": "Hald's Forge",
       "saltmere": "Saltmere Market",

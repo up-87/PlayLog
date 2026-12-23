@@ -55,6 +55,7 @@ const PALETTES: Record<Ground, Palette> = {
   grotto: { sky: ['#040a12', '#0a1a28', '#16344a'], haze: '#1a3a50', far: ['#0a1824', '#12283a'], mid: ['#14304a', '#1e4462'], ground: ['#14222e', '#1e323e', '#2a4450', '#3a5a64'], arena: ['#24384a', '#30485a'], accent: '#5ad8f0', props: 'crystals', under: true, stars: '#5ad8f0' },
   volcano: { sky: ['#140604', '#3a120a', '#7a2a12'], haze: '#5a2214', far: ['#2a0e08', '#3e180e'], mid: ['#2e1610', '#44221a'], ground: ['#24140e', '#3a2418', '#4e3222', '#664430'], arena: ['#3e2a20', '#523828'], accent: '#ff6a2a', props: 'rocks', under: true },
   waste: { sky: ['#b0703e', '#d8a06a', '#f0d4a0'], haze: '#e0c090', far: ['#a87a54', '#c09068'], mid: ['#b88a5c', '#cca070'], ground: ['#8a6a40', '#a8844e', '#c09c60', '#d4b478'], arena: ['#7e6038', '#987448'], accent: '#e8d4a0', props: 'dunes' },
+  spire: { sky: ['#0e2a3a', '#2a6a80', '#9ad0d8'], haze: '#2a5a68', far: ['#0e2630', '#163644'], mid: ['#1a4250', '#245a6a'], ground: ['#5a4a30', '#7a6440', '#987c50', '#b89a64'], arena: ['#3a6a78', '#5a9aa8'], accent: '#9af4ff', props: 'crystals', stars: '#e8fbff' },
   cellar: { sky: ['#08070c', '#14121a', '#24202c'], haze: '#24202c', far: ['#18161e', '#22202a'], mid: ['#2a2834', '#363440'], ground: ['#1e1c24', '#2a2832', '#363440', '#46424e'], arena: ['#302e38', '#3c3a46'], accent: '#6a6676', props: 'pillars', under: true, stars: '#4a4658' },
   crown: { sky: ['#08041a', '#1e1240', '#4a2e6a'], haze: '#3a2858', far: ['#140c2c', '#20163e'], mid: ['#24184a', '#30225a'], ground: ['#1a1430', '#262040', '#342c52', '#463c68'], arena: ['#2e2648', '#3e3460'], accent: '#c8a040', props: 'spires', stars: '#e0d0ff' },
   void: { sky: ['#000000', '#0c0414', '#2a0a30'], haze: '#1a0620', far: ['#06020a', '#0e0616'], mid: ['#120818', '#1c0c26'], ground: ['#08040e', '#100818', '#180e24', '#24143a'], arena: ['#140a20', '#20102e'], accent: '#ff4aa8', props: 'void', stars: '#ff8ad8' },
@@ -533,7 +534,7 @@ function groundTexture(ground: Ground): Uint8ClampedArray {
     const sy = fy * fy * (3 - 2 * fy)
     return (v(ix, iy) * (1 - sx) + v(ix + 1, iy) * sx) * (1 - sy) + (v(ix, iy + 1) * (1 - sx) + v(ix + 1, iy + 1) * sx) * sy
   }
-  const paved = ground === 'cellar' || ground === 'crown'
+  const paved = ground === 'cellar' || ground === 'crown' || ground === 'spire'
   for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
     const n = noise(x, y, 32, 1) * 0.55 + noise(x, y, 8, 2) * 0.3 + hash(x * 7.1 + y * 13.3) * 0.15
     const level = n * 3 + (bayer(x, y) - 0.5) * 0.55

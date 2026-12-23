@@ -8,8 +8,8 @@ import type { LookId } from './world'
  * from rounded parts, outlined, then given volume by shading.ts.
  */
 
-const W = 40
-const H = 60
+let W = 40
+let H = 60
 const OUTLINE = '#1c1424'
 
 type Part = { color: string; id: number }
@@ -78,6 +78,8 @@ const WEAPON: Partial<Record<LookId, 'sword' | 'staff' | 'rod' | 'blade' | 'fist
 }
 
 function drawBack(look: LookId, frame: number): HTMLCanvasElement {
+  W = 40
+  H = 60
   const p = PEOPLE[look]!
   const s = new Sprite()
   const breath = frame === 1 || frame === 2 ? 1 : 0
@@ -181,4 +183,91 @@ export function battleBack(look: LookId, frame: number): HTMLCanvasElement {
     cache.set(key, canvas)
   }
   return canvas
+}
+
+// ── Portraits ──────────────────────────────────────────────────────────────
+
+/** A face for the talk box: head and shoulders, looking a little to the right, 32 × 32. */
+function drawBust(look: LookId): HTMLCanvasElement {
+  const p = PEOPLE[look]!
+  W = 32
+  H = 32
+  const s = new Sprite()
+  const broad = p.broad ? 2 : 0
+  // Shoulders and chest.
+  s.ellipse(p.cape ?? p.top, 16, 34, 15 + broad, 9)
+  s.ellipse(p.top, 16, 34, 12 + broad, 8)
+  s.poly(p.trim, [[13, 25], [19, 25], [17, 31], [15, 31]])
+  if (p.scarf) s.ellipse(p.scarf, 16, 25.5, 8, 2.6)
+  // Neck and head.
+  s.part(p.skin, (x, y) => x >= 13 && x < 19 && y >= 19 && y < 26)
+  const hx = 16
+  const hy = 14
+  s.ellipse(p.skin, hx, hy, 7.5, 8.2)
+  if (p.beard) s.poly(p.beard, [[9, 17], [23, 17], [21, 23], [16, 25], [11, 23]])
+  // Hair, from the front: a cap of it and the fringe.
+  const fringe = (x: number, y: number) => y < hy - 3 + Math.abs(Math.sin(x * 1.3)) * 2.5 || x < hx - 6 || x > hx + 6.5
+  if (p.style === 'hood') {
+    s.ellipse(p.hood ?? p.top, hx, hy - 1, 9.5, 10, (x, y) => y < hy - 3 || x < hx - 5.5 || x > hx + 5.5)
+  } else if (p.style !== 'bald') {
+    s.ellipse(p.hair, hx, hy - 1.5, 8.6, 8.4, fringe)
+    switch (p.style) {
+      case 'spiky':
+        for (const [bx, tx, ty] of [[9, 5, 2], [13, 11, -1], [18, 19, -1], [22, 26, 2], [24, 28, 9]] as const) s.poly(p.hair, [[bx - 2, 8], [bx + 3, 6], [tx, ty]])
+        break
+      case 'wild':
+        for (const [bx, tx, ty] of [[8, 3, 4], [12, 9, -1], [17, 17, -2], [22, 25, -1], [24, 30, 6], [9, 2, 12]] as const) s.poly(p.hair, [[bx - 3, 9], [bx + 3, 6], [tx, ty]])
+        break
+      case 'long': case 'flowing':
+        s.poly(p.hair, [[8, 12], [11, 12], [11, 30], [7, 30]])
+        s.poly(p.hair, [[21, 12], [24, 12], [25, 30], [21, 30]])
+        break
+      case 'pony':
+        s.ellipse(p.hair, 25, 15, 3, 6)
+        break
+      case 'bun':
+        s.ellipse(p.hair, hx, 4, 4, 3.2)
+        break
+      case 'pigtails':
+        s.ellipse(p.hair, 7, 18, 2.6, 5)
+        s.ellipse(p.hair, 25, 18, 2.6, 5)
+        break
+      case 'circlet':
+        s.poly(p.hair, [[8, 12], [11, 12], [11, 26], [7, 26]])
+        s.poly(p.hair, [[21, 12], [24, 12], [25, 26], [21, 26]])
+        s.part(p.trim, (x, y) => y >= 8.5 && y < 10 && x > 8.5 && x < 23.5)
+        break
+      case 'cap': case 'hat':
+        s.ellipse(p.style === 'hat' ? '#c8a050' : p.trim, hx, 7, p.style === 'hat' ? 12 : 8.5, 3.5)
+        break
+      default:
+        break
+    }
+  }
+  // Eyes, brows, mouth.
+  const eye = '#2a1a24'
+  for (const ex of [12.5, 19.5]) {
+    s.part(eye, (x, y) => Math.abs(x - ex) < 1.2 && y >= 14 && y < 17)
+    s.part('#ffffff', (x, y) => Math.abs(x - (ex + 0.6)) < 0.6 && y >= 14 && y < 15)
+    s.part(shade(p.hair, -0.3), (x, y) => Math.abs(x - ex) < 2 && y >= 12 && y < 13)
+  }
+  s.part(shade(p.skin, -0.3), (x, y) => x >= 15 && x < 18 && y >= 19.5 && y < 20.5)
+  s.part(shade(p.skin, -0.14), (x, y) => x >= 16 && x < 17 && y >= 16 && y < 18.5)
+  if (p.mask) s.part('#3a2a2a', (x, y) => y >= 17 && y < 22 && x > 9 && x < 23)
+  return s.render()
+}
+
+const busts = new Map<LookId, string>()
+
+/** A portrait as a data URL, or undefined for those who have no bust (creatures, wisps). */
+export function bust(look: LookId): string | undefined {
+  if (typeof document === 'undefined' || !PEOPLE[look]) return undefined
+  let url = busts.get(look)
+  if (!url) {
+    url = drawBust(look).toDataURL()
+    W = 40
+    H = 60
+    busts.set(look, url)
+  }
+  return url
 }

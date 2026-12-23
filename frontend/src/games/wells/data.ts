@@ -98,8 +98,8 @@ export const ARTS: Record<ArtId, Art> = {
 
 // ── Wisps and summons ──────────────────────────────────────────────────────
 
-export type WispId = 'pebble' | 'moss' | 'cinder' | 'glow' | 'zephyr' | 'squall' | 'dew' | 'brine'
-export const WISPS: readonly WispId[] = ['pebble', 'moss', 'cinder', 'glow', 'zephyr', 'squall', 'dew', 'brine']
+export type WispId = 'pebble' | 'moss' | 'cinder' | 'glow' | 'zephyr' | 'squall' | 'mirage' | 'dew' | 'brine'
+export const WISPS: readonly WispId[] = ['pebble', 'moss', 'cinder', 'glow', 'zephyr', 'squall', 'mirage', 'dew', 'brine']
 
 /** A wisp's element, what it gives its hero while it rests with them, and what it does when let loose. */
 export const WISP_DATA: Record<WispId, { element: Element; bonus: Partial<Stats>; target: Target; power?: number; heal?: boolean; buff?: { stat: Buff; by: number }; debuff?: { stat: Buff; by: number }; status?: { kind: Status; chance: number }; revive?: number; fx: Fx }> = {
@@ -109,6 +109,7 @@ export const WISP_DATA: Record<WispId, { element: Element; bonus: Partial<Stats>
   glow: { element: 'flame', bonus: { ap: 5, atk: 2 }, target: 'allies', buff: { stat: 'atk', by: 2 }, fx: 'buff' },
   zephyr: { element: 'gale', bonus: { agi: 5, hp: 6 }, target: 'allies', buff: { stat: 'agi', by: 2 }, fx: 'buff' },
   squall: { element: 'gale', bonus: { atk: 3, ap: 3 }, target: 'foes', power: 1.1, status: { kind: 'stun', chance: 0.35 }, fx: 'boltAll' },
+  mirage: { element: 'gale', bonus: { agi: 4, def: 3, hp: 8 }, target: 'foes', power: 0.9, debuff: { stat: 'atk', by: 1 }, fx: 'boltAll' },
   dew: { element: 'tide', bonus: { ap: 6, def: 2 }, target: 'fallen', revive: 0.6, fx: 'revive' },
   brine: { element: 'tide', bonus: { hp: 8, atk: 2 }, target: 'foe', power: 1.5, status: { kind: 'poison', chance: 0.8 }, fx: 'ice' },
 }
@@ -160,6 +161,7 @@ export type FoeId =
   | 'emberImp' | 'magmaSlug' | 'ashHarpy' | 'basaltGolem' | 'cinderWarden' | 'saffra'
   | 'sandScorpion' | 'hollowWraith' | 'crownKnight' | 'choirMage' | 'ilvane' | 'hollowWell'
   | 'fieldSlime' | 'plainsWolf' | 'coastCrab' | 'ridgeHarpy' | 'wasteScorpion'
+  | 'dustShade' | 'brassGolem' | 'mirrorAdept' | 'glassBat' | 'prismWarden'
 
 export type Foe = {
   look: FoeLook
@@ -209,12 +211,17 @@ export const FOES: Record<FoeId, Foe> = {
   saffra: { look: 'saffra', colors: ['#c83a2a', '#ffd23f', '#f0c8a0'], hp: 1800, atk: 57, def: 28, agi: 20, xp: 900, gold: 600, element: 'flame', boss: true, arts: [{ art: 'blaze', chance: 0.3 }, { art: 'pyre', chance: 0.15 }, { art: 'rally', chance: 0.08 }] },
 
   wasteScorpion: { look: 'scorpion', colors: ['#d8b070', '#6a4a2a', '#ff3a3a'], hp: 130, atk: 50, def: 30, agi: 14, xp: 70, gold: 44, element: 'stone', arts: [{ art: 'spit', chance: 0.3 }] },
-  sandScorpion: { look: 'scorpion', colors: ['#a88ad8', '#3a2a5a', '#ffd23f'], hp: 180, atk: 60, def: 36, agi: 16, xp: 96, gold: 56, element: 'stone', arts: [{ art: 'spit', chance: 0.3 }] },
-  hollowWraith: { look: 'wraith', colors: ['#4a3a6a', '#140a24', '#e88aff'], hp: 170, atk: 62, def: 30, agi: 20, xp: 100, gold: 60, arts: [{ art: 'dark', chance: 0.35 }, { art: 'drain', chance: 0.2 }] },
-  crownKnight: { look: 'soldier', colors: ['#3a3a5a', '#14142a', '#e8d070'], hp: 240, atk: 68, def: 42, agi: 12, xp: 120, gold: 80, arts: [{ art: 'roar', chance: 0.12 }], drop: { item: 'tonic', chance: 0.3 } },
-  choirMage: { look: 'mage', colors: ['#6a2a8a', '#2a0a3a', '#ffd23f'], hp: 160, atk: 50, def: 28, agi: 18, xp: 110, gold: 70, arts: [{ art: 'pyre', chance: 0.2 }, { art: 'thunderhead', chance: 0.2 }, { art: 'glacier', chance: 0.2 }], drop: { item: 'ether', chance: 0.3 } },
-  ilvane: { look: 'ilvane', colors: ['#2a1a4a', '#e8e0f8', '#c8a8ff'], hp: 3100, atk: 73, def: 36, agi: 22, xp: 0, gold: 0, boss: true, arts: [{ art: 'dark', chance: 0.3 }, { art: 'glacier', chance: 0.15 }, { art: 'thunderhead', chance: 0.15 }, { art: 'drain', chance: 0.1 }] },
-  hollowWell: { look: 'hollow', colors: ['#0a0418', '#e8e0f8', '#ff4aa8'], hp: 4600, atk: 76, def: 40, agi: 18, xp: 0, gold: 0, boss: true, size: 1, arts: [{ art: 'void', chance: 0.25 }, { art: 'dark', chance: 0.2 }, { art: 'pyre', chance: 0.1 }, { art: 'glacier', chance: 0.1 }, { art: 'drain', chance: 0.1 }] },
+  sandScorpion: { look: 'scorpion', colors: ['#a88ad8', '#3a2a5a', '#ffd23f'], hp: 210, atk: 66, def: 38, agi: 16, xp: 96, gold: 56, element: 'stone', arts: [{ art: 'spit', chance: 0.3 }] },
+  hollowWraith: { look: 'wraith', colors: ['#4a3a6a', '#140a24', '#e88aff'], hp: 200, atk: 68, def: 32, agi: 20, xp: 100, gold: 60, arts: [{ art: 'dark', chance: 0.35 }, { art: 'drain', chance: 0.2 }] },
+  crownKnight: { look: 'soldier', colors: ['#3a3a5a', '#14142a', '#e8d070'], hp: 280, atk: 74, def: 44, agi: 12, xp: 120, gold: 80, arts: [{ art: 'roar', chance: 0.12 }], drop: { item: 'tonic', chance: 0.3 } },
+  choirMage: { look: 'mage', colors: ['#6a2a8a', '#2a0a3a', '#ffd23f'], hp: 190, atk: 56, def: 30, agi: 18, xp: 110, gold: 70, arts: [{ art: 'pyre', chance: 0.2 }, { art: 'thunderhead', chance: 0.2 }, { art: 'glacier', chance: 0.2 }], drop: { item: 'ether', chance: 0.3 } },
+  dustShade: { look: 'wraith', colors: ['#c8a878', '#5a4028', '#fff0c0'], hp: 150, atk: 56, def: 28, agi: 18, xp: 88, gold: 52, element: 'gale', arts: [{ art: 'drain', chance: 0.25 }, { art: 'gust', chance: 0.2 }] },
+  brassGolem: { look: 'golem', colors: ['#c8963a', '#5a3a14', '#7ae8ff'], hp: 230, atk: 60, def: 40, agi: 5, xp: 104, gold: 66, element: 'stone', arts: [{ art: 'quake', chance: 0.25 }], drop: { item: 'tonic', chance: 0.3 } },
+  mirrorAdept: { look: 'mage', colors: ['#3a8a9a', '#123a44', '#e8fbff'], hp: 150, atk: 50, def: 26, agi: 19, xp: 98, gold: 62, element: 'tide', arts: [{ art: 'glacier', chance: 0.2 }, { art: 'shock', chance: 0.2 }], drop: { item: 'ether', chance: 0.3 } },
+  glassBat: { look: 'bat', colors: ['#9ad8e8', '#3a6a7a', '#ffffff'], hp: 110, atk: 54, def: 22, agi: 26, xp: 76, gold: 44, element: 'gale', arts: [{ art: 'bite', chance: 0.3 }] },
+  prismWarden: { look: 'warden', colors: ['#3a6a8a', '#0e2030', '#9af4ff'], hp: 2900, atk: 75, def: 36, agi: 16, xp: 800, gold: 500, element: 'tide', boss: true, arts: [{ art: 'glacier', chance: 0.25 }, { art: 'shock', chance: 0.2 }, { art: 'drain', chance: 0.1 }] },
+  ilvane: { look: 'ilvane', colors: ['#2a1a4a', '#e8e0f8', '#c8a8ff'], hp: 3700, atk: 82, def: 40, agi: 22, xp: 0, gold: 0, boss: true, arts: [{ art: 'dark', chance: 0.3 }, { art: 'glacier', chance: 0.15 }, { art: 'thunderhead', chance: 0.15 }, { art: 'drain', chance: 0.1 }] },
+  hollowWell: { look: 'hollow', colors: ['#0a0418', '#e8e0f8', '#ff4aa8'], hp: 5400, atk: 85, def: 44, agi: 18, xp: 0, gold: 0, boss: true, size: 1, arts: [{ art: 'void', chance: 0.25 }, { art: 'dark', chance: 0.2 }, { art: 'pyre', chance: 0.1 }, { art: 'glacier', chance: 0.1 }, { art: 'drain', chance: 0.1 }] },
 }
 
 /** Moves only foes have: how strong, against whom, and how they look. */
@@ -235,5 +242,5 @@ export const RULES: Record<Level, { foeHp: number; foeAtk: number; encounters: n
 }
 
 /** Which troops meet you where, by the field's battle ground (its look in battle). */
-export type Ground = 'cellar' | 'plains' | 'forest' | 'coast' | 'grotto' | 'volcano' | 'waste' | 'crown' | 'void'
+export type Ground = 'cellar' | 'plains' | 'forest' | 'coast' | 'grotto' | 'volcano' | 'waste' | 'spire' | 'crown' | 'void'
 export type Troop = readonly FoeId[]

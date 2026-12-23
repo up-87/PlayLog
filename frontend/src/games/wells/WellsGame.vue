@@ -12,6 +12,7 @@ import { personSprite, portrait } from './art'
 import type { LookId } from './world'
 import { alive, canSummon, giveOrder, takeBack, tryFlee, wispHolders, type Order } from './battle'
 import { iconUrl } from './icons'
+import { bust } from './battleArt'
 import { drawBattle, type Aim } from './battleDraw'
 import { ARTS, artsAt, ELEMENT_COLOR, GEAR, HERO_DATA, ITEM_DATA, SUMMON_IDS, SUMMONS, WISP_DATA, type ArtId, type ItemId, type SummonId, type Target, type WispId } from './data'
 import { drawField } from './draw'
@@ -60,7 +61,7 @@ const lineText = (line: Line) => {
 const faces = new Map<string, string>()
 const faceOf = (look: string) => {
   let url = faces.get(look)
-  if (url === undefined) faces.set(look, (url = portrait(look as never)))
+  if (url === undefined) faces.set(look, (url = bust(look as never) ?? portrait(look as never)))
   return url
 }
 
@@ -538,7 +539,7 @@ watch(touch, () => nextTick(screen.fit))
 const goal = computed(() => {
   void view.tick
   const g = game.value
-  const steps: [string, string][] = [['brann', 'brann'], ['sealSeen', 'sanctum'], ['sanctumDone', 'escape'], ['kestrel', 'wood'], ['mira', 'saltmere'], ['grottoDone', 'grotto'], ['cindralDone', 'cindral'], ['crownDone', 'crown']]
+  const steps: [string, string][] = [['brann', 'brann'], ['sealSeen', 'sanctum'], ['sanctumDone', 'escape'], ['kestrel', 'wood'], ['mira', 'saltmere'], ['grottoDone', 'grotto'], ['cindralDone', 'cindral'], ['dunmereMet', 'dunmere'], ['wardDown', 'spire'], ['crownDone', 'crown']]
   const next = steps.find(([flag]) => !has(g, flag))
   if (next?.[1] === 'saltmere' && (g.map.id === 'saltmere' || g.map.id === 'temple')) return tw('goal.miraTemple')
   return tw(`goal.${next ? next[1] : 'done'}`)

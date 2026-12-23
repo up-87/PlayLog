@@ -427,11 +427,11 @@ function playThrough(level: Game['level'], seed: number) {
   const bot = new Bot(level, seed)
   const g = bot.g
   const note = (what: string) => { dumps[what] = snapshot(g); const line = `${what}: ${bot.levels()} · ${g.save.gold} coins · ${Math.round(bot.log.frames / 3600)} min · battles ${bot.log.battles} lost ${bot.log.lost}`; bot.log.notes.push(line); if (VERBOSE) console.log(line) }
-  const boss = (map: MapId, goal: { x: number; y: number }, retryArea: { x: number; y: number }[], done: string) => {
+  const boss = (map: MapId, goal: { x: number; y: number }, retryArea: { x: number; y: number }[], done: string, grindOn: MapId = map) => {
     for (let tries = 0; tries < 8 && !g.save.flags[done]; tries++) {
       if (tries) {
         note(`lost to the boss before ${done}, grinding`)
-        bot.reach(map)
+        bot.reach(grindOn)
         bot.grind(g.save.party[0]!.level + 1, retryArea)
         bot.rest()
       }
@@ -554,9 +554,47 @@ function playThrough(level: Game['level'], seed: number) {
   boss('cindral', { x: 17, y: 5 }, [{ x: 17, y: 14 }, { x: 8, y: 14 }], 'cindralDone')
   note('Saffra')
 
-  // ── The Crown ──
+  // ── The ward, Dunmere and the Glass Spire ──
   bot.reach('world')
   bot.walk({ x: 43, y: 20 })
+  bot.reach('crown')
+  bot.stepTo({ x: 17, y: 26 })
+  bot.settle()
+  expect(g.save.flags.wardSeenOnce).toBe(true)
+  expect(g.map.id).toBe('crown')
+  bot.reach('dunmere')
+  bot.walk({ x: 16, y: 11 })
+  bot.settle()
+  expect(g.save.flags.dunmereMet).toBe(true)
+  note('Dunmere')
+  bot.openChests()
+  bot.shop('dunmere')
+  bot.rest()
+  bot.reach('spire')
+  bot.walk({ x: 17, y: 21 })
+  bot.settle()
+  expect(g.save.flags.spireEnter).toBe(true)
+  // The west hall: freeze a lane over the pool, then send the pillar sliding up it onto the plate.
+  for (let y = 13; y <= 16; y++) bot.cast('chill', 7, y, 'down')
+  bot.cast('shift', 7, 19, 'up')
+  expect(g.save.flags.spireWest).toBe(true)
+  // The east hall: blow the ash away and light both braziers.
+  bot.cast('kindle', 24, 13, 'up')
+  bot.cast('kindle', 31, 13, 'up')
+  expect(g.save.flags.spireEast).toBe(true)
+  bot.meetWisps()
+  expect(g.save.flags['wisp.mirage']).toBe(true)
+  bot.openChests()
+  bot.rest()
+  bot.reach('spireTop')
+  bot.healInField()
+  boss('spireTop', { x: 11, y: 9 }, [{ x: 17, y: 12 }, { x: 17, y: 20 }], 'wardDown', 'spire')
+  note('the Spire')
+  bot.openChests()
+  bot.use(9, 4)
+  expect(g.save.flags.journalRead).toBe(true)
+
+  // ── The Crown ──
   bot.reach('crown')
   bot.walk({ x: 17, y: 22 })
   bot.settle()

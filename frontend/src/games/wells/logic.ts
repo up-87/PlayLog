@@ -97,7 +97,7 @@ export type Game = {
 }
 
 /** A pillar on its way to [x], [y], coming from [dx], [dy] back; [under] is what is drawn beneath it meanwhile. */
-export type Slide = { x: number; y: number; dx: number; dy: number; t: number; under: string; sink: boolean; char: string }
+export type Slide = { x: number; y: number; dx: number; dy: number; t: number; time: number; under: string; sink: boolean; char: string }
 export const SLIDE_TIME = 0.3
 
 // ── New journeys and kept ones ─────────────────────────────────────────────
@@ -128,6 +128,8 @@ function stream(seed: number) {
 
 export function newGame(level: Level, kept?: Save, seed = 1): Game {
   const save = kept && kept.v === 1 ? structuredClone(kept) : newSave()
+  // Journeys saved before Dunmere and the Spire were added: past the Crown's stair already, the ward stays down.
+  if (save.flags.saffraJoined || save.flags.crownDone) save.flags.dunmereMet = save.flags.wardDown = save.flags.wardSeenOnce = true
   const g: Game = {
     level, save, map: MAPS[save.map], hero: { id: 'hero', look: 'rowan', x: save.x, y: save.y, dir: save.dir, walk: 0, timer: 0 }, trail: [], actors: [],
     phase: 'field', dark: 0, effects: [], sounds: [], dirty: false, shake: 0, flash: 0, random: stream(seed * 2654435761 + 17), encounterIn: 0, casting: 0, time: 0, menu: false, lastTile: '', ending: 0, slides: [],
@@ -167,7 +169,7 @@ export function fieldArts(g: Game): FieldArt[] {
 
 export function floorOf(map: GameMap): string {
   if (map.theme === 'interior') return 'h'
-  if (map.theme === 'village' || map.theme === 'world' || map.theme === 'forest' || map.theme === 'town') return '.'
+  if (map.theme === 'village' || map.theme === 'world' || map.theme === 'forest' || map.theme === 'town' || map.theme === 'desert') return '.'
   return 'o'
 }
 
@@ -329,7 +331,7 @@ export function step(g: Game, input: Controls) {
   for (const actor of [g.hero, ...g.actors]) if (actor.bubble && (actor.bubble.t -= DT) <= 0) actor.bubble = undefined
 
   for (const slide of g.slides) slide.t += DT
-  if (g.slides.length && g.slides.every(slide => slide.t >= SLIDE_TIME)) g.slides = []
+  if (g.slides.length && g.slides.every(slide => slide.t >= slide.time)) g.slides = []
   if (g.fade) {
     g.fade.t += DT
     const k = Math.min(1, g.fade.t / g.fade.length)
@@ -566,8 +568,10 @@ function interact(g: Game) {
   if (tile === 'Y') return restAtWellstone(g)
   if (tile === 'D' && !g.map.warps.some(w => w.x === spot.x && w.y === spot.y)) return say(g, ['locked'])
   if (tile === 'E') return say(g, ['wellHums'])
+  if (tile === 'B' && g.map.id === 'spireTop') return startScene(g, 'journal')
+  if (tile === 'k' && g.map.id === 'spireTop') return startScene(g, 'journal')
   if (tile === 'B') return say(g, [`shelf${(spot.x + spot.y) % 3}`])
-  if (tile === 'G' && !gateOpen(g, spot.x, spot.y)) return say(g, ['gateShut'])
+  if (tile === 'G' && !gateOpen(g, spot.x, spot.y)) return say(g, [g.map.id === 'crown' && spot.y === 25 ? 'wardBlock' : 'gateShut'])
   if (tile === 'P' || tile === 'Q') return say(g, [has(g, 'shift') ? 'pillarHint' : 'pillarHeavy'])
   if (tile === 'w') return say(g, [inParty(g, 'brann') ? 'brambleHint' : 'brambleBlock'])
   if (tile === 'l') return say(g, [inParty(g, 'kestrel') ? 'leavesHint' : 'leavesBlock'])
@@ -737,7 +741,27 @@ function shiftPillar(g: Game, x: number, y: number, v: { x: number; y: number })
     return
   }
   setTile(g, x, y, from === 'Q' ? 'X' : floorOf(g.map))
-  g.slides.push({ x: nx, y: ny, dx: v.x, dy: v.y, t: 0, under: to === 'X' ? 'X' : to === '%' ? '%' : tileAt(g, nx, ny), sink: to === '%', char: to === 'X' ? 'Q' : 'P' })
+  // On ice the stone slides on until something stops it (a plate catches it).
+  let dist = 1
+  let tx = nx
+  let ty = ny
+  let lands = to
+  while (lands === 'i') {
+    const ax = tx + v.x
+    const ay = ty + v.y
+    const ahead = tileAt(g, ax, ay)
+    const heroThere = Math.floor(g.hero.x / TILE) === ax && Math.floor(g.hero.y / TILE) === ay
+    if (!(ahead === 'X' || ahead === 'i' || (!blocked(g, ax, ay) && ahead !== 'v')) || actorAt(g, ax, ay) || heroThere) break
+    tx = ax
+    ty = ay
+    lands = ahead
+    dist++
+  }
+  if (dist > 1) {
+    g.sounds.push('dash')
+    return slidePillar(g, tx, ty, v, dist, lands)
+  }
+  g.slides.push({ x: nx, y: ny, dx: v.x, dy: v.y, t: 0, time: SLIDE_TIME, under: to === 'X' ? 'X' : to === '%' ? '%' : tileAt(g, nx, ny), sink: to === '%', char: to === 'X' ? 'Q' : 'P' })
   if (to === '%') {
     // Into the lava: the stone sinks and cools into a step.
     setTile(g, nx, ny, 'O')
@@ -748,6 +772,15 @@ function shiftPillar(g: Game, x: number, y: number, v: { x: number; y: number })
     burst(g, nx, ny, 'smoke', '#c8b8a0')
   }
   g.shake = 0.15
+  checkPuzzles(g)
+}
+
+/** A pillar that slid over ice to [x], [y], [dist] tiles from where it stood. */
+function slidePillar(g: Game, x: number, y: number, v: { x: number; y: number }, dist: number, lands: string) {
+  g.slides.push({ x, y, dx: v.x * dist, dy: v.y * dist, t: 0, time: SLIDE_TIME * (0.6 + dist * 0.25), under: lands === 'X' ? 'X' : lands, sink: false, char: lands === 'X' ? 'Q' : 'P' })
+  setTile(g, x, y, lands === 'X' ? 'Q' : 'P')
+  burst(g, x, y, 'smoke', '#d8f4ff')
+  g.shake = 0.25
   checkPuzzles(g)
 }
 

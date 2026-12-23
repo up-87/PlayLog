@@ -5466,6 +5466,9 @@
       "hard": "Feinde sind zäher und stärker, kommen öfter und geben etwas weniger Erfahrung."
     },
     "places": {
+      "dunmere": "Dunmeer",
+      "spire": "Der Glasturm",
+      "spireTop": "Die Turmspitze",
       "hollin": "Hollin",
       "sanctum": "Das Steinheiligtum",
       "world": "Aranth",
@@ -5476,6 +5479,10 @@
       "crown": "Die Krone"
     },
     "names": {
+      "ama": "Ama",
+      "tobi": "Tobi",
+      "carrier": "Wasserträger",
+      "prism": "Prismenwächter",
       "rowan": "Rowan",
       "brann": "Brann",
       "kestrel": "Kestrel",
@@ -5508,6 +5515,8 @@
       "warden": "Glutwächter"
     },
     "goal": {
+      "dunmere": "Ein Bann aus Glaslicht verschließt die Krone. Saffras Heimat Dunmeer liegt westlich davon in der Öde: frag sie danach.",
+      "spire": "Steig in den Glasturm südlich von Dunmeer und zerbrich die Quelle von Ilvanes Bann.",
       "brann": "Am Schrein stimmt etwas nicht. Finde Brann.",
       "sanctum": "Steig hinab ins Steinheiligtum unter dem Schrein.",
       "escape": "Rücke die Säulen auf die Platten und steig die alte Treppe hinauf.",
@@ -5532,6 +5541,8 @@
     "shelf1": "„Über die vier Quellen“, steht auf dem Rücken. Die Seiten sind fast leer.",
     "shelf2": "Rechnungsbücher, Briefe und eine gepresste Blume dazwischen.",
     "gateShut": "Ein Tor aus altem Eisen. Etwas anderswo muss es öffnen.",
+    "wardBlock": "Eine Wand aus summendem Glaslicht versperrt die Treppe. Keine Kunst bewegt sie.",
+    "wardFallen": "Ilvanes Bann über der Krone ist gebrochen.",
     "pillarHint": "Eine gemeißelte Steinsäule. Mit Rücken (B), ihr zugewandt, schiebst du sie von dir weg.",
     "pillarHeavy": "Eine gemeißelte Steinsäule. Viel zu schwer, um sie mit der Hand zu schieben.",
     "brambleHint": "Dichte Dornen. Branns Funke (B) würde sie wegbrennen.",
@@ -5560,6 +5571,12 @@
     "gateToken": "Saffras Zeichen des Glutentors erhalten.",
     "saffraAlly": "Saffra kämpft an eurer Seite.",
     "lines": {
+      "corvinD1": "Schau mich nicht so an. Ich heile.",
+      "corvinD2": "Der Turm im Süden war seine Werkstatt. Dort schleift er das Licht, bis es schneidet.",
+      "ama1": "Saffra ist die Tochter meiner Schwester. Sie ging, um uns zu retten, und kam beschämt zurück. Sei gut zu ihr.",
+      "ama2": "Die Zisterne ist seit drei Sommern trocken. Wir trinken, was die Träger aus Salzmeer bringen.",
+      "tobi1": "Stimmt es, dass ihr das Meer gesehen habt? Ist das wirklich alles Wasser?",
+      "carrier1": "Zwei Tage nach Salzmeer und zwei zurück, für vier Krüge. Einer muss es ja tun.",
       "nell1": "Ihr seid zurück. Beide. Ich hab kein Auge zugetan.",
       "nell2": "Dann geh. Tamsin hat recht. Aber komm heim, Rowan. Versprich es mir.",
       "nellHome1": "Ich hab dir Brot eingepackt. Keine Widerrede.",
@@ -5583,6 +5600,11 @@
       "corvinWaits": "…"
     },
     "thoughts": {
+      "corvin": "(Wenn ich noch stehen kann, kann ich noch helfen. Morgen. Vielleicht.)",
+      "ama": "(Lass sie die sein, die den Regen zurückbringen. Bitte.)",
+      "tobi": "(Wenn ich groß bin und Künste kann, lasse ich jeden Tag regnen.)",
+      "carrier": "(Meine Füße kennen den Weg besser als mein Kopf.)",
+      "dunMerchant": "(Fremde mit Münzen. Gut. Der Brunnen füllt meinen Beutel nicht.)",
       "nell": "(Er ist ganz wie sein Vater. Bitte, Quelle, gib ihn mir zurück.)",
       "tamsin": "(Ich habe sie gelehrt, die Siegel seien heilig. Was, wenn ich nur Angst hatte?)",
       "edda": "(Wenn die Quelle verstummt, gehen zuerst meine Rosen. Dann wir alle.)",
@@ -5603,6 +5625,37 @@
       "crownMerchant": "(Selbst am Ende der Welt braucht jemand Tränke.)"
     },
     "story": {
+      "home1": "Ihr habt mich gefunden. Das ist Dunmeer – oder was die Dürre davon übrig ließ.",
+      "home2": "Das Glas an der Krone ist Ilvanes Bann. Er hat ihn im Glasturm gemacht, südlich von hier, wo er wohnte, während er mich „lehrte“.",
+      "home3": "Dort wird Licht durch ein großes Prisma gebrochen. Zerbrecht das Prisma, dann bricht auch der Bann.",
+      "home4": "Du hast Corvin hierher gebracht, nicht nach Salzmeer?",
+      "home5": "Die Heimat war näher. Und er wollte sehen, wofür wir kämpften. Ein trockenes Loch im Sand.",
+      "home6": "Die Hallen des Turms sind mit Ilvanes Schlössern verschlossen. Ihr braucht jede Kunst, die ihr habt.",
+      "home7": "Ihre Quelle schweigt wie die anderen. Wenn die Quellen gestimmt sind, singt sie wieder.",
+      "home8": "Dann zerbrechen wir ein Prisma. Im Zerbrechen bin ich gut.",
+      "home9": "Geht. Ich wache über meine Leute, und über ihn.",
+      "saffraWait1": "Der Glasturm steht südlich von Dunmeer. Zerbrecht sein Prisma, dann ist der Weg zur Krone frei.",
+      "spire1": "Hört … die Wände summen. Jede Scheibe singt denselben kalten Ton.",
+      "spire2": "Hier hat er das Licht getrunken, bevor er die Quellen trank.",
+      "spire3": "Die Hallen links und rechts. In jeder muss etwas den Weg nach oben öffnen.",
+      "journal1": "Ein Tagebuch liegt offen, in einer ordentlichen, geduldigen Schrift.",
+      "journal2": "„Tag 300. Die Hüter stimmen die Quellen und nennen es Pflege. Ich nenne es eine Leine.“",
+      "journal3": "„Das Mädchen aus Dunmeer glaubt mir. Ihre Leute verdursten, während Salzmeer badet. Sie wird helfen.“",
+      "journal4": "„Wenn ich alle vier halte, gibt es keinen Durst mehr und keine Hüter. Nur mich.“",
+      "journal5": "Er hat ihre Dürre gegen sie benutzt. Er wusste es die ganze Zeit.",
+      "journal6": "Dann bringen wir es zu Ende. Auch für Dunmeer.",
+      "prism1": "Ihr habt mein Arbeitszimmer gefunden. Wie fleißig.",
+      "prism2": "Mein Wächter hält den Bann. Ich halte die Krone. Bemüht euch, Schritt zu halten.",
+      "prism3": "Das ist nur seine Stimme, im Glas gefangen. Er ist nicht hier.",
+      "prism4": "Das Prisma zerspringt. Weit im Osten verstummt ein Summen.",
+      "prism5": "Ich habe das Licht über der Krone erlöschen sehen. Ihr habt es geschafft.",
+      "prism6": "Ich habe sein Tagebuch auch einmal gelesen und nicht verstanden. Jetzt schon.",
+      "prism7": "Ihre Gedanken sind einmal klar. Kein Feuer. Nur Entschlossenheit.",
+      "prism8": "Ruht euch kurz aus. Dann geht zur Krone. Ich warte an der Treppe.",
+      "ward1": "Wartet – dieses Summen. Das ist Glaslicht, wie der Bann am Tor von Cindral. Ilvane hat die Treppe versiegelt.",
+      "ward2": "Saffra kam aus der Öde. Vielleicht kennen ihre Leute dieses Glas. Dunmeer liegt westlich von hier.",
+      "ward2b": "Saffra sagte, der Turm speist das hier. Wir zerbrechen das Prisma, die Wand fällt.",
+      "ward3": "Der Bann steht noch. Erst der Turm.",
       "wake1": "Donner … nein. Der Boden selbst bebt.",
       "wake2": "Irgendwo unter dem Dorf schreit etwas Tiefes, Uraltes auf.",
       "wake3": "Rowan! Rowan, wach auf! Komm raus, schnell!",
@@ -5698,10 +5751,10 @@
       "saffra7": "Corvin …! Er atmet. Das hat er für mich abgefangen.",
       "saffra8": "Ich war eine Närrin. Ilvane hat mir erzählt, das Stimmen sei eine Lüge der Hüter, um die Quellen für sich zu behalten.",
       "saffra9": "Nehmt dieses Zeichen. Es öffnet das Glutentor an der Aschenstraße, den einzigen Weg zur Krone.",
-      "saffra10": "Ich trage Corvin nach Salzmeer. Dann finde ich euch. Ich schulde der Öde Besseres als ihn.",
+      "saffra10": "Ich trage Corvin heim nach Dunmeer. Dann finde ich euch. Ich schulde der Öde Besseres als ihn.",
       "saffra11": "Sie meint es ernst. Ihre Gedanken sind nur Feuer und Scham. Also zur Krone – nach Südosten, durchs Tor.",
       "crown1": "Ihr seid gekommen. Gut.",
-      "crown2": "Corvin ist bei Miras Priestern. Er wird leben. Er lässt euch sagen, dass es ihm leidtut. Das hat er noch nie zu jemandem gesagt.",
+      "crown2": "Corvin heilt in Dunmeer. Er lässt euch sagen, dass es ihm leidtut. Das hat er noch nie zu jemandem gesagt.",
       "crown3": "Ilvane ist oben, hinter dem Tor. Die Siegel stecken schon im Stein. Ich spüre, wie die Glut zerrt.",
       "crown4": "Dann bist du jetzt auf unserer Seite?",
       "crown5": "Ich bin auf der Seite der Öde. Heute ist das dasselbe. Meine Flamme hält euch auf den Beinen.",
@@ -5873,6 +5926,7 @@
       }
     },
     "wisps": {
+      "mirage": { "name": "Trugbild", "text": "Wind. Ruht: Tempo und Abwehr steigen. Losgelassen: ein Flimmern trifft alle Feinde und schwächt ihren Angriff." },
       "pebble": {
         "name": "Kiesel",
         "text": "Stein. Ruht: mehr Leben und Abwehr. Losgelassen: ein harter Schlag, der die Abwehr eines Feindes bricht."
@@ -5940,6 +5994,11 @@
       "tide": "Gezeiten"
     },
     "foes": {
+      "dustShade": "Staubschatten",
+      "brassGolem": "Messinggolem",
+      "mirrorAdept": "Spiegeladept",
+      "glassBat": "Glasfledermaus",
+      "prismWarden": "Prismenwächter",
       "cellarRat": "Kellerratte",
       "cavebeetle": "Höhlenkäfer",
       "grunt": "Entsiegler",
@@ -6027,6 +6086,7 @@
       "agi": "Tem"
     },
     "shop": {
+      "dunmere": "Dunmeers letzter Stand",
       "hollin": "Hollins Laden",
       "forge": "Halds Schmiede",
       "saltmere": "Markt von Salzmeer",

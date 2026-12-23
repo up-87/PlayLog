@@ -15,9 +15,9 @@ import type { FoeId, Ground, WispId, ItemId } from './data'
  * (Gust), `u` an unlit brazier (Kindle; `U` lit).
  */
 
-export type MapId = 'home' | 'hollin' | 'store' | 'forge' | 'sanctum' | 'world' | 'wood' | 'saltmere' | 'temple' | 'grotto' | 'cindral' | 'crown'
+export type MapId = 'home' | 'hollin' | 'store' | 'forge' | 'sanctum' | 'world' | 'wood' | 'saltmere' | 'temple' | 'grotto' | 'cindral' | 'dunmere' | 'spire' | 'spireTop' | 'crown'
 
-export type Theme = 'village' | 'interior' | 'cellar' | 'world' | 'forest' | 'town' | 'grotto' | 'volcano' | 'crown'
+export type Theme = 'village' | 'interior' | 'cellar' | 'world' | 'forest' | 'town' | 'desert' | 'grotto' | 'volcano' | 'spire' | 'crown'
 
 export type Dir = 'down' | 'up' | 'left' | 'right'
 
@@ -44,11 +44,12 @@ export type Npc = {
   shop?: ShopId
 }
 
-export type ShopId = 'hollin' | 'forge' | 'saltmere' | 'crown'
+export type ShopId = 'hollin' | 'forge' | 'saltmere' | 'dunmere' | 'crown'
 export const SHOPS: Record<ShopId, { items: readonly ItemId[]; weapon?: number; armor?: number }> = {
   hollin: { items: ['herb', 'antidote', 'smokeBall'] },
   forge: { items: [], weapon: 1, armor: 1 },
   saltmere: { items: ['herb', 'tonic', 'ether', 'antidote', 'phoenix', 'smokeBall'], weapon: 2, armor: 2 },
+  dunmere: { items: ['tonic', 'ether', 'phoenix', 'antidote', 'smokeBall'], weapon: 3, armor: 3 },
   crown: { items: ['tonic', 'ether', 'elixir', 'phoenix', 'antidote'], weapon: 4, armor: 4 },
 }
 
@@ -60,7 +61,7 @@ export type Warp = { x: number; y: number; to: MapId; tx: number; ty: number; di
 export type Chest = { x: number; y: number; id: string; item?: ItemId; count?: number; gold?: number; wisp?: WispId; when?: string }
 
 /** Where a place on the world map is, and what it looks like there. */
-export type Place = { x: number; y: number; kind: 'village' | 'town' | 'forest' | 'cave' | 'volcano' | 'crown' | 'gate'; map?: MapId; tx?: number; ty?: number; name: string; when?: string }
+export type Place = { x: number; y: number; kind: 'village' | 'town' | 'oasis' | 'forest' | 'cave' | 'volcano' | 'spire' | 'crown' | 'gate'; map?: MapId; tx?: number; ty?: number; name: string; when?: string }
 
 export type GameMap = {
   id: MapId
@@ -325,6 +326,8 @@ export const PLACES: readonly Place[] = [
   { x: 23, y: 14, kind: 'forest', map: 'wood', tx: 12, ty: 23, name: 'woodSouth' },
   { x: 22, y: 28, kind: 'town', map: 'saltmere', tx: 12, ty: 1, name: 'saltmere' },
   { x: 37, y: 8, kind: 'volcano', map: 'cindral', tx: 17, ty: 24, name: 'cindral' },
+  { x: 38, y: 26, kind: 'oasis', map: 'dunmere', tx: 1, ty: 11, name: 'dunmere' },
+  { x: 40, y: 28, kind: 'spire', map: 'spire', tx: 17, ty: 23, name: 'spire' },
   { x: 46, y: 26, kind: 'crown', map: 'crown', tx: 17, ty: 27, name: 'crown' },
 ]
 
@@ -335,6 +338,8 @@ export const WORLD_FROM: Partial<Record<string, { x: number; y: number }>> = {
   woodSouth: { x: 23, y: 15 },
   saltmere: { x: 22, y: 27 },
   cindral: { x: 37, y: 9 },
+  dunmere: { x: 37, y: 26 },
+  spire: { x: 40, y: 27 },
   crown: { x: 45, y: 26 },
 }
 
@@ -606,6 +611,151 @@ const cindral: GameMap = {
   ],
 }
 
+// ── Dunmere, Saffra's home in the Waste ──────────────────────────────────────
+
+const dunmere: GameMap = {
+  id: 'dunmere',
+  theme: 'desert',
+  ground: 'waste',
+  tiles: [
+    '####################################',
+    '#.TT........ZZZZZ.......ZZZZZ....TT#',
+    '#T..ZZZZ....ZZZZZ.......ZZZZZ.....T#',
+    '#...ZZZZ....ZZZZZ...L...ZZZZZ......#',
+    '#...ZZZZ....ZZDZZ.......ZZDZZ.c....#',
+    '#...ZZDZ......:...........:..ccc...#',
+    '#.....:.......:...........:........#',
+    '#..:::::::::::::::::::::::::::::...#',
+    '#..:..........:...........:....:...#',
+    '#..:...c...,..:..vvvv.....:..,.:...#',
+    '#..:..........:..vvvv.....:....:...#',
+    ':::::::::::::::::vvvv:::::::::::...#',
+    '#..:..........:..vvvv.....:....:...#',
+    '#..:.....kk...:...Y...cc..:....:...#',
+    '#..:..........:...........:....:...#',
+    '#..:::::::::::::::::::::::::::::...#',
+    '#..ZZZZZ:..........ZZZZZZ:..ZZZZ...#',
+    '#..ZZZZZ......T....ZZZZZZ...ZZZZ...#',
+    '#..ZZZZZ...........ZZZZZZ...ZZZZ...#',
+    '#..ZZDZZ...,....,..ZZDZZZ...ZZDZ...#',
+    '#TT..............................TT#',
+    '####################################',
+  ],
+  buildings: [
+    { x: 4, y: 2, w: 4, h: 4, roof: '#b8643a', kind: 'house' },
+    { x: 12, y: 1, w: 5, h: 4, roof: '#c8843a', kind: 'inn' },
+    { x: 24, y: 1, w: 5, h: 4, roof: '#a8563a', kind: 'house' },
+    { x: 3, y: 16, w: 5, h: 4, roof: '#c8743a', kind: 'house' },
+    { x: 19, y: 16, w: 6, h: 4, roof: '#9a5a3a', kind: 'store' },
+    { x: 28, y: 16, w: 4, h: 4, roof: '#b8643a', kind: 'house' },
+  ],
+  warps: [{ x: 0, y: 11, to: 'world', tx: 37, ty: 26, dir: 'left' }],
+  npcs: [
+    { id: 'saffraHome', x: 21, y: 13, look: 'saffra', dir: 'up', scene: 'saffraHome', unless: 'dunmereMet' },
+    { id: 'saffraWaits', x: 21, y: 13, look: 'saffra', dir: 'down', scene: 'saffraWait', when: 'dunmereMet', unless: 'wardDown' },
+    { id: 'corvinRests', x: 8, y: 9, look: 'corvin', dir: 'down', lines: ['corvinD1', 'corvinD2'], thought: 'corvin' },
+    { id: 'ama', x: 6, y: 6, look: 'edda', dir: 'down', lines: ['ama1', 'ama2'], thought: 'ama' },
+    { id: 'tobi', x: 24, y: 9, look: 'girl', wander: true, lines: ['tobi1'], thought: 'tobi' },
+    { id: 'carrier', x: 29, y: 12, look: 'man', dir: 'left', lines: ['carrier1'], thought: 'carrier' },
+    { id: 'dunMerchant', x: 10, y: 12, look: 'merchant', dir: 'down', shop: 'dunmere', thought: 'dunMerchant' },
+    { id: 'dunCat', x: 27, y: 6, look: 'cat', wander: true, lines: ['cat'] },
+  ],
+  chests: [
+    { x: 33, y: 3, id: 'dunPhoenix', item: 'phoenix' },
+    { x: 2, y: 19, id: 'dunGold', gold: 200 },
+  ],
+  triggers: [{ x: 15, y: 8, w: 8, h: 7, scene: 'saffraHome', unless: 'dunmereMet' }],
+}
+
+// ── The Glass Spire, Ilvane's tower in the dunes ──────────────────────────────
+
+const spire: GameMap = {
+  id: 'spire',
+  theme: 'spire',
+  ground: 'spire',
+  troops: [['dustShade'], ['brassGolem'], ['mirrorAdept', 'glassBat'], ['glassBat', 'glassBat'], ['dustShade', 'mirrorAdept'], ['brassGolem', 'glassBat']],
+  steps: 18,
+  tiles: [
+    '####################################',
+    '####################################',
+    '#################SS#################',
+    '###############oooooo###############',
+    '###############oYoooo###############',
+    '###############*oooo*###############',
+    '###############oooooo###############',
+    '################GGGG################',
+    '###############oooooo###############',
+    '###############oooooo###############',
+    '################GGGG################',
+    '###*oooooooo*##oooooo##*ooooooooo###',
+    '###oooooooooo##oooooo##ouoooooouo###',
+    '###ooooXooooo##oooooo##oooooooooo###',
+    '###oqqqqqqqqo##oooooo##llllllllll###',
+    '###oqqqqqqqqo##oooooo##oooooooooo###',
+    '###oqqqqqqqqo##oooooo##oooooooooo###',
+    '###oqqqqqqqqo##oooooo##oooooooooo###',
+    '###ooooPooooo##oooooo##oooooooooo###',
+    '###oooooooooo##oooooo##oooooooooo###',
+    '###ooooooooooooooooooooooooooooo*###',
+    '###############oooooo###############',
+    '###############oooooo###############',
+    '###############oooooo###############',
+    '#################SS#################',
+    '####################################',
+  ],
+  warps: [
+    { x: 17, y: 24, to: 'world', tx: 40, ty: 27, dir: 'down' },
+    { x: 18, y: 24, to: 'world', tx: 40, ty: 27, dir: 'down' },
+    { x: 17, y: 2, to: 'spireTop', tx: 11, ty: 13, dir: 'up' },
+    { x: 18, y: 2, to: 'spireTop', tx: 12, ty: 13, dir: 'up' },
+  ],
+  npcs: [{ id: 'mirage', x: 31, y: 18, look: 'wispGale', scene: 'wispMirage', unless: 'wisp.mirage' }],
+  chests: [
+    { x: 11, y: 12, id: 'spireElixir', item: 'elixir' },
+    { x: 28, y: 12, id: 'spireEther', item: 'ether', count: 3 },
+    { x: 4, y: 19, id: 'spireGold', gold: 260 },
+    { x: 19, y: 8, id: 'spireTonic', item: 'tonic', count: 3 },
+  ],
+  gates: [
+    ...[16, 17, 18, 19].map(x => ({ x, y: 10, flag: 'spireWest' })),
+    ...[16, 17, 18, 19].map(x => ({ x, y: 7, flag: 'spireEast' })),
+  ],
+  plates: [{ x: 7, y: 13, flag: 'spireWest' }],
+  braziers: [{ x: 24, y: 12, flag: 'spireEast' }, { x: 31, y: 12, flag: 'spireEast' }],
+  triggers: [{ x: 15, y: 21, w: 6, h: 2, scene: 'spireEnter', unless: 'spireEnter' }],
+}
+
+const spireTop: GameMap = {
+  id: 'spireTop',
+  theme: 'spire',
+  ground: 'spire',
+  tiles: [
+    '########################',
+    '########################',
+    '########################',
+    '####oBBooooooooooBBo####',
+    '####oooookkooooooooo####',
+    '####oooooooooooooooo####',
+    '####oooo*oooooo*oooo####',
+    '####oooooooooooooooo####',
+    '####*oooooooooooooo*####',
+    '####oooooooooooooooo####',
+    '####oooooooooooooooo####',
+    '####oooooooooooooooo####',
+    '####oooooooooooooooo####',
+    '####*oooooooooooooo*####',
+    '###########SS###########',
+    '########################',
+  ],
+  warps: [
+    { x: 11, y: 14, to: 'spire', tx: 17, ty: 3, dir: 'down' },
+    { x: 12, y: 14, to: 'spire', tx: 18, ty: 3, dir: 'down' },
+  ],
+  npcs: [{ id: 'prism', x: 11, y: 6, look: 'warden', dir: 'down', scene: 'prismFight', unless: 'wardDown' }],
+  chests: [{ x: 19, y: 4, id: 'spirePhoenix', item: 'phoenix', count: 2 }],
+  triggers: [{ x: 6, y: 8, w: 12, h: 2, scene: 'prismFight', unless: 'wardDown' }],
+}
+
 // ── The Crown ──────────────────────────────────────────────────────────────
 
 const crown: GameMap = {
@@ -640,7 +790,7 @@ const crown: GameMap = {
     '#############oooooooooo#############',
     '##############oooooooo##############',
     '###############oooooo###############',
-    '################oooo################',
+    '################GGGG################',
     '################oooo################',
     '#################oo#################',
     '#################SS#################',
@@ -661,17 +811,18 @@ const crown: GameMap = {
     { x: 14, y: 15, id: 'crownTonic', item: 'tonic', count: 4 },
     { x: 21, y: 15, id: 'crownEther', item: 'ether', count: 3 },
   ],
-  gates: [16, 17, 18, 19].map(x => ({ x, y: 8, flag: 'crownGate' })),
+  gates: [...[16, 17, 18, 19].map(x => ({ x, y: 8, flag: 'crownGate' })), ...[16, 17, 18, 19].map(x => ({ x, y: 25, flag: 'wardDown' }))],
   plates: [{ x: 15, y: 9, flag: 'crownGate' }, { x: 20, y: 11, flag: 'crownGate' }],
   pinwheels: [{ x: 27, y: 8, flag: 'crownGate' }],
   braziers: [{ x: 8, y: 8, flag: 'crownGate' }],
   triggers: [
     { x: 13, y: 22, w: 10, h: 2, scene: 'saffraCrown', unless: 'saffraJoined' },
     { x: 15, y: 5, w: 6, h: 2, scene: 'ilvaneFight', unless: 'crownDone' },
+    { x: 16, y: 26, w: 4, h: 1, scene: 'wardSeen', unless: 'wardDown' },
   ],
 }
 
-export const MAPS: Record<MapId, GameMap> = { home, hollin, store, forge, sanctum, world, wood, saltmere, temple, grotto, cindral, crown }
+export const MAPS: Record<MapId, GameMap> = { home, hollin, store, forge, sanctum, world, wood, saltmere, temple, grotto, cindral, dunmere, spire, spireTop, crown }
 
 /** Where a new journey begins: in Rowan's bed, on the night of the storm. */
 export const START = { map: 'home' as MapId, x: 9, y: 2, dir: 'right' as Dir }

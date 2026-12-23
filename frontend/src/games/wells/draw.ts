@@ -2,7 +2,7 @@ import { foeSprite, personSprite, shade } from './art'
 import { drawGrain } from './battleDraw'
 import { bayer } from './shading'
 import { FOES } from './data'
-import { chestShown, followers, gateOpen, isNight, pinwheelSpun, SLIDE_TIME, tileAt, TILE, VIEW_H, VIEW_W, type Actor, type Game } from './logic'
+import { chestShown, followers, gateOpen, isNight, pinwheelSpun, tileAt, TILE, VIEW_H, VIEW_W, type Actor, type Game } from './logic'
 import { PLACES, type Building, type GameMap, type Theme } from './world'
 
 /** Wellsong's field drawn: the place around the hero, the people in it, light and weather. */
@@ -34,6 +34,8 @@ const RAW_PALETTES: Record<Theme, Palette> = {
   cellar: { grass: '#5a6a4a', grassD: '#4a5a3a', grassL: '#6a7a5a', path: '#7a7a84', pathD: '#5a5a64', sand: '#8a8070', floor: '#6c6c78', floorD: '#56565f', floorL: '#82828e', wall: '#4a4a58', wallTop: '#62626f', wallD: '#2c2c36', water: '#2a5a8a', waterL: '#5a8ab8', waterD: '#1a3a5a', tree: '#3a5a2a', treeD: '#2a4a1a', treeL: '#5a7a3a', trunk: '#4a3a2a' },
   grotto: { grass: '#3a7a6a', grassD: '#2a5a4a', grassL: '#4a9a8a', path: '#5a8aa0', pathD: '#3a6a80', sand: '#9ab0b0', floor: '#4e7a92', floorD: '#3a627a', floorL: '#6a98b0', wall: '#2a4460', wallTop: '#3e6084', wallD: '#16263a', water: '#1a6ab0', waterL: '#5ac0f0', waterD: '#0a3a70', tree: '#2a6a5a', treeD: '#1a4a3a', treeL: '#3a8a7a', trunk: '#3a3a3a' },
   volcano: { grass: '#5a4a3a', grassD: '#4a3a2a', grassL: '#6a5a4a', path: '#6a4a3a', pathD: '#4a3226', sand: '#7a5a4a', floor: '#5c423a', floorD: '#46302a', floorL: '#74564c', wall: '#3a2622', wallTop: '#5a3c34', wallD: '#1e1210', water: '#ff5a1a', waterL: '#ffd23a', waterD: '#b82a0a', tree: '#3a3a2a', treeD: '#2a2a1a', treeL: '#5a5a3a', trunk: '#2a1a10' },
+  desert: { grass: '#d8b880', grassD: '#b8945a', grassL: '#ecd09a', path: '#c09868', pathD: '#9a744a', sand: '#e4c890', floor: '#c8a878', floorD: '#a08058', floorL: '#e0c498', wall: '#a87a52', wallTop: '#c8986a', wallD: '#6a4a30', water: '#3a8ab8', waterL: '#7ac8e8', waterD: '#1e5a88', tree: '#5a8a3a', treeD: '#3a6a2a', treeL: '#8ab85a', trunk: '#8a6a40' },
+  spire: { grass: '#5a6a6a', grassD: '#4a5a5a', grassL: '#6a7a7a', path: '#b89a5a', pathD: '#8a7040', sand: '#d8c08a', floor: '#b8a070', floorD: '#8a744a', floorL: '#d8c490', wall: '#3a6a7a', wallTop: '#6aa8b8', wallD: '#1a3a48', water: '#2a8ab8', waterL: '#8ae0f8', waterD: '#14507a', tree: '#3a6a5a', treeD: '#2a4a3a', treeL: '#5a8a7a', trunk: '#4a3a2a' },
   crown: { grass: '#5a4a7a', grassD: '#4a3a6a', grassL: '#6a5a8a', path: '#4a3e66', pathD: '#3a2e56', sand: '#d8c08a', floor: '#433a5e', floorD: '#342c4c', floorL: '#5a4e7a', wall: '#2a1e44', wallTop: '#4a3a70', wallD: '#140c24', water: '#3a6ad8', waterL: '#8ab8ff', waterD: '#1a3a98', tree: '#3a3a5a', treeD: '#2a2a4a', treeL: '#5a5a7a', trunk: '#2a1a2a' },
 }
 
@@ -201,9 +203,18 @@ function water(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty
     if (lava) c.fillRect(wx + 1, wy - 1, 1, 1)
   }
   if (lava) {
-    c.fillStyle = p.waterD
-    c.fillRect(x + ((tx * 5) % 12), y + ((ty * 7) % 12), 3, 2)
-    if (Math.sin(phase * 1.7) > 0.9) box(c, '#fff4a0', x + 7, y + 7, 2, 2)
+    // A crust that drifts on the melt, glowing at its cracks; hot spots flare.
+    for (let by = 0; by < 16; by += 2) for (let bx = 0; bx < 16; bx += 2) {
+      const px = tx * 16 + bx
+      const py = ty * 16 + by
+      const v = worldNoise(px + t * 3, py * 1.3, 9, 3) * 0.7 + worldNoise(px - t * 5, py + t * 2, 4, 4) * 0.3
+      const color = v < 0.36 ? '#4a1608' : v < 0.43 ? '#9a2c0c' : v > 0.74 ? '#ffd23a' : v > 0.66 ? '#ff9a2a' : undefined
+      if (color) {
+        c.fillStyle = color
+        c.fillRect(x + bx, y + by, 2, 2)
+      }
+    }
+    if (Math.sin(phase * 1.7) > 0.95) box(c, '#fff4a0', x + 7, y + 7, 2, 2)
   }
   if (shallow && !lava) {
     c.fillStyle = shade(base, 0.25)
@@ -270,6 +281,57 @@ function ice(c: Ctx, x: number, y: number) {
 
 // ── Walls and things ───────────────────────────────────────────────────────
 
+/** Packed stones, each lit from the upper right, with dark gaps: the top of rock seen from above. */
+function stones(c: Ctx, x: number, y: number, tx: number, ty: number, base: string, size: number, vein?: string) {
+  const light = shade(base, 0.16)
+  const dark = shade(base, -0.22)
+  const gap = shade(base, -0.45)
+  for (let by = 0; by < 16; by += 2) for (let bx = 0; bx < 16; bx += 2) {
+    const px = tx * 16 + bx + 1
+    const py = ty * 16 + by + 1
+    // The nearest and second-nearest stone centres, on a jittered grid.
+    const cx = Math.floor(px / size)
+    const cy = Math.floor(py / size)
+    let d1 = 1e9
+    let d2 = 1e9
+    let ox = 0
+    let oy = 0
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const gx = (cx + i + 0.2 + hash((cx + i) * 17.1 + (cy + j) * 3.7) * 0.6) * size
+      const gy = (cy + j + 0.2 + hash((cx + i) * 5.3 + (cy + j) * 11.9) * 0.6) * size
+      const d = (px - gx) ** 2 + (py - gy) ** 2
+      if (d < d1) d2 = d1, d1 = d, ox = px - gx, oy = py - gy
+      else if (d < d2) d2 = d
+    }
+    const edge = Math.sqrt(d2) - Math.sqrt(d1)
+    let color = base
+    if (edge < 1.6) color = vein && worldNoise(px, py, 30, 12) > 0.72 ? vein : gap
+    else if (ox - oy > size * 0.25) color = light
+    else if (oy - ox > size * 0.3) color = dark
+    if (color !== base) {
+      c.fillStyle = color
+      c.fillRect(x + bx, y + by, 2, 2)
+    }
+  }
+}
+
+/** A natural rock face: jagged strata, lit at their lips. */
+function rockFace(c: Ctx, x: number, y: number, tx: number, base: string, glow?: string) {
+  box(c, shade(base, -0.1), x, y, 16, 16)
+  for (let i = 0; i < 16; i++) {
+    const px = tx * 16 + i
+    const lip = Math.round(worldNoise(px, 0, 5, 7) * 3)
+    box(c, shade(base, 0.14), x + i, y + lip, 1, 1)
+    const band = 5 + Math.round(worldNoise(px, 10, 7, 8) * 3)
+    box(c, shade(base, -0.28), x + i, y + band, 1, 1)
+    box(c, shade(base, 0.05), x + i, y + band + 1, 1, 1)
+    const band2 = 11 + Math.round(worldNoise(px, 20, 6, 9) * 2)
+    box(c, shade(base, -0.32), x + i, y + band2, 1, 1)
+    if (glow && worldNoise(px, 30, 4, 10) > 0.8) box(c, glow, x + i, y + band2 - 1, 1, 1)
+  }
+  box(c, '#00000066', x, y + 15, 16, 1)
+}
+
 function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, theme: Theme, char: string) {
   const below = tileAt(g, tx, ty + 1)
   const face = !WALLS.has(below) && below !== 'Z'
@@ -302,7 +364,7 @@ function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
     } else box(c, p.wallTop, x, y, 16, 16), box(c, shade(p.wallTop, 0.15), x, y, 16, 1)
     return
   }
-  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world') {
+  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert') {
     // A rock cliff.
     box(c, p.wall, x, y, 16, 16)
     c.fillStyle = p.wallTop
@@ -316,6 +378,13 @@ function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
     if (face) box(c, p.wallD, x, y + 14, 16, 2)
     return
   }
+  const natural = theme === 'grotto' || theme === 'volcano'
+  if (face && natural) {
+    rockFace(c, x, y, tx, p.wall, theme === 'volcano' ? '#ff6a2a' : '#6ae8ff')
+    box(c, p.wallTop, x, y, 16, 2)
+    return
+  }
+  if (theme === 'spire') return glassWall(c, p, g, x, y, tx, ty, face)
   if (face) {
     // The wall's face, brick on brick, and its cap.
     box(c, p.wall, x, y, 16, 16)
@@ -335,10 +404,7 @@ function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
     if (theme === 'crown' && tx % 4 === 0) box(c, '#b8963a', x + 7, y + 3, 2, 10)
   } else {
     box(c, p.wallTop, x, y, 16, 16)
-    c.fillStyle = shade(p.wallTop, -0.1)
-    const n = h2(tx, ty)
-    c.fillRect(x + Math.floor(n * 10), y + 4, 4, 1)
-    c.fillRect(x + 3, y + 10 + Math.floor(n * 3), 5, 1)
+    stones(c, x, y, tx, ty, p.wallTop, natural ? 10 : 9, theme === 'volcano' ? '#a8381a' : theme === 'grotto' ? '#2e7090' : undefined)
     // A dark edge where the top meets floor beside it.
     const open = (dx: number, dy: number) => !WALLS.has(tileAt(g, tx + dx, ty + dy))
     c.fillStyle = p.wallD
@@ -347,6 +413,103 @@ function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
     if (open(0, -1)) c.fillRect(x, y, 16, 1)
   }
   void char
+}
+
+/** The Spire's walls: tall panes of greenish glass in brass frames, light sliding down them. */
+function glassWall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, face: boolean) {
+  const brass = '#a87a34'
+  if (face) {
+    box(c, '#1e4a56', x, y, 16, 16)
+    // Two panes a tile, each with a slanted gleam that drifts with the tile.
+    for (const px of [1, 9]) {
+      box(c, '#2e6a78', x + px, y + 3, 6, 12)
+      box(c, '#3e8494', x + px, y + 3, 6, 2)
+      const k = (tx * 5 + px) % 9
+      for (let i = 0; i < 10; i++) if (k + i - 3 >= 0 && k + i - 3 < 6) box(c, '#9ae8f4', x + px + k + i - 3 - Math.floor(i / 2), y + 4 + i, 1, 1)
+    }
+    box(c, brass, x, y + 2, 16, 1)
+    box(c, brass, x + 8, y + 2, 1, 14)
+    box(c, '#e0b45a', x, y + 2, 16, 1)
+    box(c, p.wallTop, x, y, 16, 2)
+    box(c, '#00000066', x, y + 15, 16, 1)
+    return
+  }
+  // From above: thick glass blocks two tiles wide, each its own shade, with brass seams between.
+  const bx = Math.floor((tx + (ty >> 1) % 2) / 2)
+  const by = ty >> 1
+  const n = h2(bx * 7, by * 3)
+  const left = (tx + (by % 2)) % 2 === 0
+  const top = ty % 2 === 0
+  box(c, shade('#3a7a88', (n - 0.5) * 0.22), x, y, 16, 16)
+  // Light falling through: a soft band across the block.
+  c.globalAlpha = 0.18
+  for (let i = 0; i < 16; i++) box(c, '#c8f8ff', x + i, y + ((i + (left ? 0 : 16) + (top ? 0 : 16) * 0.5 + n * 20) % 24), 1, 3)
+  c.globalAlpha = 1
+  if (top) box(c, '#6ab4c4', x, y + 1, 16, 1)
+  if (left) box(c, '#6ab4c4', x + 1, y, 1, 16)
+  if (!top) box(c, '#1e4a56', x, y + 14, 16, 1)
+  if (!left) box(c, '#1e4a56', x + 14, y, 1, 16)
+  if (top) box(c, '#6a4a1e', x, y, 16, 1)
+  if (left) box(c, '#6a4a1e', x, y, 1, 16)
+  if (top && left && n > 0.4) box(c, '#c8963a', x, y, 2, 2)
+  if (!top && !left && n > 0.6) for (let i = 0; i < 6; i++) box(c, '#b8f0f8', x + 3 + i, y + 10 - i, 1, 1)
+  const open = (dx: number, dy: number) => !WALLS.has(tileAt(g, tx + dx, ty + dy))
+  c.fillStyle = '#0e2a32'
+  if (open(-1, 0)) c.fillRect(x, y, 1, 16)
+  if (open(1, 0)) c.fillRect(x + 15, y, 1, 16)
+  if (open(0, -1)) c.fillRect(x, y, 16, 1)
+}
+
+/** A date palm: a ringed trunk leaning a little, fronds drooping all round. */
+function palm(c: Ctx, x: number, y: number, tx: number, ty: number) {
+  const lean = h2(tx, ty) > 0.5 ? 1 : -1
+  box(c, '#00000033', x + 1, y + 13, 14, 3)
+  for (let i = 0; i < 14; i++) {
+    const px = x + 7 + Math.round((i / 14) * lean * 2)
+    box(c, OUT, px - 1, y + 15 - i, 4, 1)
+    box(c, i % 3 ? '#9a7448' : '#6a4a2a', px, y + 15 - i, 2, 1)
+  }
+  const cx = x + 8 + lean * 2
+  const cy = y - 1
+  const fronds: [number, number][] = [[-8, 3], [8, 3], [-6, -3], [6, -3], [0, -5], [-9, 7], [9, 7]]
+  for (const [fx, fy] of fronds) {
+    c.strokeStyle = OUT
+    c.lineWidth = 3
+    c.beginPath()
+    c.moveTo(cx, cy)
+    c.quadraticCurveTo(cx + fx * 0.6, cy + fy - 4, cx + fx, cy + fy)
+    c.stroke()
+    c.strokeStyle = fy > 2 ? '#3e6a2a' : '#5a8a3a'
+    c.lineWidth = 1.5
+    c.stroke()
+  }
+  box(c, '#7a5a2a', cx - 1, cy, 3, 3)
+}
+
+/** Dry scrub on the sand. */
+function scrub(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
+  grass(c, p, x, y, tx, ty)
+  const n = h2(tx, ty)
+  for (let i = 0; i < 5; i++) {
+    const sx = x + 4 + Math.floor(hash(n * 3 + i) * 8)
+    box(c, i % 2 ? '#8a7a3a' : '#6a5a2a', sx, y + 6 + (i % 3), 1, 5 - (i % 3))
+  }
+  box(c, '#5a4a24', x + 4, y + 11, 9, 1)
+}
+
+/** Ilvane's ward: a wall of glassy light across the stair, humming. */
+function ward(c: Ctx, x: number, y: number, t: number, tx: number) {
+  c.save()
+  c.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < 16; i++) {
+    const h = 18 + Math.sin(t * 3 + (tx * 16 + i) * 0.4) * 3
+    c.globalAlpha = 0.25 + Math.sin(t * 5 + i * 0.7 + tx) * 0.1
+    box(c, '#6ae8ff', x + i, y + 16 - h, 1, h)
+  }
+  c.globalAlpha = 0.8
+  box(c, '#c8f8ff', x, y + 14, 16, 1)
+  box(c, '#c8f8ff', x + ((Math.floor(t * 20) + tx * 5) % 16), y - 2, 1, 16)
+  c.restore()
 }
 
 function tree(c: Ctx, p: Palette, x0: number, y: number, tx: number, ty: number) {
@@ -699,10 +862,24 @@ function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: n
       }
       return
     }
-    case 'v':
+    case 'v': {
+      const pit = (dx: number, dy: number) => at(dx, dy) === 'v'
+      if (p === PALETTES.desert) {
+        // The dry cistern: one dark shaft with a rim of worn stone, darker towards the middle.
+        const inner = (pit(0, -1) ? 1 : 0) + (pit(0, 1) ? 1 : 0) + (pit(-1, 0) ? 1 : 0) + (pit(1, 0) ? 1 : 0)
+        box(c, inner === 4 ? '#0e0704' : '#1e120a', x, y, 16, 16)
+        if (pit(0, -1)) box(c, '#00000022', x, y, 16, 16)
+        if (!pit(0, -1)) box(c, '#3a2614', x, y + 4, 16, 4), box(c, '#a8845a', x, y, 16, 4), box(c, '#c8a474', x, y, 16, 1), box(c, '#5a3e24', x, y + 4, 16, 1)
+        if (!pit(0, 1)) box(c, '#8a6a46', x, y + 13, 16, 3), box(c, '#b89468', x, y + 13, 16, 1)
+        if (!pit(-1, 0)) box(c, '#9a7a50', x, y, 3, 16), box(c, '#c8a474', x, y, 1, 16), box(c, '#2a1a0e', x + 3, y, 2, 16)
+        if (!pit(1, 0)) box(c, '#7a5a3a', x + 13, y, 3, 16)
+        if (!pit(0, -1)) for (let i = 1; i < 16; i += 5) box(c, '#6a4a2e', x + i, y, 1, 4)
+        return
+      }
       box(c, '#05030a', x, y, 16, 16)
       box(c, '#140c24', x, y, 16, 2)
       return
+    }
   }
   void p
   void ty
@@ -711,7 +888,7 @@ function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: n
 /** Ground drawn under a thing that stands on it. */
 function under(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty: number, theme: Theme) {
   if (theme === 'interior') return floor(c, p, x, y, tx, ty, theme)
-  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world') {
+  if (theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert') {
     const near = [tileAt(g, tx, ty + 1), tileAt(g, tx - 1, ty), tileAt(g, tx + 1, ty)]
     if (near.includes('_') && !near.includes('.')) return sand(c, p, x, y, tx, ty)
     if (near.filter(n => n === ':').length >= 2) return path(c, p, g, x, y, tx, ty, theme)
@@ -778,6 +955,27 @@ function placeIcon(c: Ctx, kind: string, x: number, y: number, t: number) {
         box(c, '#8a8a8a', x + 6 + Math.sin(k * 6 + i) * 3, y - k * 14, 4, 3)
         c.globalAlpha = 1
       }
+      return
+    case 'oasis': {
+      // Sand-coloured houses with flat roofs, and a palm.
+      for (const [dx, dy] of [[-2, 5], [6, 1], [10, 7]] as const) {
+        box(c, OUT, x + dx, y + dy, 9, 8)
+        box(c, '#e0c090', x + dx + 1, y + dy + 1, 7, 6)
+        box(c, '#c8a070', x + dx + 1, y + dy + 1, 7, 1)
+        box(c, '#4a3020', x + dx + 3, y + dy + 4, 2, 3)
+      }
+      box(c, '#7a5a2a', x + 15, y + 1, 1, 7)
+      box(c, '#4a7a2a', x + 12, y, 7, 2)
+      return
+    }
+    case 'spire':
+      // A tower of glass and brass, catching the light.
+      box(c, OUT, x + 4, y - 10, 9, 26)
+      box(c, '#3a7a8a', x + 5, y - 9, 7, 24)
+      box(c, '#8ae8f8', x + 5, y - 9, 2, 24)
+      box(c, '#c8963a', x + 4, y + 2, 9, 2)
+      box(c, '#c8963a', x + 4, y - 4, 9, 1)
+      box(c, '#e8fbff', x + 7, y - 13 + Math.round(Math.sin(t * 3)), 3, 3)
       return
     case 'crown':
       box(c, OUT, x + 3, y - 8, 10, 24)
@@ -937,10 +1135,10 @@ const TALL = new Set(['T', 't', 'P', 'Q', 'L', '*', 'B', 'Y', 'U', 'u', 'f', 'w'
 function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: number, tx: number, ty: number, t: number, stat: boolean) {
   const theme = map.theme
   const p = PALETTES[theme]
-  const outdoor = theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world'
+  const outdoor = theme === 'village' || theme === 'town' || theme === 'forest' || theme === 'world' || theme === 'desert'
   switch (char) {
     case '.': return outdoor ? grass(c, p, x, y, tx, ty) : floor(c, p, x, y, tx, ty, theme)
-    case ',': return outdoor ? flowers(c, p, x, y, tx, ty) : floor(c, p, x, y, tx, ty, theme, true)
+    case ',': return theme === 'desert' ? scrub(c, p, x, y, tx, ty) : outdoor ? flowers(c, p, x, y, tx, ty) : floor(c, p, x, y, tx, ty, theme, true)
     case ':': return path(c, p, g, x, y, tx, ty, theme)
     case '_': return sand(c, p, x, y, tx, ty)
     case 'h': return floor(c, p, x, y, tx, ty, 'interior')
@@ -978,7 +1176,7 @@ function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: num
     case 'W': case 'H': return wall(c, p, g, x, y, tx, ty, theme, char)
     case '#': return wall(c, p, g, x, y, tx, ty, theme === 'world' ? 'village' : theme, char)
     case 'Z': return under(c, p, g, x, y, tx, ty, theme)
-    case 'T': under(c, p, g, x, y, tx, ty, theme); return tree(c, p, x, y, tx, ty)
+    case 'T': under(c, p, g, x, y, tx, ty, theme); return theme === 'desert' ? palm(c, x, y, tx, ty) : tree(c, p, x, y, tx, ty)
     case 't': under(c, p, g, x, y, tx, ty, theme); return pine(c, p, x, y)
     case 'P': under(c, p, g, x, y, tx, ty, theme); return pillar(c, x, y, theme, false)
     case 'Q': under(c, p, g, x, y, tx, ty, theme); plate(c, x, y); return pillar(c, x, y, theme, true)
@@ -987,7 +1185,10 @@ function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: num
     case 'u': under(c, p, g, x, y, tx, ty, theme); return brazier(c, x, y, false, t)
     case 'U': under(c, p, g, x, y, tx, ty, theme); return brazier(c, x, y, true, t)
     case 'f': under(c, p, g, x, y, tx, ty, theme); return pinwheel(c, x, y, pinwheelSpun(g, tx, ty), t)
-    case 'G': under(c, p, g, x, y, tx, ty, theme); return gate(c, p, x, y, gateOpen(g, tx, ty))
+    case 'G':
+      under(c, p, g, x, y, tx, ty, theme)
+      if (map.id === 'crown' && ty === 25) return gateOpen(g, tx, ty) ? undefined : ward(c, x, y, t, tx)
+      return gate(c, p, x, y, gateOpen(g, tx, ty))
     case 'Y': under(c, p, g, x, y, tx, ty, theme); return wellstone(c, x, y, t)
     case 'E': return theWell(c, p, g, x, y, tx, ty, t, theme)
     default: {
@@ -1000,7 +1201,7 @@ function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: num
 }
 
 /** Tiles that move: drawn every frame over the still layer. */
-const MOVING = new Set(['~', 'q', '%', 'U', 'f', 'Y', 'E'])
+const MOVING = new Set(['~', 'q', '%', 'U', 'f', 'Y', 'E', 'G'])
 
 type Layer = { key: string; ground: HTMLCanvasElement; over: HTMLCanvasElement }
 let layer: Layer | undefined
@@ -1103,7 +1304,7 @@ export function drawField(c: Ctx, g: Game, t: number) {
   walkers.push({ y: g.hero.y, draw: () => drawActor(c, g.hero, ox, oy, t) })
   for (const slide of g.slides) {
     // A pillar sliding into place, or sinking into the lava.
-    const k = Math.min(1, slide.t / SLIDE_TIME)
+    const k = Math.min(1, slide.t / slide.time)
     const ease = 1 - (1 - k) * (1 - k)
     const px = (slide.x - slide.dx * (1 - ease)) * TILE + ox
     const py = (slide.y - slide.dy * (1 - ease)) * TILE + oy
