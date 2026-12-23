@@ -304,6 +304,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'dominoes', kind: 'board', icon: '⚃', seeded: false, switches: ['block'], load: () => import('./dominoes/DominoesGame.vue') },
   { id: 'xiangqi', kind: 'board', icon: '🐘', seeded: false, load: () => import('./xiangqi/XiangqiGame.vue') },
   { id: 'hedges', kind: 'board', icon: '🌿', seeded: false, load: () => import('./hedges/HedgesGame.vue') },
+  { id: 'borough', kind: 'strategy', icon: '🏙️', seeded: true, saves: true, load: () => import('./borough/BoroughGame.vue') },
   ...([
     ['blackjack', '🃏'], ['holdem', '♠️'], ['draw', '🎴'], ['brag', '🎰'], ['colormatch', '🌈'],
     ['president', '👑'], ['palace', '🏰'], ['hearts', '♥️'], ['bombdraw', '💣'], ['bingo', '🎱'],

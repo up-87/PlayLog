@@ -7408,5 +7408,76 @@
       "medium": "It looks two moves ahead, walking or cutting your way.",
       "hard": "It looks three moves ahead and saves its hedges for when they hurt."
     }
+  },
+  "borough": {
+    "name": "Little Borough",
+    "description": "Lay out streets, homes, shops and workshops, bring power and water, and grow a village into a town before the years run out.",
+    "map": "Map of the borough",
+    "tools": "Tools",
+    "date": "Year {year}, month {month}",
+    "jobs": "{jobs} jobs",
+    "monthly": "+{income} / −{upkeep} a month",
+    "left": "{months} months left",
+    "inDebt": "In debt! Bankrupt in {months} months.",
+    "tax": "Tax",
+    "won": "{people} people: a real town. Well built!",
+    "bankrupt": "A year in debt: the borough is bankrupt.",
+    "timeUp": "Time is up at {people} people.",
+    "step": "step {level} of 3",
+    "want": {
+      "home": "Homes",
+      "shop": "Shops",
+      "works": "Work"
+    },
+    "overlay": {
+      "none": "Plain map",
+      "power": "⚡ Power ({power})",
+      "water": "💧 Water ({water})"
+    },
+    "toolNames": {
+      "road": "Road",
+      "home": "Homes",
+      "shop": "Shops",
+      "works": "Workshops",
+      "park": "Park",
+      "power": "Power plant",
+      "pump": "Water tower",
+      "school": "School",
+      "clear": "Clear",
+      "look": "Look"
+    },
+    "toolHints": {
+      "road": "Roads, dragged across the map. Zones grow along roads joined to the one coming in from the left. Over water a road is a bridge (90).",
+      "home": "A lot for homes, dragged. People move in when there are jobs; parks and a school nearby let homes grow taller, workshops close by spoil them.",
+      "shop": "A lot for shops: they want people living near.",
+      "works": "A lot for workshops: jobs for many, but noisy for homes right next to them.",
+      "park": "A park makes the homes within 3 tiles nicer (up to three parks count).",
+      "power": "A power plant lights everything within 6 tiles, as far as it makes enough. Homes right next to it don’t like it.",
+      "pump": "A water tower serves everything within 5 tiles, if it has power. Without water, nothing grows past its first step.",
+      "school": "A school makes homes within 5 tiles much nicer.",
+      "clear": "Clear a tile: buildings, lots, roads, trees.",
+      "look": "Tap a tile to see what it lacks and how nice it is."
+    },
+    "kinds": {
+      "grass": "Grass",
+      "water": "Water",
+      "trees": "Woods",
+      "road": "Road",
+      "home": "Homes",
+      "shop": "Shops",
+      "works": "Workshops",
+      "park": "Park",
+      "power": "Power plant",
+      "pump": "Water tower",
+      "school": "School"
+    },
+    "controls": "Pick a tool, then tap or drag across the map. ⏸ and ▶ set how fast the months go.",
+    "guide": {
+      "goal": "Reach the level’s people in time: 1200 in 10 years, 2500 in 15, or 4000 in 15. A whole year in debt ends the town.",
+      "how": "You lay the town out; its people build on it. Mark lots for homes, shops and workshops along roads joined to the road in from the left, and bring power (plants) and water (towers) to them: a lot then grows by itself, step by step up to three, when it is wanted. The bars show what is wanted: homes want jobs, shops and workshops want people. Homes grow taller where it is nice: parks and a school near, no workshops or plant right beside. A blinking sign on a lot shows what it lacks. Each month taxes come in and upkeep goes out; a higher tax brings more but slows growth. The town is kept on this device.",
+      "easy": "1200 people in 10 years, with 6000 to start.",
+      "medium": "2500 people in 15 years, with 4500 to start.",
+      "hard": "4000 people in 15 years, with 3500 to start: every tile counts."
+    }
   }
 }

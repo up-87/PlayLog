@@ -7408,5 +7408,76 @@
       "medium": "Er denkt zwei Züge voraus, läuft oder schneidet dir den Weg ab.",
       "hard": "Er denkt drei Züge voraus und hebt seine Hecken auf, bis sie wehtun."
     }
+  },
+  "borough": {
+    "name": "Kleinstadt",
+    "description": "Leg Straßen, Wohnhäuser, Läden und Werkstätten an, bring Strom und Wasser hin und lass ein Dorf zur Stadt wachsen, bevor die Jahre um sind.",
+    "map": "Karte des Orts",
+    "tools": "Werkzeuge",
+    "date": "Jahr {year}, Monat {month}",
+    "jobs": "{jobs} Arbeitsplätze",
+    "monthly": "+{income} / −{upkeep} im Monat",
+    "left": "noch {months} Monate",
+    "inDebt": "Im Minus! Pleite in {months} Monaten.",
+    "tax": "Steuer",
+    "won": "{people} Leute: eine richtige Stadt. Gut gebaut!",
+    "bankrupt": "Ein Jahr im Minus: Der Ort ist pleite.",
+    "timeUp": "Die Zeit ist um, bei {people} Leuten.",
+    "step": "Stufe {level} von 3",
+    "want": {
+      "home": "Wohnen",
+      "shop": "Läden",
+      "works": "Arbeit"
+    },
+    "overlay": {
+      "none": "Karte",
+      "power": "⚡ Strom ({power})",
+      "water": "💧 Wasser ({water})"
+    },
+    "toolNames": {
+      "road": "Straße",
+      "home": "Wohnhäuser",
+      "shop": "Läden",
+      "works": "Werkstätten",
+      "park": "Park",
+      "power": "Kraftwerk",
+      "pump": "Wasserturm",
+      "school": "Schule",
+      "clear": "Räumen",
+      "look": "Anschauen"
+    },
+    "toolHints": {
+      "road": "Straßen, über die Karte gezogen. Bauland wächst an Straßen, die mit der Einfahrt links verbunden sind. Über Wasser wird eine Straße zur Brücke (90).",
+      "home": "Bauland für Wohnhäuser, gezogen. Leute ziehen ein, wenn es Arbeit gibt; Parks und eine Schule in der Nähe lassen Häuser höher wachsen, Werkstätten direkt daneben verderben sie.",
+      "shop": "Bauland für Läden: Sie wollen Leute, die in der Nähe wohnen.",
+      "works": "Bauland für Werkstätten: Arbeit für viele, aber laut für Häuser direkt daneben.",
+      "park": "Ein Park macht Wohnhäuser bis 3 Felder weit schöner (bis zu drei Parks zählen).",
+      "power": "Ein Kraftwerk versorgt alles bis 6 Felder weit, soweit es genug Strom macht. Häuser direkt daneben mögen es nicht.",
+      "pump": "Ein Wasserturm versorgt alles bis 5 Felder weit, wenn er Strom hat. Ohne Wasser wächst nichts über die erste Stufe.",
+      "school": "Eine Schule macht Wohnhäuser bis 5 Felder weit viel schöner.",
+      "clear": "Ein Feld räumen: Gebäude, Bauland, Straßen, Wald.",
+      "look": "Tippe ein Feld an, um zu sehen, was ihm fehlt und wie schön es ist."
+    },
+    "kinds": {
+      "grass": "Wiese",
+      "water": "Wasser",
+      "trees": "Wald",
+      "road": "Straße",
+      "home": "Wohnhäuser",
+      "shop": "Läden",
+      "works": "Werkstätten",
+      "park": "Park",
+      "power": "Kraftwerk",
+      "pump": "Wasserturm",
+      "school": "Schule"
+    },
+    "controls": "Wähle ein Werkzeug, dann tippe oder zieh über die Karte. ⏸ und ▶ stellen ein, wie schnell die Monate vergehen.",
+    "guide": {
+      "goal": "Erreiche rechtzeitig die Einwohner der Stufe: 1200 in 10 Jahren, 2500 in 15 oder 4000 in 15. Ein ganzes Jahr im Minus beendet die Stadt.",
+      "how": "Du planst den Ort, seine Leute bauen ihn. Leg Bauland für Wohnhäuser, Läden und Werkstätten an Straßen, die mit der Einfahrt links verbunden sind, und bring Strom (Kraftwerke) und Wasser (Wassertürme) hin: Dann wächst das Bauland von selbst, Stufe um Stufe bis drei, wenn es gebraucht wird. Die Balken zeigen, was gebraucht wird: Wohnhäuser wollen Arbeit, Läden und Werkstätten wollen Leute. Wohnhäuser wachsen höher, wo es schön ist: Parks und eine Schule nah, keine Werkstatt und kein Kraftwerk direkt daneben. Ein blinkendes Zeichen auf dem Bauland zeigt, was fehlt. Jeden Monat kommen Steuern rein und Unterhalt geht raus; eine höhere Steuer bringt mehr, bremst aber das Wachstum. Die Stadt bleibt auf diesem Gerät gespeichert.",
+      "easy": "1200 Einwohner in 10 Jahren, mit 6000 zum Start.",
+      "medium": "2500 Einwohner in 15 Jahren, mit 4500 zum Start.",
+      "hard": "4000 Einwohner in 15 Jahren, mit 3500 zum Start: Jedes Feld zählt."
+    }
   }
 }
