@@ -7989,5 +7989,52 @@
       "medium": "Five hearts; the rivals shop a little less than you.",
       "hard": "Four hearts; the rivals shop as you do."
     }
+  },
+  "realms": {
+    "name": "Small Realms",
+    "description": "A little empire game on a hex map: found cities, grow them, raise warriors and knights, and outlast the rival realms in a hundred turns.",
+    "turn": "Turn {turn}/{turns}",
+    "you": "You",
+    "rival": "Rival {n}",
+    "nextUnit": "Next unit ({n})",
+    "endTurn": "End turn",
+    "found": "Found a city",
+    "rest": "Skip",
+    "tooClose": "Too close to a city: walk at least three tiles away.",
+    "size": "size {size}",
+    "buy": "Finish now for {gold}",
+    "theirs": "A city of rival {n}.",
+    "hint": "Tap one of your units (blue), then a lit tile to move or a red one to attack; the % is your share of the blows. Tap a city to pick what it builds.",
+    "won": "Your realm stands above all!",
+    "lost": "Your realm has fallen behind.",
+    "units": {
+      "settler": "Settler",
+      "warrior": "Warrior",
+      "knight": "Knight",
+      "catapult": "Catapult",
+      "walls": "Walls"
+    },
+    "unitHelp": {
+      "settler": "Founds a new city three tiles or more from any other. Costs the city one size.",
+      "warrior": "Cheap and steady; guards a city.",
+      "knight": "Strong and fast: two moves a turn.",
+      "catapult": "Breaks city walls without harm to itself, but weak in the field and cannot take a city.",
+      "walls": "The city and whoever guards it fight much harder."
+    },
+    "terrain": {
+      "plains": "Plains",
+      "forest": "Forest (slow, good cover)",
+      "hills": "Hills (slow, good cover)",
+      "water": "Water",
+      "mountain": "Mountains"
+    },
+    "controls": "Tap a unit, then a lit tile to move or a red tile to attack. Tap a city to choose what it builds. End turn when done.",
+    "guide": {
+      "goal": "Take every rival city, or have the highest score (cities, people and gold) when turn 100 ends.",
+      "how": "Each city works its own tile and as many tiles around it as it has people: plains give food, forest and hills production, hills and water gold. Food makes a city grow, production builds what you picked, and gold can finish a build at once. Settlers found new cities at least three tiles from others. Units move one tile a turn (knights two); forest and hills end the move but give cover. Moving into a foe attacks it: the red tile shows your share of the blows. A city with nobody in it is worn down and taken by a warrior or knight; walls make it far harder. Catapults batter cities without harm. Rival realms grow and fight each other too. You see two tiles around your units and cities. The game is kept on this device.",
+      "easy": "One rival, slower at building.",
+      "medium": "Two rivals.",
+      "hard": "Three rivals that build faster and want more cities."
+    }
   }
 }

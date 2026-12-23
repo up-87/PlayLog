@@ -7989,5 +7989,52 @@
       "medium": "Fünf Herzen; die Gegner kaufen etwas weniger als du.",
       "hard": "Vier Herzen; die Gegner kaufen wie du."
     }
+  },
+  "realms": {
+    "name": "Kleine Reiche",
+    "description": "Ein kleines Reichsspiel auf einer Sechseckkarte: gründe Städte, lass sie wachsen, stell Krieger und Ritter auf und überdauere die anderen Reiche in hundert Runden.",
+    "turn": "Runde {turn}/{turns}",
+    "you": "Du",
+    "rival": "Reich {n}",
+    "nextUnit": "Nächste Einheit ({n})",
+    "endTurn": "Runde beenden",
+    "found": "Stadt gründen",
+    "rest": "Aussetzen",
+    "tooClose": "Zu nah an einer Stadt: Geh mindestens drei Felder weg.",
+    "size": "Größe {size}",
+    "buy": "Sofort fertig für {gold}",
+    "theirs": "Eine Stadt von Reich {n}.",
+    "hint": "Tippe eine deiner Einheiten (blau) an, dann ein helles Feld zum Ziehen oder ein rotes zum Angreifen; die % sind dein Anteil an den Hieben. Tippe eine Stadt an, um zu wählen, was sie baut.",
+    "won": "Dein Reich steht über allen!",
+    "lost": "Dein Reich ist zurückgefallen.",
+    "units": {
+      "settler": "Siedler",
+      "warrior": "Krieger",
+      "knight": "Ritter",
+      "catapult": "Katapult",
+      "walls": "Mauern"
+    },
+    "unitHelp": {
+      "settler": "Gründet eine neue Stadt, drei oder mehr Felder von jeder anderen. Kostet die Stadt eine Größe.",
+      "warrior": "Billig und beständig; bewacht eine Stadt.",
+      "knight": "Stark und schnell: zwei Züge pro Runde.",
+      "catapult": "Bricht Stadtmauern, ohne selbst Schaden zu nehmen, ist aber im Feld schwach und kann keine Stadt einnehmen.",
+      "walls": "Die Stadt und wer sie bewacht kämpfen viel härter."
+    },
+    "terrain": {
+      "plains": "Ebene",
+      "forest": "Wald (langsam, gute Deckung)",
+      "hills": "Hügel (langsam, gute Deckung)",
+      "water": "Wasser",
+      "mountain": "Gebirge"
+    },
+    "controls": "Tippe eine Einheit an, dann ein helles Feld zum Ziehen oder ein rotes zum Angreifen. Tippe eine Stadt an, um zu wählen, was sie baut. Am Ende Runde beenden.",
+    "guide": {
+      "goal": "Nimm jede fremde Stadt ein oder hab die höchste Wertung (Städte, Einwohner und Gold), wenn Runde 100 endet.",
+      "how": "Jede Stadt bewirtschaftet ihr eigenes Feld und so viele Felder ringsum, wie sie Einwohner hat: Ebenen geben Nahrung, Wald und Hügel Produktion, Hügel und Wasser Gold. Nahrung lässt eine Stadt wachsen, Produktion baut, was du gewählt hast, und Gold kann einen Bau sofort fertigstellen. Siedler gründen neue Städte mindestens drei Felder von anderen entfernt. Einheiten ziehen ein Feld pro Runde (Ritter zwei); Wald und Hügel beenden den Zug, geben aber Deckung. Ziehst du auf einen Gegner, greifst du ihn an: Das rote Feld zeigt deinen Anteil an den Hieben. Eine Stadt ohne Wache wird zermürbt und von einem Krieger oder Ritter eingenommen; Mauern machen das viel schwerer. Katapulte zermürben Städte ohne eigenen Schaden. Die anderen Reiche wachsen und bekämpfen sich auch untereinander. Du siehst zwei Felder um deine Einheiten und Städte. Das Spiel bleibt auf diesem Gerät gespeichert.",
+      "easy": "Ein Gegner, der langsamer baut.",
+      "medium": "Zwei Gegner.",
+      "hard": "Drei Gegner, die schneller bauen und mehr Städte wollen."
+    }
   }
 }
