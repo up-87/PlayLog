@@ -7479,5 +7479,155 @@
       "medium": "2500 people in 15 years, with 4500 to start.",
       "hard": "4000 people in 15 years, with 3500 to start: every tile counts."
     }
+  },
+  "wing": {
+    "name": "Comet Wing",
+    "description": "A 3D flight shooter on rails: your ship flies on by itself over an ocean planet, through an asteroid belt and into a volcanic fortress. Steer round sea stacks and through gates, fly through rings, roll to bat bullets away, and take down a giant boss at the end of each stage.",
+    "controls": "Arrows or WASD steer · hold Space or Z to fire · X bomb · C roll · Shift boost",
+    "switches": {
+      "invert": {
+        "name": "Invert up and down",
+        "hint": "Push up to dive and down to climb, like a pilot's stick."
+      }
+    },
+    "fire": "Fire",
+    "bomb": "Nova bomb",
+    "roll": "Roll",
+    "boost": "Boost",
+    "shield": "Shield",
+    "lives": "{count} ships",
+    "bombs": "{count} bombs",
+    "best": "Best {score}",
+    "stage": "Stage {n}",
+    "stages": {
+      "1": "The Coral Sea",
+      "2": "The Shard Belt",
+      "3": "The Ember Citadel"
+    },
+    "warning": "Warning",
+    "bosses": {
+      "1": "The Tidewalker",
+      "2": "The Hive Carrier",
+      "3": "The Overseer"
+    },
+    "behind": "Behind you!",
+    "clear": "Stage clear",
+    "bonus": "Shield bonus {shield}",
+    "noWebgl": "This game needs WebGL 2, which this browser does not offer.",
+    "result": "{score} points · stage {stage} · {kills} shot down",
+    "guide": {
+      "goal": "Fly through all three stages and bring down the boss at the end of each.",
+      "how": "The ship flies on by itself; you steer it up, down, left and right. Hold fire for bolts, which go where the nose points (the two green squares ahead). A nova bomb flies ahead and bursts, hurting everything near it and wiping out bullets; you have three, and green rings give more. Roll to bat bullets away for a moment, and boost while the blue bar lasts. Silver rings mend the shield, gold ones mend more, blue ones double your bolts and then make them stronger. Bumping into rock, wreckage, walls or the fences of light costs shield; the fences switch on and off, so wait for the gap. When the shield runs out you lose a ship and fly on from the last checkpoint. The Tidewalker's eye opens once both claws are gone, the Hive Carrier's bridge once its four engines are, and the Overseer's core once its six panels are; it fires rings with a gap in them. Under the Play button you can invert up and down.",
+      "easy": "Bullets slower, hits hurt less.",
+      "medium": "Three ships.",
+      "hard": "Two ships, faster bullets, hits hurt more, tougher bosses."
+    }
+  },
+  "vale": {
+    "name": "Ember Vale",
+    "description": "A 3D adventure with sword and shield. In the village of Emberford the hearth is going cold; the elder sends you into the Rootdeep Hollow under the great tree to bring back the Ember Seed. Cut grass, lock on to foes, roll, block, find keys and a slingshot, push a block onto a plate, and face the Thornmother.",
+    "controls": "Arrows or WASD walk · Space or Z: sword, talk, open (hold and let go to spin) · X shield · C lock on · Shift roll · E slingshot",
+    "act": "Sword / talk / open",
+    "shield": "Shield",
+    "lock": "Lock on",
+    "roll": "Roll",
+    "sling": "Slingshot",
+    "hearts": "{hp} of {max} hearts",
+    "actions": {
+      "talk": "Talk",
+      "open": "Open",
+      "sword": "Sword"
+    },
+    "names": {
+      "elder": "Elder Maren",
+      "merchant": "Tobin, trader",
+      "kid": "Pip",
+      "fisher": "Old Oswin",
+      "rook": "Rook"
+    },
+    "places": {
+      "vale": "Emberford Vale",
+      "hollow": "The Rootdeep Hollow"
+    },
+    "found": {
+      "sword": "You got a sword and a shield!",
+      "key": "A small key! It opens one locked door.",
+      "bigKey": "The great key! It opens the big door.",
+      "slingshot": "The slingshot! E fires a seed. Try it on things out of reach.",
+      "embers": "Twenty embers!",
+      "heart": "A heart for good!",
+      "container": "A whole heart more!",
+      "seed": "The Ember Seed! The hearth of Emberford will burn again."
+    },
+    "opened": "Something opened…",
+    "faint": "You fainted… and come round at the doorway.",
+    "potionUsed": "The potion brought you back!",
+    "boss": "The Thornmother",
+    "noWebgl": "This game needs WebGL 2, which this browser does not offer.",
+    "talk": {
+      "elder": {
+        "give": [
+          "Rook! The village hearth is going cold. Its Ember Seed was carried off into the Rootdeep Hollow, under the great tree to the north-east. Take my old sword and shield, and bring it back."
+        ],
+        "hint": [
+          "Over the bridge, through the meadow, then east into the grove. The great tree has a door in its roots.",
+          "Lock on to a foe with C and you will circle it. Hold the sword and let go for a spin.",
+          "Shellbacks laugh at blades. Make them charge into a wall, or into your shield, and strike their bellies."
+        ],
+        "sling": [
+          "A slingshot! The old folk used them on the eye in the Hollow's wall. Aim high."
+        ],
+        "thanks": [
+          "You found it! Feel that warmth? Emberford owes you its supper, Rook."
+        ]
+      },
+      "merchant": {
+        "hello": [
+          "Fine day for adventuring, isn't it? Come back when you've got embers to spend."
+        ],
+        "poor": [
+          "A potion that gets you back on your feet: thirty embers. Seeds for your slingshot: five. Cut grass and smash pots, they say embers hide everywhere."
+        ],
+        "potion": [
+          "One potion! If you faint, it brings you round right where you fell."
+        ],
+        "seeds": [
+          "Fifteen seeds, good and hard. Mind where you shoot them."
+        ]
+      },
+      "kid": {
+        "stop": [
+          "You can't go out there without a sword! The elder has one, by the houses.",
+          "Nope. Not without a sword. Mum says so."
+        ],
+        "go": [
+          "Whoa, a real sword! Bring back the Seed, Rook!",
+          "The grove's spooky. I'll guard the gate. Probably."
+        ]
+      },
+      "fisher": {
+        "chat": [
+          "Not a bite all morning. The fish feel the cold too.",
+          "They say the Thornmother only opens her eye to look at you. Rude, if you ask me.",
+          "Blobs are mostly water. Hit 'em and they go splat."
+        ]
+      },
+      "rook": {
+        "locked": [
+          "Locked. A small key would open it."
+        ],
+        "bigLocked": [
+          "A great door, with a great lock."
+        ]
+      }
+    },
+    "result": "The Ember Seed is home · {minutes} min · fainted {deaths} times · {embers} embers left",
+    "guide": {
+      "goal": "Bring the Ember Seed back from the Rootdeep Hollow: beat the Thornmother who keeps it.",
+      "how": "You walk the way you push, as the camera looks; it swings round behind you as you go, and the shield key turns it right behind. Start by talking to Elder Maren in the village (A in front of someone talks, in front of a chest opens it). The sword swings with A, three in a row; hold A and let go for a spin. X raises the shield, which stops seeds and turns charging foes. C locks on to the nearest foe, so you face it and circle it; C again lets go. Shift rolls out of the way. Cut grass and break pots for hearts and embers; Tobin sells a potion that brings you back once if you faint, and seeds for the slingshot. In the Hollow, rooms hold keys in chests, a block that wants to be pushed onto a plate (leave the room and it goes back), and an eye high on a wall. Shellbacks can only be hurt on their backs. The Thornmother opens her eye now and then: hit it with the slingshot, then use the sword while she droops. Her vine sweeps round her; roll through it or keep away. Fainting costs nothing but the way back from the room's door; your game is kept on this device.",
+      "easy": "Foes hurt half as much and have less life.",
+      "medium": "The usual.",
+      "hard": "Foes hurt twice as much and the Thornmother takes more hits."
+    }
   }
 }

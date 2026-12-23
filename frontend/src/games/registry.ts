@@ -284,6 +284,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'lance', kind: 'action', icon: '🚀', seeded: true, highScores: true, load: () => import('./lance/LanceGame.vue') },
   // A silly side-scrolling shooter: a teapot, a toaster or a duck against cakes, soap and a moon with headphones.
   { id: 'teacup', kind: 'action', icon: '🫖', seeded: true, highScores: true, load: () => import('./teacup/TeacupGame.vue') },
+  // A 3D shooter on rails, in low-poly: steer the ship about while it flies on, through three stages and their bosses.
+  { id: 'wing', kind: 'action', icon: '☄️', seeded: true, highScores: true, switches: ['invert'], load: () => import('./wing/WingGame.vue') },
+  // A 3D adventure with sword and shield: a village, a meadow, a dungeon under a great tree and its boss; kept on the device.
+  { id: 'vale', kind: 'action', icon: '🗡️', seeded: false, saves: true, load: () => import('./vale/ValeGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },

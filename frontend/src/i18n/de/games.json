@@ -7479,5 +7479,155 @@
       "medium": "2500 Einwohner in 15 Jahren, mit 4500 zum Start.",
       "hard": "4000 Einwohner in 15 Jahren, mit 3500 zum Start: Jedes Feld zählt."
     }
+  },
+  "wing": {
+    "name": "Comet Wing",
+    "description": "Ein 3D-Flug-Shooter auf Schienen: Dein Schiff fliegt von selbst über einen Ozeanplaneten, durch einen Asteroidengürtel und in eine Vulkanfestung. Weiche Felsnadeln aus, flieg durch Tore und Ringe, roll dich, um Kugeln abzuwehren, und hol am Ende jedes Abschnitts einen Riesenboss vom Himmel.",
+    "controls": "Pfeile oder WASD steuern · Leertaste oder Z halten feuert · X Bombe · C Rolle · Umschalt Schub",
+    "switches": {
+      "invert": {
+        "name": "Oben und unten tauschen",
+        "hint": "Nach oben drücken lässt sinken, nach unten steigen, wie ein Steuerknüppel."
+      }
+    },
+    "fire": "Feuer",
+    "bomb": "Nova-Bombe",
+    "roll": "Rolle",
+    "boost": "Schub",
+    "shield": "Schild",
+    "lives": "{count} Schiffe",
+    "bombs": "{count} Bomben",
+    "best": "Rekord {score}",
+    "stage": "Abschnitt {n}",
+    "stages": {
+      "1": "Das Korallenmeer",
+      "2": "Der Splittergürtel",
+      "3": "Die Glutzitadelle"
+    },
+    "warning": "Achtung",
+    "bosses": {
+      "1": "Der Gezeitengänger",
+      "2": "Der Schwarmträger",
+      "3": "Der Aufseher"
+    },
+    "behind": "Hinter dir!",
+    "clear": "Abschnitt geschafft",
+    "bonus": "Schildbonus {shield}",
+    "noWebgl": "Dieses Spiel braucht WebGL 2, das dieser Browser nicht bietet.",
+    "result": "{score} Punkte · Abschnitt {stage} · {kills} abgeschossen",
+    "guide": {
+      "goal": "Flieg durch alle drei Abschnitte und hol am Ende jedes Abschnitts den Boss vom Himmel.",
+      "how": "Das Schiff fliegt von selbst; du steuerst es nach oben, unten, links und rechts. Halte Feuer für Schüsse, die dorthin fliegen, wohin die Nase zeigt (die zwei grünen Quadrate vorn). Eine Nova-Bombe fliegt voraus und platzt, trifft alles in der Nähe und löscht Kugeln aus; du hast drei, grüne Ringe geben mehr. Mit der Rolle wehrst du kurz Kugeln ab, und Schub gibt es, solange der blaue Balken reicht. Silberne Ringe flicken den Schild, goldene mehr, blaue verdoppeln deine Schüsse und machen sie danach stärker. Fels, Wrackteile, Mauern und die Lichtzäune kosten Schild; die Zäune gehen an und aus, warte also auf die Lücke. Ist der Schild leer, verlierst du ein Schiff und fliegst vom letzten Kontrollpunkt weiter. Das Auge des Gezeitengängers öffnet sich, wenn beide Scheren weg sind, die Brücke des Schwarmträgers, wenn seine vier Triebwerke weg sind, und der Kern des Aufsehers, wenn seine sechs Platten weg sind; er feuert Ringe mit einer Lücke darin. Unter dem Spielen-Knopf kannst du oben und unten tauschen.",
+      "easy": "Langsamere Kugeln, Treffer kosten weniger.",
+      "medium": "Drei Schiffe.",
+      "hard": "Zwei Schiffe, schnellere Kugeln, Treffer kosten mehr, zähere Bosse."
+    }
+  },
+  "vale": {
+    "name": "Glutental",
+    "description": "Ein 3D-Abenteuer mit Schwert und Schild. Im Dorf Glutfurt erkaltet der Herd; die Älteste schickt dich in die Wurzeltiefe unter dem großen Baum, um den Glutsamen zurückzuholen. Mäh Gras, visiere Gegner an, roll dich weg, blocke, finde Schlüssel und eine Schleuder, schieb einen Block auf eine Platte und stell dich der Dornenmutter.",
+    "controls": "Pfeile oder WASD gehen · Leertaste oder Z: Schwert, reden, öffnen (halten und loslassen für die Wirbelattacke) · X Schild · C anvisieren · Umschalt rollen · E Schleuder",
+    "act": "Schwert / reden / öffnen",
+    "shield": "Schild",
+    "lock": "Anvisieren",
+    "roll": "Rollen",
+    "sling": "Schleuder",
+    "hearts": "{hp} von {max} Herzen",
+    "actions": {
+      "talk": "Reden",
+      "open": "Öffnen",
+      "sword": "Schwert"
+    },
+    "names": {
+      "elder": "Älteste Maren",
+      "merchant": "Tobin, Händler",
+      "kid": "Pip",
+      "fisher": "Der alte Oswin",
+      "rook": "Rook"
+    },
+    "places": {
+      "vale": "Das Glutental",
+      "hollow": "Die Wurzeltiefe"
+    },
+    "found": {
+      "sword": "Du hast ein Schwert und einen Schild!",
+      "key": "Ein kleiner Schlüssel! Er öffnet eine verschlossene Tür.",
+      "bigKey": "Der große Schlüssel! Er öffnet die große Tür.",
+      "slingshot": "Die Schleuder! E schießt einen Samen. Probier sie an Dingen, die du nicht erreichst.",
+      "embers": "Zwanzig Glutsplitter!",
+      "heart": "Ein Herz für immer!",
+      "container": "Ein ganzes Herz mehr!",
+      "seed": "Der Glutsamen! Der Herd von Glutfurt wird wieder brennen."
+    },
+    "opened": "Irgendwo hat sich etwas geöffnet …",
+    "faint": "Du bist ohnmächtig geworden … und kommst an der Tür wieder zu dir.",
+    "potionUsed": "Der Trank hat dich wieder auf die Beine gebracht!",
+    "boss": "Die Dornenmutter",
+    "noWebgl": "Dieses Spiel braucht WebGL 2, das dieser Browser nicht bietet.",
+    "talk": {
+      "elder": {
+        "give": [
+          "Rook! Der Dorfherd erkaltet. Sein Glutsamen wurde in die Wurzeltiefe verschleppt, unter den großen Baum im Nordosten. Nimm mein altes Schwert und meinen Schild und bring ihn zurück."
+        ],
+        "hint": [
+          "Über die Brücke, durch die Wiese, dann östlich in den Hain. Der große Baum hat eine Tür in seinen Wurzeln.",
+          "Mit C visierst du einen Gegner an und umkreist ihn. Halte das Schwert und lass los für eine Wirbelattacke.",
+          "Panzerkriecher lachen über Klingen. Lass sie gegen eine Wand rennen oder gegen deinen Schild, und triff sie am Bauch."
+        ],
+        "sling": [
+          "Eine Schleuder! Die Alten haben damit auf das Auge in der Wand der Wurzeltiefe gezielt. Ziel hoch."
+        ],
+        "thanks": [
+          "Du hast ihn! Spürst du die Wärme? Glutfurt schuldet dir ein Abendessen, Rook."
+        ]
+      },
+      "merchant": {
+        "hello": [
+          "Schöner Tag für Abenteuer, was? Komm wieder, wenn du Glutsplitter zum Ausgeben hast."
+        ],
+        "poor": [
+          "Ein Trank, der dich wieder auf die Beine bringt: dreißig Glutsplitter. Samen für die Schleuder: fünf. Mäh Gras und zerschlag Töpfe, heißt es, überall stecken Glutsplitter."
+        ],
+        "potion": [
+          "Ein Trank! Wenn du ohnmächtig wirst, bringt er dich gleich dort wieder zu dir."
+        ],
+        "seeds": [
+          "Fünfzehn Samen, schön hart. Pass auf, wohin du schießt."
+        ]
+      },
+      "kid": {
+        "stop": [
+          "Ohne Schwert kannst du da nicht raus! Die Älteste hat eins, bei den Häusern.",
+          "Nö. Nicht ohne Schwert. Sagt Mama."
+        ],
+        "go": [
+          "Wow, ein echtes Schwert! Bring den Samen zurück, Rook!",
+          "Der Hain ist unheimlich. Ich bewache das Tor. Wahrscheinlich."
+        ]
+      },
+      "fisher": {
+        "chat": [
+          "Den ganzen Morgen kein Biss. Die Fische spüren die Kälte auch.",
+          "Man sagt, die Dornenmutter macht ihr Auge nur auf, um dich anzustarren. Unhöflich, wenn du mich fragst.",
+          "Glibber ist fast nur Wasser. Hau drauf, und platsch."
+        ]
+      },
+      "rook": {
+        "locked": [
+          "Verschlossen. Ein kleiner Schlüssel würde passen."
+        ],
+        "bigLocked": [
+          "Eine große Tür mit einem großen Schloss."
+        ]
+      }
+    },
+    "result": "Der Glutsamen ist zu Hause · {minutes} Min. · {deaths}-mal ohnmächtig · {embers} Glutsplitter übrig",
+    "guide": {
+      "goal": "Hol den Glutsamen aus der Wurzeltiefe zurück: Besiege die Dornenmutter, die ihn bewacht.",
+      "how": "Du gehst in die Richtung, in die du drückst, so wie die Kamera schaut; sie schwenkt beim Gehen hinter dich, und die Schild-Taste dreht sie gleich hinter dich. Sprich zuerst mit der Ältesten Maren im Dorf (A vor jemandem redet, vor einer Truhe öffnet sie). Das Schwert schwingt mit A, dreimal hintereinander; halte A und lass los für eine Wirbelattacke. X hebt den Schild, der Samen abhält und anstürmende Gegner umwirft. C visiert den nächsten Gegner an, so dass du ihn ansiehst und umkreist; noch einmal C lässt los. Umschalt rollt dich aus dem Weg. Mäh Gras und zerschlag Töpfe für Herzen und Glutsplitter; Tobin verkauft einen Trank, der dich einmal zurückholt, wenn du ohnmächtig wirst, und Samen für die Schleuder. In der Wurzeltiefe liegen Schlüssel in Truhen, ein Block will auf eine Platte geschoben werden (verlässt du den Raum, springt er zurück), und hoch an einer Wand sitzt ein Auge. Panzerkriecher sind nur auf dem Rücken verwundbar. Die Dornenmutter öffnet ab und zu ihr Auge: Triff es mit der Schleuder und nimm dann das Schwert, solange sie erschlafft. Ihre Ranke fegt um sie herum; roll hindurch oder bleib weg. Ohnmacht kostet nur den Weg von der Tür des Raums; dein Spiel bleibt auf diesem Gerät gespeichert.",
+      "easy": "Gegner treffen nur halb so hart und halten weniger aus.",
+      "medium": "Wie gewohnt.",
+      "hard": "Gegner treffen doppelt so hart, und die Dornenmutter hält mehr Treffer aus."
+    }
   }
 }
