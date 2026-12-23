@@ -20,8 +20,10 @@ export const PRESETS: Partial<Record<CardGameId, readonly Preset[]>> = {
   ],
   estate: [
     { key: 'classic', options: {} },
-    { key: 'jackpot', options: { jackpot: true, startDouble: true } },
+    { key: 'official', options: { auction: true, supply: true } },
+    { key: 'house', options: { jackpot: true, startDouble: true, firstLap: true } },
     { key: 'short', options: { start: 1000, rounds: 20 } },
+    { key: 'speed', options: { dealt: 2, rounds: 20 } },
   ],
   resort: [
     { key: 'classic', options: {} },

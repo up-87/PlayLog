@@ -64,6 +64,12 @@ export const MAILBOX: readonly Card[] = [
 
 export type Trade = { from: number; to: number; give: number[]; take: number[]; giveCash: number; takeCash: number }
 
+/** A square nobody bought, offered to all: each in turn raises the bid or drops out, until one bidder is left. */
+export type Auction = { square: number; bid: number; leader: number; turn: number; out: boolean[]; id: number }
+
+/** How many houses and towers the bank has, with the supply played. */
+export const SUPPLY = { houses: 32, towers: 12 } as const
+
 export type EstateState = BaseState & {
   options: Options
   cash: number[]
@@ -87,6 +93,9 @@ export type EstateState = BaseState & {
   mailbox: number[]
   card?: { deck: 'fortune' | 'mailbox'; index: number; seat: number; id: number }
   trade?: Trade
+  auction?: Auction
+  /** How often each has passed Start: with the first lap played, nobody buys before passing it once. */
+  laps: number[]
   /** Trades turned down this turn, so a bot does not offer the same again. */
   declined: string[]
   round: number
@@ -99,6 +108,7 @@ export type EstateAction =
   | { type: 'build'; square: number } | { type: 'sell'; square: number }
   | { type: 'mortgage'; square: number } | { type: 'redeem'; square: number }
   | { type: 'offer'; trade: Omit<Trade, 'from'> } | { type: 'accept' } | { type: 'refuse' } | { type: 'withdraw' }
+  | { type: 'bid'; amount: number } | { type: 'pass' }
 
 const salary = (state: EstateState) => Number(state.options.salary)
 
@@ -137,20 +147,33 @@ export function worthOf(state: EstateState, seat: number): number {
   return worth
 }
 
-/** Whether a house may go up on [square] now: the whole colour owned, none of it mortgaged, built evenly. */
+/** The houses and towers the bank has left, with the supply played; undefined without it. */
+export function supplyLeft(state: Pick<EstateState, 'houses' | 'options'>): { houses: number; towers: number } | undefined {
+  if (state.options.supply !== true) return undefined
+  const houses = state.houses.reduce((sum, count) => sum + (count < 5 ? count : 0), 0)
+  const towers = state.houses.filter((count) => count === 5).length
+  return { houses: SUPPLY.houses - houses, towers: SUPPLY.towers - towers }
+}
+
+const even = (state: EstateState) => state.options.evenBuild !== false
+
+/** Whether a house may go up on [square] now: the whole colour owned, none of it mortgaged, built evenly, and one left in the bank. */
 export function canBuild(state: EstateState, seat: number, square: number): boolean {
   const info = SQUARES[square]
   if (info?.kind !== 'street' || state.owner[square] !== seat || state.houses[square]! >= 5) return false
   if (!ownsGroup(state, seat, info.group!)) return false
   const group = groupOf(info.group!)
   if (group.some((each) => state.mortgaged[each])) return false
-  if (state.houses[square]! > Math.min(...group.map((each) => state.houses[each]!))) return false
+  if (even(state) && state.houses[square]! > Math.min(...group.map((each) => state.houses[each]!))) return false
+  const left = supplyLeft(state)
+  // A tower gives its four houses back to the bank.
+  if (left && (state.houses[square] === 4 ? left.towers <= 0 : left.houses <= 0)) return false
   return state.cash[seat]! >= HOUSE_COST[info.group!]!
 }
 export function canSell(state: EstateState, seat: number, square: number): boolean {
   const info = SQUARES[square]
   if (info?.kind !== 'street' || state.owner[square] !== seat || !state.houses[square]) return false
-  return state.houses[square]! >= Math.max(...groupOf(info.group!).map((each) => state.houses[each]!))
+  return !even(state) || state.houses[square]! >= Math.max(...groupOf(info.group!).map((each) => state.houses[each]!))
 }
 export function canMortgage(state: EstateState, seat: number, square: number): boolean {
   const info = SQUARES[square]
@@ -221,7 +244,10 @@ function pay(state: EstateState, seat: number, amount: number, to: number) {
   if (to >= 0) state.freeCards[to]! += state.freeCards[seat]!
   state.freeCards[seat] = 0
   if (state.trade && (state.trade.from === seat || state.trade.to === seat)) state.trade = undefined
-  if (alive(state).length <= 1) state.phase = 'over'
+  if (alive(state).length <= 1) {
+    state.phase = 'over'
+    state.auction = undefined
+  }
 }
 
 export const alive = (state: EstateState) => state.seats.map((_, seat) => seat).filter((seat) => !state.out[seat])
@@ -239,6 +265,7 @@ function moveTo(state: EstateState, seat: number, to: number, rng: Rng, roll: nu
   if (to < from || (to === 0 && from !== 0)) {
     const wage = to === 0 && state.options.startDouble === true ? salary(state) * 2 : salary(state)
     state.cash[seat]! += wage
+    state.laps[seat]!++
     note(state, 'estate.events.wage', { who: seat, values: { amount: wage } })
   }
   state.at[seat] = to
@@ -306,9 +333,12 @@ function land(state: EstateState, seat: number, rng: Rng, roll: number) {
     case 'street': case 'station': case 'works': {
       const owner = state.owner[square]!
       if (owner < 0) {
-        state.step = 'buy'
+        // With the first lap played, nothing is for sale before passing Start once.
+        if (state.options.firstLap !== true || state.laps[seat]! > 0) state.step = 'buy'
         return
       }
+      // Without rent from the lockup, an owner locked up collects nothing.
+      if (state.options.lockupRent === false && state.locked[owner]! >= 0) return
       if (owner !== seat && !state.out[owner]) {
         const rent = rentOf(state, square, roll)
         if (rent) {
@@ -346,6 +376,41 @@ function afterMove(state: EstateState, seat: number) {
   }
   if (state.step === 'buy') return
   state.step = state.doubles > 0 && state.locked[seat]! < 0 ? 'roll' : 'done'
+}
+
+/** The next one still bidding after [seat], or -1 when none is. */
+function nextBidder(state: EstateState, auction: Auction, seat: number): number {
+  let next = seat
+  for (let i = 0; i < state.seats.length; i++) {
+    next = nextSeat(next, state.seats.length)
+    if (!auction.out[next] && next !== auction.leader) return next
+  }
+  return -1
+}
+
+/** [square] goes under the hammer: everyone still in the game may bid, from the one after the player who passed. */
+function openAuction(state: EstateState, square: number) {
+  const auction: Auction = { square, bid: 0, leader: -1, turn: state.current, out: state.out.slice(), id: (state.auction?.id ?? state.rollId) + 1 }
+  // The one who passed bids too, last.
+  auction.turn = nextBidder(state, auction, state.current)
+  state.auction = auction
+  note(state, 'estate.events.auction', { who: state.current, values: { square } })
+}
+
+/** After a bid or a drop: the next bidder, or the hammer falls. */
+function goOnAuction(state: EstateState, auction: Auction, seat: number) {
+  const next = nextBidder(state, auction, seat)
+  if (next >= 0) {
+    auction.turn = next
+    return
+  }
+  state.auction = undefined
+  if (auction.leader >= 0) {
+    state.cash[auction.leader]! -= auction.bid
+    state.owner[auction.square] = auction.leader
+    note(state, 'estate.events.sold', { who: auction.leader, values: { square: auction.square, amount: auction.bid } })
+  }
+  state.step = state.doubles > 0 ? 'roll' : 'done'
 }
 
 function passTurn(state: EstateState) {
@@ -400,6 +465,7 @@ export const estate: CardGame<EstateState, EstateAction> = {
   icon: '🏘️',
   gambling: false,
   players: [2, 6],
+  open: true,
   options: [
     { key: 'start', values: [1500, 1000, 2000] },
     { key: 'salary', values: [200, 100, 300] },
@@ -407,24 +473,60 @@ export const estate: CardGame<EstateState, EstateAction> = {
     { key: 'jackpot', values: [false, true] },
     { key: 'startDouble', values: [false, true] },
     { key: 'rounds', values: [0, 20, 40] },
+    { key: 'auction', values: [false, true] },
+    { key: 'evenBuild', values: [true, false] },
+    { key: 'supply', values: [false, true] },
+    { key: 'lockupRent', values: [true, false] },
+    { key: 'firstLap', values: [false, true] },
+    { key: 'dealt', values: [0, 2, 3] },
   ],
 
   setup(seats, options, { rng }) {
     const checked = checkedOptions(this.options, options)
     const start = Number(checked.start)
-    return {
+    const state: EstateState = {
       seats, events: [], seq: 0, options: checked,
       cash: seats.map(() => start), at: seats.map(() => 0), locked: seats.map(() => -1), freeCards: seats.map(() => 0), out: seats.map(() => false),
       owner: SQUARES.map(() => -1), houses: SQUARES.map(() => 0), mortgaged: SQUARES.map(() => false),
       current: rng.int(seats.length), dice: [1, 1], rollId: 0, doubles: 0, step: 'roll', pot: 0,
       fortune: shuffle(FORTUNE.map((_, index) => index), rng), mailbox: shuffle(MAILBOX.map((_, index) => index), rng),
-      declined: [], round: 1, phase: 'play',
+      declined: [], round: 1, phase: 'play', laps: seats.map(() => 0),
     }
+    // A quick start: each is dealt squares at random and pays the bank their price.
+    const dealt = Number(checked.dealt)
+    if (dealt) {
+      const forSale = shuffle(SQUARES.flatMap((square, index) => (square.price ? [index] : [])), rng)
+      for (let round = 0; round < dealt; round++) {
+        seats.forEach((_, seat) => {
+          const square = forSale.pop()!
+          state.owner[square] = seat
+          state.cash[seat]! -= SQUARES[square]!.price!
+        })
+      }
+    }
+    return state
   },
 
   act(state, seat, action, rng) {
     if (state.phase !== 'play') return 'cards.errors.over'
     const type = action?.type
+    // An auction goes round the table, out of turn.
+    if (type === 'bid' || type === 'pass') {
+      const auction = state.auction
+      if (!auction || auction.turn !== seat) return 'cards.errors.notYourTurn'
+      if (type === 'bid') {
+        const amount = Math.floor(Number((action as { amount: number }).amount))
+        if (!Number.isFinite(amount) || amount <= auction.bid) return 'cards.errors.notAllowed'
+        if (amount > state.cash[seat]!) return 'estate.errors.cash'
+        auction.bid = amount
+        auction.leader = seat
+        note(state, 'estate.events.bid', { who: seat, values: { amount } })
+      } else auction.out[seat] = true
+      state.seq++
+      goOnAuction(state, auction, seat)
+      return undefined
+    }
+    if (state.auction) return 'cards.errors.notYourTurn'
     // The other side of a trade answers out of turn.
     if (type === 'accept' || type === 'refuse') {
       const trade = state.trade
@@ -510,6 +612,10 @@ export const estate: CardGame<EstateState, EstateAction> = {
           state.cash[seat]! -= price
           state.owner[square] = seat
           note(state, 'estate.events.bought', { who: seat, values: { square, amount: price } })
+        } else if (state.options.auction === true) {
+          state.seq++
+          openAuction(state, square)
+          return undefined
         }
         state.seq++
         state.step = state.doubles > 0 ? 'roll' : 'done'
@@ -568,7 +674,7 @@ export const estate: CardGame<EstateState, EstateAction> = {
   },
 
   view: (state) => ({ ...state, fortune: undefined, mailbox: undefined, worth: state.seats.map((_, seat) => worthOf(state, seat)) }),
-  waiting: (state) => (state.phase !== 'play' ? [] : state.trade ? [state.trade.to] : [state.current]),
+  waiting: (state) => (state.phase !== 'play' ? [] : state.auction ? [state.auction.turn] : state.trade ? [state.trade.to] : [state.current]),
   bot: (state, seat, difficulty, rng) => estateBot(state, seat, difficulty, rng),
   ended: (state) => (state.phase === 'over' ? endOf(state) : undefined),
   finish(state) {
@@ -635,6 +741,17 @@ function botOffer(state: EstateState, seat: number): Omit<Trade, 'from'> | undef
 
 export function estateBot(state: EstateState, seat: number, difficulty: Difficulty, rng: Rng): EstateAction | undefined {
   if (state.phase !== 'play') return undefined
+  if (state.auction) {
+    const auction = state.auction
+    if (auction.turn !== seat) return undefined
+    const price = SQUARES[auction.square]!.price!
+    // What it is worth to this bot, and to keep from the others; never into its last reserve.
+    const keen = difficulty === 'easy' ? 0.6 : difficulty === 'medium' ? 0.85 : 1
+    const most = Math.min(valueTo(state, seat, auction.square, true) * keen, state.cash[seat]! - (difficulty === 'hard' ? 60 : 150))
+    const step = auction.bid < price / 2 ? 10 * Math.max(1, Math.round(price / 100)) : 10
+    const bid = auction.bid + step
+    return bid <= most ? { type: 'bid', amount: bid } : { type: 'pass' }
+  }
   if (state.trade?.to === seat) {
     const gain = tradeGain(state, state.trade, seat, difficulty)
     const margin = difficulty === 'hard' ? 80 : difficulty === 'medium' ? 20 : -40

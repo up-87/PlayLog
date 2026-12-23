@@ -277,6 +277,7 @@ export const life: CardGame<LifeState, LifeAction> = {
   icon: '🎡',
   gambling: false,
   players: [1, 6],
+  open: true,
   options: [
     { key: 'cash', values: [20, 10, 50] },
     { key: 'retireBonus', values: [true, false] },

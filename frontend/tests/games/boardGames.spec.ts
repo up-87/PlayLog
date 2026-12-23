@@ -5,7 +5,7 @@ import type { CardGameId, Options, Seat } from '@/games/cards/engine/types'
 import { goalOf, legalMoves, squareOf, type LudoState } from '@/games/cards/games/ludo'
 import { CLASSIC, dealBoard, walk } from '@/games/cards/games/ladders'
 import { hopTo } from '@/games/cards/games/bunny'
-import { groupOf, SQUARES, streetRent } from '@/games/cards/games/estate'
+import { canBuild, groupOf, SQUARES, streetRent, supplyLeft, type EstateState } from '@/games/cards/games/estate'
 import { ROAD as RESORT_ROAD } from '@/games/cards/games/resort'
 import { ROAD as LIFE_ROAD } from '@/games/cards/games/life'
 import { PRESETS } from '@/games/cards/games/presets'
@@ -121,6 +121,46 @@ describe('Landlord', () => {
     for (const level of ['easy', 'medium', 'hard'] as const) expect((await botGame('estate', 4, level, { rounds: 40 }))?.winners).toHaveLength(1)
     expect((await botGame('estate', 2, 'hard', {}, 60000))?.winners).toHaveLength(1)
   })
+  it('plays every preset to the end', async () => {
+    for (const preset of PRESETS.estate!) expect((await botGame('estate', 4, 'medium', { rounds: 40, ...preset.options }))?.winners, preset.key).toHaveLength(1)
+  })
+  it('auctions a square nobody buys to the highest bidder', () => {
+    const seats: Seat[] = [0, 1, 2].map(n => ({ id: `p${n}`, name: `P${n}`, bot: false }))
+    const game = CARD_GAMES.estate
+    const state = game.setup(seats, { auction: true }, { rng: cryptoRng, now: 0, botLevel: 'medium', botSpeed: 'fast' }) as EstateState
+    Object.assign(state, { current: 0, step: 'buy' })
+    state.at[0] = 1
+    expect(game.act(state, 0, { type: 'decline' }, cryptoRng, 0)).toBeUndefined()
+    expect(game.waiting(state)).toEqual([1])
+    expect(game.act(state, 1, { type: 'bid', amount: 20 }, cryptoRng, 0)).toBeUndefined()
+    expect(game.act(state, 2, { type: 'bid', amount: 20 }, cryptoRng, 0)).toBeDefined()
+    expect(game.act(state, 2, { type: 'pass' }, cryptoRng, 0)).toBeUndefined()
+    expect(game.act(state, 0, { type: 'bid', amount: 30 }, cryptoRng, 0)).toBeUndefined()
+    expect(game.act(state, 1, { type: 'pass' }, cryptoRng, 0)).toBeUndefined()
+    expect(state.auction).toBeUndefined()
+    expect(state.owner[1]).toBe(0)
+    expect(state.cash[0]).toBe(1470)
+    expect(state.step).toBe('done')
+  })
+  it('keeps to the bank\'s houses, deals squares and waits a lap', () => {
+    const seats: Seat[] = [0, 1].map(n => ({ id: `p${n}`, name: `P${n}`, bot: false }))
+    const game = CARD_GAMES.estate
+    const dealt = game.setup(seats, { dealt: 3 }, { rng: cryptoRng, now: 0, botLevel: 'medium', botSpeed: 'fast' }) as EstateState
+    expect(dealt.owner.filter(owner => owner === 0)).toHaveLength(3)
+    expect(dealt.cash[0]! + dealt.owner.reduce((sum, owner, square) => sum + (owner === 0 ? SQUARES[square]!.price! : 0), 0)).toBe(1500)
+    const state = game.setup(seats, { supply: true }, { rng: cryptoRng, now: 0, botLevel: 'medium', botSpeed: 'fast' }) as EstateState
+    for (const square of groupOf(7)) state.owner[square] = 0
+    state.cash[0] = 99999
+    // Four houses on each of the twenty other streets: far more than the bank's 32, none left.
+    state.houses = state.houses.map((_, square) => (SQUARES[square]!.kind === 'street' && !groupOf(7).includes(square) ? 4 : 0))
+    expect(supplyLeft(state)!.houses).toBeLessThanOrEqual(0)
+    expect(canBuild(state, 0, groupOf(7)[0]!)).toBe(false)
+    state.houses = state.houses.map(count => (count ? 1 : 0))
+    expect(supplyLeft(state)!.houses).toBe(32 - 20)
+    expect(canBuild(state, 0, groupOf(7)[0]!)).toBe(true)
+    const lap = game.setup(seats, { firstLap: true }, { rng: cryptoRng, now: 0, botLevel: 'medium', botSpeed: 'fast' }) as EstateState
+    expect(lap.laps).toEqual([0, 0])
+  })
 })
 
 describe('Life’s Road', () => {
@@ -132,5 +172,48 @@ describe('Life’s Road', () => {
   })
   it('plays to the end', async () => {
     for (const players of [1, 3, 6]) expect((await botGame('life', players, 'medium'))?.ranking).toHaveLength(players)
+  })
+})
+
+describe('several people on one phone', () => {
+  it('acts and shows the seat whose turn it is, and keeps the bots playing theirs', async () => {
+    const { TableHost } = await import('@/games/cards/table')
+    const { Random } = await import('@/games/random')
+    type Snap = import('@/games/cards/protocol').Snapshot
+    let shown: Snap | undefined
+    const table = new TableHost({
+      host: { id: 'host', name: 'Hana', bot: false, connected: true },
+      solo: true,
+      settings: { game: 'ladders', botSpeed: 'fast' },
+      publish: (_, snapshot) => { shown = snapshot },
+      refuse: () => undefined,
+      rng: new Random('hotseat'),
+      endPause: 0,
+    })
+    table.setLocals(['Ben', 'Cleo'])
+    table.setBots(1)
+    expect(table.start()).toBeUndefined()
+    const match = shown!.match!
+    expect(match.seats.map(seat => seat.name)).toEqual(['Hana', 'Ben', 'Cleo', 'Ace Ada'])
+    expect(match.locals).toEqual([0, 1, 2])
+    expect(match.home).toBe(0)
+    // Three turns in a row from the one device: each goes to the seat whose turn it is.
+    const current = () => (shown!.match!.view as { current: number }).current
+    const played = new Set<number>()
+    while (current() !== 3) {
+      expect(shown!.match!.you).toBe(current())
+      expect(shown!.match!.turn).toBe(true)
+      played.add(current())
+      table.act('host', { type: 'roll' })
+    }
+    // A bot's turn: nobody here has it.
+    expect(shown!.match!.turn).toBe(false)
+    if (played.size) expect(shown!.match!.you).toBe(2)
+    table.close()
+  })
+
+  it('leaves games with hidden cards to one player per phone', () => {
+    expect(CARD_GAMES.ludo.open).toBe(true)
+    expect(Object.values(CARD_GAMES).filter(game => game.open).map(game => game.id).sort()).toEqual(['bunny', 'estate', 'ladders', 'life', 'ludo', 'resort'])
   })
 })

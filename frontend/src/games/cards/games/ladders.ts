@@ -89,6 +89,7 @@ export const ladders: CardGame<LaddersState, LaddersAction> = {
   icon: '🪜',
   gambling: false,
   players: [1, 6],
+  open: true,
   options: [
     { key: 'board', values: ['classic', 'dealt'] },
     { key: 'finish', values: ['bounce', 'exact', 'over'] },

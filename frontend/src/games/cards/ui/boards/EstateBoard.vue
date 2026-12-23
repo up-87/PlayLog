@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import DieView from '../DieView.vue'
 import SeatStrip from '../SeatStrip.vue'
 import {
-  canBuild, canMortgage, canSell, FINE, GROUP_COLORS, groupOf, HOUSE_COST, redeemCost, rentOf, SQUARES, streetRent,
+  canBuild, canMortgage, canSell, FINE, GROUP_COLORS, groupOf, HOUSE_COST, redeemCost, rentOf, SQUARES, streetRent, supplyLeft,
   type EstateState, type Trade,
 } from '../../games/estate'
 import type { MatchView } from '../../protocol'
@@ -76,7 +76,7 @@ const deed = computed(() => {
   return { n, info, owner: view.value.owner[n]!, houses: view.value.houses[n]!, mortgaged: view.value.mortgaged[n]! }
 })
 const mine = (n: number) => view.value.owner[n] === you.value
-const canManage = computed(() => myTurn.value && view.value.step !== 'buy' && !view.value.trade)
+const canManage = computed(() => myTurn.value && view.value.step !== 'buy' && !view.value.trade && !view.value.auction)
 
 // ---- The trade being put together on this phone ----
 const trading = ref(false)
@@ -104,6 +104,8 @@ watch(() => draft.value.to, () => { draft.value = { ...draft.value, take: [], ta
 const square = computed(() => (myTurn.value ? view.value.at[you.value]! : -1))
 const status = computed(() => {
   if (view.value.phase !== 'play') return ''
+  if (view.value.auction && view.value.auction.turn !== you.value) return t('games.estate.bidding', { name: props.match.seats[view.value.auction.turn]?.name })
+  if (view.value.auction) return ''
   if (view.value.trade) return t('games.estate.tradeWaiting', { name: props.match.seats[view.value.trade.to]?.name })
   if (!myTurn.value) return t('games.cards.turnOf', { name: props.match.seats[view.value.current]?.name })
   if (view.value.locked[you.value]! >= 0 && view.value.step === 'roll') return t('games.estate.locked', { n: view.value.locked[you.value]! + 1 })
@@ -119,13 +121,23 @@ const rentRows = (n: number) => {
   return []
 }
 const offered = computed(() => view.value.trade)
+const auction = computed(() => view.value.auction)
+/** The raises offered in an auction: small ones for cheap squares, and what this player can afford. */
+const raises = computed(() => {
+  const open = auction.value
+  if (!open || open.turn !== you.value) return []
+  const price = SQUARES[open.square]!.price!
+  const steps = price >= 200 ? [10, 50, 100] : [10, 20, 50]
+  return steps.map((step) => open.bid + step).filter((amount) => amount <= view.value.cash[you.value]!)
+})
+const bank = computed(() => supplyLeft(view.value))
 const lastCard = computed(() => (view.value.card && view.value.card.id ? view.value.card : undefined))
 </script>
 
 <template>
   <div class="flex flex-col gap-2" data-estate>
     <div class="board-side">
-      <SeatStrip :seats="match.seats" :you="you" :current="view.phase === 'play' ? view.current : undefined" :out="view.out" :autopilot="match.autopilot">
+      <SeatStrip :seats="match.seats" :you="you" :current="view.phase !== 'play' ? undefined : view.auction ? view.auction.turn : view.current" :out="view.out" :autopilot="match.autopilot">
         <template #detail="{ seat }">
           <span class="flex items-center gap-1 font-bold tabular-nums"><span class="size-3 rounded-full border-2 border-black/60" :style="{ background: PIECE_COLORS[seat] }" />{{ cash(view.cash[seat]!) }}</span>
         </template>
@@ -198,8 +210,20 @@ const lastCard = computed(() => (view.value.card && view.value.card.id ? view.va
               {{ t(`games.estate.cards.${lastCard.deck}.${lastCard.index}`) }}
             </div>
             <p class="m-0 text-sm font-black" role="status">{{ status }}</p>
+            <!-- An auction: the square, the top bid, and for whoever's turn it is the raises. -->
+            <div v-if="auction" :key="auction.id" class="auction grid w-full max-w-56 border-2 border-[#1d140a] bg-[#fffaf0] text-xs" data-auction>
+              <span class="block px-2 py-0.5 text-[0.6rem] font-black tracking-wide text-white uppercase" :style="{ background: SQUARES[auction.square]!.group !== undefined ? GROUP_COLORS[SQUARES[auction.square]!.group!] : '#1d140a' }">🔨 {{ t('games.estate.auction') }}</span>
+              <strong class="px-2 pt-1 text-sm">{{ nameOf(auction.square) }}</strong>
+              <span class="px-2 opacity-70">{{ t('games.estate.price', { amount: cash(SQUARES[auction.square]!.price!) }) }}</span>
+              <span class="px-2 py-1 font-black" data-top-bid>{{ auction.leader >= 0 ? t('games.estate.topBid', { amount: cash(auction.bid), name: match.seats[auction.leader]?.name }) : t('games.estate.noBid') }}</span>
+              <div v-if="auction.turn === you" class="flex flex-wrap justify-center gap-1 px-1 pb-1.5">
+                <Button v-for="amount in raises" :key="amount" type="button" size="sm" class="font-black" :data-bid="amount" @click="act({ type: 'bid', amount })">{{ t('games.estate.bid', { amount: cash(amount) }) }}</Button>
+                <Button type="button" size="sm" variant="outline" data-drop-out @click="act({ type: 'pass' })">{{ t('games.estate.dropOut') }}</Button>
+              </div>
+            </div>
+            <p v-if="bank" class="m-0 text-[0.65rem] font-bold opacity-70" data-bank>🏦 {{ t('games.estate.supply', bank) }}</p>
             <p v-if="view.options.jackpot && view.pot" class="m-0 text-xs font-bold">⛲ {{ t('games.estate.pot', { amount: cash(view.pot) }) }}</p>
-            <div v-if="myTurn && !view.trade" class="flex flex-wrap justify-center gap-1.5">
+            <div v-if="myTurn && !view.trade && !auction" class="flex flex-wrap justify-center gap-1.5">
               <template v-if="view.step === 'buy'">
                 <Button type="button" class="font-black" :disabled="view.cash[you]! < SQUARES[square]!.price!" data-buy @click="act({ type: 'buy' })">🔑 {{ t('games.estate.buy', { amount: cash(SQUARES[square]!.price!) }) }}</Button>
                 <Button type="button" variant="outline" data-decline @click="act({ type: 'decline' })">{{ t('games.estate.decline') }}</Button>

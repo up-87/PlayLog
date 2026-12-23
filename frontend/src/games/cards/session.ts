@@ -165,10 +165,55 @@ function hostTable(name: string, solo: boolean, game?: string) {
 
 const STORAGE_BOTS = 'playlog.cards.bots.'
 
-/** The fewest and most bots [game] takes beside this phone's player. */
-export function botRange(game: CardGameId): [number, number] {
+/** The fewest and most bots [game] takes beside the [people] playing on this phone. */
+export function botRange(game: CardGameId, people = 1 + soloPeople(game)): [number, number] {
   const [min, max] = CARD_GAMES[game].players
-  return [Math.max(0, min - 1), max - 1]
+  return [Math.max(0, min - people), Math.max(0, max - people)]
+}
+
+const STORAGE_PEOPLE = 'playlog.cards.people.'
+const STORAGE_PEOPLE_NAMES = 'playlog.cards.peopleNames'
+
+/** How many people besides its owner play [game] on this phone, passing it on: games with nothing hidden only. */
+export function soloPeople(game: CardGameId): number {
+  if (!CARD_GAMES[game].open) return 0
+  let stored = NaN
+  try { stored = Number(localStorage.getItem(STORAGE_PEOPLE + game) ?? 0) } catch { /* Then none. */ }
+  return Math.min(CARD_GAMES[game].players[1] - 1, Math.max(0, Number.isInteger(stored) ? stored : 0))
+}
+
+/** The names of the people passing this phone on, as entered last; [fallback] names the others. */
+export function peopleNames(count: number, fallback: (index: number) => string = index => `Player ${index + 2}`): string[] {
+  let stored: unknown = []
+  try { stored = JSON.parse(localStorage.getItem(STORAGE_PEOPLE_NAMES) ?? '[]') } catch { /* Then the fallbacks. */ }
+  const names = Array.isArray(stored) ? stored : []
+  return Array.from({ length: count }, (_, index) => (typeof names[index] === 'string' && names[index].trim()) || fallback(index))
+}
+
+/** Solo: [count] people besides the owner on this phone from now on, the game dealt anew if one is on. */
+export function seatSoloPeople(count: number, fallback?: (index: number) => string) {
+  const game = table?.settings.game as CardGameId | undefined
+  if (session.role !== 'solo' || !table || !game || !CARD_GAMES[game].open) return
+  const people = Math.min(CARD_GAMES[game].players[1] - 1, Math.max(0, count))
+  remember(STORAGE_PEOPLE + game, String(people))
+  const deal = !!table.match
+  table.abandon()
+  const names = peopleNames(people, fallback)
+  remember(STORAGE_PEOPLE_NAMES, JSON.stringify([...names, ...peopleNames(8).slice(people).filter(name => !/^Player \d+$/.test(name))].slice(0, 8)))
+  table.setLocals(names)
+  table.setBots(soloBots(game))
+  if (deal) table.start()
+  session.soloPlayed = false
+}
+
+/** Names the [index]th person passing this phone on, kept for next time. */
+export function renamePerson(index: number, name: string) {
+  let names: unknown = []
+  try { names = JSON.parse(localStorage.getItem(STORAGE_PEOPLE_NAMES) ?? '[]') } catch { /* Start afresh. */ }
+  const list = Array.isArray(names) ? names : []
+  list[index] = cleanName(name)
+  remember(STORAGE_PEOPLE_NAMES, JSON.stringify(list))
+  table?.rename(`local-${index + 1}`, name)
 }
 
 /** How many bots play [game] solo: the number set last on this phone, else three where it fits. */
@@ -195,6 +240,7 @@ export function startSolo(name: string, game: CardGameId, deal = true) {
   openTable(game)
   session.role = 'solo'
   const host = hostTable(name, true, game)
+  host.setLocals(peopleNames(soloPeople(game)))
   host.setBots(soloBots(game))
   if (deal) host.start()
   session.soloPlayed = false

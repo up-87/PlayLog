@@ -210,6 +210,7 @@ export const ludo: CardGame<LudoState, LudoAction> = {
   icon: '🟥',
   gambling: false,
   players: [2, 4],
+  open: true,
   options: Object.entries(DEFAULTS).map(([key, values]) => ({ key, values })),
   irrelevant: (options) => (options.board === 'ludo' ? { options: ['jumpHome'] } : { options: ['blocks'] }),
 

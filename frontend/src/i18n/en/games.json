@@ -891,6 +891,15 @@
         "rounds": "Rounds",
         "roundsValues": {
           "0": "Until one is left"
+        },
+        "auction": "Squares nobody buys are auctioned",
+        "evenBuild": "Build evenly across a colour",
+        "supply": "Bank has only 32 houses and 12 towers",
+        "lockupRent": "Owners in the lockup collect rent",
+        "firstLap": "No buying before your first pass of Start",
+        "dealt": "Squares dealt at the start",
+        "dealtValues": {
+          "0": "None"
         }
       },
       "life": {
@@ -1474,6 +1483,15 @@
       "placeholder": "Write something …",
       "send": "Send"
     },
+    "people": {
+      "title": "Players on this phone",
+      "fewer": "One player fewer",
+      "more": "One player more",
+      "hint": "Pass the phone on; bots take the other seats.",
+      "rename": "Player's name",
+      "name": "Player {n}",
+      "turn": "{name}, your turn"
+    },
     "botCount": "Bots at the table",
     "fewerBots": "One bot fewer",
     "moreBots": "One bot more",
@@ -1521,13 +1539,21 @@
           "name": "Classic",
           "text": "Until one is left"
         },
-        "jackpot": {
-          "name": "Jackpot",
-          "text": "Fines into a pot, double wage on Start"
+        "official": {
+          "name": "By the book",
+          "text": "Auctions, 32 houses and 12 towers in the bank"
+        },
+        "house": {
+          "name": "House rules",
+          "text": "Fines into a pot, double wage on Start, one lap before buying"
         },
         "short": {
           "name": "Short",
           "text": "1000 to start, 20 rounds"
+        },
+        "speed": {
+          "name": "Quick start",
+          "text": "Two squares each dealt at the start, 20 rounds"
         }
       },
       "resort": {
@@ -6760,6 +6786,13 @@
     }
   },
   "estate": {
+      "auction": "Auction",
+      "topBid": "Top bid {amount}: {name}",
+      "noBid": "No bid yet",
+      "dropOut": "Drop out",
+      "bid": "Bid {amount}",
+      "bidding": "{name} is bidding…",
+      "supply": "Bank: {houses} houses · {towers} towers",
     "name": "Landlord",
     "description": "Buy streets, build houses and towers, trade – and collect rent until the others are broke.",
     "guide": {
@@ -6915,7 +6948,10 @@
       "mortgaged": "{who} mortgages",
       "refused": "{who} turns {target}'s offer down",
       "traded": "{who} trades with {target}",
-      "offer": "{who} offers {target} a trade"
+      "offer": "{who} offers {target} a trade",
+      "auction": "{who} passes – auction!",
+      "bid": "{who} bids {amount}",
+      "sold": "{who} wins the auction for {amount}"
     },
     "errors": {
       "tradeOpen": "A trade is waiting for an answer.",

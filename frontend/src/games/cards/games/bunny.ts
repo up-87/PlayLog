@@ -99,6 +99,7 @@ export const bunny: CardGame<BunnyState, BunnyAction> = {
   icon: '🐰',
   gambling: false,
   players: [2, 4],
+  open: true,
   options: [
     { key: 'bunnies', values: [4, 3, 2] },
     { key: 'burrows', values: [1, 2] },

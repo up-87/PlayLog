@@ -891,6 +891,15 @@
         "rounds": "Runden",
         "roundsValues": {
           "0": "Bis einer übrig ist"
+        },
+        "auction": "Was keiner kauft, wird versteigert",
+        "evenBuild": "Gleichmäßig über eine Farbe bauen",
+        "supply": "Die Bank hat nur 32 Häuser und 12 Türme",
+        "lockupRent": "Besitzer im Kittchen kassieren Miete",
+        "firstLap": "Kaufen erst nach der ersten Runde über Start",
+        "dealt": "Felder zu Beginn verteilt",
+        "dealtValues": {
+          "0": "Keine"
         }
       },
       "life": {
@@ -1474,6 +1483,15 @@
       "placeholder": "Schreib etwas …",
       "send": "Senden"
     },
+    "people": {
+      "title": "Spieler an diesem Handy",
+      "fewer": "Ein Spieler weniger",
+      "more": "Ein Spieler mehr",
+      "hint": "Das Handy wandert weiter; Bots nehmen die übrigen Plätze.",
+      "rename": "Name des Spielers",
+      "name": "Spieler {n}",
+      "turn": "{name}, du bist dran"
+    },
     "botCount": "Bots am Tisch",
     "fewerBots": "Ein Bot weniger",
     "moreBots": "Ein Bot mehr",
@@ -1521,13 +1539,21 @@
           "name": "Klassisch",
           "text": "Bis einer übrig ist"
         },
-        "jackpot": {
-          "name": "Jackpot",
-          "text": "Strafen in den Topf, doppelter Lohn auf Start"
+        "official": {
+          "name": "Nach Regelheft",
+          "text": "Versteigerungen, 32 Häuser und 12 Türme in der Bank"
+        },
+        "house": {
+          "name": "Hausregeln",
+          "text": "Strafen in den Topf, doppelter Lohn auf Start, erst eine Runde, dann kaufen"
         },
         "short": {
           "name": "Kurz",
           "text": "1000 zum Start, 20 Runden"
+        },
+        "speed": {
+          "name": "Schnellstart",
+          "text": "Je zwei Felder zu Beginn verteilt, 20 Runden"
         }
       },
       "resort": {
@@ -6760,6 +6786,13 @@
     }
   },
   "estate": {
+      "auction": "Versteigerung",
+      "topBid": "Höchstgebot {amount}: {name}",
+      "noBid": "Noch kein Gebot",
+      "dropOut": "Aussteigen",
+      "bid": "{amount} bieten",
+      "bidding": "{name} bietet …",
+      "supply": "Bank: {houses} Häuser · {towers} Türme",
     "name": "Immobilienhai",
     "description": "Kauf Straßen, bau Häuser und Türme, handle – und kassier Miete, bis die anderen pleite sind.",
     "guide": {
@@ -6915,7 +6948,10 @@
       "mortgaged": "{who} nimmt eine Hypothek auf",
       "refused": "{who} lehnt das Angebot von {target} ab",
       "traded": "{who} handelt mit {target}",
-      "offer": "{who} bietet {target} einen Handel an"
+      "offer": "{who} bietet {target} einen Handel an",
+      "auction": "{who} kauft nicht – Versteigerung!",
+      "bid": "{who} bietet {amount}",
+      "sold": "{who} ersteigert es für {amount}"
     },
     "errors": {
       "tradeOpen": "Ein Handel wartet noch auf Antwort.",

@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BOT_SPEEDS } from '../engine/ai-bots'
 import type { Snapshot } from '../protocol'
-import { botRange, host } from '../session'
+import { botRange, host, renamePerson, seatSoloPeople } from '../session'
 import RulesPanel from './RulesPanel.vue'
 import { CARD_GAMES } from '../games'
 import { checkedOptions, irrelevantOf } from '../engine/types'
@@ -18,7 +18,13 @@ import { seatNotes, showSeatNotes } from './tableLog'
 const props = defineProps<{ snapshot: Snapshot }>()
 const emit = defineEmits<{ count: [count: number]; deal: []; close: [] }>()
 const { t } = useI18n()
-const range = computed(() => (props.snapshot.settings.game ? botRange(props.snapshot.settings.game) : [0, 0]))
+const people = computed(() => props.snapshot.members.filter(member => member.local))
+const range = computed(() => (props.snapshot.settings.game ? botRange(props.snapshot.settings.game, 1 + people.value.length) : [0, 0]))
+/** A game with nothing hidden: several people may play it on this phone, passing it on. */
+const open = computed(() => !!props.snapshot.settings.game && !!CARD_GAMES[props.snapshot.settings.game].open)
+const mostPeople = computed(() => (props.snapshot.settings.game ? CARD_GAMES[props.snapshot.settings.game].players[1] - 1 : 0))
+const personName = (index: number) => t('games.cards.people.name', { n: index + 2 })
+const setPeople = (count: number) => seatSoloPeople(count, personName)
 const bots = computed(() => props.snapshot.members.filter(member => member.bot))
 /** A game whose bots play inside it without names (Bingo's hall): their number is among its rules. */
 const crowd = computed(() => !!props.snapshot.settings.game && !!CARD_GAMES[props.snapshot.settings.game].crowd)
@@ -41,6 +47,21 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
     <div class="flex items-center gap-2">
       <strong class="mr-auto text-base">{{ noBots ? '⚙' : `🤖 ${t('games.cards.botsTitle')}` }}</strong>
       <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" v-tooltip="t('games.close')" :aria-label="t('games.close')" data-bot-settings-close @click="emit('close')">✓</button>
+    </div>
+
+    <div v-if="open" class="grid gap-1" data-option="people">
+      <span class="text-sm font-bold">{{ t('games.cards.people.title') }}</span>
+      <div class="flex items-center gap-2">
+        <div class="flex h-9 items-center border-2 border-foreground/70" role="group" :aria-label="t('games.cards.people.title')">
+          <button type="button" class="h-full px-3 font-black disabled:opacity-30" :disabled="!people.length" :aria-label="t('games.cards.people.fewer')" data-people-down @click="setPeople(people.length - 1)">−</button>
+          <span class="min-w-6 text-center font-black tabular-nums" data-people>{{ people.length + 1 }}</span>
+          <button type="button" class="h-full px-3 font-black disabled:opacity-30" :disabled="people.length >= mostPeople" :aria-label="t('games.cards.people.more')" data-people-up @click="setPeople(people.length + 1)">+</button>
+        </div>
+        <span class="text-xs text-muted-foreground">{{ t('games.cards.people.hint') }}</span>
+      </div>
+      <div v-if="people.length" class="grid grid-cols-2 gap-1 sm:grid-cols-3">
+        <input v-for="(person, index) in people" :key="person.id" :value="person.name" maxlength="24" class="h-8 min-w-0 border border-input bg-background px-2 text-sm font-bold" :aria-label="t('games.cards.people.rename')" :data-person-name="person.id" @change="renamePerson(index, ($event.target as HTMLInputElement).value)" />
+      </div>
     </div>
 
     <div v-if="range[0] < range[1] && !crowd" class="grid gap-1" data-option="botCount">

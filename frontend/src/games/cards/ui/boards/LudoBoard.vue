@@ -58,7 +58,9 @@ function cellOf(color: number, piece: number, place: number): Point {
 const center = (point: Point) => ({ x: (point[0] + 0.5) * CELL, y: (point[1] + 0.5) * CELL })
 
 /** The board turned so the player's colour sits at the bottom left (colour 3's corner). */
-const myColor = computed(() => (you.value >= 0 ? view.value.colors[you.value] : undefined))
+// Shared by several people, the board stays turned toward its owner.
+const home = computed(() => props.match.home ?? you.value)
+const myColor = computed(() => (home.value >= 0 ? view.value.colors[home.value] : undefined))
 const rotation = computed(() => (myColor.value === undefined ? 0 : ((3 - myColor.value) * 90) % 360))
 
 const squares = computed(() => Array.from({ length: geometry.value.squares }, (_, square) => {

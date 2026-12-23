@@ -54,6 +54,8 @@ export class TableHost {
   private readonly rng: Rng
   /** Players the host let a bot play for while their phone is away. */
   private readonly stand = new Set<string>()
+  /** The seat on the host's device that moved last, while several people play on it. */
+  private lastLocal = -1
 
   constructor(parts: {
     host: Member
@@ -145,9 +147,29 @@ export class TableHost {
     this.changed()
   }
 
+  /**
+   * The people besides the host who play on the host's own device, passing it on (games with
+   * nothing hidden): exactly [names], kept in their order; only between games.
+   */
+  setLocals(names: string[]) {
+    if (this.match) return
+    const before = this.members.filter(member => member.local)
+    this.members = this.members.filter(member => !member.local)
+    // After the host, before the bots: people sit first.
+    const at = this.members.findIndex(member => member.id === this.host) + 1
+    const locals = names.map((name, index) => {
+      const id = `local-${index + 1}`
+      const clean = cleanName(name)
+      if (before.some(member => member.id === id)) this.scores.rename(id, clean)
+      return { id, name: clean, bot: false, connected: true, local: true }
+    })
+    this.members.splice(at, 0, ...locals)
+    this.changed()
+  }
+
   rename(id: string, name: string) {
     const member = this.members.find(each => each.id === id)
-    if (!member || (!member.bot && id !== this.host)) return
+    if (!member || (!member.bot && !member.local && id !== this.host)) return
     member.name = cleanName(name)
     this.scores.rename(id, member.name)
     // A game on shows the new name at once.
@@ -217,6 +239,7 @@ export class TableHost {
     const now = Date.now()
     const state = game.setup(seats, options, { rng: this.rng, tokens, now, botLevel: this.settings.botLevel, botSpeed: this.settings.botSpeed })
     this.stand.clear()
+    this.lastLocal = seats.findIndex(seat => seat.id === this.host)
     this.match = { id: newId(), game, seats, state, startedAt: now, paused: [] }
     this.bots = new AIBotRunner({
       game,
@@ -277,7 +300,7 @@ export class TableHost {
 
   /** An action from [member]'s phone. */
   act(member: string, action: unknown) {
-    const seat = this.match?.seats.findIndex(each => each.id === member) ?? -1
+    const seat = this.actor(member)
     if (!this.match || seat < 0) return this.refuse(member, 'cards.errors.notPlaying')
     if (this.match.paused.length) return this.refuse(member, 'cards.errors.paused')
     if (this.ending) return
@@ -297,7 +320,31 @@ export class TableHost {
       if (member) this.refuse(member, error)
       return
     }
+    if (member) this.lastLocal = seat
     this.changed()
+  }
+
+  /** The seats played on the host's device: the host's own and those of the people passing it on; none without such people. */
+  private localSeats(): number[] {
+    const match = this.match
+    if (!match?.game.open || !this.members.some(member => member.local)) return []
+    const here = new Set([this.host, ...this.members.filter(member => member.local).map(member => member.id)])
+    return match.seats.map((_, seat) => seat).filter(seat => here.has(match.seats[seat]!.id))
+  }
+
+  /**
+   * Whose seat [member]'s device plays: its own, but on the host's device, shared, the seat of the
+   * one whose turn it is there, else the one that moved last.
+   */
+  private actor(member: string): number {
+    const match = this.match
+    if (!match) return -1
+    const own = match.seats.findIndex(seat => seat.id === member)
+    const locals = member === this.host ? this.localSeats() : []
+    if (!locals.length) return own
+    const turn = match.game.waiting(match.state).find(seat => locals.includes(seat))
+    if (turn !== undefined) return turn
+    return locals.includes(this.lastLocal) ? this.lastLocal : own
   }
 
   private botLevel(seat: number): Difficulty | undefined {
@@ -367,7 +414,7 @@ export class TableHost {
 
   broadcast() {
     for (const member of this.members) {
-      if (!member.bot && (member.connected || member.id === this.host)) this.publish(member.id, this.snapshot(member.id))
+      if (!member.bot && !member.local && (member.connected || member.id === this.host)) this.publish(member.id, this.snapshot(member.id))
     }
   }
 
@@ -375,7 +422,8 @@ export class TableHost {
     const match = this.match
     let view: Snapshot['match'] = null
     if (match) {
-      const you = match.seats.findIndex(seat => seat.id === member)
+      const you = this.actor(member)
+      const locals = member === this.host ? this.localSeats() : []
       const due = match.game.deadline?.(match.state)
       view = {
         game: match.game.id,
@@ -387,6 +435,9 @@ export class TableHost {
         deadline: due ? { seat: due.seat, at: due.deadline } : null,
         autopilot: match.seats.map((_, seat) => seat).filter(seat => !match.seats[seat]!.bot && this.botLevel(seat) !== undefined),
         paused: match.paused.map(id => ({ id, name: this.members.find(each => each.id === id)?.name ?? '' })),
+        ...(locals.length
+          ? { locals, home: match.seats.findIndex(seat => seat.id === member), turn: match.game.waiting(match.state).includes(you) }
+          : {}),
       }
     }
     return {

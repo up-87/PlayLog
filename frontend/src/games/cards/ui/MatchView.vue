@@ -156,7 +156,9 @@ watch(() => match.value.events, (events: TableEvent[]) => {
 
 <template>
   <div ref="root" class="flex flex-col gap-2 short:gap-1" :data-match="match.game">
-    <div v-if="secondsLeft !== undefined || match.autopilot.length || !snapshot.solo" class="flex flex-wrap items-center gap-2">
+    <div v-if="secondsLeft !== undefined || match.autopilot.length || !snapshot.solo || match.locals" class="flex flex-wrap items-center gap-2">
+      <!-- Several people on this phone: whose hands it goes to now. -->
+      <span v-if="match.locals" :key="match.turn ? match.you : -1" :class="{ invisible: !match.turn }" class="handover border-2 border-foreground bg-primary px-2 py-0.5 text-sm font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]" data-handover>👉 {{ t('games.cards.people.turn', { name: match.seats[match.you]?.name }) }}</span>
       <span v-if="secondsLeft !== undefined" class="border-2 px-2 py-0.5 font-mono text-sm font-black" :class="secondsLeft <= 5 ? 'border-destructive text-destructive' : 'border-foreground/50'" data-turn-clock>
         ⏱ {{ clockName }} {{ secondsLeft }}s
       </span>
@@ -219,6 +221,9 @@ watch(() => match.value.events, (events: TableEvent[]) => {
 </template>
 
 <style scoped>
+.handover { animation: handover 0.5s ease-out; }
+@keyframes handover { from { transform: scale(1.4); } }
+@media (prefers-reduced-motion: reduce) { .handover { animation: none; } }
 .toast-enter-active, .toast-leave-active { transition: opacity 0.25s, transform 0.25s; }
 .toast-enter-from { opacity: 0; transform: translateY(-0.5rem); }
 .toast-leave-to { opacity: 0; }

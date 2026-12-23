@@ -38,7 +38,7 @@ const backLabel = computed(() => (solo.value ? t('games.title.back') : t('games.
 
 // ---- Solo: how many bots, and dealing anew ----
 const soloGame = computed(() => (solo.value ? snapshot.value?.settings.game ?? null : null))
-const range = computed(() => (soloGame.value ? botRange(soloGame.value) : [0, 0]))
+const range = computed(() => (soloGame.value ? botRange(soloGame.value, snapshot.value?.members.filter(member => !member.bot).length ?? 1) : [0, 0]))
 /** A change that would drop a game the player has already played in waits for a yes. */
 const pending = ref<number | null>(null)
 const botsOpen = ref(false)

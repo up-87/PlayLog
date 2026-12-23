@@ -192,6 +192,7 @@ export const resort: CardGame<ResortState, ResortAction> = {
   icon: '🏨',
   gambling: false,
   players: [2, 4],
+  open: true,
   options: [
     { key: 'start', values: [12000, 8000, 16000] },
     { key: 'salary', values: [2000, 1000, 0] },

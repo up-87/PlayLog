@@ -4,7 +4,14 @@ import type { TokenSettings } from './engine/token-manager'
 import type { CardGameId, Difficulty, GameEnd, Options, Seat, TableEvent } from './engine/types'
 
 /** Someone at the table: a phone (by its lasting player id) or one of the host's bots. */
-export type Member = { id: string; name: string; bot: boolean; connected: boolean }
+export type Member = {
+  id: string
+  name: string
+  bot: boolean
+  connected: boolean
+  /** Played on the host's own device, passed from hand to hand (games with nothing hidden). */
+  local?: boolean
+}
 
 /** What the host chooses in the lobby, which every phone sees. */
 export type LobbySettings = {
@@ -31,6 +38,12 @@ export type MatchView = {
   autopilot: number[]
   /** Players whose phone lost its connection: the game waits until the host lets a bot play or they are back. */
   paused: { id: string; name: string }[]
+  /** Seats played on this device by several people in turn; [you] is the one whose turn it is. */
+  locals?: number[]
+  /** The seat of this device's owner, which a board may turn toward while the others play on it too. */
+  home?: number
+  /** Whether [you] has the turn now. */
+  turn?: boolean
 }
 
 /** How the last game ended, for the summary in the lobby. */

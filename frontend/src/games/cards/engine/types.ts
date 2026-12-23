@@ -60,6 +60,8 @@ export interface CardGame<S extends BaseState = BaseState, A = unknown> {
    * says: solo then seats no bots of the table, and the top bar counts the crowd.
    */
   crowd?: boolean
+  /** Nothing is hidden from anyone: several people may take turns on one device. */
+  open?: boolean
   options: readonly OptionSpec[]
   /**
    * What means nothing under [options], so the panels leave it out: options by key, the tokens'

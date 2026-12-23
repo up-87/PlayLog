@@ -26,6 +26,7 @@ const EVENT_SOUNDS: Record<string, SoundName> = {
   'resort.events.stay': 'coin', 'resort.events.built': 'place', 'resort.events.refused': 'wrong', 'resort.events.broke': 'fall', 'resort.events.bought': 'key',
   'estate.events.rent': 'coin', 'estate.events.bought': 'key', 'estate.events.built': 'place', 'estate.events.lockup': 'alarm', 'estate.events.broke': 'fall',
   'estate.events.card': 'flip', 'estate.events.jackpot': 'item', 'estate.events.traded': 'match',
+  'estate.events.auction': 'alarm', 'estate.events.bid': 'click', 'estate.events.sold': 'key',
   'life.events.payday': 'coin', 'life.events.baby': 'heart', 'life.events.wedding': 'heart', 'life.events.retired': 'item', 'life.events.sued': 'hit',
 }
 /** The sounds that win over the others when several things are noted at once. */
