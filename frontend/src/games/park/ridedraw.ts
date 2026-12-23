@@ -1,4 +1,4 @@
-import { type Building, RIDES, type RideKind, STALLS, type StallKind } from './park'
+import { type Building, RIDES, type RideKind, STALLS, type StallKind, TOWER_SECTIONS } from './park'
 import { box, cyl, disc, face, flag, HH, HW, P, pen, pole, rider, seg, shadow, sign, top } from './paint'
 import { css, dot, ellipse, line, rect, rgb, shade } from './pixels'
 
@@ -512,12 +512,13 @@ export function drawRide(b: Building, riders: Rider[]) {
       const t = b.cycle >= 0 ? b.cycle / RIDES.sky.cycle : 0
       const ease = (u: number) => u * u * (3 - 2 * u)
       const h = t < 0.42 ? ease(t / 0.42) : t < 0.58 ? 1 : 1 - ease((t - 0.58) / 0.42)
-      const z = 0.4 + h * 20
+      const top = 26.4 + (b.sections ?? 0) * (TOWER_SECTIONS.sky?.metres ?? 4)
+      const z = 0.4 + h * (top - 6.4)
       shadow(cx, cy, 0.9)
       box(b.x + 0.15, b.y + 0.15, b.x + b.w - 0.15, b.y + b.d - 0.15, 0, 0.4, rgb(0xb8bcc4))
-      for (let k = 0; k < 13; k++) cyl(cx, cy, 0.2, 0.4 + k * 2, 0.4 + (k + 1) * 2, k % 2 ? second : main, false)
-      disc(cx, cy, 0.24, 26.4, rgb(0xd8dce4))
-      const [bx, by] = P(cx, cy, 26.4)
+      for (let k = 0; 0.4 + k * 2 < top; k++) cyl(cx, cy, 0.2, 0.4 + k * 2, Math.min(top, 0.4 + (k + 1) * 2), k % 2 ? second : main, false)
+      disc(cx, cy, 0.24, top, rgb(0xd8dce4))
+      const [bx, by] = P(cx, cy, top)
       rect(px, bx - 1, by - 3, 2, 3, Math.floor(pen.time * 2) % 2 ? rgb(0xff4a4a) : rgb(0x7a2020))
       const rot = turnOf(b, '', 0.35)
       cyl(cx, cy, 0.64, z, z + 1.7, rgb(0xe8eaee))
@@ -627,18 +628,33 @@ export function drawRide(b: Building, riders: Rider[]) {
       break
     }
     case 'tower': {
+      // The column's top and how high the car is hauled, both raised by the sections built on.
+      const top = 23 + (b.sections ?? 0) * (TOWER_SECTIONS.tower?.metres ?? 4)
+      const peak = top - 3
       const t = b.cycle >= 0 ? b.cycle / RIDES.tower.cycle : 0
-      const h = b.cycle >= 0 ? (t < 0.62 ? 1 + (t / 0.62) * 19 : t < 0.7 ? 20 : 20 - Math.min(1, (t - 0.7) / 0.08) ** 2 * 19) : 1
+      const h = b.cycle >= 0 ? (t < 0.62 ? 1 + (t / 0.62) * (peak - 1) : t < 0.7 ? peak : peak - Math.min(1, (t - 0.7) / 0.08) ** 2 * (peak - 1)) : 1
+      const column = (z0: number, z1: number) => {
+        if (z1 <= z0) return
+        box(cx - 0.2, cy - 0.2, cx + 0.2, cy + 0.2, z0, z1, main)
+        // A joint between every two sections, and lights chasing up the column.
+        for (let z = 4; z < top - 1; z += 4) if (z > z0 && z < z1) {
+          const [sx, sy] = P(cx, cy, z)
+          rect(px, sx - 3, sy, 7, 1, shade(main, 0.62))
+        }
+        for (let k = 0; k * 1.6 + 1 < top - 1; k++) {
+          const z = 1 + k * 1.6
+          if (z < z0 || z > z1) continue
+          const [sx, sy] = P(cx + 0.2, cy + 0.2, z)
+          dot(px, sx - 1, sy, (k + Math.floor(pen.time * 8)) % 4 === 0 ? rgb(0xfff2a0) : shade(main, 0.75))
+        }
+      }
       shadow(cx, cy, 1.0)
       cyl(cx, cy, 0.85, 0, 0.4, rgb(0xa0a4ac))
-      box(cx - 0.2, cy - 0.2, cx + 0.2, cy + 0.2, 0.4, 23, main)
-      // Lights chasing up the column.
-      for (let k = 0; k < 14; k++) {
-        const [sx, sy] = P(cx + 0.2, cy + 0.2, 1 + k * 1.6)
-        dot(px, sx - 1, sy, (k + Math.floor(pen.time * 8)) % 4 === 0 ? rgb(0xfff2a0) : shade(main, 0.75))
-      }
+      // The column up to the car, the car round it, and the column coming out of its middle above.
+      column(0.4, h)
       cyl(cx, cy, 0.72, h, h + 1.1, second)
-      disc(cx, cy, 0.4, h + 1.1, shade(second, 0.6))
+      ellipse(px, ...P(cx, cy, h + 1.1), 0.36 * HW * 1.414, 0.36 * HH * 1.414, shade(second, 0.5))
+      column(h + 1.1, top)
       for (let k = 0; k < Math.min(riders.length, 8); k++) {
         const ang = (k * TAU) / 8
         if (Math.sin(ang + Math.PI / 4) < 0) continue
@@ -648,8 +664,8 @@ export function drawRide(b: Building, riders: Rider[]) {
         dot(px, sx - 1, sy + 4, pantsColor(riders[k]!.id))
         dot(px, sx, sy + 4, pantsColor(riders[k]!.id))
       }
-      disc(cx, cy, 0.3, 23.2, rgb(0xff4a4a))
-      flag(cx, cy, 23.2, second)
+      disc(cx, cy, 0.3, top + 0.2, rgb(0xff4a4a))
+      flag(cx, cy, top + 0.2, second)
       break
     }
   }

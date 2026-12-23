@@ -98,6 +98,8 @@ export type Building = {
   riders: number
   takings: number
   coaster?: Coaster
+  /** For a tower ride: the sections built on top of its standard height. */
+  sections?: number
   /** Its own ratings, from its kind or from a coaster's test run. */
   excitement: number
   intensity: number
@@ -320,6 +322,31 @@ export function placePath(park: Park, x: number, y: number): Refusal | undefined
   return undefined
 }
 
+/**
+ * Tower rides grow by sections on top: each is so many more metres, costs its price, and makes the
+ * ride more thrilling (the drop tower also more intense); taking one down gives half of it back.
+ */
+export const TOWER_SECTIONS: Partial<Record<RideKind, { metres: number; cost: number; most: number; excitement: number; intensity: number }>> = {
+  tower: { metres: 4, cost: 700, most: 6, excitement: 0.4, intensity: 0.3 },
+  sky: { metres: 4, cost: 450, most: 6, excitement: 0.3, intensity: 0.05 },
+}
+/** Whether a tower ride may have [n] sections on top, and the money it has. */
+export function setSections(park: Park, b: Building, n: number): boolean {
+  const spec = TOWER_SECTIONS[b.kind as RideKind]
+  const now = b.sections ?? 0
+  if (!spec || n < 0 || n > spec.most || n === now) return false
+  if (n > now) {
+    const cost = (n - now) * spec.cost
+    if (park.cash < cost) return false
+    spend(park, 'building', cost)
+  } else park.cash += Math.round(((now - n) * spec.cost) / 2)
+  b.sections = n
+  const base = RIDES[b.kind as RideKind]
+  b.excitement = base.excitement + n * spec.excitement
+  b.intensity = base.intensity + n * spec.intensity
+  return true
+}
+
 export function placeRide(park: Park, kind: RideKind, x: number, y: number, turn: number): Building | Refusal {
   const spec = RIDES[kind]
   const [w, d] = turn % 2 ? [spec.d, spec.w] : [spec.w, spec.d]
@@ -401,7 +428,7 @@ export function bulldoze(park: Park, x: number, y: number): boolean {
 }
 
 /** What [b] cost to build. */
-export const costOf = (b: Building) => (b.coaster ? coasterCost(b.coaster) : b.kind in RIDES ? RIDES[b.kind as RideKind].cost : STALLS[b.kind as StallKind].cost)
+export const costOf = (b: Building) => (b.coaster ? coasterCost(b.coaster) : b.kind in RIDES ? RIDES[b.kind as RideKind].cost + (b.sections ?? 0) * (TOWER_SECTIONS[b.kind as RideKind]?.cost ?? 0) : STALLS[b.kind as StallKind].cost)
 
 export function removeBuilding(park: Park, b: Building) {
   park.cash += Math.round(costOf(b) / 2)

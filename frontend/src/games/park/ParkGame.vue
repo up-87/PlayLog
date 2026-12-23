@@ -12,7 +12,7 @@ import PieceIcon from './PieceIcon.vue'
 import { clampView, drawPark, fitView, type Preview, project, thumbnail, tileAt, type View, zoomStep } from './draw'
 import { settle, STEP, stepPark } from './guests'
 import {
-  addTrack, borrow, coasterChanged, onMap, placeLayout, SIZE, tryLayout, type Building, bulldoze, coasterGround, dayOf, fire, freeArea, GOALS, goalParts, hire, inPark, isRide, MAX_LOAN, monthOf, type Park, PATH_COST, PLAIN_LOOK, type Theme, THEMES,
+  addTrack, borrow, coasterChanged, setSections, TOWER_SECTIONS, onMap, placeLayout, SIZE, tryLayout, type Building, bulldoze, coasterGround, dayOf, fire, freeArea, GOALS, goalParts, hire, inPark, isRide, MAX_LOAN, monthOf, type Park, PATH_COST, PLAIN_LOOK, type Theme, THEMES,
   placePath, placeRide, placeScenery, placeStall, type Refusal, removeBuilding, removeTrack, repay, RIDES, type RideKind, SCENERY, type SceneryKind, SEASON, STAFF,
   type StaffKind, startCoaster, STALLS, type StallKind, valueOf, yearOf,
 } from './park'
@@ -493,6 +493,13 @@ const canLay = computed(() => {
   const ground = coasterGround(park, b)
   return Object.fromEntries(piecesOf(b.coaster!.type).map(kind => [kind, canAdd(b.coaster!, kind, ground)]))
 })
+/** How tall a tower ride stands, in metres (two to a unit of height). */
+const towerHeight = (b: Building) => Math.round(((b.kind === 'sky' ? 26.4 : 23) + (b.sections ?? 0) * (TOWER_SECTIONS[b.kind as RideKind]?.metres ?? 0)) * 2)
+function section(b: Building, change: number) {
+  if (setSections(park, b, (b.sections ?? 0) + change)) sfx(change > 0 ? 'place' : 'pop')
+  else refuse('cash')
+  copyHud()
+}
 function setPrice(b: Building, change: number) {
   b.price = Math.max(0, Math.min(20, b.price + change))
   copyHud()
@@ -649,6 +656,12 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
               {{ t('games.park.test', { speed: Math.round(chosen.coaster.test.maxSpeed * 3.6), drop: Math.round(chosen.coaster.test.highestDrop), g: chosen.coaster.test.maxVertical.toFixed(1) }) }}
             </p>
             <p v-if="chosen.coaster && chosen.coaster.closed && !chosen.coaster.test?.ok" class="m-0 font-bold text-destructive">{{ t('games.park.stalled') }}</p>
+          </div>
+          <div v-if="TOWER_SECTIONS[chosen.kind as RideKind]" class="mt-1 flex items-center gap-1" data-sections>
+            <span>{{ t('games.park.height') }}</span>
+            <button type="button" class="border-2 border-foreground/50 px-1.5 disabled:opacity-30" :disabled="!chosen.sections" v-tooltip="t('games.park.sectionDown')" :aria-label="t('games.park.sectionDown')" data-section="down" @click="section(chosen, -1)">−</button>
+            <span class="font-mono font-bold" data-height>{{ towerHeight(chosen) }} m</span>
+            <button type="button" class="border-2 border-foreground/50 px-1.5 disabled:opacity-30" :disabled="(chosen.sections ?? 0) >= TOWER_SECTIONS[chosen.kind as RideKind]!.most" v-tooltip="t('games.park.sectionUp', { cost: money(TOWER_SECTIONS[chosen.kind as RideKind]!.cost) })" :aria-label="t('games.park.sectionUp', { cost: money(TOWER_SECTIONS[chosen.kind as RideKind]!.cost) })" data-section="up" @click="section(chosen, 1)">+</button>
           </div>
           <div v-if="chosen.kind !== 'toilets'" class="mt-1 flex items-center gap-1">
             <span>{{ t('games.park.price') }}</span>

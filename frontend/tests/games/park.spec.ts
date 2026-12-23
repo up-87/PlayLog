@@ -312,6 +312,28 @@ describe('Thrill Acres', () => {
     // Painting each scenario's ground takes a while on a slow machine.
   }, 30000)
 
+  it('builds tower rides taller section by section, which thrills more and costs more', () => {
+    const park = p.newPark('K7F3Q2', 'medium')
+    park.cash = 1e6
+    for (let y = 10; y < 14; y++) for (let x = 10; x < 14; x++) {
+      const k = p.tileIndex(x, y)
+      park.tiles[k] = 'grass'
+      park.taken[k] = 0
+    }
+    const tower = p.placeRide(park, 'tower', 11, 11, 0) as p.Building
+    const before = tower.excitement
+    const cash = park.cash
+    expect(p.setSections(park, tower, 2)).toBe(true)
+    expect(park.cash).toBe(cash - 2 * p.TOWER_SECTIONS.tower!.cost)
+    expect(tower.excitement).toBeGreaterThan(before)
+    expect(p.setSections(park, tower, 99)).toBe(false)
+    expect(p.setSections(park, tower, 1)).toBe(true)
+    expect(park.cash).toBe(cash - 2 * p.TOWER_SECTIONS.tower!.cost + p.TOWER_SECTIONS.tower!.cost / 2)
+    // A carousel has no sections.
+    const carousel = p.placeRide(park, 'carousel', 10, 13, 0)
+    if (typeof carousel === 'object') expect(p.setSections(park, carousel, 1)).toBe(false)
+  })
+
   it('themes a ride with three pieces of one theme round it, which guests find more exciting', () => {
     const park = p.newPark('K7F3Q2', 'easy')
     park.cash = 1e6
