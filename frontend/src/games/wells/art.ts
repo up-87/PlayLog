@@ -118,217 +118,327 @@ export const PEOPLE: Partial<Record<LookId, Person>> = {
 }
 
 /**
- * A person facing [dir] in walk [frame] (0–3): 16 × 24 pixels, feet at the bottom. Right and left
- * are one drawing, mirrored.
+ * A dark line round everything drawn, coloured by what it borders: a deep shade of the hair
+ * round hair, of the cloth round cloth, darkest at the bottom and right, away from the light.
+ * A plain black line reads as a cut-out; this reads as a rounded thing.
+ */
+function softOutline(g: Grid) {
+  const h = g.length
+  const w = g[0]!.length
+  const out = g.map(row => [...row])
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (g[y]![x]) continue
+    const from = g[y - 1]?.[x] ?? g[y]![x - 1] ?? g[y]![x + 1] ?? g[y + 1]?.[x]
+    if (!from) continue
+    const lit = !!(g[y + 1]?.[x] || g[y]![x + 1])
+    out[y]![x] = mix(shade(from, lit ? -0.62 : -0.74), OUTLINE, lit ? 0.45 : 0.6)
+  }
+  return out
+}
+
+function mix(a: string, b: string, k: number) {
+  const pa = parseInt(a.slice(1, 7), 16)
+  const pb = parseInt(b.slice(1, 7), 16)
+  const ch = (n: number, s: number) => (n >> s) & 255
+  const v = (s: number) => Math.round(ch(pa, s) * (1 - k) + ch(pb, s) * k)
+  return `#${[v(16), v(8), v(0)].map(n => n.toString(16).padStart(2, '0')).join('')}`
+}
+
+/** A row of pixels from [x0] to [x1], both included. */
+function span(g: Grid, y: number, x0: number, x1: number, color: string) {
+  for (let x = x0; x <= x1; x++) set(g, x, y, color)
+}
+
+/**
+ * A person facing [dir] in walk [frame] (0–3): 16 × 24 pixels, feet at the bottom, in the round
+ * proportions of the old handheld adventures: a big head with hair in clumps and a shine on it,
+ * a short tapering body, arms and legs that swing. Right and left are one drawing, mirrored.
  */
 function personGrid(p: Person, dir: Dir, frame: number): Grid {
   const g = makeGrid(16, 24)
   const side = dir === 'left' || dir === 'right'
+  const back = dir === 'up'
   const bob = frame === 1 || frame === 3 ? -1 : 0
-  const skinD = shade(p.skin, -0.18)
-  const topL = shade(p.top, 0.18)
-  const topD = shade(p.top, -0.25)
-  const hairL = shade(p.hair, 0.22)
-  const hairD = shade(p.hair, -0.28)
-  const legsD = shade(p.legs, -0.25)
+  const skinD = shade(p.skin, -0.2)
+  const skinL = shade(p.skin, 0.14)
+  const topL = shade(p.top, 0.2)
+  const topD = shade(p.top, -0.26)
+  const topDD = shade(p.top, -0.42)
+  const hairL = shade(p.hair, 0.3)
+  const hairD = shade(p.hair, -0.3)
+  const legsD = shade(p.legs, -0.26)
+  const bootsD = shade(p.boots, -0.3)
+  const wide = p.broad ? 1 : 0
+  const hy = 2 + bob
+  const by = hy + 10
 
-  // Legs and boots.
-  const legTop = 18
+  // ── Legs and boots ──
   if (!side) {
-    const lift = frame === 1 ? 1 : 0
+    const liftL = frame === 1 ? 1 : 0
     const liftR = frame === 3 ? 1 : 0
     if (!p.robe) {
-      rect(g, 5, legTop, 3, 4 - lift, p.legs)
-      rect(g, 8, legTop, 3, 4 - liftR, legsD)
+      rect(g, 5, 18, 3, 3 - liftL, p.legs)
+      rect(g, 8, 18, 3, 3 - liftR, legsD)
+      set(g, 5, 18, shade(p.legs, 0.12))
     }
-    rect(g, 5, 22 - lift, 3, 2, p.boots)
-    rect(g, 8, 22 - liftR, 3, 2, shade(p.boots, -0.2))
+    rect(g, 4, 21 - liftL, 4, 2, p.boots)
+    rect(g, 8, 21 - liftR, 4, 2, bootsD)
+    span(g, 23 - liftL, 4, 7, bootsD)
+    span(g, 23 - liftR, 8, 11, shade(p.boots, -0.45))
+    set(g, 5, 21 - liftL, shade(p.boots, 0.25))
   } else {
     const stride = frame === 1 ? 2 : frame === 3 ? -2 : 0
     if (!p.robe) {
-      rect(g, 6 - stride / 2, legTop, 3, 4, legsD)
-      rect(g, 7 + stride / 2, legTop, 3, 4, p.legs)
+      rect(g, 6 - stride / 2, 18, 3, 3, legsD)
+      rect(g, 7 + stride / 2, 18, 3, 3, p.legs)
     }
-    rect(g, 6 - stride / 2, 22, 3, 2, shade(p.boots, -0.2))
-    rect(g, 7 + stride / 2, 22, 4, 2, p.boots)
+    rect(g, 6 - stride / 2, 21, 3, 2, bootsD)
+    rect(g, 7 + stride / 2, 21, 4, 2, p.boots)
+    span(g, 23, 6 - stride / 2, 8 - stride / 2, shade(p.boots, -0.45))
+    span(g, 23, 7 + stride / 2, 10 + stride / 2, bootsD)
+    set(g, 10 + stride / 2, 21, shade(p.boots, 0.25))
   }
 
-  // A cape or cloak behind the body.
+  // ── A cape behind ──
   if (p.cape && dir !== 'down') {
-    const capeD = shade(p.cape, -0.2)
-    if (dir === 'up') rect(g, 4, 12 + bob, 8, 9, p.cape), rect(g, 4, 20 + bob, 8, 1, capeD)
-    else rect(g, 3, 12 + bob, 3, 8, p.cape)
+    const capeD = shade(p.cape, -0.25)
+    if (back) {
+      for (let y = by; y <= by + 9; y++) span(g, y, 3 - (y > by + 4 ? 1 : 0), 12 + (y > by + 4 ? 1 : 0), y > by + 7 ? capeD : p.cape)
+      for (let y = by + 1; y <= by + 8; y++) set(g, 7, y, capeD)
+      set(g, 3, by + 9, undefined), set(g, 12, by + 9, undefined)
+    } else for (let y = by; y <= by + 8; y++) span(g, y, 2 - (y > by + 5 ? 1 : 0), 4, y > by + 6 ? capeD : p.cape)
   }
 
-  // Body: shoulders, chest, belt; a robe reaches the boots.
-  const wide = p.broad ? 1 : 0
-  const bodyTop = 12 + bob
+  // ── Body ──
   if (p.robe) {
-    rect(g, 4, bodyTop, 8, 3, p.top)
-    rect(g, 4, bodyTop + 3, 8, 7 - bob, p.top)
-    rect(g, 3, bodyTop + 6, 10, 4 - bob, p.top)
-    rect(g, 3, 21, 10, 1, topD)
-    rect(g, 11, bodyTop + 2, 1, 8, topD)
-    rect(g, 4, bodyTop, 1, 6, topL)
-    rect(g, 5, bodyTop + 5, 6, 1, p.trim)
-    if (!side) rect(g, 7, bodyTop + 6, 2, 4, shade(p.trim, -0.1))
+    for (let y = by; y <= 22; y++) {
+      const k = y - by
+      const x0 = k < 3 ? 4 : k < 6 ? 4 : 3
+      const x1 = 15 - x0
+      span(g, y, x0, x1, p.top)
+      set(g, x0, y, topL)
+      set(g, x1, y, topD)
+      set(g, x1 - 1, y, k > 2 ? topD : p.top)
+    }
+    span(g, 22, 3, 12, topDD)
+    span(g, by + 4, 5, 10, p.trim)
+    if (!side) for (let y = by + 5; y <= 21; y++) set(g, 7, y, shade(p.top, -0.12)), set(g, 8, y, k8(y))
+    if (side) for (let y = by + 5; y <= 21; y++) set(g, 9, y, shade(p.top, -0.15))
   } else {
-    rect(g, 4 - wide, bodyTop, 8 + wide * 2, 3, p.top)
-    rect(g, 5 - wide, bodyTop + 3, 6 + wide * 2, 3, p.top)
-    rect(g, 4 - wide, bodyTop, 1, 3, topL)
-    rect(g, 10 + wide, bodyTop + 1, 1, 5, topD)
-    rect(g, 5 - wide, bodyTop + 4, 6 + wide * 2, 1, p.trim)
-    if (dir === 'down' && !p.mask) set(g, 7, bodyTop + 1, topD), set(g, 8, bodyTop + 1, topD)
+    span(g, by, 4 - wide, 11 + wide, p.top)
+    for (let y = by + 1; y <= by + 3; y++) span(g, y, 4 - wide, 11 + wide, p.top)
+    span(g, by + 4, 5 - wide, 10 + wide, p.trim)
+    span(g, by + 5, 5 - wide, 10 + wide, shade(p.top, -0.1))
+    for (let y = by; y <= by + 5; y++) {
+      set(g, (y >= by + 4 ? 5 : 4) - wide, y, y === by + 4 ? shade(p.trim, 0.2) : topL)
+      set(g, (y >= by + 4 ? 10 : 11) + wide, y, y === by + 4 ? shade(p.trim, -0.25) : topD)
+      if (y < by + 4) set(g, 10 + wide, y, topD)
+    }
+    set(g, 4 - wide, by, undefined), set(g, 11 + wide, by, undefined)
+    if (dir === 'down') span(g, by, 6, 9, shade(p.trim, 0.1)), set(g, 7, by + 1, topD), set(g, 8, by + 1, topD)
+    if (dir === 'down') set(g, 7, by + 4, shade(p.trim, 0.45))
   }
 
-  // Arms swing with the walk.
+  // ── Arms ──
   const swing = frame === 1 ? 1 : frame === 3 ? -1 : 0
   if (!side) {
-    rect(g, 3 - wide, bodyTop + swing, 1, 4, p.top)
-    rect(g, 3 - wide, bodyTop + 4 + swing, 1, 1, p.skin)
-    rect(g, 12 + wide, bodyTop - swing, 1, 4, topD)
-    rect(g, 12 + wide, bodyTop + 4 - swing, 1, 1, skinD)
+    const lx = 2 - wide
+    const rx = 12 + wide
+    rect(g, lx + 1, by + 1 + swing, 1, 3, p.top), set(g, lx, by + 2 + swing, p.top), set(g, lx, by + 3 + swing, topL)
+    rect(g, lx, by + 4 + swing, 2, 1, p.skin), set(g, lx, by + 4 + swing, skinL)
+    rect(g, rx, by + 1 - swing, 1, 3, topD), set(g, rx + 1, by + 2 - swing, topD), set(g, rx + 1, by + 3 - swing, topDD)
+    rect(g, rx, by + 4 - swing, 2, 1, skinD)
   } else {
     const reach = frame === 1 ? 2 : frame === 3 ? -2 : 0
-    rect(g, 7 + Math.max(0, reach / 2), bodyTop + 1, 2, 4, topD)
-    rect(g, 7 + reach, bodyTop + 5, 2, 1, p.skin)
+    rect(g, 7, by + 1, 2, 3, topD)
+    set(g, 7, by + 1, p.top)
+    rect(g, 7 + reach / 2, by + 4, 2, 1, topD)
+    rect(g, 7 + reach, by + 5, 2, 1, p.skin)
   }
 
-  // A scarf round the neck, its end blowing behind.
+  // ── Scarf ──
   if (p.scarf) {
-    const scarfD = shade(p.scarf, -0.25)
-    rect(g, 4, bodyTop, 8, 2, p.scarf)
-    rect(g, 4, bodyTop + 1, 8, 1, scarfD)
-    if (dir === 'down') rect(g, 9, bodyTop + 2, 2, 3, p.scarf)
-    else if (dir === 'up') rect(g, 6, bodyTop + 2, 3, 4 + (frame % 2), p.scarf)
-    else rect(g, 1, bodyTop + 1 + (frame % 2), 4, 2, p.scarf), set(g, 0, bodyTop + 2, scarfD)
+    const scarfD = shade(p.scarf, -0.28)
+    span(g, by, 4, 11, p.scarf)
+    span(g, by + 1, 5, 10, scarfD)
+    set(g, 5, by, shade(p.scarf, 0.3))
+    if (dir === 'down') rect(g, 9, by + 1, 2, 3, p.scarf), set(g, 10, by + 3, scarfD)
+    else if (back) rect(g, 6, by + 1, 3, 4 + (frame % 2), p.scarf), span(g, by + 4 + (frame % 2), 6, 8, scarfD)
+    else rect(g, 1, by + 1 + (frame % 2), 4, 2, p.scarf), set(g, 0, by + 2 + (frame % 2), scarfD)
   }
 
-  // Head: a rounded block of skin.
-  const headTop = 2 + bob
-  rect(g, 4, headTop + 1, 8, 8, p.skin)
-  rect(g, 5, headTop, 6, 1, p.skin)
-  rect(g, 5, headTop + 9, 6, 1, skinD)
-  rect(g, 11, headTop + 2, 1, 6, skinD)
+  // ── Head ──
+  const headRows: [number, number][] = [[5, 10], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [4, 11], [5, 10]]
+  headRows.forEach(([x0, x1], r) => {
+    span(g, hy + r, x0, x1, p.skin)
+    set(g, x1, hy + r, skinD)
+    if (r === 9) span(g, hy + r, x0, x1, skinD)
+    if (r >= 2 && r <= 7) set(g, x0, hy + r, skinL)
+  })
+  if (dir === 'down') {
+    // Eyes: a dark pupil over a coloured one, a pinch of blush, a mouth.
+    for (const ex of [5, 10]) {
+      set(g, ex, hy + 5, OUTLINE)
+      set(g, ex, hy + 6, '#3a4a7a')
+      set(g, ex + (ex === 5 ? 1 : -1), hy + 5, shade(p.skin, 0.4))
+    }
+    set(g, 4, hy + 7, mix(p.skin, '#e86a6a', 0.35))
+    set(g, 11, hy + 7, mix(p.skin, '#e86a6a', 0.45))
+    set(g, 7, hy + 8, shade(p.skin, -0.3)), set(g, 8, hy + 8, shade(p.skin, -0.22))
+  } else if (side) {
+    set(g, 11, hy + 5, OUTLINE)
+    set(g, 11, hy + 6, '#3a4a7a')
+    set(g, 13, hy + 6, p.skin)
+    set(g, 12, hy + 7, mix(p.skin, '#e86a6a', 0.35))
+    set(g, 7, hy + 5, skinD), set(g, 7, hy + 6, skinD)
+  }
 
-  // Hair over it, by style and facing.
-  const hair = (x: number, y: number, w: number, h: number, color = p.hair) => rect(g, x, headTop + y, w, h, color)
-  const back = dir === 'up'
+  // ── Hair ──
+  const H = (y: number, x0: number, x1: number, color = p.hair) => span(g, hy + y, x0, x1, color)
+  const cap = (deep: number) => {
+    // The mass of hair over the crown, lit along the top-left, a shine band across it.
+    H(-1, 5, 10)
+    H(0, 4, 11)
+    for (let r = 1; r <= deep; r++) H(r, 3, 12)
+    H(0, 5, 7, hairL), H(1, 4, 5, hairL), set(g, 9, hy + 1, hairL)
+    set(g, 11, hy, hairD), set(g, 12, hy + 1, hairD)
+    if (!back && !side) {
+      // A fringe in strands.
+      H(deep, 4, 11, hairD)
+      for (const x of [4, 6, 9, 11]) set(g, x, hy + deep + 1, p.hair)
+      set(g, 7, hy + deep + 1, hairD)
+    }
+  }
+  const backHair = (to: number) => { for (let r = 1; r <= to; r++) H(r, 3, 12); H(to, 4, 11, hairD); for (let r = 3; r < to; r++) set(g, 7 + (r % 2), hy + r, hairD) }
+  const sideHair = (to: number) => { for (let r = 0; r <= to; r++) H(r, 3, r < 3 ? 12 : 8); set(g, 8, hy + to, hairD); H(1, 5, 8, hairL) }
   switch (p.style) {
     case 'bald':
-      hair(5, 0, 6, 1, skinD)
-      if (!side) hair(4, 4, 1, 2, p.hair === p.skin ? skinD : p.hair), hair(11, 4, 1, 2, p.hair === p.skin ? skinD : p.hair)
+      H(0, 6, 9, skinL)
+      if (p.hair !== p.skin && !back) set(g, 3, hy + 4, p.hair), set(g, 3, hy + 5, hairD), set(g, 12, hy + 4, hairD), set(g, 12, hy + 5, hairD)
+      if (back && p.hair !== p.skin) H(6, 3, 12, p.hair), H(7, 4, 11, hairD)
       break
     case 'spiky':
     case 'wild':
-      hair(3, 1, 10, back ? 8 : 3)
-      hair(4, -1, 2, 2), hair(7, -2, 2, 3), hair(10, -1, 2, 2)
-      if (p.style === 'wild') hair(2, 0, 2, 3), hair(12, 0, 2, 3), hair(5, -2, 2, 1, hairL)
-      hair(5, 0, 4, 1, hairL)
-      if (!back && !side) hair(3, 4, 1, 4), hair(12, 4, 1, 4), hair(5, 4, 2, 1), hair(9, 4, 2, 1)
-      if (side) hair(3, 1, 6, 7), hair(2, 2, 2, 3)
-      hair(3, back ? 8 : 3, 10, 1, hairD)
+      cap(3)
+      if (back) backHair(8)
+      if (side) sideHair(7)
+      // Spikes, lit on their left.
+      for (const [x, hgt] of [[4, 2], [7, 3], [10, 2]] as const) for (let k = 1; k <= hgt; k++) set(g, x, hy - k, k === hgt ? hairL : p.hair), set(g, x + 1, hy - k + (k === hgt ? 1 : 0), hairD)
+      if (p.style === 'wild') rect(g, 1, hy + 1, 2, 3, p.hair), rect(g, 13, hy + 1, 2, 3, hairD), set(g, 1, hy + 1, hairL), set(g, 2, hy - 1, p.hair)
+      if (!back && !side) set(g, 3, hy + 4, p.hair), set(g, 12, hy + 4, hairD)
       break
     case 'short':
-      hair(4, 0, 8, back ? 8 : 3)
-      hair(5, -1, 6, 1)
-      hair(5, 0, 4, 1, hairL)
-      if (!back && !side) hair(4, 3, 1, 3), hair(11, 3, 1, 3)
-      if (side) hair(4, 0, 4, 7)
+      cap(2)
+      if (back) backHair(7)
+      if (side) sideHair(6)
+      if (!back && !side) set(g, 3, hy + 3, p.hair), set(g, 3, hy + 4, hairD), set(g, 12, hy + 3, hairD)
       break
     case 'long':
     case 'flowing':
-      hair(4, -1, 8, 1)
-      hair(3, 0, 10, back ? 12 : 3)
-      hair(5, 0, 4, 1, hairL)
-      if (!back && !side) hair(3, 3, 2, 10), hair(11, 3, 2, 10), hair(5, 3, 1, 1)
-      if (side) hair(3, 0, 6, 12), hair(2, 3, 2, 8, hairD)
-      if (back) hair(4, 11, 8, 2, hairD)
-      if (p.style === 'flowing' && !side) hair(2, 6, 1, 8, hairD), hair(13, 6, 1, 8, hairD)
+    case 'circlet':
+      cap(2)
+      if (back) { backHair(10); for (let r = 10; r <= 13; r++) H(r, 3, 12, r === 13 ? hairD : p.hair) }
+      else if (side) { sideHair(9); rect(g, 2, hy + 3, 2, 9, hairD); rect(g, 4, hy + 8, 4, 4, p.hair) }
+      else {
+        rect(g, 2, hy + 2, 2, 11, p.hair), rect(g, 12, hy + 2, 2, 11, hairD)
+        set(g, 2, hy + 2, hairL), set(g, 2, hy + 3, hairL)
+        span(g, hy + 13, 2, 3, hairD), span(g, hy + 13, 12, 13, shade(p.hair, -0.45))
+        if (p.style === 'flowing') rect(g, 1, hy + 6, 1, 8, hairD), rect(g, 14, hy + 6, 1, 8, hairD)
+      }
+      if (p.style === 'circlet') {
+        H(1, 3, 12, p.trim)
+        H(1, 4, 6, shade(p.trim, 0.35))
+        if (!back) set(g, 7, hy + 1, '#ff3a3a'), set(g, 8, hy + 1, '#ff8a6a')
+      }
       break
     case 'pony':
-      hair(4, -1, 8, 1)
-      hair(3, 0, 10, back ? 8 : 3)
-      hair(5, 0, 4, 1, hairL)
-      if (!back && !side) hair(3, 3, 1, 4), hair(12, 3, 1, 4)
-      if (side) hair(3, 0, 5, 7), hair(0, 2, 3, 2), hair(0, 4, 2, 4, hairD)
-      if (back) hair(7, 8, 2, 5), hair(7, 12, 2, 1, hairD)
+      cap(2)
+      if (back) { backHair(7); rect(g, 7, hy + 7, 2, 6, p.hair); set(g, 7, hy + 7, hairL); span(g, hy + 12, 7, 8, hairD); span(g, hy + 6, 6, 9, p.trim) }
+      else if (side) { sideHair(6); rect(g, 0, hy + 2, 3, 2, p.hair); rect(g, 0, hy + 4, 2, 5, hairD); set(g, 3, hy + 2, p.trim) }
+      else set(g, 3, hy + 3, p.hair), set(g, 3, hy + 4, hairD), set(g, 12, hy + 3, hairD), rect(g, 13, hy + 2, 1, 5, hairD)
       break
     case 'pigtails':
-      hair(4, -1, 8, 1)
-      hair(3, 0, 10, back ? 8 : 3)
-      if (!side) hair(1, 3, 2, 5), hair(13, 3, 2, 5), hair(1, 7, 2, 1, hairD), hair(13, 7, 2, 1, hairD)
-      if (side) hair(3, 0, 5, 7), hair(1, 3, 2, 5)
+      cap(2)
+      if (back) backHair(7)
+      if (side) sideHair(6)
+      if (!side) for (const [x, c] of [[1, p.hair], [13, hairD]] as const) { rect(g, x, hy + 3, 2, 5, c); span(g, hy + 8, x, x + 1, hairD); set(g, x + (x === 1 ? 1 : 0), hy + 3, p.trim) }
+      else rect(g, 1, hy + 3, 2, 5, hairD)
       break
     case 'bun':
-      hair(4, 0, 8, back ? 8 : 2)
-      hair(6, -3, 4, 3), hair(7, -3, 2, 1, hairL)
-      if (!back && !side) hair(4, 2, 1, 4), hair(11, 2, 1, 4)
-      if (side) hair(4, 0, 4, 7)
+      cap(2)
+      if (back) backHair(7)
+      if (side) sideHair(6)
+      rect(g, 6, hy - 3, 4, 3, p.hair)
+      span(g, hy - 4, 7, 8, p.hair)
+      set(g, 6, hy - 3, hairL), set(g, 7, hy - 4, hairL), set(g, 9, hy - 2, hairD)
+      if (!back && !side) set(g, 3, hy + 3, p.hair), set(g, 12, hy + 3, hairD)
       break
-    case 'cap':
-      hair(4, 2, 8, back ? 6 : 2)
-      hair(3, -1, 10, 3, p.trim), hair(5, -2, 6, 1, p.trim), hair(5, -1, 3, 1, shade(p.trim, 0.25))
-      if (dir === 'down') hair(4, 2, 8, 1, shade(p.trim, -0.3))
-      if (side) hair(10, 1, 4, 1, shade(p.trim, -0.2))
+    case 'cap': {
+      const t = p.trim
+      if (back) backHair(6)
+      if (side) sideHair(5)
+      H(-2, 5, 10, t), H(-1, 4, 11, t), H(0, 3, 12, t), H(1, 3, 12, t)
+      H(-2, 5, 7, shade(t, 0.3)), H(-1, 4, 5, shade(t, 0.25))
+      H(1, 4, 11, shade(t, -0.2))
+      set(g, 12, hy, shade(t, -0.3)), set(g, 12, hy + 1, shade(t, -0.35))
+      if (dir === 'down') H(2, 3, 12, shade(t, -0.38)), set(g, 3, hy + 3, p.hair), set(g, 12, hy + 3, hairD)
+      if (side) span(g, hy + 2, 10, 14, shade(t, -0.25)), span(g, hy + 1, 11, 14, t)
       break
-    case 'hat':
-      hair(1, 0, 14, 2, '#d8c070'), hair(4, -3, 8, 3, '#d8c070'), hair(4, -1, 8, 1, '#8a5a3a'), hair(2, 1, 12, 1, '#b8a050')
-      if (!back) hair(4, 2, 1, 3), hair(11, 2, 1, 3)
+    }
+    case 'hat': {
+      const straw = '#d8c070'
+      if (back) backHair(6)
+      if (side) sideHair(5)
+      H(-3, 5, 10, straw), H(-2, 4, 11, straw), H(-1, 4, 11, straw), H(0, 4, 11, '#8a5a3a')
+      H(1, 1, 14, straw), H(2, 2, 13, '#a8904a')
+      H(-3, 5, 6, '#f0dc98'), H(1, 1, 4, '#f0dc98')
+      if (!back) set(g, 3, hy + 3, p.hair), set(g, 12, hy + 3, hairD)
       break
-    case 'circlet':
-      hair(4, -1, 8, 1)
-      hair(3, 0, 10, back ? 13 : 3)
-      hair(3, 1, 10, 1, p.trim)
-      set(g, 8, headTop + 1, '#ff3a3a')
-      if (!back && !side) hair(3, 3, 2, 11), hair(11, 3, 2, 11), hair(2, 8, 1, 6, hairD), hair(13, 8, 1, 6, hairD)
-      if (side) hair(3, 0, 6, 13), hair(2, 4, 2, 9, hairD)
-      hair(5, 0, 3, 1, hairL)
-      break
+    }
     case 'hood': {
       const hood = p.hood ?? p.top
-      const hoodD = shade(hood, -0.25)
-      hair(3, -1, 10, 3, hood), hair(4, -2, 8, 1, hood)
-      hair(3, 2, 2, back ? 8 : 7, hood), hair(11, 2, 2, back ? 8 : 7, hoodD)
-      if (back) hair(4, 1, 8, 8, hood)
-      if (side) hair(3, 0, 6, 9, hood)
-      hair(4, -1, 3, 1, shade(hood, 0.2))
+      const hoodD = shade(hood, -0.28)
+      const hoodL = shade(hood, 0.2)
+      H(-2, 5, 10, hood), H(-1, 4, 11, hood), H(0, 3, 12, hood)
+      for (let r = 1; r <= 9; r++) set(g, 2, hy + r, hood), set(g, 3, hy + r, r < 3 || back ? hood : hoodD), set(g, 12, hy + r, hoodD), set(g, 13, hy + r, hoodD)
+      if (back || side) for (let r = 1; r <= 9; r++) span(g, hy + r, side ? 2 : 3, side ? 8 : 12, hood)
+      if (!back && !side) H(1, 4, 11, hoodD)
+      H(-2, 5, 7, hoodL), H(-1, 4, 5, hoodL)
+      for (let r = 1; r <= 9; r++) set(g, 2, hy + r, r < 5 ? hoodL : hood)
       break
     }
   }
 
-  // Beard.
-  if (p.beard && dir !== 'up') {
-    if (!side) rect(g, 5, headTop + 7, 6, 3, p.beard), rect(g, 6, headTop + 10, 4, 1, shade(p.beard, -0.2))
-    else rect(g, 8, headTop + 7, 4, 3, p.beard)
+  // ── Beard, mask ──
+  if (p.beard && !back) {
+    const bd = shade(p.beard, -0.25)
+    if (!side) {
+      span(g, hy + 6, 3, 4, p.beard), span(g, hy + 6, 11, 12, bd)
+      for (let r = 7; r <= 10; r++) span(g, hy + r, 3 + (r - 7), 12 - (r - 7), p.beard)
+      set(g, 12, hy + 7, bd), set(g, 11, hy + 8, bd), set(g, 10, hy + 9, bd)
+      span(g, hy + 10, 6, 9, bd)
+      set(g, 7, hy + 7, shade(p.skin, -0.3)), set(g, 8, hy + 7, shade(p.skin, -0.3))
+    } else rect(g, 8, hy + 6, 4, 4, p.beard), set(g, 11, hy + 9, bd)
+  }
+  if (p.mask && !back) {
+    if (!side) for (let r = 6; r <= 8; r++) span(g, hy + r, r === 8 ? 4 : 3, r === 8 ? 11 : 12, r === 8 ? shade(p.trim, -0.25) : p.trim)
+    else rect(g, 7, hy + 6, 6, 3, p.trim)
   }
 
-  // A mask over the mouth.
-  if (p.mask && dir !== 'up') {
-    if (!side) rect(g, 4, headTop + 6, 8, 3, p.trim)
-    else rect(g, 7, headTop + 6, 5, 3, p.trim)
-  }
-
-  // Eyes.
-  if (dir === 'down') {
-    rect(g, 6, headTop + 5, 1, 2, OUTLINE)
-    rect(g, 9, headTop + 5, 1, 2, OUTLINE)
-    set(g, 6, headTop + 5, '#3a3a6a')
-    set(g, 9, headTop + 5, '#3a3a6a')
-    if (!p.beard && !p.mask) set(g, 5, headTop + 7, shade(p.skin, -0.08)), set(g, 10, headTop + 7, shade(p.skin, -0.08))
-  } else if (side) {
-    rect(g, 10, headTop + 5, 1, 2, OUTLINE)
-  }
-
-  // A staff held at the side.
+  // ── A staff ──
   if (p.staff) {
-    const sx = side ? 11 : 13
-    rect(g, sx, 6 + bob, 1, 17, p.staff)
-    rect(g, sx - 1, 4 + bob, 3, 3, '#7ad8ff')
-    set(g, sx, 4 + bob, '#ffffff')
+    const sx = side ? 12 : 14
+    rect(g, sx, 7 + bob, 1, 16, p.staff)
+    set(g, sx, 8 + bob, shade(p.staff, 0.3))
+    rect(g, sx - 1, 4 + bob, 3, 3, '#5ac8f0')
+    set(g, sx - 1, 4 + bob, '#ffffff'), set(g, sx + 1, 6 + bob, '#2a7ab8')
   }
 
-  return outline(g, OUTLINE)
+  return softOutline(g)
+
+  function k8(y: number) {
+    return y % 3 === 0 ? topD : shade(p.top, -0.18)
+  }
 }
 
 const personCache = new Map<string, HTMLCanvasElement>()

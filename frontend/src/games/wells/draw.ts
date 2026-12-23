@@ -1,6 +1,8 @@
 import { foeSprite, personSprite, shade } from './art'
 import { drawGrain } from './battleDraw'
 import { bayer } from './shading'
+import { borders, relief } from './relief'
+import { canopy, trunk } from './canopy'
 import { FOES } from './data'
 import { chestShown, followers, gateOpen, isNight, pinwheelSpun, tileAt, TILE, VIEW_H, VIEW_W, type Actor, type Game } from './logic'
 import { PLACES, type Building, type GameMap, type Theme } from './world'
@@ -128,19 +130,13 @@ function path(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
     }
     return
   }
+  void g
   box(c, p.path, x, y, 16, 16)
   mottle(c, x, y, tx, ty, shade(p.path, 0.07), shade(p.path, -0.12))
   const n = h2(tx, ty)
   c.fillStyle = p.pathD
   c.fillRect(x + Math.floor(n * 12), y + 4, 2, 1)
   c.fillRect(x + 10 - Math.floor(n * 6), y + 11, 1, 1)
-  // Grass edges soften where the path meets green.
-  const edge = (dx: number, dy: number) => { const t = tileAt(g, tx + dx, ty + dy); return t === '.' || t === ',' || t === 'T' || t === 't' }
-  c.fillStyle = p.grass
-  if (edge(0, -1)) for (let i = 0; i < 16; i += 3) c.fillRect(x + i, y, 2, 1 + (i % 2))
-  if (edge(0, 1)) for (let i = 1; i < 16; i += 3) c.fillRect(x + i, y + 15 - (i % 2), 2, 1 + (i % 2))
-  if (edge(-1, 0)) for (let i = 0; i < 16; i += 3) c.fillRect(x, y + i, 1 + (i % 2), 2)
-  if (edge(1, 0)) for (let i = 1; i < 16; i += 3) c.fillRect(x + 15 - (i % 2), y + i, 1 + (i % 2), 2)
 }
 
 function sand(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number) {
@@ -1004,8 +1000,8 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
   const h = b.h * TILE
   const wallH = 26
   const roofTop = y - 6
-  const roofH = h - wallH + 6
-  const walls = b.kind === 'shrine' ? '#b8b4ac' : b.kind === 'temple' ? '#f4f0e8' : b.kind === 'forge' ? '#7a6a62' : '#f0e0c0'
+  const adobe = g.map.theme === 'desert'
+  const walls = adobe ? '#dcb88c' : b.kind === 'shrine' ? '#b8b4ac' : b.kind === 'temple' ? '#f4f0e8' : b.kind === 'forge' ? '#7a6a62' : '#f0e0c0'
   const wallsD = shade(walls, -0.25)
   if (part === 'all') {
     box(c, '#00000040', x + 3, y + h - 2, w, 4)
@@ -1027,10 +1023,30 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
     c.globalAlpha = 0.35
     box(c, '#000', x + 1, y + h - wallH, w - 2, 3)
     c.globalAlpha = 1
-    if (b.kind === 'house' || b.kind === 'store' || b.kind === 'inn') {
-      // Timber frame.
-      box(c, '#7a5030', x + 1, y + h - wallH, w - 2, 2)
-      for (let i = 0; i <= b.w; i++) box(c, '#7a5030', x + Math.min(w - 3, i * 16), y + h - wallH, 2, wallH - 2)
+    if ((b.kind === 'house' || b.kind === 'store' || b.kind === 'inn') && !adobe) {
+      // Timber frame: a beam under the eaves, posts, and a brace in each bay, lit on the left.
+      const beam = '#6a4228'
+      const beamL = '#8a5a36'
+      box(c, beam, x + 1, y + h - wallH, w - 2, 3)
+      box(c, beamL, x + 1, y + h - wallH, w - 2, 1)
+      box(c, beam, x + 1, y + h - 6, w - 2, 2)
+      for (let i = 0; i <= b.w; i++) {
+        const px = x + Math.min(w - 3, i * 16)
+        box(c, beam, px, y + h - wallH, 2, wallH - 4)
+        box(c, beamL, px, y + h - wallH, 1, wallH - 4)
+      }
+      for (let i = 0; i < b.w; i++) {
+        if (windowsOf(g, b).includes(b.x + i) || tileAt(g, b.x + i, b.y + b.h - 1) === 'D') continue
+        // A brace across the empty bay.
+        const bx = x + i * 16 + 2
+        for (let k = 0; k < 13; k++) box(c, beam, bx + k, y + h - wallH + 3 + Math.round(k * 1.3), 2, 1)
+      }
+    }
+    if (adobe) {
+      // Mud plaster: rounded corners, beam ends poking out under the roof.
+      box(c, shade(walls, 0.1), x + 1, y + h - wallH, 2, wallH - 4)
+      box(c, shade(walls, -0.18), x + w - 3, y + h - wallH, 2, wallH - 4)
+      for (let bx = x + 6; bx < x + w - 6; bx += 12) box(c, OUT, bx - 1, y + h - wallH + 1, 4, 4), box(c, '#8a6a40', bx, y + h - wallH + 2, 2, 2)
     }
     if (b.kind === 'shrine' || b.kind === 'temple') {
       for (let i = 0; i < b.w; i++) {
@@ -1045,11 +1061,31 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
       {
         const wx = x + i * 16 + 4
         const wy = y + h - wallH + 7
-        box(c, OUT, wx, wy, 9, 8)
-        box(c, night ? '#ffd87a' : '#7ab8e8', wx + 1, wy + 1, 7, 6)
-        box(c, night ? '#ffe8a8' : '#b8e0ff', wx + 1, wy + 1, 3, 2)
-        box(c, OUT, wx + 4, wy + 1, 1, 6)
-        box(c, '#7a5030', wx - 1, wy + 8, 11, 2)
+        // Shutters in the roof's colour, a sill, and now and then a box of flowers.
+        if (!adobe && b.kind !== 'shrine' && b.kind !== 'temple' && b.kind !== 'forge') {
+          const sh = shade(b.roof, -0.05)
+          box(c, OUT, wx - 4, wy - 1, 4, 10), box(c, OUT, wx + 9, wy - 1, 4, 10)
+          box(c, sh, wx - 3, wy, 3, 8), box(c, shade(sh, -0.25), wx + 9, wy, 3, 8)
+          box(c, shade(sh, 0.2), wx - 3, wy, 1, 8)
+          box(c, shade(sh, -0.3), wx - 3, wy + 3, 3, 1), box(c, shade(sh, -0.45), wx + 9, wy + 3, 3, 1)
+        }
+        box(c, OUT, wx, wy - 1, 9, 10)
+        box(c, night ? '#ffd87a' : '#4a7aa8', wx + 1, wy, 7, 8)
+        box(c, night ? '#ffe8a8' : '#8ac0e8', wx + 1, wy, 3, 3)
+        box(c, night ? '#ffe8a8' : '#b8e0ff', wx + 1, wy, 1, 1)
+        box(c, OUT, wx + 4, wy, 1, 8)
+        box(c, OUT, wx + 1, wy + 4, 7, 1)
+        box(c, '#00000055', wx + 1, wy, 7, 1)
+        box(c, '#8a6a4a', wx - 1, wy + 8, 11, 2)
+        box(c, '#b8946a', wx - 1, wy + 8, 11, 1)
+        if (!adobe && hash(tile * 3.1 + b.y) > 0.45 && b.kind !== 'forge') {
+          box(c, OUT, wx - 1, wy + 9, 11, 4)
+          box(c, '#7a4a2a', wx, wy + 10, 9, 2)
+          for (let f = 0; f < 4; f++) {
+            box(c, '#3e7a32', wx + f * 2 + 1, wy + 7, 2, 3)
+            box(c, ['#ff6a8a', '#ffd23f', '#ffffff', '#e84a3a'][(f + tile) % 4]!, wx + f * 2 + 1, wy + 7 - (f % 2), 1, 1)
+          }
+        }
       }
     }
     // Door.
@@ -1062,10 +1098,19 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
         box(c, '#140c10', dx, dy - 1, 12, 20)
         box(c, '#e0a040', dx + 5, dy - 6, 2, 3)
       } else {
-        box(c, OUT, dx, dy, 12, 19)
-        box(c, b.kind === 'temple' ? '#2a8ab8' : '#8a5430', dx + 1, dy + 1, 10, 18)
-        box(c, shade(b.kind === 'temple' ? '#2a8ab8' : '#8a5430', 0.2), dx + 2, dy + 2, 3, 15)
-        box(c, '#f0c040', dx + 8, dy + 10, 2, 2)
+        const wood = b.kind === 'temple' ? '#2a8ab8' : adobe ? '#6a4a2a' : '#8a5430'
+        box(c, OUT, dx - 1, dy - 2, 14, 21)
+        box(c, adobe ? '#b8946a' : '#9a8a78', dx, dy - 1, 12, 20)
+        box(c, OUT, dx + 1, dy, 10, 19)
+        box(c, wood, dx + 2, dy + 1, 8, 18)
+        for (let k = 0; k < 3; k++) box(c, shade(wood, -0.2), dx + 4 + k * 2, dy + 1, 1, 18)
+        box(c, shade(wood, 0.22), dx + 2, dy + 1, 1, 18)
+        box(c, '#00000066', dx + 2, dy + 1, 8, 2)
+        box(c, '#e0b040', dx + 8, dy + 10, 1, 2)
+        // A worn step before it.
+        box(c, OUT, dx - 2, dy + 18, 16, 3)
+        box(c, '#a8a098', dx - 1, dy + 18, 14, 2)
+        box(c, '#c8c0b8', dx - 1, dy + 18, 14, 1)
       }
       // A sign over shop doors.
       if (b.kind === 'store' || b.kind === 'inn' || b.kind === 'forge') {
@@ -1077,48 +1122,39 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
   }
   // Roof: a band per row of tiles, eaves over the walls.
   const roof = b.roof
-  const roofL = shade(roof, 0.2)
-  const roofD = shade(roof, -0.3)
-  box(c, OUT, x - 3, roofTop - 1, w + 6, roofH + 2)
   if (b.kind === 'temple') {
-    box(c, roof, x - 2, roofTop, w + 4, roofH)
-    for (let r = 0; r < roofH; r += 3) box(c, shade(roof, -0.08), x - 2, roofTop + r, w + 4, 1)
-    box(c, OUT, x + w / 2 - 9, roofTop - 12, 18, 13)
-    box(c, '#2ab4d8', x + w / 2 - 8, roofTop - 11, 16, 12)
-    box(c, '#8ae8ff', x + w / 2 - 6, roofTop - 10, 5, 4)
-    box(c, '#f0c040', x + w / 2 - 1, roofTop - 16, 2, 5)
-  } else {
-    // Shingles in staggered rows, each its own: lighter at the ridge, darker towards the eaves,
-    // some weathered, moss creeping in low down.
-    const rows = Math.ceil(roofH / 4)
-    for (let r = 0; r < rows; r++) {
-      const ry = roofTop + r * 4
-      const k = r / Math.max(1, rows - 1)
-      const band = shade(roof, 0.16 - k * 0.32)
-      box(c, band, x - 2, ry, w + 4, Math.min(4, roofTop + roofH - ry))
-      for (let sx = (r % 2) * 4 - 4; sx < w + 4; sx += 8) {
-        const n = hash(b.x * 13 + b.y * 7 + r * 31 + sx * 0.37)
-        const sxc = x - 2 + sx
-        const cw = Math.min(8, x + w + 2 - sxc)
-        if (cw <= 0) continue
-        const cx0 = Math.max(x - 2, sxc)
-        if (n > 0.8) box(c, shade(band, 0.1), cx0, ry, cw - (cx0 - sxc), 3)
-        else if (n < 0.14) box(c, shade(band, -0.14), cx0, ry, cw - (cx0 - sxc), 3)
-        if (n > 0.9 && k > 0.4) box(c, '#5a7a3a', cx0 + 2, ry + 1, 3, 2)
-        box(c, shade(band, -0.32), cx0, ry + 3, cw - (cx0 - sxc), 1)
-        if (sxc >= x - 2) box(c, shade(band, -0.24), sxc, ry, 1, 3)
-      }
+    c.drawImage(roofSprite(b, false), x - 4, roofTop - 1)
+    // A dome over the middle, glazed blue, its lantern gilt.
+    const dx = x + w / 2
+    c.fillStyle = OUT
+    c.beginPath()
+    c.ellipse(dx, roofTop + 2, 11, 10, 0, Math.PI, 0)
+    c.fill()
+    box(c, OUT, dx - 11, roofTop + 1, 22, 4)
+    for (let i = -9; i <= 9; i++) {
+      const hh = Math.round(Math.sqrt(Math.max(0, 81 - i * i)) * 0.95)
+      const k = i < -3 ? 0.25 : i < 3 ? 0 : -0.3
+      box(c, shade('#2a9ac8', k), dx + i, roofTop + 2 - hh, 1, hh + 2)
     }
-    // The ridge and the eaves.
-    box(c, roofL, x - 2, roofTop, w + 4, 1)
-    box(c, shade(roof, 0.3), x - 2, roofTop + 1, w + 4, 1)
-    box(c, roofD, x - 2, roofTop + roofH - 2, w + 4, 2)
+    box(c, '#9ae8ff', dx - 6, roofTop - 5, 2, 3)
+    box(c, '#d8b040', dx - 10, roofTop + 3, 20, 2)
+    box(c, OUT, dx - 2, roofTop - 14, 4, 6)
+    box(c, '#f0c040', dx - 1, roofTop - 13, 2, 5)
+    void roof
+  } else {
+    c.drawImage(roofSprite(b, g.map.theme === 'desert'), x - 4, roofTop - 1)
   }
-  if (b.kind === 'forge' || b.kind === 'house') {
+  if ((b.kind === 'forge' || b.kind === 'house') && g.map.theme !== 'desert') {
+    // A brick chimney with a cap, lit on its left.
     const cx = x + w - 14
-    box(c, OUT, cx - 1, roofTop - 9, 8, 12)
-    box(c, '#8a6a5a', cx, roofTop - 8, 6, 10)
-    box(c, '#aa8a7a', cx, roofTop - 8, 6, 2)
+    box(c, OUT, cx - 2, roofTop - 10, 10, 15)
+    box(c, '#8a5a48', cx - 1, roofTop - 7, 8, 11)
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) box(c, r % 2 === k % 2 ? '#a8705a' : '#7a4e3e', cx - 1 + k * 4 + (r % 2) * 2, roofTop - 7 + r * 3, 3, 2)
+    box(c, '#c8907a', cx - 1, roofTop - 7, 1, 11)
+    box(c, '#5a3a2e', cx + 6, roofTop - 7, 1, 11)
+    box(c, '#6a6a72', cx - 2, roofTop - 10, 10, 3)
+    box(c, '#9a9aa2', cx - 2, roofTop - 10, 10, 1)
+    box(c, '#1a1414', cx + 1, roofTop - 9, 4, 1)
     void t
   }
   if (b.kind === 'shrine') {
@@ -1128,7 +1164,125 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
   }
 }
 
+const roofCache = new Map<string, HTMLCanvasElement>()
+
+/**
+ * A hipped roof seen from above and in front, drawn a pixel at a time: the back slope and the
+ * left hip catch the sun, the front slope takes it at an angle, the right hip lies in shade.
+ * Shingles in staggered rows, each its own, weathered and mossy towards the eaves; a ridge cap
+ * and hip lines lit along their top. Flat-topped adobe for the Waste.
+ */
+function roofSprite(b: Building, adobe: boolean): HTMLCanvasElement {
+  const key = `${b.x},${b.y},${b.w},${b.h},${b.roof},${b.kind},${adobe}`
+  const cached = roofCache.get(key)
+  if (cached) return cached
+  const w = b.w * TILE
+  const h = b.h * TILE
+  const wallH = 26
+  const RW = w + 8
+  const RH = h - wallH + 8
+  const canvas = document.createElement('canvas')
+  canvas.width = RW
+  canvas.height = RH
+  const c = canvas.getContext('2d')!
+  const image = c.createImageData(RW, RH)
+  const d = image.data
+  const rgb = (hex: string) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)] as const
+  const base = rgb(b.roof)
+  const out = rgb(OUT)
+  const put = (x: number, y: number, k: number, tint: readonly [number, number, number] = base) => {
+    const i = (y * RW + x) * 4
+    const f = (v: number) => Math.max(0, Math.min(255, k >= 1 ? v + (255 - v) * (k - 1) * 0.9 : v * k))
+    d[i] = f(tint[0]!)
+    d[i + 1] = f(tint[1]!)
+    d[i + 2] = k < 1 ? Math.min(255, f(tint[2]!) + (1 - k) * 18) : f(tint[2]!)
+    d[i + 3] = 255
+  }
+  const seed = b.x * 13 + b.y * 7
+  if (adobe) {
+    // A flat roof behind a low parapet, sun-baked, with a water jar and a ladder hole.
+    const clay = rgb('#d8b48a')
+    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+      const edge = x < 2 || y < 2 || x >= RW - 2 || y >= RH - 2
+      if (edge) { put(x, y, 1, out); continue }
+      const lip = x < 6 || y < 5 || x >= RW - 6 || y >= RH - 7
+      const n = worldNoise(x + seed * 9, y, 7, 5) + (bayer(x, y) - 0.5) * 0.3
+      let k = lip ? (x < 6 || y < 5 ? 1.12 : y >= RH - 7 ? 0.82 : 0.78) : 0.94 + (n - 0.5) * 0.12
+      if (!lip && (x === 6 || y === 5)) k = 0.7
+      put(x, y, k, clay)
+    }
+    c.putImageData(image, 0, 0)
+    c.fillStyle = OUT
+    c.fillRect(RW - 22, 10, 9, 9)
+    c.fillStyle = '#a8643a'
+    c.fillRect(RW - 21, 11, 7, 7)
+    c.fillStyle = '#c88a5a'
+    c.fillRect(RW - 21, 11, 3, 2)
+    c.fillStyle = '#2a1a10'
+    c.fillRect(12, RH - 18, 8, 6)
+    roofCache.set(key, canvas)
+    return canvas
+  }
+  const ridge = Math.round(RH * 0.36)
+  const inset = Math.round(Math.min(RH * 0.7, RW * 0.32))
+  for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+    // Which face this pixel is on.
+    const reach = y < ridge ? (y / ridge) * inset : ((RH - 1 - y) / (RH - 1 - ridge)) * inset
+    const face = x < reach ? 'left' : RW - 1 - x < reach ? 'right' : y < ridge ? 'back' : 'front'
+    if (x === 0 || y === 0 || x === RW - 1 || y === RH - 1) { put(x, y, 1, out); continue }
+    let k = face === 'left' ? 1.16 : face === 'back' ? 1.1 : face === 'front' ? 0.94 : 0.7
+    // Shingle rows run along the eaves; the hips' rows bend round the corner.
+    const along = face === 'left' ? x : face === 'right' ? RW - 1 - x : face === 'back' ? y : RH - 1 - y
+    const row = Math.floor(along / 4)
+    const inRow = along % 4
+    const across = face === 'left' || face === 'right' ? y : x
+    const col = Math.floor((across + (row % 2) * 3) / 6)
+    const n = hash(seed + row * 31.7 + col * 7.3 + (face === 'left' ? 100 : face === 'right' ? 200 : face === 'back' ? 300 : 0))
+    k += (n - 0.5) * 0.12
+    if (inRow === 0) k *= 0.74
+    else if (inRow === 1) k *= 1.04
+    if ((across + (row % 2) * 3) % 6 === 0) k *= 0.86
+    // Towards the eaves the shingles weather: darker, dithered, moss in the hollows.
+    const eave = face === 'front' ? (y - ridge) / (RH - ridge) : face === 'back' ? 1 - y / ridge : 0.5
+    const wn = worldNoise(x + seed * 5, y, 6, 8) + (bayer(x, y) - 0.5) * 0.35
+    if (eave > 0.55 && wn > 0.72) k *= 0.85
+    let tint = base
+    if (face === 'front' && eave > 0.6 && wn < 0.16 && inRow > 0) tint = [96, 122, 66], k = 0.9 + n * 0.15
+    put(x, y, k, tint)
+  }
+  // The ridge cap and the hips, each a raised line lit on top.
+  for (let x = inset; x < RW - inset; x++) put(x, ridge - 1, 1.3), put(x, ridge, 1.15), put(x, ridge + 1, 0.6)
+  for (let y = 1; y < RH - 1; y++) {
+    const reach = Math.round(y < ridge ? (y / ridge) * inset : ((RH - 1 - y) / (RH - 1 - ridge)) * inset)
+    if (reach < 1) continue
+    put(reach, y, 1.32)
+    put(Math.min(RW - 2, reach + 1), y, 0.7)
+    put(RW - 1 - reach, y, 0.95)
+    put(Math.max(1, RW - 2 - reach), y, 1.08)
+  }
+  // The eaves: a lit fascia and a deep shadow under the shingles' lip.
+  for (let x = 1; x < RW - 1; x++) put(x, RH - 3, 1.06), put(x, RH - 2, 0.5)
+  c.putImageData(image, 0, 0)
+  roofCache.set(key, canvas)
+  return canvas
+}
+
 // ── Putting it together ────────────────────────────────────────────────────
+
+const OUTDOOR = new Set<Theme>(['village', 'town', 'forest', 'world', 'desert'])
+const CANOPY = new Set<Theme>(['village', 'town', 'forest', 'world'])
+const isTree = (char: string) => char === 'T' || char === 't'
+const GROUND_KIND: Record<string, string> = { '.': 'grass', ',': 'grass', ':': 'path', '_': 'sand' }
+type Tall = { h: number; shape: 'full' | 'round' | 'small' }
+const full = (h: number): Tall => ({ h, shape: 'full' })
+const small = (h: number): Tall => ({ h, shape: 'small' })
+const TALL_OUT: Record<string, Tall> = {
+  '#': full(18), W: full(18), H: full(18), Z: full(30), T: { h: 24, shape: 'round' }, t: { h: 22, shape: 'round' },
+  P: small(16), Q: small(16), L: small(18), '*': small(10), Y: small(16), u: small(8), U: small(8), f: small(14), k: small(8), c: small(8), b: small(8), B: small(14), R: small(10),
+}
+const TALL_IN: Record<string, Tall> = {
+  '#': full(20), W: full(20), H: full(20), P: small(16), Q: small(16), L: small(16), '*': small(12), Y: small(16), u: small(8), U: small(8), f: small(12), B: small(16), k: small(8), c: small(8), b: small(10), G: full(14),
+}
 
 const TALL = new Set(['T', 't', 'P', 'Q', 'L', '*', 'B', 'Y', 'U', 'u', 'f', 'w'])
 
@@ -1176,8 +1330,12 @@ function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: num
     case 'W': case 'H': return wall(c, p, g, x, y, tx, ty, theme, char)
     case '#': return wall(c, p, g, x, y, tx, ty, theme === 'world' ? 'village' : theme, char)
     case 'Z': return under(c, p, g, x, y, tx, ty, theme)
-    case 'T': under(c, p, g, x, y, tx, ty, theme); return theme === 'desert' ? palm(c, x, y, tx, ty) : tree(c, p, x, y, tx, ty)
-    case 't': under(c, p, g, x, y, tx, ty, theme); return pine(c, p, x, y)
+    case 'T': case 't':
+      under(c, p, g, x, y, tx, ty, theme)
+      if (theme === 'desert') return palm(c, x, y, tx, ty)
+      // Crowns are drawn later, all together; here only the trunk where it shows below.
+      if (CANOPY.has(theme)) return isTree(tileAt(g, tx, ty + 1)) ? undefined : trunk(c, x, y, p.trunk)
+      return char === 'T' ? tree(c, p, x, y, tx, ty) : pine(c, p, x, y)
     case 'P': under(c, p, g, x, y, tx, ty, theme); return pillar(c, x, y, theme, false)
     case 'Q': under(c, p, g, x, y, tx, ty, theme); plate(c, x, y); return pillar(c, x, y, theme, true)
     case 'w': under(c, p, g, x, y, tx, ty, theme); return bramble(c, p, x, y, tx, ty, theme)
@@ -1223,12 +1381,24 @@ function buildLayer(g: Game): Layer {
   over.height = h + TILE
   const c = ground.getContext('2d')!
   const o = over.getContext('2d')!
+  const tiles = map.tiles.map((row, ty) => [...row].map((_, tx) => g.slides.find(slide => slide.x === tx && slide.y === ty)?.under ?? tileAt(g, tx, ty)).join(''))
+  const outdoor = OUTDOOR.has(map.theme)
+  const flat = (char: string) => GROUND_KIND[char]
+  if (outdoor) {
+    // The ground first, everywhere, so its borders can wander before anything stands on it.
+    for (let ty = 0; ty < tiles.length; ty++) for (let tx = 0; tx < tiles[ty]!.length; tx++) {
+      const char = tiles[ty]![tx]!
+      if (flat(char)) drawTile(c, g, map, char, tx * TILE, ty * TILE, tx, ty, 0, true)
+    }
+    if (map.theme !== 'world') borders(ground, tiles, flat)
+  }
   for (let ty = 0; ty < map.tiles.length; ty++) {
     for (let tx = 0; tx < map.tiles[ty]!.length; tx++) {
-      const char = g.slides.find(slide => slide.x === tx && slide.y === ty)?.under ?? tileAt(g, tx, ty)
+      const char = tiles[ty]![tx]!
+      if (outdoor && flat(char)) continue
       if (char === '=' && map.theme !== 'interior') water(c, PALETTES[map.theme], g, tx * TILE, ty * TILE, tx, ty, 0, false, false)
       drawTile(c, g, map, char, tx * TILE, ty * TILE, tx, ty, 0, true)
-      if (TALL.has(char)) {
+      if (TALL.has(char) && !(isTree(char) && CANOPY.has(map.theme))) {
         // What rises above its own tile is drawn again over the walkers.
         o.save()
         o.beginPath()
@@ -1251,6 +1421,18 @@ function buildLayer(g: Game): Layer {
   for (const chestDef of map.chests) {
     if (!chestShown(g, chestDef)) continue
     chest(c, chestDef.x * TILE, chestDef.y * TILE, g.save.opened.includes(chestDef.id), !!chestDef.wisp)
+  }
+  if (map.theme !== 'world') {
+    relief(ground, {
+      tiles,
+      tall: char => (outdoor ? TALL_OUT : TALL_IN)[char],
+      blocks: (map.buildings ?? []).map(b => ({ x: b.x * TILE, y: b.y * TILE - 6, w: b.w * TILE, h: b.h * TILE + 4, height: b.kind === 'temple' || b.kind === 'shrine' ? 44 : 38 })),
+      strength: outdoor ? 1 : map.theme === 'interior' ? 0.55 : 0.8,
+    })
+  }
+  if (CANOPY.has(map.theme)) {
+    const p = PALETTES[map.theme]
+    canopy(c, o, tiles, { leaf: p.tree, leafD: p.treeD, leafL: p.treeL, trunk: p.trunk }, () => true)
   }
   if (map.theme === 'world') for (const place of PLACES) placeIcon(c, place.kind, place.x * TILE, place.y * TILE, 0)
   return { key: layerKey(g), ground, over }
@@ -1371,9 +1553,14 @@ function drawWalker(c: Ctx, look: Actor['look'], x: number, y: number, dir: Acto
   const frame = walk > 0 ? Math.floor(walk / 5) % 4 : 0
   const sprite = personSprite(look, dir, float ? Math.floor(t * 4) % 2 : frame)
   const lift = float ? Math.round(Math.sin(t * 3) * 2) + 4 : 0
-  c.fillStyle = '#00000044'
+  // A shadow at the feet, leaning a little away from the sun.
+  c.fillStyle = '#10182866'
   c.beginPath()
-  c.ellipse(Math.round(x), Math.round(y + 5), float ? 4 : 6, 2, 0, 0, Math.PI * 2)
+  c.ellipse(Math.round(x + 1), Math.round(y + 5), float ? 4 : 6, float ? 1.5 : 2.5, 0, 0, Math.PI * 2)
+  c.fill()
+  c.fillStyle = '#10182833'
+  c.beginPath()
+  c.ellipse(Math.round(x + 4), Math.round(y + 5), float ? 3 : 5, 2, 0, 0, Math.PI * 2)
   c.fill()
   if (float) {
     c.globalCompositeOperation = 'lighter'
