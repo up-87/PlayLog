@@ -5579,5 +5579,25 @@
       "medium": "Drei Leben, schneller.",
       "hard": "Drei Leben, die schnellste Straße, Reihen dicht hintereinander."
     }
+  },
+  "bumble": {
+    "name": "Hummelhupf",
+    "description": "Eine Hummel fliegt von selbst: tippe, um sie durch die Lücken zwischen Bambusstangen zu heben. Eine Berührung und es ist vorbei. Ganz einfach, außer du schaltest die Extras ein.",
+    "controls": "Tippen, klicken, Leertaste oder ↑ zum Flattern",
+    "best": "Bestwert {score}",
+    "result": "{score} Stangen",
+    "switches": {
+      "items": {
+        "name": "Extras",
+        "hint": "In manchen Lücken schweben Blasen: ein Schild, der einen Treffer abfängt, Zeitlupe, eine winzige Hummel, doppelte Punkte. Bestwerte werden getrennt geführt."
+      }
+    },
+    "guide": {
+      "goal": "Flieg durch so viele Lücken wie möglich.",
+      "how": "Die Hummel fliegt von selbst und sinkt ständig. Jedes Tippen, Klicken, Leertaste oder ↑ hebt sie ein Stück. Eine Stange oder den Boden zu berühren beendet den Flug; der Himmel oben ist sicher. Jede passierte Stange ist ein Punkt, und die Hummel wird etwas schneller. Mit eingeschalteten Extras auf dem Titelbild schweben Blasen in manchen Lücken: ein Schild, der einen Treffer abfängt, fünf Sekunden Zeitlupe, sechs Sekunden eine winzige Hummel und acht Sekunden doppelte Punkte. Was gerade wirkt, steht oben links mit einem ablaufenden Balken. Derselbe Code lässt dieselben Stangen wachsen.",
+      "easy": "Breite Lücken, langsamer.",
+      "medium": "Schmalere Lücken, schneller.",
+      "hard": "Schmale Lücken, schnell, dichter hintereinander."
+    }
   }
 }

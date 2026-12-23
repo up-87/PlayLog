@@ -5579,5 +5579,25 @@
       "medium": "Three lives, faster.",
       "hard": "Three lives, the fastest road, rows close together."
     }
+  },
+  "bumble": {
+    "name": "Bumble Hop",
+    "description": "A bumblebee flies on by itself: tap to lift it through the gaps between bamboo stalks. One touch and it's over. Simple, unless you switch on the items.",
+    "controls": "Tap, click, Space or ↑ to flap",
+    "best": "Best {score}",
+    "result": "{score} stalks",
+    "switches": {
+      "items": {
+        "name": "Items",
+        "hint": "Bubbles float in some gaps: a shield that takes one blow, slow time, a tiny bee, double points. Best scores are kept apart."
+      }
+    },
+    "guide": {
+      "goal": "Fly through as many gaps as you can.",
+      "how": "The bee flies on by itself and sinks all the time. Each tap, click, Space or ↑ lifts it a little. Touching a stalk or the ground ends the flight; the sky above is safe. Every stalk passed is a point, and the bee gets a little faster. With Items switched on on the title screen, bubbles float in some gaps: a shield that takes one blow, slow time for five seconds, a tiny bee for six, and double points for eight. What is on shows top left with a bar running out. The same code grows the same stalks.",
+      "easy": "Wide gaps, slower.",
+      "medium": "Narrower gaps, faster.",
+      "hard": "Narrow gaps, fast, closer together."
+    }
   }
 }

@@ -13,7 +13,7 @@ const MUSIC: Record<string, TuneName> = {
   // Quick hands.
   breaker: 'arcade', swarm: 'arcade', worm: 'arcade', blocks: 'arcade', crossing: 'arcade', pinball: 'arcade', siege: 'arcade',
   fowl: 'adventure', cat: 'arcade', captcha: 'tech', stonks: 'tech', spam: 'tech',
-  runner: 'race', runner2: 'race', rush: 'race', laps: 'race', horizon: 'race',
+  runner: 'race', runner2: 'race', rush: 'race', laps: 'race', horizon: 'race', bumble: 'arcade',
   // Journeys.
   leap: 'adventure', lantern: 'adventure', kernel: 'tech', city: 'tech', deep: 'spooky', vigil: 'spooky',
   // No hurry.

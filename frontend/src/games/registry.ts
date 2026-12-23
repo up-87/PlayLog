@@ -269,6 +269,8 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'laps', kind: 'action', icon: '🏎️', seeded: true, highScores: true, load: () => import('./laps/LapsGame.vue') },
   // A road to the horizon drawn as a ground plane line by line: it steers itself, the car only dodges left and right.
   { id: 'horizon', kind: 'action', icon: '🛣️', seeded: true, highScores: true, load: () => import('./horizon/HorizonGame.vue') },
+  // Tap to lift a bee through gaps between bamboo stalks; items only with the switch.
+  { id: 'bumble', kind: 'action', icon: '🐝', seeded: true, highScores: true, switches: ['items'], load: () => import('./bumble/BumbleGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', icon: '⚽', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', icon: '🗺️', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },
