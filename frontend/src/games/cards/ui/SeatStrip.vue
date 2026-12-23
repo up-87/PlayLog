@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -47,8 +48,8 @@ const compact = computed(() => props.seats.length - (props.others && props.you >
       <span class="flex max-w-full items-center gap-1 truncate font-black" :class="compact ? 'text-xs' : 'text-sm'">
         <span v-if="dealer === index" class="grid size-4 place-items-center rounded-full bg-foreground text-[0.6rem] text-background" v-tooltip="t('games.cards.dealer')">D</span>
         <span class="truncate" v-tooltip="seat.name">{{ seat.name }}</span>
-        <span v-if="seat.bot && !compact" v-tooltip="t('games.cards.bot')">🤖</span>
-        <span v-else-if="autopilot?.includes(index)" v-tooltip="t('games.cards.autopilot')">📡</span>
+        <span v-if="seat.bot && !compact" v-tooltip="t('games.cards.bot')"><GameIcon name="bot" /></span>
+        <span v-else-if="autopilot?.includes(index)" v-tooltip="t('games.cards.autopilot')"><GameIcon name="signal" /></span>
       </span>
       <span v-if="index === you" class="text-[0.65rem] font-bold uppercase opacity-70">{{ t('games.cards.you') }}</span>
       <slot name="detail" :seat="index" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
@@ -250,7 +251,7 @@ const prompt = computed(() => {
     <div class="flex items-center gap-3">
       <span class="font-mono text-xs text-muted-foreground" data-progress>{{ t('games.captcha.progress', { n: Math.min(index + 1, CHECKS), total: CHECKS }) }}</span>
       <span class="mr-auto text-sm tracking-widest" v-tooltip="t('games.captcha.strikes', { count: strikes })" :aria-label="t('games.captcha.strikes', { count: strikes })" data-strikes>
-        <span v-for="n in STRIKES" :key="n">{{ n <= strikes ? '❌' : '🟢' }}</span>
+        <GameIcon v-for="n in STRIKES" :key="n" :name="n <= strikes ? 'cross' : 'check'" />
       </span>
       <span class="font-mono text-xs text-muted-foreground" data-best>{{ t('games.captcha.best', { score: bestShown }) }}</span>
       <span class="font-mono text-lg font-black tabular-nums" data-score>{{ String(score).padStart(4, '0') }}</span>
@@ -260,19 +261,19 @@ const prompt = computed(() => {
     <!-- Four seats of one size in one row: a robot's time fills a line kept for it, so nothing moves. -->
     <div class="grid grid-cols-4 gap-1.5" data-robots>
       <span v-for="(bot, i) in bots" :key="bot" class="grid min-w-0 justify-items-center border border-foreground/50 bg-card px-1 py-0.5 font-mono text-[0.7rem] leading-tight" data-robot>
-        <span class="max-w-full truncate">🤖 {{ bot }}</span>
+        <span class="max-w-full truncate"><GameIcon name="bot" /> {{ bot }}</span>
         <span :class="{ invisible: phase === 'ready' || clock < botTimes[i]! }" data-robot-time><span class="font-bold text-[var(--chart-green)]">✓</span> {{ (botTimes[i]! / 100000).toFixed(3) }}s</span>
       </span>
       <span class="grid min-w-0 justify-items-center border-2 border-foreground bg-primary px-1 py-0.5 font-mono text-[0.7rem] leading-tight font-bold text-primary-foreground" data-you>
         <span class="max-w-full truncate">🧑 {{ t('games.captcha.you') }}</span>
-        <span>{{ verdict ? (verdict.ok ? '✓' : '✗') : '⏳' }}</span>
+        <span><template v-if="verdict">{{ verdict.ok ? '✓' : '✗' }}</template><GameIcon v-else name="hourglass" /></span>
       </span>
     </div>
 
     <!-- The check, in a box as such checks come. -->
     <div class="relative border-2 border-foreground bg-card shadow-[4px_4px_0_var(--hard-shadow)]" :class="{ 'cp-shake': shaking }" data-box>
       <button v-if="phase === 'ready'" type="button" class="grid h-48 w-full place-items-center p-4 text-center font-mono font-bold" data-begin @click="begin">
-        <span><span class="block text-4xl">🛡️</span>{{ t('games.captcha.start') }}</span>
+        <span><span class="block text-4xl"><GameIcon name="shield" /></span>{{ t('games.captcha.start') }}</span>
       </button>
       <template v-else>
         <div class="border-b-2 border-foreground bg-foreground px-3 py-2 text-sm font-bold text-background" data-prompt>{{ prompt }}</div>
@@ -360,7 +361,7 @@ const prompt = computed(() => {
           <div v-else-if="check.kind === 'disguise'" class="grid w-full gap-1" :style="{ gridTemplateColumns: `repeat(${Math.sqrt(check.size) % 1 ? 4 : Math.sqrt(check.size)}, minmax(0, 1fr))` }">
             <button v-for="robot in order" :key="robot" type="button" class="relative grid aspect-square place-items-center border-2 border-foreground/30 bg-background text-[clamp(1.5rem,7cqw,2.2rem)]" :data-robot-pick="robot === check.spy ? 'spy' : 'robot'" @click="pickRobot(robot)">
               <template v-if="robot === check.spy && !check.props[robot]">🥸</template>
-              <template v-else>🤖<span v-if="check.props[robot]" class="absolute top-0.5 right-0.5 text-[0.6em]">{{ robot === check.spy ? '🥸' : check.props[robot] }}</span></template>
+              <template v-else><GameIcon name="bot" /><span v-if="check.props[robot]" class="absolute top-0.5 right-0.5 text-[0.6em]">{{ robot === check.spy ? '🥸' : check.props[robot] }}</span></template>
             </button>
           </div>
 

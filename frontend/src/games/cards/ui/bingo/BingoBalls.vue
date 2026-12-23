@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BingoBall from './BingoBall.vue'
@@ -23,7 +24,7 @@ const row = (block: number) => Array.from({ length: 15 }, (_, i) => block * 15 +
         <BingoBall v-if="last" :key="last" :n="last" size="min(24vw, 18svh, 8rem)" plop />
         <span v-else class="py-4 text-sm text-muted-foreground">{{ t(pickable ? 'games.bingo.calc.tapBalls' : 'games.bingo.noBallYet') }}</span>
         <span class="text-xs font-bold text-muted-foreground tabular-nums" data-drawn-count>
-          {{ t('games.bingo.drawnCount', { count: drawn.length }) }}<template v-if="limit > 0"> · 💰 {{ t('games.bingo.jackpotUntil', { limit }) }}</template>
+          {{ t('games.bingo.drawnCount', { count: drawn.length }) }}<template v-if="limit > 0"> · <GameIcon name="coin" /> {{ t('games.bingo.jackpotUntil', { limit }) }}</template>
         </span>
         <slot />
       </div>

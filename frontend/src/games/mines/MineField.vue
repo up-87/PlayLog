@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -101,8 +102,8 @@ const showMine = (cell: number) => over.value && field?.mines[cell] && (over.val
 <template>
   <div class="mx-auto grid w-full gap-2" :style="{ maxWidth: `min(${rules.cols * 2.6}rem, calc((100cqh - 5.25rem) * ${rules.cols / rules.rows}))` }" data-mines>
     <div class="flex items-center gap-2 font-mono text-sm">
-      <span class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black tabular-nums" data-flags-left>🚩 {{ flagsLeft }}</span>
-      <span class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black tabular-nums" data-time>⏱ {{ seconds }}</span>
+      <span class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black tabular-nums" data-flags-left><GameIcon name="flag" /> {{ flagsLeft }}</span>
+      <span class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black tabular-nums" data-time><GameIcon name="timer" /> {{ seconds }}</span>
       <button
         type="button"
         class="ml-auto h-9 border-2 px-3 font-bold"
@@ -110,7 +111,7 @@ const showMine = (cell: number) => over.value && field?.mines[cell] && (over.val
         :aria-pressed="flagging"
         data-flag-tool
         @click="flagging = !flagging"
-      >🚩 {{ t('games.mines.flagTool') }}</button>
+      ><GameIcon name="flag" /> {{ t('games.mines.flagTool') }}</button>
     </div>
     <div
       class="mines-board grid w-full border-2 border-foreground/80 bg-foreground/80 select-none"
@@ -135,8 +136,8 @@ const showMine = (cell: number) => over.value && field?.mines[cell] && (over.val
         @pointercancel="cancel"
         @contextmenu.prevent="toggleFlag(cell - 1)"
       >
-        <template v-if="showMine(cell - 1) && !flags[cell - 1]">💣</template>
-        <template v-else-if="flags[cell - 1]">🚩</template>
+        <template v-if="showMine(cell - 1) && !flags[cell - 1]"><GameIcon name="bomb" /></template>
+        <template v-else-if="flags[cell - 1]"><GameIcon name="flag" /></template>
         <template v-else-if="open[cell - 1] && field?.counts[cell - 1]">{{ field.counts[cell - 1] }}</template>
       </button>
     </div>

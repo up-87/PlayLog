@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { rememberMode, type Mode } from './duel'
 
@@ -14,7 +15,7 @@ function change() {
 
 <template>
   <p class="mx-auto m-0 flex items-center gap-2 text-xs text-muted-foreground" data-mode-switch>
-    {{ mode === 'computer' ? `🤖 ${t('games.duel.computer')}` : `👥 ${t('games.duel.local')}` }}
+    <GameIcon :name="mode === 'computer' ? 'bot' : 'people'" /> {{ mode === 'computer' ? t('games.duel.computer') : t('games.duel.local') }}
     <button type="button" class="font-bold text-foreground underline hover:text-primary" data-mode-change @click="change">{{ t('games.duel.changeMode') }}</button>
   </p>
 </template>

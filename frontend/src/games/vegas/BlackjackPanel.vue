@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -262,7 +263,7 @@ changed()
     </section>
 
     <div class="flex flex-wrap items-center gap-1.5 border-2 border-foreground bg-card p-2 shadow-[3px_3px_0_var(--hard-shadow)]">
-      <span class="mr-1 font-mono font-black" data-table-stack>🪙 ${{ v.stack.toLocaleString() }}</span>
+      <span class="mr-1 font-mono font-black" data-table-stack><GameIcon name="coin" /> ${{ v.stack.toLocaleString() }}</span>
       <template v-if="myTurn">
         <Button v-for="m in MOVES.filter(each => v.choices[each])" :key="m" type="button" class="h-11 flex-1 px-1 font-black" :data-move="m" @click="move(m)">{{ t(`games.cards.blackjack.moves.${m}`) }}</Button>
       </template>
@@ -275,7 +276,7 @@ changed()
       <span v-else-if="busy" class="text-sm text-muted-foreground">…</span>
       <template v-if="short || (v.phase !== 'play' && cash > 0)">
         <input v-model.number="buyAmount" type="number" min="1" :max="cash" class="ml-auto w-20 border-2 border-foreground bg-background px-1 py-1 font-mono" :aria-label="t('games.vegas.buyChips')" data-buy-input />
-        <Button type="button" size="sm" variant="outline" :disabled="cash <= 0" data-buy @click="buyIn">💵 {{ t('games.vegas.buyChips') }}</Button>
+        <Button type="button" size="sm" variant="outline" :disabled="cash <= 0" data-buy @click="buyIn"><GameIcon name="coin" /> {{ t('games.vegas.buyChips') }}</Button>
       </template>
       <Button type="button" size="sm" variant="outline" :class="{ 'ml-auto': !(short || (v.phase !== 'play' && cash > 0)) }" :disabled="v.phase === 'play'" data-leave-table @click="emit('leave')">🚶 {{ t('games.vegas.leaveTable') }}</Button>
     </div>

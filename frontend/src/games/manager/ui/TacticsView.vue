@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { available, banIn, FORMATION_NAMES, type Player, overall, playerById, ratingAt, slotsOf, squadOf, type Formation, type Mentality } from '../model'
@@ -82,7 +83,7 @@ const at = (index: number) => playerById(career.value, tactics.value.eleven[inde
     <div class="flex items-center gap-2 text-xs">
       <span class="font-bold">{{ t('games.manager.familiarity') }}</span>
       <span class="h-2.5 flex-1 border border-foreground/60 bg-muted"><span class="block h-full bg-primary" :style="{ width: `${tactics.familiarity}%` }" /></span>
-      <button type="button" class="border-2 border-foreground px-2 py-0.5 font-bold" :class="tactics.auto ? 'bg-primary text-primary-foreground' : 'bg-card'" data-best-eleven @click="best">🤖 {{ t('games.manager.bestEleven') }}</button>
+      <button type="button" class="border-2 border-foreground px-2 py-0.5 font-bold" :class="tactics.auto ? 'bg-primary text-primary-foreground' : 'bg-card'" data-best-eleven @click="best"><GameIcon name="bot" /> {{ t('games.manager.bestEleven') }}</button>
     </div>
 
     <!-- The pitch, our goal at the bottom. -->

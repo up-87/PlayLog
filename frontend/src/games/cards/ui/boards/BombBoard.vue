@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -69,7 +70,7 @@ const positions = computed(() => {
       <SeatStrip others :seats="match.seats" :you="you" :current="view.favor ? view.favor.target : view.defusing ?? view.current" :out="view.alive.map(alive => !alive)" :autopilot="match.autopilot">
         <template #detail="{ seat }">
           <CardBacks v-if="view.alive[seat]" kind="action" :count="view.counts[seat] ?? 0" />
-          <span v-else class="font-bold">💥</span>
+          <span v-else class="font-bold"><GameIcon name="burst" /></span>
           <span class="h-4 text-[0.65rem] leading-4 font-black">{{ seat === view.current && view.turns > 1 ? t('games.cards.bomb.turns', { count: view.turns }) : '' }}</span>
         </template>
       </SeatStrip>
@@ -77,7 +78,7 @@ const positions = computed(() => {
         <button type="button" class="grid justify-items-center gap-1 p-0 text-white disabled:opacity-60" :disabled="!myTurn" data-draw @click="act({ type: 'draw' })">
           <DeckStack :count="view.deck"><ActionCardView :card="{ id: -1, kind: null, faceUp: false }" /></DeckStack>
           <span>{{ t('games.cards.bomb.deck', { count: view.deck }) }}</span>
-          <span class="text-[#ffb3b3]">💣 {{ t('games.cards.bomb.odds', { bombs: view.bombs, percent: view.deck ? Math.round((view.bombs / view.deck) * 100) : 0 }) }}</span>
+          <span class="text-[#ffb3b3]"><GameIcon name="bomb" /> {{ t('games.cards.bomb.odds', { bombs: view.bombs, percent: view.deck ? Math.round((view.bombs / view.deck) * 100) : 0 }) }}</span>
         </button>
         <span class="grid justify-items-center gap-1">
           <ActionCardView v-if="view.discardTop" :card="view.discardTop" />

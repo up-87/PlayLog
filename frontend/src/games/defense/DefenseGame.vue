@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -131,8 +132,8 @@ const nextCost = computed(() => (changed.value, chosenTower.value ? upgradeCost(
   <div class="mx-auto grid w-full max-w-3xl justify-items-center gap-2" data-defense>
     <div class="flex w-full flex-wrap items-baseline gap-x-3 font-mono text-sm font-black">
       <span data-wave>{{ t('games.defense.wave', { wave: hud.wave, total: rules.waves }) }}</span>
-      <span :class="hud.integrity <= rules.integrity / 4 ? 'text-destructive' : ''" data-integrity>❤ {{ hud.integrity }}</span>
-      <span data-bytes>💾 {{ hud.bytes }}</span>
+      <span :class="hud.integrity <= rules.integrity / 4 ? 'text-destructive' : ''" data-integrity><GameIcon name="heart" /> {{ hud.integrity }}</span>
+      <span data-bytes><GameIcon name="save" /> {{ hud.bytes }}</span>
       <span class="ml-auto text-lg tabular-nums" data-score>{{ String(hud.score).padStart(5, '0') }}</span>
     </div>
     <canvas ref="canvas" class="block touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.defense.name')" @pointerdown="tap" />
@@ -141,14 +142,14 @@ const nextCost = computed(() => (changed.value, chosenTower.value ? upgradeCost(
         <button v-for="(kind, index) in TOWER_KINDS" :key="kind" type="button" :disabled="hud.bytes < TOWERS[kind][0]!.cost" class="grid justify-items-center gap-0.5 border-2 border-foreground/80 bg-card px-1 py-1.5 text-xs font-black shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" :data-build-kind="kind" @click="place(kind)">
           <span class="size-3" :style="{ background: TOWER_COLORS[kind] }" />
           <span>{{ t(`games.defense.towers.${kind}.name`) }}</span>
-          <span class="font-mono">💾{{ TOWERS[kind][0]!.cost }} <span class="hidden text-muted-foreground sm:inline">[{{ index + 1 }}]</span></span>
+          <span class="font-mono"><GameIcon name="save" />{{ TOWERS[kind][0]!.cost }} <span class="hidden text-muted-foreground sm:inline">[{{ index + 1 }}]</span></span>
         </button>
       </div>
       <div v-else-if="chosenTower" class="flex flex-wrap items-center gap-2" data-tower>
         <span class="text-sm font-black">{{ t(`games.defense.towers.${chosenTower.kind}.name`) }} · {{ t('games.defense.level', { level: chosenTower.level + 1 }) }}</span>
         <span class="text-xs text-muted-foreground">{{ t(`games.defense.towers.${chosenTower.kind}.hint`) }}</span>
         <span class="ml-auto flex gap-1.5">
-          <button v-if="nextCost !== undefined" type="button" :disabled="hud.bytes < nextCost" class="border-2 border-foreground/80 bg-card px-3 py-1 text-sm font-black shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" data-upgrade @click="improve">⬆ 💾{{ nextCost }}</button>
+          <button v-if="nextCost !== undefined" type="button" :disabled="hud.bytes < nextCost" class="border-2 border-foreground/80 bg-card px-3 py-1 text-sm font-black shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" data-upgrade @click="improve">⬆ <GameIcon name="save" />{{ nextCost }}</button>
           <button type="button" class="border-2 border-foreground/80 bg-card px-3 py-1 text-sm font-black shadow-[3px_3px_0_var(--hard-shadow)]" data-sell @click="remove">✕ +{{ refund(chosenTower) }}</button>
         </span>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -101,7 +102,7 @@ const pieces = computed(() => {
         <button type="button" class="p-0" :disabled="!myTurn" :aria-label="t('games.ludo.rollButton')" data-ladders-die @click="act({ type: 'roll' })">
           <DieView :value="view.die || null" :roll="view.rollId" :color="view.phase === 'play' ? PIECE_COLORS[view.current] : undefined" size="clamp(2.4rem, 10vw, 3.2rem)" />
         </button>
-        <Button v-if="myTurn" type="button" class="font-black" data-roll @click="act({ type: 'roll' })">🎲 {{ t('games.ludo.rollButton') }}</Button>
+        <Button v-if="myTurn" type="button" class="font-black" data-roll @click="act({ type: 'roll' })"><GameIcon name="dice" /> {{ t('games.ludo.rollButton') }}</Button>
         <p v-else class="m-0 text-sm font-black" role="status">{{ view.phase === 'play' ? t('games.cards.turnOf', { name: match.seats[view.current]?.name }) : '' }}</p>
       </div>
     </div>

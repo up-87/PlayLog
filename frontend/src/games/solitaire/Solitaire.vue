@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -138,7 +139,7 @@ const foundationIcon = ['♠', '♥', '♦', '♣']
       <span class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black tabular-nums" data-moves>{{ t('games.solitaire.moves', { count: game.moves }) }}</span>
       <span v-if="variant === 'spider'" class="border-2 border-foreground/70 bg-card px-2 py-0.5 font-black" data-done>{{ t('games.solitaire.runs', { done: game.done }) }}</span>
       <span v-if="variant === 'klondike' && game.passesLeft !== Infinity" class="text-xs text-muted-foreground" data-passes>{{ t('games.solitaire.passes', { count: game.passesLeft }) }}</span>
-      <button v-if="canFinish" type="button" class="h-9 border-2 border-foreground bg-primary px-3 font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]" data-finish @click="finish">⚡ {{ t('games.solitaire.finish') }}</button>
+      <button v-if="canFinish" type="button" class="h-9 border-2 border-foreground bg-primary px-3 font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]" data-finish @click="finish"><GameIcon name="bolt" /> {{ t('games.solitaire.finish') }}</button>
       <button type="button" class="ml-auto h-9 border-2 border-foreground/60 bg-card px-3 font-bold" :disabled="!history.length" data-undo @click="undo">↶ {{ t('games.undo') }}</button>
     </div>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -271,7 +272,7 @@ watch(() => props.seed, () => (done.value = false))
         </div>
         <div class="flex justify-center gap-2 pt-1">
           <button v-if="level === 'medium'" type="button" class="border-2 border-foreground/80 bg-card px-3 py-1 text-sm font-black shadow-[3px_3px_0_var(--hard-shadow)]" data-check @click="check">✓ {{ t('games.crossword.check') }}</button>
-          <button v-if="level !== 'hard'" type="button" class="border-2 border-foreground/80 bg-card px-3 py-1 text-sm font-black shadow-[3px_3px_0_var(--hard-shadow)]" data-reveal @click="reveal">💡 {{ t('games.crossword.reveal') }}</button>
+          <button v-if="level !== 'hard'" type="button" class="border-2 border-foreground/80 bg-card px-3 py-1 text-sm font-black shadow-[3px_3px_0_var(--hard-shadow)]" data-reveal @click="reveal"><GameIcon name="bulb" /> {{ t('games.crossword.reveal') }}</button>
         </div>
       </div>
     </div>

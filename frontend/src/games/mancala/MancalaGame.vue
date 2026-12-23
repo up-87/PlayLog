@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -154,7 +155,7 @@ const sideOf = (pit: number) => (pit < 7 ? 1 : 2)
           <circle v-for="(spot, i) in storeSpots(store, shown[store]!)" :key="i" :cx="spot.x" :cy="spot.y" r="7" :fill="SEED_COLORS[spot.hue]" stroke="#14120c" stroke-width="1.5" />
         </svg>
         <span class="count absolute bottom-1 font-mono text-lg font-black" :class="{ lit: lit === store }">{{ shown[store] }}</span>
-        <span class="absolute top-1 text-[10px] font-black" :style="{ color: PLAYER_COLORS[sideOf(store) - 1] }">{{ mode === 'computer' ? (sideOf(store) === you ? t('games.cards.you') : '🤖') : name(sideOf(store)) }}</span>
+        <span class="absolute top-1 text-[10px] font-black" :style="{ color: PLAYER_COLORS[sideOf(store) - 1] }"><GameIcon v-if="mode === 'computer' && sideOf(store) !== you" name="bot" /><template v-else>{{ mode === 'computer' ? t('games.cards.you') : name(sideOf(store)) }}</template></span>
       </div>
       <button
         v-for="pit in [...farRow, ...nearRow]"

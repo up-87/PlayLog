@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -48,21 +49,21 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
   <div class="mx-auto grid w-full max-w-xl gap-3 py-2" data-lobby>
     <div class="flex flex-wrap items-center gap-2">
       <span class="border-2 border-foreground/70 bg-card px-2 py-1 text-sm font-black" data-role>
-        {{ snapshot.solo ? `🤖 ${t('games.cards.soloBadge')}` : isHost ? `📡 ${t('games.cards.hostBadge')}` : `🔗 ${t('games.cards.joinedBadge', { name: hostName })}` }}
+        <GameIcon :name="snapshot.solo ? 'bot' : isHost ? 'signal' : 'link'" /> {{ snapshot.solo ? t('games.cards.soloBadge') : isHost ? t('games.cards.hostBadge') : t('games.cards.joinedBadge', { name: hostName }) }}
       </span>
       <span v-if="session.role === 'client' && session.join === 'lost'" class="flex items-center gap-2 text-sm font-bold text-destructive" data-lost>
-        ⚠️ {{ t('games.cards.pair.join.lost') }}
-        <Button type="button" size="sm" data-rejoin-start @click="rejoin">📡 {{ t('games.cards.pause.reconnectMe') }}</Button>
+        <GameIcon name="warning" /> {{ t('games.cards.pair.join.lost') }}
+        <Button type="button" size="sm" data-rejoin-start @click="rejoin"><GameIcon name="signal" /> {{ t('games.cards.pause.reconnectMe') }}</Button>
       </span>
-      <Button type="button" variant="outline" size="sm" class="ml-auto" data-disconnect @click="confirmLeave = true">🚪 {{ t(snapshot.solo ? 'games.cards.leaveSolo' : 'games.cards.disconnect') }}</Button>
+      <Button type="button" variant="outline" size="sm" class="ml-auto" data-disconnect @click="confirmLeave = true"><GameIcon name="door" /> {{ t(snapshot.solo ? 'games.cards.leaveSolo' : 'games.cards.disconnect') }}</Button>
     </div>
 
     <section v-if="last" class="grid gap-2 border-2 border-primary bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-summary>
-      <strong class="text-base">🏁 {{ t('games.cards.summary', { game: t(`games.${last.game}.name`) }) }}</strong>
+      <strong class="text-base"><GameIcon name="finish" /> {{ t('games.cards.summary', { game: t(`games.${last.game}.name`) }) }}</strong>
       <ol class="m-0 grid gap-1 pl-5 text-sm">
         <li v-for="id in last.end.ranking" :key="id" :class="outcomeOf(id) === 'won' ? 'font-black' : ''">
           {{ last.seats.find(seat => seat.id === id)?.name }}
-          <span v-if="last.end.tokens" class="text-muted-foreground"> · 🪙 {{ last.end.tokens[id]?.toLocaleString() }}</span>
+          <span v-if="last.end.tokens" class="text-muted-foreground"> · <GameIcon name="coin" /> {{ last.end.tokens[id]?.toLocaleString() }}</span>
           <span v-else-if="last.end.points" class="text-muted-foreground"> · {{ t('games.cards.points', { count: last.end.points[id] ?? 0 }) }}</span>
           <span> · {{ t(`games.cards.${outcomeOf(id)}`) }}</span>
         </li>
@@ -71,12 +72,12 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
 
     <section class="grid gap-2 border-2 border-foreground/30 bg-card p-3" data-roster>
       <div class="flex items-center gap-2">
-        <strong class="mr-auto text-base">👥 {{ t('games.cards.atTable', { count }) }}</strong>
-        <Button v-if="isHost" type="button" size="sm" variant="outline" :disabled="count >= 8" data-add-bot @click="host()?.addBot()">+ 🤖 {{ t('games.cards.addBot') }}</Button>
+        <strong class="mr-auto text-base"><GameIcon name="people" /> {{ t('games.cards.atTable', { count }) }}</strong>
+        <Button v-if="isHost" type="button" size="sm" variant="outline" :disabled="count >= 8" data-add-bot @click="host()?.addBot()">+ <GameIcon name="bot" /> {{ t('games.cards.addBot') }}</Button>
       </div>
       <ul class="m-0 grid list-none gap-1 p-0">
         <li v-for="member in snapshot.members" :key="member.id" class="flex items-center gap-2 border border-border px-2 py-1" :data-member="member.bot ? 'bot' : 'person'">
-          <span>{{ member.bot ? '🤖' : member.connected ? '🙂' : '📡' }}</span>
+          <GameIcon :name="member.bot ? 'bot' : member.connected ? 'person' : 'signal'" />
           <input v-if="isHost && member.bot" :value="member.name" maxlength="24" class="h-7 min-w-0 flex-1 border border-input bg-background px-1 text-sm font-bold" :aria-label="t('games.cards.renameBot')" @change="rename(member.id, $event)" />
           <span v-else class="min-w-0 flex-1 truncate text-sm font-bold">{{ member.name }}</span>
           <span v-if="member.id === snapshot.host" class="text-xs text-muted-foreground">{{ t('games.cards.hostLabel') }}</span>
@@ -89,12 +90,12 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
     </section>
 
     <HostInvite v-if="isHost && !snapshot.solo && inviteOpen" />
-    <Button v-if="isHost && !snapshot.solo" type="button" variant="outline" size="sm" @click="inviteOpen = !inviteOpen">{{ inviteOpen ? t('games.cards.pair.hideInvite') : `📡 ${t('games.cards.pair.invitePlayers')}` }}</Button>
+    <Button v-if="isHost && !snapshot.solo" type="button" variant="outline" size="sm" @click="inviteOpen = !inviteOpen"><GameIcon v-if="!inviteOpen" name="signal" /> {{ inviteOpen ? t('games.cards.pair.hideInvite') : t('games.cards.pair.invitePlayers') }}</Button>
 
     <ChatPanel v-if="!snapshot.solo" :chat="snapshot.chat" :you="snapshot.you" />
 
     <section class="grid gap-2" data-game-picker>
-      <strong class="text-base">🎲 {{ t('games.cards.chooseGame') }}</strong>
+      <strong class="text-base"><GameIcon name="dice" /> {{ t('games.cards.chooseGame') }}</strong>
       <p v-if="!game && !isHost" class="m-0 text-sm text-muted-foreground">{{ t('games.cards.hostChooses', { name: hostName }) }}</p>
       <div class="grid grid-cols-3 gap-1.5">
         <button
@@ -111,7 +112,7 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
           <span class="text-xl">{{ CARD_GAMES[id].icon }}</span>
           <span>{{ t(`games.${id}.name`) }}</span>
           <span class="font-normal opacity-70">{{ t('games.cards.playersRange', { min: CARD_GAMES[id].players[0], max: CARD_GAMES[id].players[1] }) }}</span>
-          <span v-if="botSeats(id)" class="border border-current px-1 font-bold" v-tooltip="t('games.cards.botSeats', { count: botSeats(id) })" :data-bot-seats="botSeats(id)">🤖 +{{ botSeats(id) }}</span>
+          <span v-if="botSeats(id)" class="border border-current px-1 font-bold" v-tooltip="t('games.cards.botSeats', { count: botSeats(id) })" :data-bot-seats="botSeats(id)"><GameIcon name="bot" /> +{{ botSeats(id) }}</span>
         </button>
       </div>
       <template v-if="unfit.length">
@@ -136,12 +137,12 @@ const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' 
       <template v-if="isHost">
         <p v-if="!game" class="m-0 text-sm font-bold" data-choose-first>👆 {{ t('games.cards.errors.chooseGame') }}</p>
         <p v-else-if="!fits" class="m-0 text-sm font-bold text-destructive">{{ t('games.cards.needFewer', { max: game.players[1], count: humans }) }}</p>
-        <p v-else-if="botSeats(game.id)" class="m-0 text-sm text-muted-foreground" data-bot-note>🤖 {{ t('games.cards.botSeats', { count: botSeats(game.id) }) }}</p>
+        <p v-else-if="botSeats(game.id)" class="m-0 text-sm text-muted-foreground" data-bot-note><GameIcon name="bot" /> {{ t('games.cards.botSeats', { count: botSeats(game.id) }) }}</p>
         <div class="flex gap-2">
           <Button type="button" class="flex-1 text-base font-black" :disabled="!fits" data-start-game @click="start">▶ {{ game ? t('games.cards.start', { game: t(`games.${game.id}.name`) }) : t('games.cards.chooseGame') }}</Button>
         </div>
       </template>
-      <p v-else class="m-0 text-center text-sm font-bold" role="status">⏳ {{ t('games.cards.waitingForHost', { name: hostName }) }}</p>
+      <p v-else class="m-0 text-center text-sm font-bold" role="status"><GameIcon name="hourglass" /> {{ t('games.cards.waitingForHost', { name: hostName }) }}</p>
     </div>
 
     <ConfirmDialog

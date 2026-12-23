@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -160,9 +161,9 @@ watch(() => match.value.events, (events: TableEvent[]) => {
       <!-- Several people on this phone: whose hands it goes to now. -->
       <span v-if="match.locals" :key="match.turn ? match.you : -1" :class="{ invisible: !match.turn }" class="handover border-2 border-foreground bg-primary px-2 py-0.5 text-sm font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]" data-handover>👉 {{ t('games.cards.people.turn', { name: match.seats[match.you]?.name }) }}</span>
       <span v-if="secondsLeft !== undefined" class="border-2 px-2 py-0.5 font-mono text-sm font-black" :class="secondsLeft <= 5 ? 'border-destructive text-destructive' : 'border-foreground/50'" data-turn-clock>
-        ⏱ {{ clockName }} {{ secondsLeft }}s
+        <GameIcon name="timer" /> {{ clockName }} {{ secondsLeft }}s
       </span>
-      <span v-if="match.autopilot.length" class="text-xs text-muted-foreground">📡 {{ t('games.cards.autopilotHint') }}</span>
+      <span v-if="match.autopilot.length" class="text-xs text-muted-foreground"><GameIcon name="signal" /> {{ t('games.cards.autopilotHint') }}</span>
       <Button v-if="!snapshot.solo" type="button" variant="outline" size="sm" class="relative ml-auto" :aria-expanded="chatOpen" data-chat-toggle @click="chatOpen = !chatOpen">
         💬 {{ t('games.cards.chat.title') }}
         <span v-if="unread" class="ml-1 bg-destructive px-1 text-xs font-black text-white" data-chat-unread>{{ unread }}</span>
@@ -178,8 +179,8 @@ watch(() => match.value.events, (events: TableEvent[]) => {
     </div>
 
     <p v-if="session.role === 'client' && session.join === 'lost'" class="m-0 flex flex-wrap items-center gap-2 border-2 border-destructive bg-card p-2 text-sm font-bold" role="alert" data-lost>
-      ⚠️ {{ t('games.cards.pause.youLost') }}
-      <Button type="button" size="sm" class="ml-auto" data-rejoin-start @click="rejoin">📡 {{ t('games.cards.pause.reconnectMe') }}</Button>
+      <GameIcon name="warning" /> {{ t('games.cards.pause.youLost') }}
+      <Button type="button" size="sm" class="ml-auto" data-rejoin-start @click="rejoin"><GameIcon name="signal" /> {{ t('games.cards.pause.reconnectMe') }}</Button>
     </p>
 
     <ChatPanel v-if="chatOpen" :chat="snapshot.chat" :you="snapshot.you" />
@@ -189,19 +190,19 @@ watch(() => match.value.events, (events: TableEvent[]) => {
     <!-- A phone lost its connection: the game waits until the host lets a bot play, or pairs the phone anew. -->
     <div v-if="match.paused.length" class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/60 p-4" data-paused>
       <section class="grid w-full max-w-md gap-3 border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" role="alertdialog" aria-modal="true" :aria-label="t('games.cards.pause.title')">
-        <strong class="text-lg font-black">⏸ {{ t('games.cards.pause.title') }}</strong>
+        <strong class="text-lg font-black"><GameIcon name="pause" /> {{ t('games.cards.pause.title') }}</strong>
         <div v-for="player in match.paused" :key="player.id" class="grid gap-2 border-t border-border pt-2" :data-paused-player="player.id">
-          <p class="m-0 font-bold">📡 {{ t('games.cards.pause.lost', { name: player.name }) }}</p>
+          <p class="m-0 font-bold"><GameIcon name="signal" /> {{ t('games.cards.pause.lost', { name: player.name }) }}</p>
           <div v-if="isHost" class="grid gap-2 sm:grid-cols-2">
-            <Button type="button" data-bot-for @click="host()?.botFor(player.id)">🤖 {{ t('games.cards.pause.botPlays') }}</Button>
-            <Button type="button" variant="outline" :aria-pressed="reconnecting === player.id" data-reconnect @click="reconnecting = reconnecting === player.id ? '' : player.id">📡 {{ t('games.cards.pause.reconnect') }}</Button>
+            <Button type="button" data-bot-for @click="host()?.botFor(player.id)"><GameIcon name="bot" /> {{ t('games.cards.pause.botPlays') }}</Button>
+            <Button type="button" variant="outline" :aria-pressed="reconnecting === player.id" data-reconnect @click="reconnecting = reconnecting === player.id ? '' : player.id"><GameIcon name="signal" /> {{ t('games.cards.pause.reconnect') }}</Button>
           </div>
         </div>
         <template v-if="isHost && reconnecting">
           <p class="m-0 text-sm">{{ t('games.cards.pause.reconnectHint', { name: reconnectName }) }}</p>
           <HostInvite />
         </template>
-        <p v-if="!isHost" class="m-0 text-sm text-muted-foreground" role="status">⏳ {{ t('games.cards.pause.waitHost', { name: hostName }) }}</p>
+        <p v-if="!isHost" class="m-0 text-sm text-muted-foreground" role="status"><GameIcon name="hourglass" /> {{ t('games.cards.pause.waitHost', { name: hostName }) }}</p>
         <Button v-if="isHost" type="button" variant="outline" size="sm" class="justify-self-start" @click="confirmEnd = true">{{ t('games.cards.endMatch') }}</Button>
       </section>
     </div>

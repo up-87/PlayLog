@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { HttpError } from '@up-87/loglib'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -212,7 +213,7 @@ onBeforeUnmount(() => {
   <main class="mx-auto grid w-full max-w-3xl gap-4 px-3 py-4" data-match-page>
     <div class="flex items-center gap-3">
       <RouterLink v-if="matchId" to="/match" class="border-2 border-foreground/60 px-2 py-0.5 text-sm font-bold hover:border-primary" data-match-back>← {{ t('games.match.all') }}</RouterLink>
-      <h1 class="m-0 text-2xl font-black">🌐 {{ t('games.match.title') }}</h1>
+      <h1 class="m-0 text-2xl font-black"><GameIcon name="globe" /> {{ t('games.match.title') }}</h1>
     </div>
 
     <p v-if="visitor" class="m-0 border-2 border-foreground/80 bg-card p-4 shadow-[4px_4px_0_var(--hard-shadow)]" data-match-visitor>{{ t('games.match.signIn') }}</p>
@@ -278,7 +279,7 @@ onBeforeUnmount(() => {
         <div class="grid gap-2 sm:grid-cols-2">
           <div class="grid gap-1">
             <span class="text-sm text-muted-foreground">{{ t('games.match.byLinkHint') }}</span>
-            <button type="button" class="border-2 border-foreground bg-primary px-3 py-2 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" :disabled="busy" data-match-by-link @click="start()">🔗 {{ t('games.match.byLink') }}</button>
+            <button type="button" class="border-2 border-foreground bg-primary px-3 py-2 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" :disabled="busy" data-match-by-link @click="start()"><GameIcon name="link" /> {{ t('games.match.byLink') }}</button>
           </div>
           <form class="grid gap-1" @submit.prevent="opponent.trim() && start(opponent.trim())">
             <span class="text-sm text-muted-foreground">{{ t('games.match.byNameHint') }}</span>

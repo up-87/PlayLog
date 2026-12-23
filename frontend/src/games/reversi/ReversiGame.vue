@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -89,7 +90,7 @@ const bannerPlayer = computed(() => (over.value ? undefined : ((turn.value! - 1)
     <div class="flex justify-center gap-4 font-mono text-sm font-black">
       <span v-for="disc in [1, 2]" :key="disc" class="flex items-center gap-1.5" :data-count="disc">
         <span class="size-4 rounded-full border-2 border-black/60" :style="{ background: PLAYER_COLORS[disc - 1] }" />
-        {{ count(board, disc) }}<span v-if="mode === 'computer'" class="text-xs font-bold text-muted-foreground">{{ disc === you ? t('games.cards.you') : '🤖' }}</span>
+        {{ count(board, disc) }}<span v-if="mode === 'computer'" class="text-xs font-bold text-muted-foreground"><template v-if="disc === you">{{ t('games.cards.you') }}</template><GameIcon v-else name="bot" /></span>
       </span>
     </div>
     <ReversiBoard :board="board" :turn="turn" :can-play="canPlay" :last="last" @play="place" />

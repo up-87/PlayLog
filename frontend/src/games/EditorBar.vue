@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PLAY_CODE, SAVE_STAGE } from './registry'
@@ -53,7 +54,7 @@ async function copy() {
     </div>
     <div class="flex flex-wrap gap-2">
       <button type="button" class="h-9 border-2 border-foreground/80 bg-primary px-3 text-sm font-bold text-primary-foreground disabled:opacity-40" :disabled="!playable" data-play-board @click="playCode?.(code)">▶ {{ t('games.editor.play') }}</button>
-      <button v-if="stages?.signedIn.value" type="button" class="h-9 border-2 border-foreground/70 px-3 text-sm font-bold disabled:opacity-40" :disabled="!playable" :aria-expanded="naming" data-save-stage @click="naming = !naming">💾 {{ t('games.stages.save') }}</button>
+      <button v-if="stages?.signedIn.value" type="button" class="h-9 border-2 border-foreground/70 px-3 text-sm font-bold disabled:opacity-40" :disabled="!playable" :aria-expanded="naming" data-save-stage @click="naming = !naming"><GameIcon name="save" /> {{ t('games.stages.save') }}</button>
       <button type="button" class="h-9 border-2 border-foreground/70 px-3 text-sm font-bold" @click="emit('clear')">{{ t('games.editor.clear') }}</button>
       <button type="button" class="ml-auto h-9 border-2 border-foreground/70 px-3 text-sm font-bold" @click="emit('back')">{{ t('games.editor.back') }}</button>
     </div>

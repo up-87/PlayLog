@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -492,7 +493,7 @@ const playerName = (index: number) => t('games.golf.player', { n: index + 1 })
         <span class="mr-auto font-bold">{{ hole.name }} <span class="text-xs text-muted-foreground">{{ t('games.golf.par', { par: hole.par }) }}</span></span>
         <button type="button" class="border-2 border-foreground/70 px-2 text-sm font-bold" :disabled="!!checkHole(hole)" @click="startRound([hole], true)">▶</button>
         <button type="button" class="border-2 border-foreground/70 px-2 text-sm font-bold" @click="editHole(hole)">✎</button>
-        <button type="button" class="border-2 border-foreground/70 px-2 text-sm font-bold" :aria-label="t('games.golf.delete')" @click="removeHole(hole)">🗑</button>
+        <button type="button" class="border-2 border-foreground/70 px-2 text-sm font-bold" :aria-label="t('games.golf.delete')" @click="removeHole(hole)"><GameIcon name="trash" /></button>
       </div>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="border-2 border-foreground/80 bg-primary px-3 py-1.5 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-new-hole @click="editHole()">＋ {{ t('games.golf.newHole') }}</button>
@@ -510,7 +511,7 @@ const playerName = (index: number) => t('games.golf.player', { n: index + 1 })
         <span data-hole>{{ trying ? t('games.golf.ownHole') : t('games.golf.hole', { n: holeNumber, total: holes.length }) }} · {{ t('games.golf.par', { par: holes[holeIndex]?.par }) }}</span>
         <span class="flex items-center gap-1" data-turn><span class="inline-block size-3" :style="{ background: COLORS[player] }" />{{ card.length > 1 ? playerName(player) : '' }}</span>
         <span data-strokes>{{ t('games.golf.strokes', { count: strokes }) }}</span>
-        <button v-if="!trying" type="button" class="ml-auto border-2 border-foreground/70 px-2 text-xs font-bold" data-card-toggle @click="cardShown = !cardShown">📋 {{ t('games.golf.card') }}</button>
+        <button v-if="!trying" type="button" class="ml-auto border-2 border-foreground/70 px-2 text-xs font-bold" data-card-toggle @click="cardShown = !cardShown"><GameIcon name="clipboard" /> {{ t('games.golf.card') }}</button>
       </div>
       <div class="relative grid w-full justify-items-center">
         <canvas ref="canvas" class="block touch-none border-2 border-foreground/80 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.golf.name')" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" />
@@ -566,7 +567,7 @@ const playerName = (index: number) => t('games.golf.player', { n: index + 1 })
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="border-2 border-foreground/80 bg-primary px-3 py-1.5 font-black text-primary-foreground disabled:opacity-40" :disabled="!!draftProblem" data-try-hole @click="tryDraft">▶ {{ t('games.editor.play') }}</button>
-          <button type="button" class="border-2 border-foreground/70 px-3 py-1.5 font-bold" data-save-hole @click="saveDraft(); screen = 'holes'">💾 {{ t('games.golf.save') }}</button>
+          <button type="button" class="border-2 border-foreground/70 px-3 py-1.5 font-bold" data-save-hole @click="saveDraft(); screen = 'holes'"><GameIcon name="save" /> {{ t('games.golf.save') }}</button>
           <button type="button" class="border-2 border-foreground/70 px-3 py-1.5 font-bold" @click="draft = BLANK()">{{ t('games.editor.clear') }}</button>
           <button type="button" class="ml-auto border-2 border-foreground/70 px-3 py-1.5 font-bold" @click="screen = 'holes'">{{ t('games.editor.back') }}</button>
         </div>

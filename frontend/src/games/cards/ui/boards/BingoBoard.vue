@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -176,7 +177,7 @@ watch(subtitle, async () => {
         v-tooltip="t('games.bingo.repeat')"
         data-bingo-repeat
         @click="act({ type: 'repeat' })"
-      >⏸</button>
+      ><GameIcon name="pause" /></button>
       <button
         ref="strip"
         type="button"
@@ -213,11 +214,11 @@ watch(subtitle, async () => {
       🔎 {{ t('games.bingo.checking', { names: view.calling.map(who).join(', '), seconds: seconds(view.checkUntil) }) }}
     </p>
     <div v-if="!calculator && (view.phase === 'won' || view.phase === 'over')" class="grid shrink-0 justify-items-center gap-1 border-2 border-foreground p-2 text-center shadow-[3px_3px_0_var(--hard-shadow)]" :class="iWon ? 'bg-primary text-primary-foreground' : 'bg-card'" role="status" data-bingo-won>
-      <strong class="text-xl" :class="view.jackpot ? 'jackpot' : ''">{{ view.jackpot ? '💰 ' + t('games.bingo.jackpot') : '🎉 BINGO!' }}</strong>
+      <strong class="text-xl" :class="view.jackpot ? 'jackpot' : ''"><GameIcon :name="view.jackpot ? 'coin' : 'star'" /> {{ view.jackpot ? t('games.bingo.jackpot') : 'BINGO!' }}</strong>
       <span v-if="view.winners.length" class="text-sm font-bold">{{ t('games.bingo.winners', { names: view.winners.map(who).join(', '), amount: view.paid.toLocaleString(), balls: drawn.length }) }}</span>
       <span v-else class="text-sm">{{ t('games.bingo.noWinner') }}</span>
     </div>
-    <p v-if="view.banned" class="m-0 shrink-0 border-2 border-destructive bg-card px-2 py-1 text-center text-sm font-bold" role="alert" data-bingo-banned>🚪 {{ t('games.bingo.bannedYou') }}</p>
+    <p v-if="view.banned" class="m-0 shrink-0 border-2 border-destructive bg-card px-2 py-1 text-center text-sm font-bold" role="alert" data-bingo-banned><GameIcon name="door" /> {{ t('games.bingo.bannedYou') }}</p>
 
     <!-- The main view -->
     <div class="relative min-h-0 flex-1">
@@ -266,7 +267,7 @@ watch(subtitle, async () => {
       <button v-else type="button" class="min-w-0 flex-1 border-2 border-foreground bg-card px-3 text-sm font-black hover:bg-muted" data-calc-edit @click="act({ type: 'edit' })">✏ {{ t('games.bingo.calc.edit') }}</button>
       <button type="button" class="grid w-11 shrink-0 place-items-center border-2 border-foreground bg-card" :class="optionsOpen ? 'bg-primary' : ''" :aria-label="t('games.bingo.viewOptions')" v-tooltip="t('games.bingo.viewOptions')" :aria-expanded="optionsOpen" data-view-options @click="optionsOpen = !optionsOpen">
         <span v-if="!calculator" class="size-6 rounded-full border-2 border-foreground/40" :style="{ background: BALL_HEX[prefs.color] }" />
-        <span v-else class="text-lg">⚙</span>
+        <span v-else class="text-lg"><GameIcon name="gear" /></span>
       </button>
       <!-- The view's options: the stamp's colour, rows a view, the odds -->
       <section v-if="optionsOpen" class="absolute right-0 bottom-full z-20 mb-1 grid w-72 gap-2 border-2 border-foreground bg-card p-2 shadow-[3px_3px_0_var(--hard-shadow)]" :aria-label="t('games.bingo.viewOptions')" data-view-options-panel @keydown.esc="optionsOpen = false">

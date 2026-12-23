@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -146,7 +147,7 @@ const hoverOk = computed(() => hover.value !== undefined && playable.value && ca
     <div class="flex items-center justify-between gap-2 font-mono text-xs font-black">
       <span v-for="color in [BLACK, WHITE]" :key="color" class="flex items-center gap-1.5" :data-captures="color">
         <span class="size-4 rounded-full border-2 border-black/70" :style="{ background: color === BLACK ? '#14120c' : '#f4f1e8' }" />
-        {{ name(color) }}<span v-if="mode === 'computer'" class="text-muted-foreground">{{ color === you ? t('games.cards.you') : '🤖' }}</span>
+        {{ name(color) }}<span v-if="mode === 'computer'" class="text-muted-foreground"><template v-if="color === you">{{ t('games.cards.you') }}</template><GameIcon v-else name="bot" /></span>
         <span class="text-muted-foreground">· {{ t('games.go.captured', { count: state.board.captured[color] }) }}</span>
         <span v-if="counted" class="text-primary" :data-points="color">· {{ color === BLACK ? counted.black : counted.white }}</span>
       </span>

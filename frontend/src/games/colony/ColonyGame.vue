@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from 'vue'
@@ -332,7 +333,7 @@ const buildTip = (what: Build) =>
         <span class="flex items-center gap-1 text-xs font-black">
           <span class="size-3 shrink-0 border border-black/60" :style="{ background: SEAT_COLORS[seat] }" />
           <span class="truncate">{{ seatName(seat) }}</span>
-          <span v-tooltip="t('games.colony.tips.points', { points: shownPoints(seat), win: WIN })" class="ml-auto font-mono tabular-nums" data-points>⭐{{ shownPoints(seat) }}</span>
+          <span v-tooltip="t('games.colony.tips.points', { points: shownPoints(seat), win: WIN })" class="ml-auto font-mono tabular-nums" data-points><GameIcon name="star" />{{ shownPoints(seat) }}</span>
         </span>
         <span v-tooltip="t('games.colony.handCount', { count: handSize(game.players[seat]!.hand) })" class="flex h-4 items-center gap-px overflow-hidden" :aria-label="t('games.colony.handCount', { count: handSize(game.players[seat]!.hand) })">
           <span v-for="n in Math.min(handSize(game.players[seat]!.hand), 9)" :key="n" class="h-3.5 w-2 shrink-0 rounded-[1px] border border-black/50" :style="{ background: SEAT_COLORS[seat] }" />
@@ -340,9 +341,9 @@ const buildTip = (what: Build) =>
         </span>
         <span class="flex items-center gap-1.5 font-mono text-[0.65rem] text-muted-foreground">
           <span v-tooltip="t('games.colony.tips.cards', { count: game.players[seat]!.cards.length + game.players[seat]!.fresh.length })">🃏{{ game.players[seat]!.cards.length + game.players[seat]!.fresh.length }}</span>
-          <span v-tooltip="t('games.colony.tips.firewalls', { count: game.players[seat]!.firewalls })">🛡️{{ game.players[seat]!.firewalls }}</span>
-          <span v-if="game.longest === seat" v-tooltip="t('games.colony.log.longest', { player: seatName(seat) })" class="text-foreground">🔗+2</span>
-          <span v-if="game.biggest === seat" v-tooltip="t('games.colony.log.biggest', { player: seatName(seat) })" class="text-foreground">🛡️+2</span>
+          <span v-tooltip="t('games.colony.tips.firewalls', { count: game.players[seat]!.firewalls })"><GameIcon name="shield" />{{ game.players[seat]!.firewalls }}</span>
+          <span v-if="game.longest === seat" v-tooltip="t('games.colony.log.longest', { player: seatName(seat) })" class="text-foreground"><GameIcon name="link" />+2</span>
+          <span v-if="game.biggest === seat" v-tooltip="t('games.colony.log.biggest', { player: seatName(seat) })" class="text-foreground"><GameIcon name="shield" />+2</span>
           <span v-if="now === seat && !over" class="colony-dots ml-auto">•••</span>
         </span>
         <span v-if="bubbles[seat]" :key="bubbles[seat]!.id" class="colony-bubble pointer-events-none absolute right-1 bottom-0 z-20 translate-y-1/3 border-2 border-foreground bg-white px-1.5 py-0.5 text-sm font-black whitespace-nowrap text-black shadow-[2px_2px_0_var(--hard-shadow)]" data-bubble>{{ bubbles[seat]!.text }}</span>
@@ -357,7 +358,7 @@ const buildTip = (what: Build) =>
       <span v-if="game.dice" v-tooltip="t('games.colony.tips.dice', { n: game.dice[0] + game.dice[1] })" class="absolute top-1.5 left-1.5 flex gap-1" data-dice>
         <span v-for="(die, index) in game.dice" :key="`${index}-${game.nextEntry}`" class="colony-roll grid size-7 place-items-center rounded-md border-2 border-black/70 font-mono text-base font-black" :class="game.dice[0] + game.dice[1] === 7 ? 'bg-red-600 text-white' : 'bg-white text-black'">{{ die }}</span>
       </span>
-      <button type="button" class="absolute top-1.5 right-1.5 grid size-8 place-items-center border-2 border-white/40 bg-black/50 text-sm" v-tooltip="t('games.colony.logTitle')" :aria-label="t('games.colony.logTitle')" data-open-log @click="panel = panel === 'log' ? undefined : 'log'">📜</button>
+      <button type="button" class="absolute top-1.5 right-1.5 grid size-8 place-items-center border-2 border-white/40 bg-black/50 text-sm" v-tooltip="t('games.colony.logTitle')" :aria-label="t('games.colony.logTitle')" data-open-log @click="panel = panel === 'log' ? undefined : 'log'"><GameIcon name="scroll" /></button>
       </div>
 
       <!-- Dropping cards to a 7. -->
@@ -399,7 +400,7 @@ const buildTip = (what: Build) =>
           </template>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" class="border-2 border-foreground bg-primary px-2 py-1 text-sm font-black text-primary-foreground disabled:opacity-40" :disabled="!handSize(give) || !handSize(want)" data-ask @click="ask">{{ t('games.colony.ask') }}</button>
-            <button type="button" class="border-2 border-foreground px-2 py-1 text-sm font-black disabled:opacity-40" :disabled="!bankDeal" data-bank @click="tradeBank">🏦 {{ t('games.colony.bank') }}</button>
+            <button type="button" class="border-2 border-foreground px-2 py-1 text-sm font-black disabled:opacity-40" :disabled="!bankDeal" data-bank @click="tradeBank"><GameIcon name="bank" /> {{ t('games.colony.bank') }}</button>
           </div>
           <div v-if="answers" class="grid gap-1">
             <button
@@ -414,7 +415,7 @@ const buildTip = (what: Build) =>
             >
               <span class="size-3 border border-black/60" :style="{ background: SEAT_COLORS[bot] }" />
               {{ seatName(bot) }}
-              <span class="ml-auto">{{ answers[bot] ? `✅ ${t('games.colony.deal')}` : '❌' }}</span>
+              <span class="ml-auto"><GameIcon :name="answers[bot] ? 'check' : 'cross'" /> {{ answers[bot] ? t('games.colony.deal') : '' }}</span>
             </button>
           </div>
           <p class="m-0 text-xs text-muted-foreground">{{ t('games.colony.tradeHint') }}</p>
@@ -466,7 +467,7 @@ const buildTip = (what: Build) =>
       <div v-else-if="panel === 'log'" class="absolute inset-0 z-10 grid bg-black/60 p-2" data-log>
         <div class="flex min-h-0 flex-col gap-1 border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]">
           <div class="flex items-center">
-            <p class="m-0 flex-1 font-black">📜 {{ t('games.colony.logTitle') }}</p>
+            <p class="m-0 flex-1 font-black"><GameIcon name="scroll" /> {{ t('games.colony.logTitle') }}</p>
             <button type="button" class="px-1 text-lg leading-none" v-tooltip="t('games.colony.close')" :aria-label="t('games.colony.close')" @click="panel = undefined">✕</button>
           </div>
           <ol class="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 text-xs">
@@ -487,14 +488,14 @@ const buildTip = (what: Build) =>
           <span class="font-mono text-sm font-black text-black tabular-nums">{{ me.hand[res] }}</span>
         </div>
         <div v-tooltip="t('games.colony.tips.points', { points: shownPoints(YOU), win: WIN })" class="grid min-w-12 content-center justify-items-center border-2 border-foreground/70 px-1" data-my-points>
-          <span class="font-mono text-sm font-black">⭐{{ shownPoints(YOU) }}<span class="text-[0.6rem] text-muted-foreground">/{{ WIN }}</span></span>
-          <span class="flex gap-0.5 text-[0.6rem]"><span v-if="game.longest === YOU" v-tooltip="t('games.colony.log.longest', { player: seatName(YOU) })">🔗</span><span v-if="game.biggest === YOU" v-tooltip="t('games.colony.log.biggest', { player: seatName(YOU) })">🛡️</span><span v-tooltip="t('games.colony.tips.firewalls', { count: me.firewalls })">🛡️{{ me.firewalls }}</span></span>
+          <span class="font-mono text-sm font-black"><GameIcon name="star" />{{ shownPoints(YOU) }}<span class="text-[0.6rem] text-muted-foreground">/{{ WIN }}</span></span>
+          <span class="flex gap-0.5 text-[0.6rem]"><span v-if="game.longest === YOU" v-tooltip="t('games.colony.log.longest', { player: seatName(YOU) })"><GameIcon name="link" /></span><span v-if="game.biggest === YOU" v-tooltip="t('games.colony.log.biggest', { player: seatName(YOU) })"><GameIcon name="shield" /></span><span v-tooltip="t('games.colony.tips.firewalls', { count: me.firewalls })"><GameIcon name="shield" />{{ me.firewalls }}</span></span>
         </div>
       </div>
 
       <!-- One row of fixed height, whatever it holds, so the map above never changes size. -->
       <div v-if="yours && game.phase.kind === 'roll'" class="flex h-11 gap-1">
-        <button type="button" class="flex-1 border-2 border-foreground bg-primary px-3 font-black text-primary-foreground" data-roll @click="roll">🎲 {{ t('games.colony.roll') }}</button>
+        <button type="button" class="flex-1 border-2 border-foreground bg-primary px-3 font-black text-primary-foreground" data-roll @click="roll"><GameIcon name="dice" /> {{ t('games.colony.roll') }}</button>
         <button v-tooltip="t('games.colony.patchCards')" type="button" class="border-2 border-foreground px-3 font-black disabled:opacity-40" :disabled="!cardCount" :aria-label="t('games.colony.tips.cards', { count: cardCount })" data-open-cards @click="panel = 'cards'">🃏{{ cardCount }}</button>
       </div>
       <div v-else-if="yours && game.phase.kind === 'main' && placing" class="flex h-11 items-center gap-2">

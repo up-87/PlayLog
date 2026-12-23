@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -208,12 +209,12 @@ const RATING_ICON: Record<Rating, string> = { paper: '🧻', retail: '🛒', sto
 <template>
   <div class="grid justify-items-center gap-2 select-none" data-stonks>
     <div class="flex w-full items-baseline gap-3">
-      <span class="font-mono text-xs text-muted-foreground" data-time>⏱ {{ secondsLeft }}s</span>
+      <span class="font-mono text-xs text-muted-foreground" data-time><GameIcon name="timer" /> {{ secondsLeft }}s</span>
       <span class="mr-auto font-mono text-xs text-muted-foreground" data-best>{{ t('games.stonks.best', { score: bestShown }) }}</span>
       <!-- Once the minute is over, its rating, up here so the whole chart stays in sight. -->
       <span v-if="finalRating" class="st-pop flex items-center gap-1 border-2 border-foreground bg-card px-1.5 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)]" data-rating :data-value="finalRating">{{ RATING_ICON[finalRating] }} {{ t(`games.stonks.rating.${finalRating}`) }}</span>
       <span class="font-mono text-xs font-bold tabular-nums" :class="made >= 0 ? 'text-[var(--chart-green)]' : 'text-destructive'" data-change>{{ signed(made) }}%</span>
-      <span class="font-mono text-lg font-black tabular-nums" data-worth>🪙 {{ Math.round(value) }}</span>
+      <span class="font-mono text-lg font-black tabular-nums" data-worth><GameIcon name="coin" /> {{ Math.round(value) }}</span>
     </div>
     <div class="relative grid w-full place-items-center">
       <canvas

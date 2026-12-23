@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -87,7 +88,7 @@ function back() {
 
     <template v-if="session.role === 'client' && session.viaRoom">
       <section class="grid gap-3 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-room-wait>
-        <p class="m-0 animate-pulse text-sm font-bold" role="status">⏳ {{ t(session.join === 'waiting' ? 'games.cards.pair.join.waitingRoom' : `games.cards.pair.join.${session.join}`) }}</p>
+        <p class="m-0 animate-pulse text-sm font-bold" role="status"><GameIcon name="hourglass" /> {{ t(session.join === 'waiting' ? 'games.cards.pair.join.waitingRoom' : `games.cards.pair.join.${session.join}`) }}</p>
       </section>
       <Button type="button" variant="outline" @click="leave">{{ t('games.cards.back') }}</Button>
     </template>
@@ -96,25 +97,25 @@ function back() {
       <section class="grid gap-3 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-answer>
         <strong class="text-base">{{ t('games.cards.pair.answerStep') }}</strong>
         <CodeShare :code="session.answer" kind="answer" />
-        <p class="m-0 animate-pulse text-sm font-bold" role="status">⏳ {{ t(`games.cards.pair.join.${session.join}`) }}</p>
+        <p class="m-0 animate-pulse text-sm font-bold" role="status"><GameIcon name="hourglass" /> {{ t(`games.cards.pair.join.${session.join}`) }}</p>
       </section>
       <SetupGuide />
     </template>
 
     <template v-else-if="!joining">
       <button type="button" class="mode" data-start="host" @click="startHost(chosenName(), props.game)">
-        <span class="text-lg font-black">📡 {{ t('games.cards.host') }}</span>
+        <span class="text-lg font-black"><GameIcon name="signal" /> {{ t('games.cards.host') }}</span>
         <span class="text-sm text-muted-foreground">{{ t('games.cards.hostHint') }}</span>
       </button>
       <button type="button" class="mode" data-start="join" @click="joining = true">
-        <span class="text-lg font-black">🔗 {{ t('games.cards.join') }}</span>
+        <span class="text-lg font-black"><GameIcon name="link" /> {{ t('games.cards.join') }}</span>
         <span class="text-sm text-muted-foreground">{{ t('games.cards.joinHint') }}</span>
       </button>
       <SetupGuide />
     </template>
 
     <template v-else>
-      <p v-if="session.rejoining" class="m-0 border-2 border-destructive bg-card p-3 text-sm font-bold" data-rejoin>📡 {{ t('games.cards.pause.rejoinHint') }}</p>
+      <p v-if="session.rejoining" class="m-0 border-2 border-destructive bg-card p-3 text-sm font-bold" data-rejoin><GameIcon name="signal" /> {{ t('games.cards.pause.rejoinHint') }}</p>
       <section v-if="invited" class="grid gap-3 border-2 border-primary bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-invited>
         <strong class="text-base">🎉 {{ t('games.cards.pair.invited') }}</strong>
         <Button type="button" :disabled="busy" data-accept-invite @click="acceptInvite">{{ t('games.cards.pair.joinTable') }}</Button>

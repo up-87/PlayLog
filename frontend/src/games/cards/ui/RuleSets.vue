@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -97,7 +98,7 @@ async function share() {
       <span class="text-sm font-bold">{{ t('games.cards.rulesCode.title') }}</span>
       <span class="border-2 border-dashed border-foreground/40 px-1.5 font-mono text-sm font-bold" data-rules-code>{{ groupedCode(code) }}</span>
       <span class="ml-auto flex gap-1.5">
-        <button type="button" class="h-8 border-2 border-foreground/70 px-2 text-sm font-black hover:border-primary" data-rules-share @click="share">🔗 {{ t('games.cards.rulesCode.share') }}</button>
+        <button type="button" class="h-8 border-2 border-foreground/70 px-2 text-sm font-black hover:border-primary" data-rules-share @click="share"><GameIcon name="link" /> {{ t('games.cards.rulesCode.share') }}</button>
         <button v-if="editable" type="button" class="h-8 border-2 px-2 text-sm font-black hover:border-primary" :class="entering ? 'border-primary' : 'border-foreground/70'" :aria-expanded="entering" data-rules-enter @click="entering = !entering; wrong = false"># {{ t('games.cards.rulesCode.enter') }}</button>
       </span>
     </div>
@@ -111,7 +112,7 @@ async function share() {
 
     <div class="flex flex-wrap items-center gap-1.5">
       <span class="text-sm font-bold">{{ t('games.cards.rulesCode.saved') }}</span>
-      <button type="button" class="ml-auto h-8 border-2 px-2 text-sm font-black hover:border-primary" :class="saving ? 'border-primary' : 'border-foreground/70'" :aria-expanded="saving" data-rules-save @click="saving = !saving">💾 {{ t('games.cards.rulesCode.save') }}</button>
+      <button type="button" class="ml-auto h-8 border-2 px-2 text-sm font-black hover:border-primary" :class="saving ? 'border-primary' : 'border-foreground/70'" :aria-expanded="saving" data-rules-save @click="saving = !saving"><GameIcon name="save" /> {{ t('games.cards.rulesCode.save') }}</button>
     </div>
     <form v-if="saving" class="flex gap-1.5" @submit.prevent="save">
       <input v-model="name" class="h-9 min-w-0 flex-1 border border-input bg-background px-2 text-sm font-bold" maxlength="40" :placeholder="t('games.cards.rulesCode.name')" :aria-label="t('games.cards.rulesCode.name')" data-rules-name />

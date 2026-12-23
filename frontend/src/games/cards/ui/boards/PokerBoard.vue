@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -60,7 +61,7 @@ const label = computed(() => (props.match.game === 'draw' ? ({ bet1: t('games.ca
       </div>
       <SeatStrip :seats="match.seats" :you="you" :current="view.phase === 'draw' ? view.drawing : view.betting.current" :out="view.bank.out.map((out, seat) => out || view.betting.folded[seat])" :autopilot="match.autopilot" :dealer="view.dealer">
         <template #detail="{ seat }">
-          <span class="font-bold">🪙 {{ view.bank.stacks[seat]?.toLocaleString() }}</span>
+          <span class="font-bold"><GameIcon name="coin" /> {{ view.bank.stacks[seat]?.toLocaleString() }}</span>
           <span v-if="view.betting.bets[seat]" class="text-[0.65rem]">{{ t('games.cards.poker.bet', { amount: view.betting.bets[seat] }) }}</span>
           <span v-if="view.betting.allIn[seat]" class="text-[0.65rem] font-black uppercase">{{ t('games.cards.poker.allIn') }}</span>
           <span v-else-if="view.betting.folded[seat] && !view.bank.out[seat] && view.phase !== 'between'" class="text-[0.65rem] uppercase">{{ t('games.cards.poker.folded') }}</span>

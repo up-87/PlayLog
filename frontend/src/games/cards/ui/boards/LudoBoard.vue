@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -143,7 +144,7 @@ const homeCount = (seat: number) => view.value.pieces[seat]!.filter((place) => p
         <button type="button" class="p-0" :disabled="!myTurn || view.moving" :aria-label="t('games.ludo.rollButton')" data-ludo-die @click="act({ type: 'roll' })">
           <DieView :value="view.die || null" :roll="view.rollId" :color="view.phase === 'play' ? PIECE_COLORS[view.colors[view.current]!] : undefined" size="clamp(2.4rem, 10vw, 3.2rem)" />
         </button>
-        <Button v-if="myTurn && !view.moving" type="button" class="font-black" data-roll @click="act({ type: 'roll' })">🎲 {{ t('games.ludo.rollButton') }}</Button>
+        <Button v-if="myTurn && !view.moving" type="button" class="font-black" data-roll @click="act({ type: 'roll' })"><GameIcon name="dice" /> {{ t('games.ludo.rollButton') }}</Button>
         <p class="m-0 max-w-48 text-sm font-black" role="status">{{ status }}</p>
       </div>
     </div>

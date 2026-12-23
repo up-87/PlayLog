@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -246,8 +247,8 @@ const sideTip = (p: number | null) => (p === null ? t('games.front.maps.neutral'
     </p>
     <div class="flex flex-wrap gap-1.5">
       <button type="button" class="h-10 border-2 border-foreground bg-primary px-3 text-sm font-black text-primary-foreground disabled:opacity-40" :disabled="issues.length > 0" data-play-map @click="play">▶ {{ t('games.front.maps.play') }}</button>
-      <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-keep-map @click="keep">💾 {{ t('games.front.maps.keep') }}</button>
-      <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-copy-map @click="copy">📋 {{ t('games.front.maps.copy') }}</button>
+      <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-keep-map @click="keep"><GameIcon name="save" /> {{ t('games.front.maps.keep') }}</button>
+      <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-copy-map @click="copy"><GameIcon name="clipboard" /> {{ t('games.front.maps.copy') }}</button>
       <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-clear-map @click="clear">{{ t('games.front.maps.clear') }}</button>
     </div>
   </div>

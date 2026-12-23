@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -112,10 +113,10 @@ const shipAt = computed(() => here.value)
     <div class="grid content-start gap-2">
       <div class="grid gap-1 border-2 border-foreground/80 bg-card px-2 py-1.5 font-mono text-xs font-black shadow-[3px_3px_0_var(--hard-shadow)]">
         <div class="flex flex-wrap gap-x-4 gap-y-1">
-          <span data-day>📅 {{ t('games.hauler.day', { day: game.day, days: DAYS }) }}</span>
-          <span data-credits>💰 {{ money(game.credits) }}</span>
-          <span>📦 {{ used(game) }}/{{ game.ship.hold }}</span>
-          <span data-fuel>⛽ {{ game.ship.fuel }}/{{ game.ship.tank }}</span>
+          <span data-day><GameIcon name="calendar" /> {{ t('games.hauler.day', { day: game.day, days: DAYS }) }}</span>
+          <span data-credits><GameIcon name="coin" /> {{ money(game.credits) }}</span>
+          <span><GameIcon name="box" /> {{ used(game) }}/{{ game.ship.hold }}</span>
+          <span data-fuel><GameIcon name="fuel" /> {{ game.ship.fuel }}/{{ game.ship.tank }}</span>
         </div>
         <div class="flex items-center gap-2">
           <span class="shrink-0">{{ t('games.hauler.worth', { worth: money(net), goal: money(goal) }) }}</span>
@@ -150,11 +151,11 @@ const shipAt = computed(() => here.value)
         <!-- What happened on the way. -->
         <div v-if="game.news && !flying" class="news absolute top-1 left-1 border-2 border-foreground bg-background px-2 py-1 text-xs font-bold shadow-[2px_2px_0_var(--hard-shadow)]" data-news>
           <template v-if="game.news.kind === 'pirates'">🏴‍☠️ {{ game.news.lost >= 0 ? t('games.hauler.pirates', { n: game.news.lost }) : t('games.hauler.piratesCash', { n: money(-game.news.lost) }) }}</template>
-          <template v-else-if="game.news.kind === 'shields'">🛡️ {{ t('games.hauler.shieldsHeld') }}</template>
+          <template v-else-if="game.news.kind === 'shields'"><GameIcon name="shield" /> {{ t('games.hauler.shieldsHeld') }}</template>
           <template v-else>{{ game.news.event.times > 1 ? '📈' : '📉' }} {{ PLANET_NAMES[game.planets[game.news.event.planet]!.name] }}: {{ GOOD_ICON[game.news.event.good] }} {{ t(game.news.event.times > 1 ? 'games.hauler.shortage' : 'games.hauler.glut', { good: t(`games.hauler.goods.${game.news.event.good}`) }) }}</template>
         </div>
         <div v-if="target !== undefined && tripTo" class="absolute right-1 bottom-1 flex items-center gap-2 border-2 border-foreground bg-background px-2 py-1 text-xs font-bold shadow-[2px_2px_0_var(--hard-shadow)]">
-          <span>{{ WORLDS[game.planets[target]!.world].icon }} {{ PLANET_NAMES[game.planets[target]!.name] }} · 📅{{ tripTo.days }} · ⛽{{ tripTo.fuel }}</span>
+          <span>{{ WORLDS[game.planets[target]!.world].icon }} {{ PLANET_NAMES[game.planets[target]!.name] }} · <GameIcon name="calendar" />{{ tripTo.days }} · <GameIcon name="fuel" />{{ tripTo.fuel }}</span>
           <button type="button" class="border-2 border-foreground bg-primary px-3 py-0.5 font-black text-primary-foreground disabled:opacity-40" :disabled="!canFly(game, target)" data-fly @click="go">{{ t('games.hauler.fly') }}</button>
         </div>
       </div>
@@ -176,7 +177,7 @@ const shipAt = computed(() => here.value)
             <span class="text-lg">{{ GOOD_ICON[good] }}</span>
             <span class="grid leading-tight">
               <strong>{{ t(`games.hauler.goods.${good}`) }}</strong>
-              <span class="text-[10px] text-muted-foreground"><template v-if="game.cargo[good]">📦{{ game.cargo[good] }} · ⌀{{ money(game.paid[good]) }}</template></span>
+              <span class="text-[10px] text-muted-foreground"><template v-if="game.cargo[good]"><GameIcon name="box" />{{ game.cargo[good] }} · ⌀{{ money(game.paid[good]) }}</template></span>
             </span>
             <span class="text-right font-mono font-black" :style="{ color: MOOD_COLOR[mood(good, price(game, game.at, good))] }" :data-price="good">{{ price(game, game.at, good) }}</span>
             <span class="text-right font-mono font-bold">
@@ -194,19 +195,19 @@ const shipAt = computed(() => here.value)
         </div>
       </div>
       <div class="flex flex-wrap gap-1.5">
-        <button type="button" class="action" :disabled="game.ship.fuel >= game.ship.tank" data-refuel @click="fillUp">⛽ {{ t('games.hauler.refuel', { price: fuelPrice(game) }) }}</button>
-        <button type="button" class="action" data-wait @click="sitOut">⏳ {{ t('games.hauler.wait') }}</button>
-        <button v-if="net >= goal" type="button" class="action bg-[#3ccf6e]! text-[#0b1a10]!" data-retire @click="stop">🏆 {{ t('games.hauler.retire') }}</button>
+        <button type="button" class="action" :disabled="game.ship.fuel >= game.ship.tank" data-refuel @click="fillUp"><GameIcon name="fuel" /> {{ t('games.hauler.refuel', { price: fuelPrice(game) }) }}</button>
+        <button type="button" class="action" data-wait @click="sitOut"><GameIcon name="hourglass" /> {{ t('games.hauler.wait') }}</button>
+        <button v-if="net >= goal" type="button" class="action bg-[#3ccf6e]! text-[#0b1a10]!" data-retire @click="stop"><GameIcon name="trophy" /> {{ t('games.hauler.retire') }}</button>
       </div>
       <div v-if="here.shipyard" class="grid gap-1 border-2 border-dashed border-foreground/50 p-1.5" data-shipyard>
-        <strong class="text-xs">🔧 {{ t('games.hauler.shipyard') }}</strong>
+        <strong class="text-xs"><GameIcon name="wrench" /> {{ t('games.hauler.shipyard') }}</strong>
         <button v-for="kind in (['hold', 'engine', 'shields'] as const)" :key="kind" type="button" class="action justify-between" :disabled="upgradeCost(game, kind) === undefined || game.credits < (upgradeCost(game, kind) ?? Infinity)" :data-upgrade="kind" @click="improve(kind)">
           <span>{{ UPGRADE_ICON[kind] }} {{ t(`games.hauler.upgrades.${kind}`) }}</span>
-          <span class="font-mono">{{ upgradeCost(game, kind) === undefined ? '✓' : `💰 ${money(upgradeCost(game, kind)!)}` }}</span>
+          <span class="font-mono"><template v-if="upgradeCost(game, kind) === undefined">✓</template><template v-else><GameIcon name="coin" /> {{ money(upgradeCost(game, kind)!) }}</template></span>
         </button>
       </div>
       <div v-if="game.over" class="border-2 border-foreground bg-background p-2 text-center font-black" data-over>
-        {{ net >= goal ? '🏆 ' + t('games.hauler.won', { worth: money(net) }) : '📉 ' + t('games.hauler.lost', { worth: money(net) }) }}
+        <GameIcon :name="net >= goal ? 'trophy' : 'frown'" /> {{ net >= goal ? t('games.hauler.won', { worth: money(net) }) : t('games.hauler.lost', { worth: money(net) }) }}
       </div>
     </div>
   </div>

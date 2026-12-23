@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -210,8 +211,8 @@ const topScore = computed(() => Math.max(1, ...standings.value.map(s => s.score)
     <div class="grid content-start gap-2 text-xs">
       <div class="grid gap-1 border-2 border-foreground/80 bg-card p-2 shadow-[3px_3px_0_var(--hard-shadow)]">
         <div class="flex justify-between font-mono font-black">
-          <span data-turn>⏳ {{ t('games.realms.turn', { turn: game.turn, turns: TURNS }) }}</span>
-          <span data-gold>💰 {{ game.players[0]!.gold }}</span>
+          <span data-turn><GameIcon name="hourglass" /> {{ t('games.realms.turn', { turn: game.turn, turns: TURNS }) }}</span>
+          <span data-gold><GameIcon name="coin" /> {{ game.players[0]!.gold }}</span>
         </div>
         <div v-for="each in standings" :key="each.i" class="flex items-center gap-1.5" :class="{ 'opacity-35 line-through': !each.alive }" :data-realm="each.i">
           <span class="size-3 shrink-0 border border-foreground" :style="{ background: COLORS[each.i] }" />
@@ -222,27 +223,27 @@ const topScore = computed(() => Math.max(1, ...standings.value.map(s => s.score)
       </div>
 
       <div class="flex gap-1.5">
-        <button type="button" class="action flex-1" :disabled="!ready" data-next-unit @click="nextUnit">👣 {{ t('games.realms.nextUnit', { n: ready }) }}</button>
+        <button type="button" class="action flex-1" :disabled="!ready" data-next-unit @click="nextUnit"><GameIcon name="steps" /> {{ t('games.realms.nextUnit', { n: ready }) }}</button>
         <button type="button" class="action flex-1 bg-primary! text-primary-foreground!" :disabled="game.over" data-end-turn @click="finish">⏭ {{ t('games.realms.endTurn') }}</button>
       </div>
 
       <!-- A unit. -->
       <div v-if="unit" class="grid gap-1.5 border-2 border-foreground/70 bg-card p-2" data-unit-panel>
         <strong class="text-sm">{{ UNITS[unit.kind].icon }} {{ t(`games.realms.units.${unit.kind}`) }}</strong>
-        <span>❤️ {{ unit.hp }}/10 · 👣 {{ unit.moves }}/{{ UNITS[unit.kind].moves }} · ⚔️ {{ UNITS[unit.kind].strength }}</span>
+        <span><GameIcon name="heart" /> {{ unit.hp }}/10 · <GameIcon name="steps" /> {{ unit.moves }}/{{ UNITS[unit.kind].moves }} · <GameIcon name="swords" /> {{ UNITS[unit.kind].strength }}</span>
         <span class="text-muted-foreground">{{ t(`games.realms.unitHelp.${unit.kind}`) }}</span>
         <div class="flex flex-wrap gap-1.5">
           <button v-if="unit.kind === 'settler'" type="button" class="action" :disabled="!canFound(game, unit)" data-found @click="found">✨ {{ t('games.realms.found') }}</button>
-          <button type="button" class="action" data-rest @click="skip">💤 {{ t('games.realms.rest') }}</button>
+          <button type="button" class="action" data-rest @click="skip"><GameIcon name="sleep" /> {{ t('games.realms.rest') }}</button>
         </div>
         <span v-if="unit.kind === 'settler' && !canFound(game, unit)" class="text-muted-foreground">{{ t('games.realms.tooClose') }}</span>
       </div>
 
       <!-- A city. -->
       <div v-else-if="city" class="grid gap-1.5 border-2 bg-card p-2" :style="{ borderColor: COLORS[city.owner] }" data-city-panel>
-        <strong class="text-sm">{{ city.capital ? '👑 ' : '' }}{{ CITY_NAMES[city.name] }} · {{ t('games.realms.size', { size: city.size }) }}</strong>
+        <strong class="text-sm"><GameIcon v-if="city.capital" name="crown" /> {{ CITY_NAMES[city.name] }} · {{ t('games.realms.size', { size: city.size }) }}</strong>
         <template v-if="city.owner === 0 && cityYields">
-          <span class="font-mono">🌾 {{ cityYields.food - city.size * 2 >= 0 ? '+' : '' }}{{ cityYields.food - city.size * 2 }} · ⚙️ {{ cityYields.prod }} · 💰 {{ cityYields.gold }}<template v-if="city.walls"> · 🧱</template></span>
+          <span class="font-mono">🌾 {{ cityYields.food - city.size * 2 >= 0 ? '+' : '' }}{{ cityYields.food - city.size * 2 }} · <GameIcon name="gear" /> {{ cityYields.prod }} · <GameIcon name="coin" /> {{ cityYields.gold }}<template v-if="city.walls"> · 🧱</template></span>
           <div class="flex items-center gap-1"><span>🌾</span><div class="h-2 flex-1 border border-foreground/50 bg-background"><div class="h-full bg-[#9fc95a]" :style="{ width: `${Math.min(100, (city.food / growAt(city)) * 100)}%` }" /></div></div>
           <div class="flex items-center gap-1"><span>{{ BUILD_ICON(city.build) }}</span><div class="h-2 flex-1 border border-foreground/50 bg-background"><div class="h-full bg-[#ffd23f]" :style="{ width: `${Math.min(100, (city.prod / costOf(city.build)) * 100)}%` }" /></div><span class="font-mono">{{ city.prod }}/{{ costOf(city.build) }}</span></div>
           <div class="grid grid-cols-5 gap-1">
@@ -252,18 +253,18 @@ const topScore = computed(() => Math.max(1, ...standings.value.map(s => s.score)
             </button>
           </div>
           <span class="text-muted-foreground">{{ t(`games.realms.unitHelp.${city.build}`) }}</span>
-          <button type="button" class="action" :disabled="game.players[0]!.gold < buyCost(city) || buyCost(city) === 0" data-buy @click="rush">💰 {{ t('games.realms.buy', { gold: buyCost(city) }) }}</button>
+          <button type="button" class="action" :disabled="game.players[0]!.gold < buyCost(city) || buyCost(city) === 0" data-buy @click="rush"><GameIcon name="coin" /> {{ t('games.realms.buy', { gold: buyCost(city) }) }}</button>
         </template>
         <span v-else>{{ city.owner === 0 ? '' : t('games.realms.theirs', { n: city.owner }) }}</span>
       </div>
 
       <div v-else-if="tile !== undefined && game.seen[tile]" class="border-2 border-foreground/40 bg-card p-2" data-tile-panel>
         <strong>{{ t(`games.realms.terrain.${game.tiles[tile]}`) }}</strong>
-        <span class="ml-2 font-mono">🌾{{ YIELD[game.tiles[tile]!].food }} ⚙️{{ YIELD[game.tiles[tile]!].prod }} 💰{{ YIELD[game.tiles[tile]!].gold }}</span>
+        <span class="ml-2 font-mono">🌾{{ YIELD[game.tiles[tile]!].food }} <GameIcon name="gear" />{{ YIELD[game.tiles[tile]!].prod }} <GameIcon name="coin" />{{ YIELD[game.tiles[tile]!].gold }}</span>
       </div>
       <p v-else class="m-0 text-muted-foreground">{{ t('games.realms.hint') }}</p>
 
-      <div v-if="game.over" class="border-2 border-foreground bg-background p-2 text-center text-sm font-black" data-over>{{ game.won ? '🏆 ' + t('games.realms.won') : '🏳️ ' + t('games.realms.lost') }}</div>
+      <div v-if="game.over" class="border-2 border-foreground bg-background p-2 text-center text-sm font-black" data-over><GameIcon :name="game.won ? 'trophy' : 'flag'" /> {{ game.won ? t('games.realms.won') : t('games.realms.lost') }}</div>
     </div>
   </div>
 </template>

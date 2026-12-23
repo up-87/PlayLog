@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -633,7 +634,7 @@ onBeforeUnmount(() => {
           :data-level="(episode - 1) * PER_EPISODE + slot"
           @click="openLevel((episode - 1) * PER_EPISODE + slot)"
         >
-          <span v-if="(episode - 1) * PER_EPISODE + slot > reached" aria-hidden="true">🔒</span>
+          <span v-if="(episode - 1) * PER_EPISODE + slot > reached" aria-hidden="true"><GameIcon name="lock" /></span>
           <span v-else>{{ (episode - 1) * PER_EPISODE + slot }}</span>
           <span v-if="saga[(episode - 1) * PER_EPISODE + slot]" class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-foreground px-0.5 text-[0.6rem] leading-tight text-[#ffd23f]">{{ '★'.repeat(saga[(episode - 1) * PER_EPISODE + slot]!) }}{{ '☆'.repeat(3 - saga[(episode - 1) * PER_EPISODE + slot]!) }}</span>
         </button>

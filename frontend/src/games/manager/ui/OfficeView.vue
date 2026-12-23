@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Random } from '../../random'
@@ -143,7 +144,7 @@ const round = computed(() => {
     <button v-if="career.report" type="button" class="flex items-center gap-2 border-2 border-foreground/60 bg-card px-2 py-1 text-left text-sm" data-last-report @click="go('table')">
       <span class="text-xs font-black uppercase text-muted-foreground">{{ t('games.manager.lastMatch') }}</span>
       <span class="min-w-0 flex-1 truncate font-bold">{{ clubById(career, career.report.home).short }} {{ career.report.score[0] }}:{{ career.report.score[1] }} {{ clubById(career, career.report.away).short }}<template v-if="career.report.pens"> ({{ career.report.pens[0] }}:{{ career.report.pens[1] }} {{ t('games.manager.pens') }})</template></span>
-      <span v-if="career.report.attendance" class="text-xs text-muted-foreground">👥 {{ career.report.attendance.toLocaleString() }}</span>
+      <span v-if="career.report.attendance" class="text-xs text-muted-foreground"><GameIcon name="people" /> {{ career.report.attendance.toLocaleString() }}</span>
     </button>
 
     <!-- The board and the fans. -->
@@ -152,10 +153,10 @@ const round = computed(() => {
       <Meter icon="📣" :label="t('games.manager.fans')" :value="career.fans" data-fans />
     </div>
     <div v-if="career.goal" class="flex flex-wrap gap-1.5 text-xs" data-goals>
-      <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold" :class="rank && rank <= career.goal.rank ? 'border-green-600' : rank ? 'border-red-500' : ''">🎯 {{ t('games.manager.goalRank', { rank: career.goal.rank }) }}</span>
-      <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold">🏆 {{ t('games.manager.goalCup', { round: t(`games.manager.cupRounds.${Math.min(5, career.goal.cup)}`) }) }}</span>
+      <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold" :class="rank && rank <= career.goal.rank ? 'border-green-600' : rank ? 'border-red-500' : ''"><GameIcon name="target" /> {{ t('games.manager.goalRank', { rank: career.goal.rank }) }}</span>
+      <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold"><GameIcon name="trophy" /> {{ t('games.manager.goalCup', { round: t(`games.manager.cupRounds.${Math.min(5, career.goal.cup)}`) }) }}</span>
       <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold">🤝 {{ t(`games.manager.pledges.${career.goal.pledge}.short`) }}</span>
-      <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold">⭐ {{ t('games.manager.reputation', { value: Math.round(career.rep) }) }}</span>
+      <span class="border-2 border-foreground/50 bg-card px-1.5 py-0.5 font-bold"><GameIcon name="star" /> {{ t('games.manager.reputation', { value: Math.round(career.rep) }) }}</span>
     </div>
 
     <!-- The local paper. -->

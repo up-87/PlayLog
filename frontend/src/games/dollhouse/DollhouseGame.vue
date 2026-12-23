@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -335,7 +336,7 @@ onBeforeUnmount(() => {
         <strong class="mr-auto text-base">📒 {{ t('games.dollhouse.book') }} · {{ found }}/{{ STICKERS.length }}</strong>
         <button type="button" class="px-1 text-lg leading-none font-black" :aria-label="t('games.close')" @click="book = false">×</button>
       </div>
-      <p v-if="found === STICKERS.length" class="m-0 font-bold">🏆 {{ t('games.dollhouse.allFound') }}</p>
+      <p v-if="found === STICKERS.length" class="m-0 font-bold"><GameIcon name="trophy" /> {{ t('games.dollhouse.allFound') }}</p>
       <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1.5 p-0">
         <li v-for="entry in stickers" :key="entry.sticker" class="grid grid-cols-[auto_1fr] items-center gap-2 border-2 p-1.5 text-xs" :class="entry.found ? 'border-foreground/70 bg-[#fff7c2] text-black' : 'border-dashed border-foreground/30 text-muted-foreground'" :data-sticker="entry.sticker" :data-found="entry.found">
           <span class="text-2xl" :class="entry.found ? '' : 'opacity-25 grayscale'">{{ entry.found ? STICKER_SIGN[entry.sticker] : '❔' }}</span>

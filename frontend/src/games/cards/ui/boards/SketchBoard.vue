@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -167,12 +168,12 @@ const status = computed(() => {
     <div class="board-side">
       <div class="flex justify-between text-xs font-bold text-muted-foreground">
         <span>{{ t('games.cards.sketch.turnNo', { turn: Math.min(view.turn + 1, view.turns), turns: view.turns }) }}</span>
-        <span v-if="view.phase === 'draw' || view.phase === 'choose'" class="font-mono" :class="secondsLeft <= 10 ? 'text-destructive' : ''" data-seconds>⏱ {{ secondsLeft }}s</span>
+        <span v-if="view.phase === 'draw' || view.phase === 'choose'" class="font-mono" :class="secondsLeft <= 10 ? 'text-destructive' : ''" data-seconds><GameIcon name="timer" /> {{ secondsLeft }}s</span>
       </div>
       <SeatStrip :seats="match.seats" :you="you" :current="view.phase === 'draw' || view.phase === 'choose' ? view.drawer : undefined" :autopilot="match.autopilot">
         <template #detail="{ seat }">
           <span class="font-bold">{{ t('games.cards.points', { count: view.scores[seat] }) }}</span>
-          <span class="text-[0.65rem]">{{ seat === view.drawer ? `✏️ ${t('games.cards.sketch.draws')}` : view.guessed[seat] !== undefined ? `✅ +${view.guessed[seat]}` : '' }}</span>
+          <span class="text-[0.65rem]">{{ seat === view.drawer ? `✏️ ${t('games.cards.sketch.draws')}` : '' }}<template v-if="seat !== view.drawer && view.guessed[seat] !== undefined"><GameIcon name="check" /> +{{ view.guessed[seat] }}</template></span>
         </template>
       </SeatStrip>
       <p class="m-0 text-center text-sm font-black" role="status">{{ status }}</p>
@@ -201,7 +202,7 @@ const status = computed(() => {
           <span class="rounded-full bg-foreground" :style="{ width: `${Math.max(3, each / 2)}px`, height: `${Math.max(3, each / 2)}px` }" />
         </button>
         <Button type="button" variant="outline" size="sm" data-undo-stroke @click="act({ type: 'undo' })">↶</Button>
-        <Button type="button" variant="outline" size="sm" data-clear @click="act({ type: 'clear' })">🗑</Button>
+        <Button type="button" variant="outline" size="sm" data-clear @click="act({ type: 'clear' })"><GameIcon name="trash" /></Button>
       </section>
       <form v-if="canGuess" class="flex gap-2" data-guess @submit.prevent="send">
         <input v-model="guess" type="text" class="h-10 min-w-0 flex-1 border-2 border-foreground/70 bg-card px-2" maxlength="40" :placeholder="t('games.cards.sketch.guessHere')" autocomplete="off" enterkeyhint="send" data-guess-input />

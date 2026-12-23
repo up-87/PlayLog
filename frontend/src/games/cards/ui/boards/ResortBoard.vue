@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -217,7 +218,7 @@ const status = computed(() => {
             <p v-if="view.stay" :key="`stay${view.stay.id}`" class="stay m-0 text-xs font-bold">🌙 × {{ view.stay.nights }} · {{ lotName(view.stay.lot) }} · {{ cash(view.stay.amount) }}</p>
             <p class="m-0 text-sm font-black" role="status">{{ status }}</p>
             <div v-if="myTurn" class="flex flex-wrap justify-center gap-1.5">
-              <Button v-if="view.step === 'roll'" type="button" class="font-black" data-roll @click="act({ type: 'roll' })">🎲 {{ t('games.ludo.rollButton') }}</Button>
+              <Button v-if="view.step === 'roll'" type="button" class="font-black" data-roll @click="act({ type: 'roll' })"><GameIcon name="dice" /> {{ t('games.ludo.rollButton') }}</Button>
               <template v-else-if="view.step === 'buy'">
                 <Button type="button" class="font-black" data-buy @click="act({ type: 'buy' })">🔑 {{ t('games.estate.buy', { amount: cash(LOTS[ROAD[view.at[you]!]!.lot!]!.land) }) }}</Button>
                 <Button type="button" variant="outline" data-decline @click="act({ type: 'decline' })">{{ t('games.estate.decline') }}</Button>

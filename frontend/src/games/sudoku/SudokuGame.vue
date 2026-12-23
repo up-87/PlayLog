@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -177,7 +178,7 @@ function cellClass(cell: number) {
       <Button type="button" :variant="noting ? 'default' : 'outline'" :aria-pressed="noting" :disabled="solved" data-notes @click="noting = !noting">✎ {{ t('games.sudoku.notes') }}</Button>
       <Button type="button" variant="outline" :disabled="solved" @click="enter(0)">{{ t('games.sudoku.erase') }}</Button>
       <div class="relative ml-auto">
-        <Button type="button" variant="outline" :aria-expanded="settingsOpen" aria-controls="sudoku-settings" :aria-label="t('games.sudoku.settings')" data-settings @click="settingsOpen = !settingsOpen">⚙</Button>
+        <Button type="button" variant="outline" :aria-expanded="settingsOpen" aria-controls="sudoku-settings" :aria-label="t('games.sudoku.settings')" data-settings @click="settingsOpen = !settingsOpen"><GameIcon name="gear" /></Button>
         <div v-if="settingsOpen" id="sudoku-settings" class="absolute right-0 bottom-full z-20 mb-2 grid w-72 gap-1 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-settings-menu>
           <strong class="mb-1 text-sm">{{ t('games.sudoku.settings') }}</strong>
           <label v-for="setting in SETTINGS" :key="setting" class="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm">

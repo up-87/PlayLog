@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -76,7 +77,7 @@ function play() {
         <span class="grid justify-items-center gap-1">
           <PileStack v-if="shownPile.length" :plays="shownPile.map(card => [card])" :stacked="pileStack.stacked" />
           <span v-else class="grid h-[var(--card-h)] w-[var(--card-w)] place-items-center border-2 border-dashed border-white/60">∅</span>
-          <span v-if="burnt" class="h-5 border-2 border-white bg-[#14120c] px-1.5 leading-4 font-black uppercase" data-burnt>🔥 {{ t('games.cards.palace.burnt', { name: match.seats[view.burnt!.by]?.name }) }}</span>
+          <span v-if="burnt" class="h-5 border-2 border-white bg-[#14120c] px-1.5 leading-4 font-black uppercase" data-burnt><GameIcon name="fire" /> {{ t('games.cards.palace.burnt', { name: match.seats[view.burnt!.by]?.name }) }}</span>
           <span v-else class="h-5 leading-5">{{ t('games.cards.palace.pile', { count: view.pile.length }) }}</span>
           <span v-if="top?.rank === 7 && view.rules.sevenLower" class="font-black">⬇ {{ t('games.cards.palace.sevenOrLower') }}</span>
         </span>

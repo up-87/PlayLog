@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -17,12 +18,12 @@ const rebuysLeft = computed(() => (props.bank.policy === 'unlimited' ? '∞' : t
 <template>
   <div v-if="you >= 0" class="grid gap-2" data-bank>
     <div class="flex flex-wrap items-center gap-2 text-sm">
-      <span class="border-2 border-foreground bg-primary px-2 py-0.5 font-black text-primary-foreground" data-my-stack>🪙 {{ stack.toLocaleString() }}</span>
+      <span class="border-2 border-foreground bg-primary px-2 py-0.5 font-black text-primary-foreground" data-my-stack><GameIcon name="coin" /> {{ stack.toLocaleString() }}</span>
       <span v-if="bank.rebuys[you]" class="text-muted-foreground">{{ t('games.cards.rebuysCount', { count: bank.rebuys[you] }) }}</span>
       <Button v-if="canLeave && !out" type="button" size="sm" variant="outline" class="ml-auto" data-leave-table @click="act({ type: 'leave' })">{{ t('games.cards.tokens.cashOut') }}</Button>
     </div>
     <div v-if="busted" class="grid gap-2 border-2 border-destructive bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" role="alertdialog" data-busted>
-      <strong class="text-lg">💸 {{ t('games.cards.tokens.busted') }}</strong>
+      <strong class="text-lg"><GameIcon name="coin" /> {{ t('games.cards.tokens.busted') }}</strong>
       <p class="m-0 text-sm">{{ t('games.cards.tokens.rebuyLeft', { count: rebuysLeft }) }}</p>
       <div class="flex gap-2">
         <Button type="button" class="flex-1 font-black" data-rebuy @click="act({ type: 'rebuy' })">{{ t('games.cards.tokens.rebuy', { amount: bank.start.toLocaleString() }) }}</Button>

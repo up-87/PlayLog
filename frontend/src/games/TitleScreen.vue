@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
 import GameLogo from './GameLogo.vue'
 import UiIcon from '../components/common/UiIcon.vue'
 import { ref } from 'vue'
@@ -189,7 +190,7 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
 
       <!-- A game on hold: back into it first, a new one beside. -->
       <template v-if="onHold">
-        <p class="m-0 text-center text-xs font-bold text-muted-foreground" data-on-hold>⏸ {{ t('games.title.onHold', { time: onHold }) }}</p>
+        <p class="m-0 text-center text-xs font-bold text-muted-foreground" data-on-hold><GameIcon name="pause" /> {{ t('games.title.onHold', { time: onHold }) }}</p>
         <div class="grid grid-cols-[2fr_1fr] gap-2">
           <button type="button" class="play h-14 border-2 border-foreground bg-primary text-xl font-black text-primary-foreground shadow-[5px_5px_0_var(--hard-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--hard-shadow)]" data-title-resume @click="emit('resume')">
             ▶ {{ t('games.title.resume') }}

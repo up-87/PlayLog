@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BUILDS, CAPACITY, FACILITIES, ROLES, type Facility, type Role, type Staff, type Ticket } from '../model'
@@ -48,7 +49,7 @@ const total = computed(() => ledger.value.reduce((sum, [, value]) => sum + value
     <template v-if="tab === 'stadium'">
       <StadiumPicture :stands="career.facilities.stands" :board="career.facilities.board" :colors="club.colors" :building="career.build?.facility" />
       <div class="flex flex-wrap items-center gap-2 text-sm">
-        <span class="font-black">👥 {{ club.cap.toLocaleString() }}</span>
+        <span class="font-black"><GameIcon name="people" /> {{ club.cap.toLocaleString() }}</span>
         <span class="ml-auto text-xs font-bold uppercase">{{ t('games.manager.tickets') }}</span>
         <button v-for="price in ([0, 1, 2] as const)" :key="price" type="button" class="border-2 px-2 py-0.5 text-xs font-bold" :class="career.ticket === price ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/40 bg-card'" :data-ticket="price" @click="setTicket(price)">{{ t(`games.manager.ticket.${price}`) }}</button>
       </div>
@@ -116,7 +117,7 @@ const total = computed(() => ledger.value.reduce((sum, [, value]) => sum + value
           <span v-for="(value, kind) in career.lastWeek" :key="kind" class="border px-1.5 text-xs font-bold" :class="value >= 0 ? 'border-green-600 text-green-700' : 'border-red-500 text-red-600'">{{ t(`games.manager.ledger.${kind}`) }} {{ money(career, value, true) }}</span>
         </div>
       </div>
-      <p v-if="career.debtWeeks" class="m-0 border-2 border-red-500 bg-red-500/10 p-1.5 text-sm font-bold">💸 {{ t('games.manager.inDebt', { weeks: career.debtWeeks }) }}</p>
+      <p v-if="career.debtWeeks" class="m-0 border-2 border-red-500 bg-red-500/10 p-1.5 text-sm font-bold"><GameIcon name="coin" /> {{ t('games.manager.inDebt', { weeks: career.debtWeeks }) }}</p>
     </template>
   </section>
 </template>

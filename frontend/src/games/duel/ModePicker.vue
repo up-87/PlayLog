@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Level } from '../registry'
@@ -25,16 +26,16 @@ onMounted(() => {
   <div class="mx-auto grid w-full max-w-sm gap-3 py-4" data-mode-picker>
     <strong class="text-base">{{ t('games.duel.howToPlay') }}</strong>
     <button type="button" class="grid gap-1 border-2 border-foreground/80 bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] hover:border-primary" data-mode="computer" @click="choose('computer')">
-      <span class="text-lg font-black">🤖 {{ t('games.duel.computer') }}</span>
+      <span class="text-lg font-black"><GameIcon name="bot" /> {{ t('games.duel.computer') }}</span>
       <span class="text-sm text-muted-foreground">{{ t('games.duel.computerHint', { level: t(`games.levels.${level}`) }) }}</span>
     </button>
     <button type="button" class="grid gap-1 border-2 border-foreground/80 bg-card p-4 text-left shadow-[4px_4px_0_var(--hard-shadow)] hover:border-primary" data-mode="local" @click="choose('local')">
-      <span class="text-lg font-black">👥 {{ t('games.duel.local') }}</span>
+      <span class="text-lg font-black"><GameIcon name="people" /> {{ t('games.duel.local') }}</span>
       <span class="text-sm text-muted-foreground">{{ t('games.duel.localHint') }}</span>
     </button>
     <!-- A friend elsewhere: the game kept on the server, each moving when they like. -->
     <RouterLink v-if="online" :to="`/match?game=${game}`" class="grid gap-1 border-2 border-foreground/80 bg-card p-4 text-left text-foreground no-underline shadow-[4px_4px_0_var(--hard-shadow)] hover:border-primary" data-mode="online">
-      <span class="text-lg font-black">🌐 {{ t('games.duel.online') }}</span>
+      <span class="text-lg font-black"><GameIcon name="globe" /> {{ t('games.duel.online') }}</span>
       <span class="text-sm text-muted-foreground">{{ t('games.duel.onlineHint') }}</span>
     </RouterLink>
     <slot />

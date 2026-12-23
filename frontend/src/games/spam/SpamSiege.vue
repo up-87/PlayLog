@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -245,11 +246,11 @@ const PATCH_ICON: Record<Patch, string> = { repair: '🔧', coffee: '☕', filte
         </span>
         <span class="sp-walk text-[clamp(1.4rem,5cqw,2.4rem)] leading-none" :class="{ 'scale-150': spam.chain }">{{ spam.look }}</span>
       </div>
-      <span v-for="shred in shreds" :key="shred.id" class="sp-shred pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 font-mono text-sm font-black text-primary" :style="{ left: left(shred.x), top: top(shred.lane) }" data-shred>💥 +{{ shred.points }}</span>
+      <span v-for="shred in shreds" :key="shred.id" class="sp-shred pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 font-mono text-sm font-black text-primary" :style="{ left: left(shred.x), top: top(shred.lane) }" data-shred><GameIcon name="burst" /> +{{ shred.points }}</span>
 
       <!-- A chain letter's sentence, too long to carry: along the bottom. -->
       <div v-if="chain" class="absolute inset-x-[12%] bottom-1 border-2 border-primary bg-black/90 px-2 py-0.5 text-center font-mono text-[clamp(0.7rem,2.6cqw,1.1rem)] font-bold" data-chain>
-        📜 <span class="text-primary">{{ chain.word.slice(0, chain.typed) }}</span><span class="text-white">{{ chain.word.slice(chain.typed).replace(/ /g, '␣') }}</span>
+        <GameIcon name="scroll" /> <span class="text-primary">{{ chain.word.slice(0, chain.typed) }}</span><span class="text-white">{{ chain.word.slice(chain.typed).replace(/ /g, '␣') }}</span>
       </div>
 
       <div v-if="banner" :key="banner.id" class="sp-pop pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 border-2 border-foreground bg-primary px-3 py-0.5 font-black whitespace-nowrap text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-banner>{{ banner.text }}</div>
@@ -271,7 +272,7 @@ const PATCH_ICON: Record<Patch, string> = { repair: '🔧', coffee: '☕', filte
       </div>
 
       <div v-if="phase === 'over'" class="sp-pop absolute inset-0 grid place-items-center bg-destructive/40" data-down>
-        <span class="border-2 border-foreground bg-card px-3 py-1 text-xl font-black shadow-[4px_4px_0_var(--hard-shadow)]">💀 {{ t('games.spam.down') }}</span>
+        <span class="border-2 border-foreground bg-card px-3 py-1 text-xl font-black shadow-[4px_4px_0_var(--hard-shadow)]"><GameIcon name="skull" /> {{ t('games.spam.down') }}</span>
       </div>
 
       <p v-if="phase !== 'ready' && phase !== 'over' && !focused" class="pointer-events-none absolute right-1 bottom-1 m-0 bg-black/70 px-1 font-mono text-[0.65rem] text-white/80">⌨ {{ t('games.spam.tapToType') }}</p>
@@ -279,7 +280,7 @@ const PATCH_ICON: Record<Patch, string> = { repair: '🔧', coffee: '☕', filte
 
     <div class="flex items-center gap-2">
       <span class="mr-auto" />
-      <button v-if="siege.purges > 0" type="button" class="border-2 border-foreground bg-primary px-2 py-1 text-sm font-black text-primary-foreground" :disabled="phase !== 'wave'" data-purge @click="wipe">💣 {{ t('games.spam.purge', { count: siege.purges }) }}</button>
+      <button v-if="siege.purges > 0" type="button" class="border-2 border-foreground bg-primary px-2 py-1 text-sm font-black text-primary-foreground" :disabled="phase !== 'wave'" data-purge @click="wipe"><GameIcon name="bomb" /> {{ t('games.spam.purge', { count: siege.purges }) }}</button>
     </div>
     <!-- Where phones type: out of sight, but focused so their keyboard shows. -->
     <input

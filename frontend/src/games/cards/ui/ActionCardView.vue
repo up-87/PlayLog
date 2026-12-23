@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ActionCard } from '../engine/card-engine'
@@ -19,7 +20,7 @@ const look = computed(() => (props.card.kind ? LOOKS[props.card.kind] : undefine
       <span class="icon">{{ look[0] }}</span>
       <span class="name">{{ t(`games.cards.bombCards.${card.kind}`) }}</span>
     </template>
-    <span v-else class="icon">💥</span>
+    <span v-else class="icon"><GameIcon name="burst" /></span>
   </span>
 </template>
 

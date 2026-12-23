@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -59,7 +60,7 @@ const others = computed(() => props.match.seats.length > 1)
 
         <SeatStrip v-if="others" class="others text-foreground" others :seats="match.seats" :you="you" :current="view.current.seat" :out="view.bank.out" :autopilot="match.autopilot">
           <template #detail="{ seat }">
-            <span class="font-bold">🪙 {{ view.bank.stacks[seat]?.toLocaleString() }}</span>
+            <span class="font-bold"><GameIcon name="coin" /> {{ view.bank.stacks[seat]?.toLocaleString() }}</span>
             <span v-if="view.phase === 'bet'" class="text-[0.65rem]">{{ view.bets[seat] ? t('games.cards.blackjack.bet', { amount: view.bets[seat] }) : view.bank.out[seat] ? '—' : '…' }}</span>
             <span v-for="(hand, index) in view.hands[seat]" :key="index" class="flex items-center">
               <span class="hand flex"><PlayingCard v-for="(card, cardIndex) in hand.cards" :key="cardIndex" :card="card" small /></span>
@@ -105,7 +106,7 @@ const others = computed(() => props.match.seats.length > 1)
           <Button type="submit" class="h-11 min-w-28 flex-1 text-base font-black" data-place-bet>{{ t('games.cards.blackjack.deal', { amount: bet }) }}</Button>
         </form>
 
-        <p v-else-if="view.phase === 'bet' && view.bets[you]" class="m-0 text-center text-sm font-bold">⏳ {{ t('games.cards.blackjack.waitingBets') }}</p>
+        <p v-else-if="view.phase === 'bet' && view.bets[you]" class="m-0 text-center text-sm font-bold"><GameIcon name="hourglass" /> {{ t('games.cards.blackjack.waitingBets') }}</p>
         <Button v-else-if="view.phase === 'settled'" type="button" class="h-12 text-base font-black" data-next @click="act({ type: 'next' })">{{ t('games.cards.nextHand') }}</Button>
       </div>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clubById, countryOfClub } from '../model'
@@ -21,7 +22,7 @@ function take(id: number) {
 <template>
   <div class="fixed inset-0 z-50 grid place-items-center bg-black/70 p-3" data-sacked>
     <div class="w-full max-w-sm border-2 border-foreground bg-card p-4 shadow-[6px_6px_0_var(--hard-shadow)]" role="dialog">
-      <div class="text-4xl">📦</div>
+      <div class="text-4xl"><GameIcon name="box" /></div>
       <h2 class="m-0 mt-1 text-xl font-black">{{ t('games.manager.sackedTitle') }}</h2>
       <p class="m-0 mt-1 text-sm">{{ offers.length ? t('games.manager.sackedOffers') : t('games.manager.sackedNone') }}</p>
       <div class="mt-3 grid gap-1.5">

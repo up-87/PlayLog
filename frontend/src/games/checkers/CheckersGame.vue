@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -90,7 +91,7 @@ const left = (player: number) => board.value.filter((piece) => ownerOf(piece) ==
     <div class="flex justify-center gap-4 font-mono text-sm font-black">
       <span v-for="player in [1, 2]" :key="player" class="flex items-center gap-1.5" :data-left="player">
         <span class="size-4 rounded-full border-2 border-black/60" :style="{ background: PLAYER_COLORS[player - 1] }" />
-        {{ left(player) }}<span v-if="mode === 'computer'" class="text-xs font-bold text-muted-foreground">{{ player === you ? t('games.cards.you') : '🤖' }}</span>
+        {{ left(player) }}<span v-if="mode === 'computer'" class="text-xs font-bold text-muted-foreground"><template v-if="player === you">{{ t('games.cards.you') }}</template><GameIcon v-else name="bot" /></span>
       </span>
     </div>
     <CheckersBoard :board="board" :turn="turn" :can-play="canPlay" :last="last" :flipped="mode === 'computer' && you === 2" @play="move" />

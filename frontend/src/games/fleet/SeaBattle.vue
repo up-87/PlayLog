@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref } from 'vue'
@@ -327,7 +328,7 @@ const remaining = computed(() => fleets.value[other(shooter.value)].map((ship) =
       </div>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold" :aria-pressed="!across" data-direction @click="across = !across">{{ across ? '↔ ' + t('games.fleet.across') : '↕ ' + t('games.fleet.down') }}</button>
-        <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold disabled:opacity-40" :disabled="allPlaced" data-random @click="fillRandom">🎲 {{ t('games.fleet.fill') }}</button>
+        <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold disabled:opacity-40" :disabled="allPlaced" data-random @click="fillRandom"><GameIcon name="dice" /> {{ t('games.fleet.fill') }}</button>
         <button type="button" class="h-9 border-2 border-foreground/70 bg-card px-3 text-sm font-bold" @click="clearDraft">{{ t('games.fleet.clear') }}</button>
         <button type="button" class="ml-auto h-9 border-2 border-foreground/80 bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-40" :disabled="!allPlaced" data-ready @click="placed">{{ t('games.fleet.ready') }} ▶</button>
       </div>

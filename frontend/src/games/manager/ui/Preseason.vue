@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clubById, PLEDGES, type Pledge } from '../model'
@@ -27,10 +28,10 @@ const card = (on: boolean) => (on ? 'border-foreground bg-primary/30 shadow-[3px
     <div v-if="last" class="border-2 border-foreground bg-foreground p-3 text-background shadow-[3px_3px_0_var(--hard-shadow)]" data-last-season>
       <div class="text-xs font-black uppercase opacity-70">{{ t('games.manager.seasonReview', { season: last.season }) }}</div>
       <div class="mt-1 text-lg font-black">{{ t('games.manager.finished', { rank: last.rank, tier: t(`games.manager.tiers.${last.tier}`) }) }}</div>
-      <div class="mt-1 text-sm">{{ last.met ? '✅' : '❌' }} {{ t(last.met ? 'games.manager.goalMet' : 'games.manager.goalMissed', { rank: last.goal }) }}</div>
+      <div class="mt-1 text-sm"><GameIcon :name="last.met ? 'check' : 'cross'" /> {{ t(last.met ? 'games.manager.goalMet' : 'games.manager.goalMissed', { rank: last.goal }) }}</div>
       <div v-if="last.club !== career.clubId" class="mt-1 text-sm">💼 {{ t('games.manager.newClubNow', { club: clubById(career, career.clubId).name }) }}</div>
       <div class="mt-1 flex flex-wrap gap-2 text-sm">
-        <span>🏆 {{ career.honours.leagues }}</span><span>🥇 {{ career.honours.cups }}</span><span>🌍 {{ career.honours.continental }}</span><span>⬆️ {{ career.honours.promotions }}</span>
+        <span><GameIcon name="trophy" /> {{ career.honours.leagues }}</span><span><GameIcon name="medal" /> {{ career.honours.cups }}</span><span>🌍 {{ career.honours.continental }}</span><span>⬆️ {{ career.honours.promotions }}</span>
       </div>
     </div>
 
@@ -40,13 +41,13 @@ const card = (on: boolean) => (on ? 'border-foreground bg-primary/30 shadow-[3px
       <div class="grid grid-cols-3 gap-1.5">
         <button v-for="(option, index) in offer.ambitions" :key="option.key" type="button" class="border-2 p-1.5 text-left text-xs" :class="card(ambition === index)" :data-ambition="option.key" @click="ambition = index">
           <div class="text-sm font-black">{{ t(`games.manager.ambitions.${option.key}`) }}</div>
-          <div class="font-bold">🎯 {{ t('games.manager.goalRank', { rank: option.rank }) }}</div>
+          <div class="font-bold"><GameIcon name="target" /> {{ t('games.manager.goalRank', { rank: option.rank }) }}</div>
           <div>{{ t('games.manager.bonus', { money: money(career, option.bonus) }) }}</div>
           <div v-if="option.boost">{{ t('games.manager.boost', { money: money(career, option.boost) }) }}</div>
           <div v-if="option.trust">{{ t('games.manager.trust', { value: option.trust }) }}</div>
         </button>
       </div>
-      <p class="m-0 mt-1 text-xs text-muted-foreground">🏆 {{ t('games.manager.goalCup', { round: t(`games.manager.cupRounds.${Math.min(5, offer.cup)}`) }) }}</p>
+      <p class="m-0 mt-1 text-xs text-muted-foreground"><GameIcon name="trophy" /> {{ t('games.manager.goalCup', { round: t(`games.manager.cupRounds.${Math.min(5, offer.cup)}`) }) }}</p>
     </div>
 
     <div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { levelOf, TOYS, type Toy, type ToyId } from './logic'
 
 /** One toy: its face, attack and hit points, and how far it is to the next level. */
@@ -21,7 +22,7 @@ const pips = () => {
       <span v-for="n in pips().of" :key="n" class="size-1.5 border border-foreground/60" :class="n <= pips().filled ? 'bg-primary' : ''" />
     </span>
     <span class="flex w-full justify-between font-mono text-xs font-black">
-      <span class="text-[#f2a65a]">⚔{{ toy?.attack ?? def().attack }}</span>
+      <span class="text-[#f2a65a]"><GameIcon name="swords" />{{ toy?.attack ?? def().attack }}</span>
       <span class="text-[#ff5d5d]">♥{{ Math.max(0, toy?.hp ?? def().hp) }}</span>
     </span>
     <span v-if="hit" class="pop absolute top-3 font-mono text-lg font-black text-[#ff5d5d]">−{{ hit }}</span>

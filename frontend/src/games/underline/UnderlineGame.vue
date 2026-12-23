@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore } from '../controls'
@@ -460,7 +461,7 @@ function iconStyle(color: number) {
           @click="onLine(slot.color)"
         />
       </div>
-      <button v-if="picked !== null" type="button" class="h-8 border-2 border-foreground bg-background px-2 text-xs" data-underline-remove @click="removePicked">🗑 {{ t('games.underline.remove') }}</button>
+      <button v-if="picked !== null" type="button" class="h-8 border-2 border-foreground bg-background px-2 text-xs" data-underline-remove @click="removePicked"><GameIcon name="trash" /> {{ t('games.underline.remove') }}</button>
       <div class="ml-auto flex items-center gap-1.5">
         <button
           v-for="kind in ['train', 'carriage', 'hub'] as const"

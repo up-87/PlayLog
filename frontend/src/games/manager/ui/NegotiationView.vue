@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -148,7 +149,7 @@ watch(() => talk.value.mood, () => {
           <div class="truncate text-lg font-black">{{ player.name }} <span class="font-mono" :style="{ color: ovrColor(overall(player)) }">{{ overall(player) }}</span></div>
         </div>
         <div v-if="running" class="w-24 text-right" data-clock>
-          <div class="font-mono text-2xl font-black tabular-nums leading-none" :class="left <= 10 ? 'animate-pulse' : ''" :style="{ color: clockColor }">⏱ {{ Math.ceil(left) }}</div>
+          <div class="font-mono text-2xl font-black tabular-nums leading-none" :class="left <= 10 ? 'animate-pulse' : ''" :style="{ color: clockColor }"><GameIcon name="timer" /> {{ Math.ceil(left) }}</div>
           <div class="mt-1 h-2 border border-foreground/60 bg-muted"><div class="h-full transition-[width] duration-200" :style="{ width: `${(left / total) * 100}%`, background: clockColor }" /></div>
         </div>
       </div>
@@ -225,7 +226,7 @@ watch(() => talk.value.mood, () => {
           <div class="mt-1 grid grid-cols-4 gap-1">
             <button v-for="status in STATUSES" :key="status" type="button" class="relative border-2 px-1 py-1 text-[0.7rem] font-bold leading-tight" :class="terms.status === status ? 'border-foreground bg-foreground text-background' : 'border-foreground/40 bg-card'" :data-status="status" @click="setStatus(status)">
               {{ statusLabel(status) }}
-              <span v-if="demand.status === status" class="absolute -right-1 -top-1.5 text-xs" v-tooltip="t('games.manager.talk.heAsks')">⭐</span>
+              <span v-if="demand.status === status" class="absolute -right-1 -top-1.5 text-xs" v-tooltip="t('games.manager.talk.heAsks')"><GameIcon name="star" /></span>
             </button>
           </div>
           <p class="m-0 mt-1 text-[0.7rem] text-muted-foreground">{{ t('games.manager.talk.statusHint', { status: statusLabel(statusIn(career, player)) }) }}</p>

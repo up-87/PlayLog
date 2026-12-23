@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -354,7 +355,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="mx-auto grid w-full justify-items-center gap-2" data-fowl>
     <div class="flex w-full items-baseline gap-3 font-mono text-sm font-black" :style="shownWidth ? { maxWidth: `${shownWidth}px` } : undefined">
-      <span :class="hud.time <= 10 ? 'text-destructive' : ''" data-time>⏱ {{ hud.time }}</span>
+      <span :class="hud.time <= 10 ? 'text-destructive' : ''" data-time><GameIcon name="timer" /> {{ hud.time }}</span>
       <span v-tooltip="`${t(`games.fowl.choice.place.${game.place}`)} · ${t(`games.fowl.choice.time.${game.daytime}`)}`" data-scene>{{ PLACE_ICONS[game.place] }}{{ TIME_ICONS[game.daytime] }}</span>
       <span v-if="eggs" v-tooltip="t('games.fowl.eggs')" data-eggs>🥚{{ eggs }}</span>
       <span v-if="carnage" class="border-2 border-foreground/80 bg-destructive px-1.5 text-xs text-white" v-tooltip="t('games.fowl.switches.carnage.hint')" data-carnage>{{ t('games.fowl.switches.carnage.name') }}</span>

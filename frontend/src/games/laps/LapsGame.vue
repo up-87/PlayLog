@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTouchScreen } from '../controls'
@@ -271,8 +272,8 @@ const touchButtons = computed(() => [
 <template>
   <div class="grid justify-items-center gap-1" data-laps>
     <div class="flex w-full max-w-[640px] flex-wrap items-baseline gap-x-3 font-mono text-xs font-bold">
-      <span v-if="raceTitle" data-laps-title>🏁 {{ raceTitle }}</span>
-      <span v-else>🏁 {{ t('games.laps.laps', { n: LAPS }) }}</span>
+      <span v-if="raceTitle" data-laps-title><GameIcon name="finish" /> {{ raceTitle }}</span>
+      <span v-else><GameIcon name="finish" /> {{ t('games.laps.laps', { n: LAPS }) }}</span>
       <span v-if="bestLap && mode !== 'menu'" class="text-muted-foreground" data-laps-best>👻 {{ t('games.laps.bestLap', { time: formatTime(bestLap) }) }}</span>
       <span v-if="newBest && mode !== 'menu'" class="text-[#e0a800]" data-laps-new-best>★ {{ t('games.laps.newBest') }}</span>
     </div>
@@ -299,7 +300,7 @@ const touchButtons = computed(() => [
       <!-- The cup's standings at the end: a trophy for the top three. -->
       <div v-if="mode === 'podium' && run" class="absolute inset-0 grid place-items-center" data-laps-podium>
         <div class="grid justify-items-center gap-1 border-2 border-foreground bg-card/95 px-4 py-2 font-mono text-sm shadow-[4px_4px_0_var(--hard-shadow)]">
-          <div class="text-3xl" aria-hidden="true">{{ ['🏆', '🥈', '🥉'][cupPlace(run) - 1] ?? '🏁' }}</div>
+          <div class="text-3xl" aria-hidden="true"><GameIcon :name="cupPlace(run) === 1 ? 'trophy' : cupPlace(run) <= 3 ? 'medal' : 'finish'" /></div>
           <div class="font-black">{{ t('games.laps.cupPlace', { place: cupPlace(run), cup: t(`games.laps.cups.${run.cup}`) }) }}</div>
           <ol class="m-0 grid w-full gap-0.5 p-0">
             <li v-for="(each, index) in table" :key="each.id" class="flex items-center gap-2" :class="each.id === 0 ? 'font-black' : ''">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BOT_SPEEDS } from '../engine/ai-bots'
@@ -43,7 +44,7 @@ const customStart = (event: Event) => {
 
 <template>
   <section class="grid gap-3 border-2 border-foreground/30 bg-card p-3" data-rules>
-    <strong class="text-base">⚙️ {{ t('games.cards.rulesTitle', { game: t(`games.${game.id}.name`) }) }}</strong>
+    <strong class="text-base"><GameIcon name="gear" /> {{ t('games.cards.rulesTitle', { game: t(`games.${game.id}.name`) }) }}</strong>
     <p class="m-0 text-sm text-muted-foreground">{{ t(`games.${game.id}.description`) }}</p>
     <div v-for="spec in specs" :key="spec.key" class="grid gap-1" :data-option="spec.key">
       <span class="text-sm font-bold">{{ t(`games.cards.options.${game.id}.${spec.key}`) }}</span>
@@ -64,7 +65,7 @@ const customStart = (event: Event) => {
 
     <RuleSets v-if="game.options.length" :game="game.id" :options="options" :editable="editable" @apply="setOptions" />
     <template v-if="game.gambling && !irrelevant.tokens">
-      <strong class="mt-1 text-base">🪙 {{ t('games.cards.tokens.title') }}</strong>
+      <strong class="mt-1 text-base"><GameIcon name="coin" /> {{ t('games.cards.tokens.title') }}</strong>
       <div class="grid gap-1" data-option="start">
         <span class="text-sm font-bold">{{ t('games.cards.tokens.start') }}</span>
         <div class="flex flex-wrap items-center gap-1">
@@ -101,7 +102,7 @@ const customStart = (event: Event) => {
     </template>
 
     <template v-if="bots && !irrelevant.bots">
-    <strong class="mt-1 text-base">🤖 {{ t('games.cards.botsTitle') }}</strong>
+    <strong class="mt-1 text-base"><GameIcon name="bot" /> {{ t('games.cards.botsTitle') }}</strong>
     <div class="grid gap-1" data-option="botLevel">
       <span class="text-sm font-bold">{{ t('games.cards.botLevel') }}</span>
       <div class="flex border border-border" role="group">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bestScore } from '../controls'
@@ -89,7 +90,7 @@ function onDown() {
       @contextmenu.prevent
     />
     <div class="flex w-full max-w-[640px] items-center justify-end gap-2 text-xs text-muted-foreground">
-      <span v-if="items" data-bumble-items>🎁</span>
+      <span v-if="items" data-bumble-items><GameIcon name="gift" /></span>
       <span class="font-mono" data-bumble-best>{{ t('games.bumble.best', { score: bestShown }) }}</span>
     </div>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sfx } from '../audio'
@@ -550,15 +551,15 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
   <div class="park relative mx-auto flex h-full w-full max-w-6xl flex-col gap-1 p-1 text-sm" data-park>
     <!-- Figures -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-2 border-foreground/80 bg-card px-2 py-1 font-mono text-xs font-bold shadow-[3px_3px_0_var(--hard-shadow)]">
-      <span :class="hud.cash < 0 ? 'text-destructive' : ''" data-cash>💰 {{ money(hud.cash) }}</span>
-      <span data-guests>👥 {{ hud.guests }}<span v-if="goal.guests" class="text-muted-foreground">/{{ goal.guests }}</span></span>
-      <span data-rating>⭐ {{ hud.rating }}<span v-if="goal.rating" class="text-muted-foreground">/{{ goal.rating }}</span></span>
-      <span>📅 {{ t(`games.park.months.${hud.month}`) }} {{ hud.day }} · {{ t('games.park.year', { year: hud.year, of: goal.year }) }}</span>
+      <span :class="hud.cash < 0 ? 'text-destructive' : ''" data-cash><GameIcon name="coin" /> {{ money(hud.cash) }}</span>
+      <span data-guests><GameIcon name="people" /> {{ hud.guests }}<span v-if="goal.guests" class="text-muted-foreground">/{{ goal.guests }}</span></span>
+      <span data-rating><GameIcon name="star" /> {{ hud.rating }}<span v-if="goal.rating" class="text-muted-foreground">/{{ goal.rating }}</span></span>
+      <span><GameIcon name="calendar" /> {{ t(`games.park.months.${hud.month}`) }} {{ hud.day }} · {{ t('games.park.year', { year: hud.year, of: goal.year }) }}</span>
       <button type="button" class="border-2 px-1 font-black" :class="menu === 'goal' ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card'" v-tooltip="t('games.park.goalTitle')" :aria-label="t('games.park.goalTitle')" data-goal-button @click="toggleMenu('goal')">
-        🎯 {{ parts.filter(p => p.done).length }}/{{ parts.length }}
+        <GameIcon name="target" /> {{ parts.filter(p => p.done).length }}/{{ parts.length }}
       </button>
       <span class="ml-auto flex gap-0.5">
-        <button v-for="(each, i) in SPEEDS" :key="i" type="button" class="min-w-7 border-2 px-1 font-black" :class="speed === i ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card'" :data-speed="i" @click="speed = i">{{ each ? '▶'.repeat(i) : '⏸' }}</button>
+        <button v-for="(each, i) in SPEEDS" :key="i" type="button" class="min-w-7 border-2 px-1 font-black" :class="speed === i ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card'" :data-speed="i" @click="speed = i"><span v-if="each" class="inline-flex"><GameIcon v-for="n in i" :key="n" name="play" class="-mx-0.5" /></span><GameIcon v-else name="pause" /></button>
       </span>
     </div>
 
@@ -581,7 +582,7 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
       </div>
       <div v-if="park.outcome" class="absolute inset-0 grid place-items-center bg-black/40" data-park-over>
         <p class="m-0 border-2 border-foreground bg-card px-4 py-3 text-center text-lg font-black shadow-[4px_4px_0_var(--hard-shadow)]">
-          {{ park.outcome === 'WON' ? '🏆 ' + t('games.park.won', { guests: hud.guests, rating: hud.rating }) : '😞 ' + t('games.park.lost', { guests: hud.guests, rating: hud.rating }) }}
+          <GameIcon :name="park.outcome === 'WON' ? 'trophy' : 'frown'" /> {{ park.outcome === 'WON' ? t('games.park.won', { guests: hud.guests, rating: hud.rating }) : t('games.park.lost', { guests: hud.guests, rating: hud.rating }) }}
         </p>
       </div>
 
@@ -591,10 +592,10 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
           <p class="mb-2 mt-1 text-muted-foreground">{{ t(`games.park.stories.${scenario}`) }}</p>
           <b class="text-xs uppercase tracking-wide">{{ t('games.park.goalTitle') }}</b>
           <ul class="mb-2 mt-1 grid gap-0.5 pl-0">
-            <li v-for="part in parts" :key="part.key" class="flex list-none gap-1">🎯 {{ t(`games.park.goal.${part.key}`, { want: part.key === 'value' ? money(part.want) : part.want, at: part.at, year: goal.year }) }}</li>
-            <li class="flex list-none gap-1">📅 {{ t('games.park.goal.by', { year: goal.year }) }}</li>
+            <li v-for="part in parts" :key="part.key" class="flex list-none gap-1"><GameIcon name="target" /> {{ t(`games.park.goal.${part.key}`, { want: part.key === 'value' ? money(part.want) : part.want, at: part.at, year: goal.year }) }}</li>
+            <li class="flex list-none gap-1"><GameIcon name="calendar" /> {{ t('games.park.goal.by', { year: goal.year }) }}</li>
           </ul>
-          <button type="button" class="w-full border-2 border-foreground bg-primary px-2 py-1 font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]" data-open-gates @click="openGates">🎟️ {{ t('games.park.openGates') }}</button>
+          <button type="button" class="w-full border-2 border-foreground bg-primary px-2 py-1 font-black text-primary-foreground shadow-[2px_2px_0_var(--hard-shadow)]" data-open-gates @click="openGates"><GameIcon name="ticket" /> {{ t('games.park.openGates') }}</button>
         </div>
       </div>
 
@@ -632,10 +633,10 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
         </template>
         <template v-else>
           <div class="mt-1 flex flex-wrap gap-x-2 font-mono">
-            <span :class="chosen.broken ? 'text-destructive' : chosen.open ? '' : 'text-muted-foreground'">{{ chosen.broken ? '🔧 ' + t('games.park.broken') : chosen.open ? '🟢 ' + t('games.park.open') : '⛔ ' + t('games.park.closed') }}</span>
-            <span>🧍 {{ chosen.riders }}</span>
-            <span v-if="isRide(chosen)">⏳ {{ chosen.queue.length }}</span>
-            <span>💰 {{ money(chosen.takings) }}</span>
+            <span :class="chosen.broken ? 'text-destructive' : chosen.open ? '' : 'text-muted-foreground'"><GameIcon :name="chosen.broken ? 'wrench' : chosen.open ? 'check' : 'cross'" /> {{ chosen.broken ? t('games.park.broken') : chosen.open ? t('games.park.open') : t('games.park.closed') }}</span>
+            <span><GameIcon name="person" /> {{ chosen.riders }}</span>
+            <span v-if="isRide(chosen)"><GameIcon name="hourglass" /> {{ chosen.queue.length }}</span>
+            <span><GameIcon name="coin" /> {{ money(chosen.takings) }}</span>
           </div>
           <div v-if="isRide(chosen)" class="mt-1 grid gap-0.5" data-ratings>
             <div v-for="what in ['excitement', 'intensity', 'nausea'] as const" :key="what" class="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-1">
@@ -658,7 +659,7 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
           <div class="mt-1 flex gap-1">
             <button v-if="isRide(chosen)" type="button" class="flex-1 border-2 border-foreground/60 px-1 py-0.5 font-bold disabled:opacity-40" :disabled="!!chosen.coaster && !chosen.coaster.test?.ok" data-toggle-open @click="toggleOpen(chosen)">{{ chosen.open ? t('games.park.close') : t('games.park.openIt') }}</button>
             <button v-if="chosen.coaster" type="button" class="border-2 border-foreground/40 px-2 py-0.5" v-tooltip="t('games.park.pieces.undo')" :aria-label="t('games.park.pieces.undo')" @click="unlay">⌫</button>
-            <button type="button" class="border-2 border-destructive/70 px-2 py-0.5" v-tooltip="t('games.park.demolish')" :aria-label="t('games.park.demolish')" data-demolish @click="demolish(chosen)">💥</button>
+            <button type="button" class="border-2 border-destructive/70 px-2 py-0.5" v-tooltip="t('games.park.demolish')" :aria-label="t('games.park.demolish')" data-demolish @click="demolish(chosen)"><GameIcon name="burst" /></button>
           </div>
         </template>
       </div>
@@ -710,11 +711,11 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
         <div v-else-if="menu === 'goal'" class="grid gap-1" data-goal>
           <b>{{ scenario === 'free' ? t('games.park.goalTitle') : t(`games.park.choice.scenario.${scenario}`) }}</b>
           <div v-for="part in parts" :key="part.key" class="flex items-center gap-1" :data-part="part.key">
-            <span>{{ part.done ? '✅' : '⬜' }}</span>
+            <GameIcon :name="part.done ? 'check' : 'starOutline'" :class="part.done ? '' : 'opacity-40'" />
             <span class="flex-1">{{ t(`games.park.goal.${part.key}`, { want: part.key === 'value' ? money(part.want) : part.want, at: part.at, year: goal.year }) }}</span>
             <span v-if="part.key !== 'noLoan'" class="font-mono">{{ part.key === 'value' ? money(part.have) : part.have }}</span>
           </div>
-          <p class="m-0 text-muted-foreground">📅 {{ t('games.park.goal.by', { year: goal.year }) }}</p>
+          <p class="m-0 text-muted-foreground"><GameIcon name="calendar" /> {{ t('games.park.goal.by', { year: goal.year }) }}</p>
         </div>
         <div v-else-if="menu === 'staff'" class="grid gap-1">
           <div v-for="(spec, kind) in STAFF" :key="kind" class="flex items-center gap-1" :data-staff="kind">
@@ -727,13 +728,13 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
         </div>
         <div v-else-if="menu === 'money'" class="grid gap-1" data-money>
           <div class="flex items-center gap-1">
-            <span class="flex-1">🎟️ {{ t('games.park.entry') }}</span>
+            <span class="flex-1"><GameIcon name="ticket" /> {{ t('games.park.entry') }}</span>
             <button type="button" class="border-2 border-foreground/50 px-2" data-fee="down" @click="setFee(-1)">−</button>
             <span class="w-10 text-center font-mono font-bold" data-fee-value>{{ money(hud.fee) }}</span>
             <button type="button" class="border-2 border-foreground/50 px-2" data-fee="up" @click="setFee(1)">+</button>
           </div>
           <div class="flex items-center gap-1">
-            <span class="flex-1">🏦 {{ t('games.park.loan') }} <span class="font-mono">{{ money(hud.loan) }}/{{ money(MAX_LOAN) }}</span></span>
+            <span class="flex-1"><GameIcon name="bank" /> {{ t('games.park.loan') }} <span class="font-mono">{{ money(hud.loan) }}/{{ money(MAX_LOAN) }}</span></span>
             <button type="button" class="border-2 border-foreground/50 px-1" @click="repay(park, 2000); copyHud()">−2k</button>
             <button type="button" class="border-2 border-foreground/50 px-1" @click="borrow(park, 2000); copyHud()">+2k</button>
           </div>
@@ -767,7 +768,7 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
       <button type="button" class="tool" :class="{ on: menu === 'rides' || (typeof tool !== 'string' && ('ride' in tool || 'coaster' in tool)) }" v-tooltip="t('games.park.tool.rides')" :aria-label="t('games.park.tool.rides')" data-tool="rides" @click="toggleMenu('rides')">🎡</button>
       <button type="button" class="tool" :class="{ on: menu === 'stalls' || (typeof tool !== 'string' && 'stall' in tool) }" v-tooltip="t('games.park.tool.stalls')" :aria-label="t('games.park.tool.stalls')" data-tool="stalls" @click="toggleMenu('stalls')">🍔</button>
       <button type="button" class="tool" :class="{ on: menu === 'scenery' || (typeof tool !== 'string' && 'scenery' in tool) }" v-tooltip="t('games.park.tool.scenery')" :aria-label="t('games.park.tool.scenery')" data-tool="scenery" @click="toggleMenu('scenery')">🌷</button>
-      <button type="button" class="tool" :class="{ on: tool === 'bulldoze' }" v-tooltip="t('games.park.tool.bulldoze')" :aria-label="t('games.park.tool.bulldoze')" data-tool="bulldoze" @click="pick('bulldoze')">💥</button>
+      <button type="button" class="tool" :class="{ on: tool === 'bulldoze' }" v-tooltip="t('games.park.tool.bulldoze')" :aria-label="t('games.park.tool.bulldoze')" data-tool="bulldoze" @click="pick('bulldoze')"><GameIcon name="burst" /></button>
       <button type="button" class="tool" v-tooltip="t('games.park.tool.turn')" :aria-label="t('games.park.tool.turn')" data-tool="turn" @click="turn = (turn + 1) % 4">
         <span class="inline-block transition-transform" :style="{ transform: `rotate(${turn * 90}deg)` }">➡️</span>
       </button>
@@ -776,8 +777,8 @@ const ratingPercent = (v: number) => `${Math.min(100, v * 10)}%`
       </button>
       <span class="mx-1 h-6 w-px bg-foreground/30" />
       <button type="button" class="tool" :class="{ on: menu === 'staff' }" v-tooltip="t('games.park.tool.staff')" :aria-label="t('games.park.tool.staff')" data-tool="staff" @click="toggleMenu('staff')">👷</button>
-      <button type="button" class="tool" :class="{ on: menu === 'money' }" v-tooltip="t('games.park.tool.money')" :aria-label="t('games.park.tool.money')" data-tool="money" @click="toggleMenu('money')">💰</button>
-      <button type="button" class="tool" :class="{ on: menu === 'guests' }" v-tooltip="t('games.park.tool.guests')" :aria-label="t('games.park.tool.guests')" data-tool="guests" @click="toggleMenu('guests')">😊</button>
+      <button type="button" class="tool" :class="{ on: menu === 'money' }" v-tooltip="t('games.park.tool.money')" :aria-label="t('games.park.tool.money')" data-tool="money" @click="toggleMenu('money')"><GameIcon name="coin" /></button>
+      <button type="button" class="tool" :class="{ on: menu === 'guests' }" v-tooltip="t('games.park.tool.guests')" :aria-label="t('games.park.tool.guests')" data-tool="guests" @click="toggleMenu('guests')"><GameIcon name="smile" /></button>
       <span v-if="!touch" class="ml-auto hidden text-[10px] text-muted-foreground md:inline">{{ t('games.park.hint') }}</span>
     </div>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clubById, countryOfClub } from '../model'
@@ -74,9 +75,9 @@ const playedRounds = computed(() => knockout.value.ties.map((ties, round) => ({ 
         <div v-for="entry in playoffTies" :key="entry.id" class="mt-1 grid gap-0.5 border-l-4 pl-1.5" :class="entry.final ? 'border-l-amber-500' : 'border-l-foreground/20'" :data-playoff-tie="entry.id">
           <span class="text-[0.6rem] font-black uppercase text-muted-foreground">{{ t(`games.manager.playoffRounds.${entry.stage}`) }} · {{ t(`games.manager.tiers.${entry.line}`) }}</span>
           <span class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 text-xs" :class="entry.clubs!.includes(career.clubId) ? 'font-black' : ''">
-            <span class="truncate text-right" :class="entry.winner === entry.clubs![0] ? 'font-black' : entry.winner ? 'opacity-50' : ''">{{ entry.winner === entry.clubs![0] ? '✅ ' : '' }}{{ club(entry.clubs![0]).name }}</span>
+            <span class="truncate text-right" :class="entry.winner === entry.clubs![0] ? 'font-black' : entry.winner ? 'opacity-50' : ''"><GameIcon v-if="entry.winner === entry.clubs![0]" name="check" /> {{ club(entry.clubs![0]).name }}</span>
             <span class="font-mono">{{ entry.goals.length ? legsText(entry.goals) : '–' }}<template v-if="entry.pens"> ({{ entry.pens[0] }}:{{ entry.pens[1] }} {{ t('games.manager.pens') }})</template></span>
-            <span class="truncate" :class="entry.winner === entry.clubs![1] ? 'font-black' : entry.winner ? 'opacity-50' : ''">{{ club(entry.clubs![1]).name }}{{ entry.winner === entry.clubs![1] ? ' ✅' : '' }}</span>
+            <span class="truncate" :class="entry.winner === entry.clubs![1] ? 'font-black' : entry.winner ? 'opacity-50' : ''">{{ club(entry.clubs![1]).name }} <GameIcon v-if="entry.winner === entry.clubs![1]" name="check" /></span>
           </span>
         </div>
       </div>
@@ -96,7 +97,7 @@ const playedRounds = computed(() => knockout.value.ties.map((ties, round) => ({ 
         <div v-for="{ round, tie } in playedRounds" :key="round" class="mt-1 flex items-center gap-2 text-sm">
           <span class="w-24 shrink-0 text-xs text-muted-foreground">{{ t(`games.manager.${tab}Rounds.${round}`) }}</span>
           <span class="min-w-0 flex-1 truncate">{{ FLAGS[countryOfClub(tie![0])] }} {{ club(tie![0]).name }} – {{ FLAGS[countryOfClub(tie![1])] }} {{ club(tie![1]).name }}</span>
-          <span>{{ tie![2] === career.clubId ? '✅' : '❌' }}</span>
+          <GameIcon :name="tie![2] === career.clubId ? 'check' : 'cross'" />
         </div>
       </div>
       <div class="flex flex-wrap gap-1">

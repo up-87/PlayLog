@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '@/games/GameIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -125,9 +126,9 @@ onBeforeUnmount(() => {
       <p v-if="notifications.length === 0" class="mb-1 px-1 text-sm text-muted-foreground">{{ t('noNotifications') }}</p>
       <article v-for="notification in notifications" :key="notification.id" class="mt-2 rounded-xl bg-muted p-3">
         <a v-if="notification.type === 'TERMS_WITHDRAWN'" href="/nutzungsbedingungen" class="block text-sm hover:underline" data-terms-withdrawn @click="menu?.removeAttribute('open')">{{ t('termsWithdrawnNotification', { date: formatDate(notification.subject ?? '', 'DAY', locale) }) }}</a>
-        <a v-else-if="notification.type === 'QUIZ_TURN'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm font-bold hover:underline" data-quiz-turn @click="menu?.removeAttribute('open')">⚔️ {{ t('quizTurnNotification', { name: duelOf(notification).name }) }}</a>
+        <a v-else-if="notification.type === 'QUIZ_TURN'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm font-bold hover:underline" data-quiz-turn @click="menu?.removeAttribute('open')"><GameIcon name="swords" /> {{ t('quizTurnNotification', { name: duelOf(notification).name }) }}</a>
         <a v-else-if="notification.type.startsWith('MATCH')" :href="`/match/${matchOf(notification).id}`" class="block text-sm hover:underline" :class="{ 'font-bold': notification.type === 'MATCH_TURN' }" data-match @click="menu?.removeAttribute('open')">{{ matchOf(notification).text }}</a>
-        <a v-else-if="notification.type === 'QUIZ_RESULT'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm hover:underline" data-quiz-result @click="menu?.removeAttribute('open')">⚔️ {{ t(`quizResultNotification.${duelOf(notification).outcome}`, { name: duelOf(notification).name }) }}</a>
+        <a v-else-if="notification.type === 'QUIZ_RESULT'" :href="`/quiz/${duelOf(notification).id}`" class="block text-sm hover:underline" data-quiz-result @click="menu?.removeAttribute('open')"><GameIcon name="swords" /> {{ t(`quizResultNotification.${duelOf(notification).outcome}`, { name: duelOf(notification).name }) }}</a>
       </article>
     </div>
   </details>

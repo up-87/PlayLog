@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -256,7 +257,7 @@ onBeforeUnmount(() => {
           <span class="inline-block size-2.5 border border-foreground/60" :style="{ background: COLOR[army.owner] }" />
           {{ t(`games.takeover.armies.${ARMY_KEY[army.owner]}`) }} ⬢{{ army.bases }} · {{ army.soldiers }}
         </span>
-        <span class="ml-auto text-muted-foreground" data-clock>⏱ {{ clock(hud.time) }}</span>
+        <span class="ml-auto text-muted-foreground" data-clock><GameIcon name="timer" /> {{ clock(hud.time) }}</span>
       </div>
     </div>
     <canvas
@@ -282,7 +283,7 @@ onBeforeUnmount(() => {
         <div class="flex items-baseline gap-2">
           <strong>{{ t(`games.takeover.kinds.${chosenBase.kind}`) }}</strong>
           <span v-if="chosenBase.kind !== 'land'" class="font-mono text-xs text-primary">{{ '★'.repeat(chosenBase.level) }}</span>
-          <span class="font-mono text-xs text-muted-foreground">{{ Math.floor(chosenBase.troops) }}/{{ capOf(chosenBase) }}<template v-if="chosenBase.kind !== 'land'"> · +{{ growthOf(game, chosenBase).toFixed(1) }}/s</template><template v-if="defenseOf(chosenBase) > 1"> · 🛡×{{ defenseOf(chosenBase) }}</template></span>
+          <span class="font-mono text-xs text-muted-foreground">{{ Math.floor(chosenBase.troops) }}/{{ capOf(chosenBase) }}<template v-if="chosenBase.kind !== 'land'"> · +{{ growthOf(game, chosenBase).toFixed(1) }}/s</template><template v-if="defenseOf(chosenBase) > 1"> · <GameIcon name="shield" />×{{ defenseOf(chosenBase) }}</template></span>
           <button v-if="upgradeCost(chosenBase) !== undefined" type="button" class="ml-auto border-2 border-foreground/70 bg-background px-2 text-xs font-bold hover:border-primary disabled:opacity-40" :disabled="chosenBase.troops < (upgradeCost(chosenBase) ?? 0) + 1" data-upgrade @click="buildUp">
             ⬆ {{ t(chosenBase.kind === 'land' ? 'games.takeover.buildCamp' : 'games.takeover.upgrade', { n: upgradeCost(chosenBase) }) }}
           </button>

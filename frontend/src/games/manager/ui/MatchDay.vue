@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -240,7 +241,7 @@ void kind
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" class="h-11 border-2 border-foreground bg-card font-bold" data-change-lineup @click="editing = true">📋 {{ t('games.manager.changeLineup') }}</button>
+          <button type="button" class="h-11 border-2 border-foreground bg-card font-bold" data-change-lineup @click="editing = true"><GameIcon name="clipboard" /> {{ t('games.manager.changeLineup') }}</button>
           <button type="button" class="h-11 border-2 border-foreground bg-primary font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-kick-off-match @click="kickOff">⚽ {{ t('games.manager.kickOff') }}</button>
         </div>
 
@@ -278,14 +279,14 @@ void kind
         <div class="grid gap-1.5">
           <button v-if="phase === 'break'" type="button" class="h-11 border-2 border-foreground bg-primary font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-second-half @click="secondHalf">▶ {{ t('games.manager.secondHalf') }}</button>
           <div v-else class="flex gap-1">
-            <button type="button" class="h-9 w-12 border-2 border-foreground bg-card font-bold" v-tooltip="running ? t('games.manager.pause') : t('games.manager.play')" :aria-label="running ? t('games.manager.pause') : t('games.manager.play')" data-pause @click="toggle">{{ running ? '⏸' : '▶' }}</button>
+            <button type="button" class="h-9 w-12 border-2 border-foreground bg-card font-bold" v-tooltip="running ? t('games.manager.pause') : t('games.manager.play')" :aria-label="running ? t('games.manager.pause') : t('games.manager.play')" data-pause @click="toggle"><GameIcon :name="running ? 'pause' : 'play'" /></button>
             <button v-for="(_, index) in SPEEDS" :key="index" type="button" class="h-9 flex-1 border-2 text-xs font-black" :class="speed === index ? 'border-foreground bg-foreground text-background' : 'border-foreground/40 bg-card'" @click="speed = index">{{ ['1×', '2×', '4×'][index] }}</button>
             <button type="button" class="h-9 border-2 border-foreground bg-card px-2 text-xs font-bold" data-skip @click="skip">⏭ {{ t('games.manager.skip') }}</button>
-            <button type="button" class="h-9 w-10 border-2 border-foreground bg-card" v-tooltip="t('games.manager.log')" :aria-label="t('games.manager.log')" @click="showLog = !showLog">📜</button>
+            <button type="button" class="h-9 w-10 border-2 border-foreground bg-card" v-tooltip="t('games.manager.log')" :aria-label="t('games.manager.log')" @click="showLog = !showLog"><GameIcon name="scroll" /></button>
           </div>
           <div class="grid grid-cols-5 gap-1">
             <button v-for="m in ([0, 1, 2] as const)" :key="m" type="button" class="h-9 truncate border-2 px-0.5 text-xs font-bold" :class="state.sides[ownSide].mentality === m ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/40 bg-card'" :data-live-mentality="m" @click="setMentality(m)">{{ ['🛡️', '⚖️', '⚔️'][m] }} {{ t(`games.manager.mentality.${m}`) }}</button>
-            <button type="button" class="h-9 border-2 text-xs font-bold" :class="shaping ? 'border-foreground bg-foreground text-background' : 'border-foreground bg-card'" v-tooltip="t('games.manager.formation')" data-shape @click="shaping = !shaping; subbing = undefined">📋 {{ state.sides[ownSide].formation }}</button>
+            <button type="button" class="h-9 border-2 text-xs font-bold" :class="shaping ? 'border-foreground bg-foreground text-background' : 'border-foreground bg-card'" v-tooltip="t('games.manager.formation')" data-shape @click="shaping = !shaping; subbing = undefined"><GameIcon name="clipboard" /> {{ state.sides[ownSide].formation }}</button>
             <button type="button" class="h-9 border-2 border-foreground bg-card text-xs font-bold disabled:opacity-40" :disabled="!state.sides[ownSide].subsLeft" v-tooltip="t('games.manager.substitutions')" data-subs @click="subbing = subbing === undefined ? -1 : undefined; shaping = false">🔁 {{ state.sides[ownSide].subsLeft }}</button>
           </div>
           <!-- Another shape: the players take the new places where they play best. -->
@@ -328,8 +329,8 @@ void kind
             <span v-for="(scorer, index) in report.scorers" :key="index">⚽ {{ scorer.name }} {{ scorer.minute }}'</span>
           </div>
           <div v-if="report.attendance" class="mt-2 flex justify-center gap-3 text-sm font-bold">
-            <span>👥 {{ report.attendance.toLocaleString() }}</span>
-            <span class="text-green-600">🎟️ {{ money(career, report.income, true) }}</span>
+            <span><GameIcon name="people" /> {{ report.attendance.toLocaleString() }}</span>
+            <span class="text-green-600"><GameIcon name="ticket" /> {{ money(career, report.income, true) }}</span>
           </div>
           <div v-if="report.kind === 'league' && career.day >= 0" class="mt-1 text-sm">{{ t('games.manager.nowRank', { rank: rankOf(career) }) }}</div>
         </div>

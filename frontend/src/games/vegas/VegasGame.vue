@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -533,10 +534,10 @@ const casinoName = (id: CasinoId) => t(`games.vegas.places.${id}`)
     <!-- The night, the money, the look and how hot it runs here. -->
     <div class="flex w-full max-w-[1000px] flex-wrap items-center gap-x-3 gap-y-1 border-2 border-foreground bg-card px-2 py-1 text-sm font-bold shadow-[3px_3px_0_var(--hard-shadow)]" data-vegas-hud>
       <span data-night>🌙 {{ t('games.vegas.night', { night: hud.night, nights: hud.nights }) }} · {{ hud.clock }}</span>
-      <span class="font-mono" data-cash>💵 {{ money(hud.cash) }} <span class="text-xs text-muted-foreground">/ {{ money(hud.goal) }}</span></span>
-      <span class="font-mono" data-chips>🪙 {{ money(hud.chipsHere) }}</span>
+      <span class="font-mono" data-cash><GameIcon name="coin" /> {{ money(hud.cash) }} <span class="text-xs text-muted-foreground">/ {{ money(hud.goal) }}</span></span>
+      <span class="font-mono" data-chips><GameIcon name="coin" /> {{ money(hud.chipsHere) }}</span>
       <span v-if="casino" class="flex items-center gap-1" data-heat>
-        🔥
+        <GameIcon name="fire" />
         <span class="relative h-2.5 w-20 border-2 border-foreground bg-muted" role="meter" :aria-valuenow="hud.heat" aria-valuemin="0" aria-valuemax="100" :aria-label="t('games.vegas.heat')">
           <span class="absolute inset-y-0 left-0" :style="{ width: `${hud.heat}%`, background: heatColor(hud.heat) }" />
         </span>
@@ -592,33 +593,33 @@ const casinoName = (id: CasinoId) => t(`games.vegas.places.${id}`)
             />
             <form class="flex flex-wrap items-center gap-2" @submit.prevent="buyHere(slotBuy)">
               <input v-model.number="slotBuy" type="number" min="1" :max="hud.cash" class="w-24 border-2 border-foreground bg-background px-1 py-1 font-mono" :aria-label="t('games.vegas.buyChips')" />
-              <Button type="submit" size="sm" variant="outline" :disabled="hud.cash <= 0">💵 {{ t('games.vegas.buyChips') }}</Button>
+              <Button type="submit" size="sm" variant="outline" :disabled="hud.cash <= 0"><GameIcon name="coin" /> {{ t('games.vegas.buyChips') }}</Button>
               <Button type="button" size="sm" variant="outline" class="ml-auto" data-leave-table @click="closePanel">🚶 {{ t('games.vegas.leaveTable') }}</Button>
             </form>
           </template>
 
           <template v-else-if="panel.kind === 'cashier' && casino">
-            <h2 class="m-0 text-lg font-black">🏦 {{ t('games.vegas.cage', { casino: casinoName(casino) }) }}</h2>
+            <h2 class="m-0 text-lg font-black"><GameIcon name="bank" /> {{ t('games.vegas.cage', { casino: casinoName(casino) }) }}</h2>
             <p class="m-0 text-sm">{{ t('games.vegas.cageLimit', { limit: money(CASINOS[casino].cashLimit), left: money(Math.max(0, CASINOS[casino].cashLimit - run.cashed[casino])) }) }}</p>
             <form class="flex flex-wrap items-center gap-2" @submit.prevent="cashIn">
               <input v-model.number="cashAmount" type="number" min="1" :max="run.chips[casino]" class="w-28 border-2 border-foreground bg-background px-1 py-1 font-mono" :aria-label="t('games.vegas.cashOut')" />
-              <Button type="submit" :disabled="!run.chips[casino] || cage?.kind === 'verify'" data-cash-out>💰 {{ t('games.vegas.cashOut') }}</Button>
+              <Button type="submit" :disabled="!run.chips[casino] || cage?.kind === 'verify'" data-cash-out><GameIcon name="coin" /> {{ t('games.vegas.cashOut') }}</Button>
             </form>
             <div v-if="cage" class="border-2 border-foreground bg-card p-2 text-sm font-bold" data-cage-answer>
-              <template v-if="cage.kind === 'paid'">✅ {{ t('games.vegas.cagePaid', { amount: money(cage.paid) }) }}<template v-if="cage.withId"> {{ t(run.items.includes('fakeId') ? 'games.vegas.cageFakeId' : 'games.vegas.cageId') }}</template></template>
-              <template v-else-if="cage.kind === 'limit'">⚠️ {{ t('games.vegas.cageLimitHit', { amount: money(cage.paid) }) }}</template>
+              <template v-if="cage.kind === 'paid'"><GameIcon name="check" /> {{ t('games.vegas.cagePaid', { amount: money(cage.paid) }) }}<template v-if="cage.withId"> {{ t(run.items.includes('fakeId') ? 'games.vegas.cageFakeId' : 'games.vegas.cageId') }}</template></template>
+              <template v-else-if="cage.kind === 'limit'"><GameIcon name="warning" /> {{ t('games.vegas.cageLimitHit', { amount: money(cage.paid) }) }}</template>
               <template v-else-if="cage.kind === 'verify'">
                 <p class="m-0">🕵️ {{ t('games.vegas.cageVerify') }}</p>
                 <div v-if="!cage.verifying" class="mt-2 flex gap-2">
                   <Button type="button" size="sm" data-verify-wait @click="waitForVerify">{{ t('games.vegas.wait') }}</Button>
                   <Button type="button" size="sm" variant="outline" @click="cage = undefined">{{ t('games.vegas.never') }}</Button>
                 </div>
-                <p v-else class="m-0 mt-1 animate-pulse">⏳</p>
+                <p v-else class="m-0 mt-1 animate-pulse"><GameIcon name="hourglass" /></p>
               </template>
             </div>
             <form class="flex flex-wrap items-center gap-2 border-t border-border pt-2" @submit.prevent="buyHere(cageBuy)">
               <input v-model.number="cageBuy" type="number" min="1" :max="hud.cash" class="w-24 border-2 border-foreground bg-background px-1 py-1 font-mono" :aria-label="t('games.vegas.buyChips')" />
-              <Button type="submit" size="sm" variant="outline" :disabled="hud.cash <= 0">💵 {{ t('games.vegas.buyChips') }}</Button>
+              <Button type="submit" size="sm" variant="outline" :disabled="hud.cash <= 0"><GameIcon name="coin" /> {{ t('games.vegas.buyChips') }}</Button>
               <Button type="button" size="sm" variant="outline" class="ml-auto" :disabled="cage?.kind === 'verify' && cage.verifying" @click="closePanel">🚶 {{ t('games.vegas.leaveTable') }}</Button>
             </form>
           </template>
@@ -671,7 +672,7 @@ const casinoName = (id: CasinoId) => t(`games.vegas.places.${id}`)
               </button>
             </div>
             <div class="flex flex-wrap gap-2">
-              <Button type="button" data-sleep @click="sleep">💤 {{ t('games.vegas.sleep') }}</Button>
+              <Button type="button" data-sleep @click="sleep"><GameIcon name="sleep" /> {{ t('games.vegas.sleep') }}</Button>
               <Button v-if="run.cash >= hud.goal" type="button" class="font-black" data-fly-home @click="goHome">✈️ {{ t('games.vegas.flyHome') }}</Button>
               <Button type="button" variant="outline" class="ml-auto" @click="closePanel">🚶 {{ t('games.vegas.goOut') }}</Button>
             </div>
@@ -696,7 +697,7 @@ const casinoName = (id: CasinoId) => t(`games.vegas.places.${id}`)
             <h2 class="m-0 text-lg font-black">🎰 {{ t('games.vegas.jackpotTitle', { amount: money(panel.win) }) }}</h2>
             <p class="m-0">{{ t('games.vegas.jackpotText', { comp: money(compFor(panel.win)) }) }}</p>
             <div class="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" data-comp @click="acceptComp">🎁 {{ t('games.vegas.takeComp') }}</Button>
+              <Button type="button" variant="outline" data-comp @click="acceptComp"><GameIcon name="gift" /> {{ t('games.vegas.takeComp') }}</Button>
               <Button type="button" class="font-black" data-insist @click="insist">😤 {{ t('games.vegas.insist') }}</Button>
             </div>
           </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -56,7 +57,7 @@ const COLS = computed(() => props.match.seats.map((seat, index) => ({ seat, inde
           </button>
         </div>
         <div class="flex items-center gap-3">
-          <Button v-if="myTurn" type="button" class="font-black" :disabled="!canRoll" data-roll @click="act({ type: 'roll', held: keep })">🎲 {{ view.rolls === 0 ? t('games.cards.fiveDice.roll') : t('games.cards.fiveDice.rollAgain') }}</Button>
+          <Button v-if="myTurn" type="button" class="font-black" :disabled="!canRoll" data-roll @click="act({ type: 'roll', held: keep })"><GameIcon name="dice" /> {{ view.rolls === 0 ? t('games.cards.fiveDice.roll') : t('games.cards.fiveDice.rollAgain') }}</Button>
           <span class="flex gap-1" v-tooltip="t('games.cards.fiveDice.rollsLeft', { count: 3 - view.rolls })" :aria-label="t('games.cards.fiveDice.rollsLeft', { count: 3 - view.rolls })">
             <span v-for="n in 3" :key="n" class="size-3 border-2 border-white/80" :class="n <= view.rolls ? 'bg-white/80' : ''" />
           </span>

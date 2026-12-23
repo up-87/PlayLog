@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,7 @@ async function read(code: string) {
 <template>
   <section class="grid gap-3 border-2 border-foreground/80 bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" data-host-invite>
     <div class="flex items-center gap-2">
-      <strong class="mr-auto text-base">📡 {{ t('games.cards.pair.invitePlayers') }}</strong>
+      <strong class="mr-auto text-base"><GameIcon name="signal" /> {{ t('games.cards.pair.invitePlayers') }}</strong>
       <Button type="button" size="sm" variant="outline" :disabled="session.inviteBusy" data-new-invite @click="refreshInvite">{{ t('games.cards.pair.newInvite') }}</Button>
     </div>
     <div v-if="session.room" class="grid gap-2" data-room>
@@ -39,14 +40,14 @@ async function read(code: string) {
           <button type="button" class="h-9 flex-1 text-sm font-bold" :class="step === 'read' ? 'bg-foreground text-background' : 'bg-card'" data-invite-step="read" @click="step = 'read'">2 · {{ t('games.cards.pair.readAnswer') }}</button>
         </div>
         <template v-if="step === 'show'">
-          <p v-if="session.inviteBusy || !session.invite" class="m-0 animate-pulse text-sm">⏳ {{ t('games.cards.pair.preparing') }}</p>
+          <p v-if="session.inviteBusy || !session.invite" class="m-0 animate-pulse text-sm"><GameIcon name="hourglass" /> {{ t('games.cards.pair.preparing') }}</p>
           <CodeShare v-else :code="session.invite" kind="offer" />
           <Button type="button" variant="outline" size="sm" @click="step = 'read'">{{ t('games.cards.pair.thenReadAnswer') }} →</Button>
         </template>
         <CodeRead v-else expect="answer" @read="read" />
       </div>
     </details>
-    <Button v-if="session.relay && !session.room" type="button" variant="outline" size="sm" :disabled="!session.invite" @click="openRoomCode">🌐 {{ t('games.cards.pair.useRoom') }}</Button>
+    <Button v-if="session.relay && !session.room" type="button" variant="outline" size="sm" :disabled="!session.invite" @click="openRoomCode"><GameIcon name="globe" /> {{ t('games.cards.pair.useRoom') }}</Button>
     <SetupGuide />
   </section>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -20,7 +21,7 @@ const leader = computed(() => ranked.value[0]?.[1])
 <template>
   <div data-scoreboard>
     <button type="button" class="flex w-full items-center gap-2 border-2 border-foreground/70 bg-card px-3 py-2 text-left font-black hover:border-primary" :aria-expanded="open" @click="open = !open">
-      🏆 {{ t('games.cards.scoreboard') }}
+      <GameIcon name="trophy" /> {{ t('games.cards.scoreboard') }}
       <span v-if="leader" class="ml-auto truncate text-sm font-bold text-muted-foreground">{{ t('games.cards.leader', { name: leader.name, wins: leader.wins }) }}</span>
       <span class="ml-auto">{{ open ? '▲' : '▼' }}</span>
     </button>
@@ -44,8 +45,8 @@ const leader = computed(() => ranked.value[0]?.[1])
           <tbody>
             <tr v-for="[id, score] in ranked" :key="id" class="border-t border-border" :data-score="id">
               <td class="py-1 font-bold">
-                {{ score.bot ? '🤖' : '🙂' }} {{ score.name }}
-                <span v-if="balances[id] !== undefined" class="ml-1 text-xs text-muted-foreground">🪙 {{ balances[id]!.toLocaleString() }}</span>
+                <GameIcon :name="score.bot ? 'bot' : 'person'" /> {{ score.name }}
+                <span v-if="balances[id] !== undefined" class="ml-1 text-xs text-muted-foreground"><GameIcon name="coin" /> {{ balances[id]!.toLocaleString() }}</span>
                 <span v-if="score.rebuys" class="ml-1 text-xs text-muted-foreground">{{ t('games.cards.rebuysCount', { count: score.rebuys }) }}</span>
               </td>
               <td class="text-right">{{ tally(score).wins }}</td>

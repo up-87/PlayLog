@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -275,11 +276,11 @@ async function copyDraft() {
       <div v-for="level in own" :key="level.id" class="flex items-center gap-2 border-2 border-foreground/30 bg-card px-2 py-1" data-leap-own-level>
         <span class="min-w-0 flex-1 truncate font-bold">{{ level.name }}</span>
         <button type="button" class="h-8 border-2 border-foreground/70 px-2 text-sm font-bold" :aria-label="t('games.leap.editor.edit')" @click="edit(level.name, level.rows, level.id)">✎</button>
-        <button type="button" class="h-8 border-2 border-foreground/40 px-2 text-sm font-bold" :aria-label="t('games.leap.editor.drop')" @click="removeOwn(level.id)">🗑</button>
+        <button type="button" class="h-8 border-2 border-foreground/40 px-2 text-sm font-bold" :aria-label="t('games.leap.editor.drop')" @click="removeOwn(level.id)"><GameIcon name="trash" /></button>
       </div>
       <form class="flex flex-wrap gap-2" @submit.prevent="pasteLevel">
         <input v-model="pasteText" class="h-9 min-w-0 flex-1 border-2 border-input bg-background px-2 font-mono text-xs" placeholder="LL1:…" :aria-label="t('games.leap.editor.paste')" data-leap-paste />
-        <button type="submit" class="h-9 border-2 border-foreground/70 px-3 text-sm font-bold" :disabled="!pasteText.trim()">📋 {{ t('games.leap.editor.paste') }}</button>
+        <button type="submit" class="h-9 border-2 border-foreground/70 px-3 text-sm font-bold" :disabled="!pasteText.trim()"><GameIcon name="clipboard" /> {{ t('games.leap.editor.paste') }}</button>
       </form>
       <p v-if="pasteError" class="m-0 text-sm text-destructive" role="alert">{{ t('games.leap.editor.pasteFailed') }}</p>
     </div>
@@ -349,8 +350,8 @@ async function copyDraft() {
           <p class="m-0 text-sm font-bold" :class="draftProblems.length ? 'text-destructive' : ''" data-leap-verdict>{{ draftProblems.length ? draftProblems.map(problem => t(`games.leap.editor.problem.${problem}`)).join(' ') : t('games.leap.editor.ready') }}</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="h-10 border-2 border-foreground bg-primary px-3 text-sm font-black text-primary-foreground disabled:opacity-40" :disabled="draftProblems.length > 0" data-leap-try @click="tryDraft">▶ {{ t('games.leap.editor.try') }}</button>
-            <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-leap-keep @click="keepDraft">💾 {{ t('games.leap.editor.keep') }}</button>
-            <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-leap-copy @click="copyDraft">📋 {{ t('games.leap.editor.copy') }}</button>
+            <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-leap-keep @click="keepDraft"><GameIcon name="save" /> {{ t('games.leap.editor.keep') }}</button>
+            <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-leap-copy @click="copyDraft"><GameIcon name="clipboard" /> {{ t('games.leap.editor.copy') }}</button>
             <button type="button" class="h-10 border-2 border-foreground/40 px-3 text-sm font-bold" @click="draft = blankRows()">{{ t('games.leap.editor.clear') }}</button>
           </div>
           <p v-if="notice" class="m-0 font-mono text-xs break-all text-muted-foreground" data-leap-notice>{{ notice }}</p>

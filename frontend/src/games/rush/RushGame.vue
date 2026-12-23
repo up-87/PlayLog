@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -195,8 +196,8 @@ onBeforeUnmount(() => {
   <div class="mx-auto grid w-full justify-items-center gap-2" data-rush>
     <div class="flex w-full max-w-[420px] items-baseline gap-3 font-mono text-sm font-black">
       <span data-wave>🌊 {{ t('games.rush.wave', { n: Math.max(1, hud.wave) }) }}</span>
-      <span v-if="hud.rate > 1" v-tooltip="t('games.rush.rate')" :aria-label="t('games.rush.rate')" data-rate>⚡{{ Math.round(hud.rate * 100) }}%</span>
-      <span v-if="hud.power > 1" v-tooltip="t('games.rush.power')" :aria-label="t('games.rush.power')" data-power>💥{{ Math.round(hud.power * 100) }}%</span>
+      <span v-if="hud.rate > 1" v-tooltip="t('games.rush.rate')" :aria-label="t('games.rush.rate')" data-rate><GameIcon name="bolt" />{{ Math.round(hud.rate * 100) }}%</span>
+      <span v-if="hud.power > 1" v-tooltip="t('games.rush.power')" :aria-label="t('games.rush.power')" data-power><GameIcon name="burst" />{{ Math.round(hud.power * 100) }}%</span>
       <span class="text-xs text-muted-foreground" data-best>{{ t('games.rush.best', { score: hud.best }) }}</span>
       <span class="ml-auto text-lg tabular-nums" data-score>{{ String(hud.score).padStart(5, '0') }}</span>
     </div>

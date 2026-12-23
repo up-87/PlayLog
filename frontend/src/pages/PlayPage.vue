@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '@/games/GameIcon.vue'
 import GameLogo from '../games/GameLogo.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, defineAsyncComponent, onBeforeUnmount, provide, onMounted, ref, shallowRef, watch } from 'vue'
@@ -497,7 +498,7 @@ const resultText = computed(() => {
         <!-- In a game, back is to its title screen. -->
         <button v-else type="button" class="grid size-8 shrink-0 place-items-center border-2 border-foreground/70 text-lg font-black hover:border-primary hover:text-primary" :aria-label="t('games.title.back')" v-tooltip="t('games.title.back')" data-back data-to-title @click="toTitle">←</button>
         <h1 class="m-0 mr-auto flex min-w-0 items-center gap-2 text-base font-black sm:text-lg"><GameLogo :game="info.id" class="size-7 border-2 border-foreground/80" /><span class="truncate">{{ t(`games.${info.id}.name`) }}</span></h1>
-        <span v-if="!titleShown" class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock>⏱ {{ formatDuration(seconds) }}</span>
+        <span v-if="!titleShown" class="font-mono text-sm tabular-nums text-muted-foreground" :aria-label="t('games.playTime')" data-clock><GameIcon name="timer" /> {{ formatDuration(seconds) }}</span>
         <!-- The stages, the high scores and how to play are big buttons on the title screen: the bar repeats none of them. -->
         <FullscreenButton />
       </header>

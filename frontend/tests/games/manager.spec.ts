@@ -585,7 +585,7 @@ describe('the football manager page', () => {
       const card = wrapper.get('[data-start="fallen"]')
       expect(card.text()).toContain(fallen.club.name)
       expect(card.text()).toContain('The fallen giant')
-      expect(card.text()).toContain('💸')
+      expect(card.find('[data-icon=coin]').exists()).toBe(true)
       expect(wrapper.find('[data-free-club]').exists()).toBe(false)
       await wrapper.get('[data-free-choice]').trigger('click')
       expect(wrapper.findAll('[data-free-club]').length).toBe(LEAGUES.it.sizes[2])

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -186,8 +187,8 @@ const deckSorted = computed(() => run.value.deck.map((card, index) => ({ card, i
   <div class="mx-auto grid w-full max-w-4xl content-start gap-2 p-2" data-delve>
     <!-- The run's figures. -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-2 border-foreground/80 bg-card px-2 py-1 font-mono text-xs font-black shadow-[3px_3px_0_var(--hard-shadow)]">
-      <span data-hp>❤️ {{ Math.max(0, run.hp) }}/{{ run.maxHp }}</span>
-      <span data-gold>💰 {{ run.gold }}</span>
+      <span data-hp><GameIcon name="heart" /> {{ Math.max(0, run.hp) }}/{{ run.maxHp }}</span>
+      <span data-gold><GameIcon name="coin" /> {{ run.gold }}</span>
       <span>🏚️ {{ t('games.delve.floor', { floor: run.floor, floors: FLOORS }) }}</span>
       <button type="button" class="underline" data-show-deck @click="showDeck = !showDeck">🃏 {{ run.deck.length }}</button>
       <span class="flex gap-1">
@@ -246,12 +247,12 @@ const deckSorted = computed(() => run.value.deck.map((card, index) => ({ card, i
           <div class="relative h-2.5 w-full border border-foreground/70 bg-background">
             <div class="h-full bg-[#e5484d]" :style="{ width: `${Math.max(0, (foe.hp / foe.max) * 100)}%` }" />
           </div>
-          <span class="font-mono text-[10px] font-bold">{{ Math.max(0, foe.hp) }}/{{ foe.max }}<template v-if="foe.block"> · 🛡️{{ foe.block }}</template></span>
+          <span class="font-mono text-[10px] font-bold">{{ Math.max(0, foe.hp) }}/{{ foe.max }}<template v-if="foe.block"> · <GameIcon name="shield" />{{ foe.block }}</template></span>
           <span class="flex flex-wrap justify-center gap-1 text-[10px]">
             <span v-for="each in statuses(foe)" :key="each">{{ each }}</span>
           </span>
           <span v-if="hitFoes[index]" class="pop absolute top-6 font-mono text-lg font-black text-[#e5484d]">−{{ hitFoes[index] }}</span>
-          <span v-if="blowAt(index)?.block" class="pop absolute top-6 left-1 font-mono text-sm font-black text-[#2f9bff]">+🛡️{{ blowAt(index)!.block }}</span>
+          <span v-if="blowAt(index)?.block" class="pop absolute top-6 left-1 font-mono text-sm font-black text-[#2f9bff]">+<GameIcon name="shield" />{{ blowAt(index)!.block }}</span>
           <span v-if="incoming(foe) !== undefined && foe.hp > 0" class="sr-only">{{ incoming(foe) }}</span>
         </button>
       </div>
@@ -260,7 +261,7 @@ const deckSorted = computed(() => run.value.deck.map((card, index) => ({ card, i
         <span class="flex items-center gap-1" data-energy>
           <span v-for="n in Math.max(3, fight.energy)" :key="n" class="size-4 rounded-full border-2 border-foreground" :class="n <= fight.energy ? 'bg-[#ffd23f]' : 'bg-background'" />
         </span>
-        <span class="font-mono text-xs font-black">🛡️ {{ fight.me.block }}</span>
+        <span class="font-mono text-xs font-black"><GameIcon name="shield" /> {{ fight.me.block }}</span>
         <span class="flex gap-1 text-xs"><span v-for="each in statuses(fight.me)" :key="each">{{ each }}</span></span>
         <span class="font-mono text-[10px] text-muted-foreground">{{ t('games.delve.piles', { draw: fight.draw.length, discard: fight.discard.length }) }}</span>
         <span v-if="tookDamage" class="pop absolute -top-4 left-1/2 font-mono text-lg font-black text-[#e5484d]" data-took>−{{ tookDamage }}</span>
@@ -279,7 +280,7 @@ const deckSorted = computed(() => run.value.deck.map((card, index) => ({ card, i
 
     <!-- After a fight. -->
     <div v-else-if="run.screen.kind === 'reward'" class="grid justify-items-center gap-3" data-reward>
-      <strong>{{ t('games.delve.won') }} 💰 +{{ run.screen.reward.gold }}<template v-if="run.screen.reward.relic"> · {{ RELICS[run.screen.reward.relic].icon }} {{ t(`games.delve.relics.${run.screen.reward.relic}.name`) }}</template></strong>
+      <strong>{{ t('games.delve.won') }} <GameIcon name="coin" /> +{{ run.screen.reward.gold }}<template v-if="run.screen.reward.relic"> · {{ RELICS[run.screen.reward.relic].icon }} {{ t(`games.delve.relics.${run.screen.reward.relic}.name`) }}</template></strong>
       <p v-if="run.screen.reward.relic" class="m-0 text-xs text-muted-foreground">{{ t(`games.delve.relics.${run.screen.reward.relic}.text`) }}</p>
       <span class="text-sm">{{ t('games.delve.pickCard') }}</span>
       <div class="flex flex-wrap justify-center gap-3">
@@ -289,10 +290,10 @@ const deckSorted = computed(() => run.value.deck.map((card, index) => ({ card, i
     </div>
 
     <div v-else-if="run.screen.kind === 'rest'" class="grid justify-items-center gap-3" data-rest>
-      <span class="text-5xl">🔥</span>
+      <span class="text-5xl"><GameIcon name="fire" /></span>
       <template v-if="!run.screen.done">
         <div v-if="!upgrading" class="flex gap-2">
-          <button type="button" class="border-2 border-foreground bg-primary px-4 py-2 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-heal @click="campfire('heal')">❤️ {{ t('games.delve.heal', { hp: Math.round(run.maxHp * 0.3) }) }}</button>
+          <button type="button" class="border-2 border-foreground bg-primary px-4 py-2 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-heal @click="campfire('heal')"><GameIcon name="heart" /> {{ t('games.delve.heal', { hp: Math.round(run.maxHp * 0.3) }) }}</button>
           <button type="button" class="border-2 border-foreground bg-card px-4 py-2 font-black shadow-[3px_3px_0_var(--hard-shadow)]" data-upgrade @click="upgrading = true">⬆️ {{ t('games.delve.upgrade') }}</button>
         </div>
         <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2 self-stretch">
@@ -306,14 +307,14 @@ const deckSorted = computed(() => run.value.deck.map((card, index) => ({ card, i
       <div class="flex flex-wrap justify-center gap-3">
         <button v-for="(offer, index) in run.screen.shop.cards" :key="offer.id" type="button" class="grid h-40 w-28 gap-1" :disabled="offer.sold" :data-buy="index" @click="buy(index)">
           <span class="h-32" :class="{ 'opacity-30': offer.sold }"><DelveCard :card="{ id: offer.id, up: false }" :playable="!offer.sold && run.gold >= offer.price" /></span>
-          <span class="font-mono text-xs font-black">💰 {{ offer.price }}</span>
+          <span class="font-mono text-xs font-black"><GameIcon name="coin" /> {{ offer.price }}</span>
         </button>
       </div>
       <div class="flex flex-wrap justify-center gap-2">
         <button v-if="run.screen.shop.relic" type="button" class="border-2 border-foreground/60 bg-card px-3 py-1.5 text-sm font-bold disabled:opacity-40" :disabled="run.screen.shop.relic.sold || run.gold < run.screen.shop.relic.price" data-buy-relic @click="buyTheRelic">
-          {{ RELICS[run.screen.shop.relic.id].icon }} {{ t(`games.delve.relics.${run.screen.shop.relic.id}.name`) }} · 💰 {{ run.screen.shop.relic.price }}
+          {{ RELICS[run.screen.shop.relic.id].icon }} {{ t(`games.delve.relics.${run.screen.shop.relic.id}.name`) }} · <GameIcon name="coin" /> {{ run.screen.shop.relic.price }}
         </button>
-        <button type="button" class="border-2 border-foreground/60 bg-card px-3 py-1.5 text-sm font-bold disabled:opacity-40" :disabled="run.screen.shop.removed || run.gold < run.screen.shop.removePrice" data-remove @click="removing = !removing">🔥 {{ t('games.delve.remove') }} · 💰 {{ run.screen.shop.removePrice }}</button>
+        <button type="button" class="border-2 border-foreground/60 bg-card px-3 py-1.5 text-sm font-bold disabled:opacity-40" :disabled="run.screen.shop.removed || run.gold < run.screen.shop.removePrice" data-remove @click="removing = !removing"><GameIcon name="fire" /> {{ t('games.delve.remove') }} · <GameIcon name="coin" /> {{ run.screen.shop.removePrice }}</button>
         <button type="button" class="border-2 border-foreground bg-primary px-4 py-1.5 font-black text-primary-foreground" data-leave @click="leaveRoom">{{ t('games.delve.onwards') }}</button>
       </div>
       <p v-if="run.screen.shop.relic" class="m-0 text-center text-xs text-muted-foreground">{{ t(`games.delve.relics.${run.screen.shop.relic.id}.text`) }}</p>
@@ -323,10 +324,10 @@ const deckSorted = computed(() => run.value.deck.map((card, index) => ({ card, i
     </div>
 
     <div v-else-if="run.screen.kind === 'chest'" class="grid justify-items-center gap-3" data-chest>
-      <span class="text-5xl">🎁</span>
+      <span class="text-5xl"><GameIcon name="gift" /></span>
       <strong v-if="run.screen.relic">{{ RELICS[run.screen.relic].icon }} {{ t(`games.delve.relics.${run.screen.relic}.name`) }}</strong>
       <span v-if="run.screen.relic" class="text-xs text-muted-foreground">{{ t(`games.delve.relics.${run.screen.relic}.text`) }}</span>
-      <strong v-else>💰 {{ run.screen.gold }}</strong>
+      <strong v-else><GameIcon name="coin" /> {{ run.screen.gold }}</strong>
       <button type="button" class="border-2 border-foreground bg-primary px-4 py-1.5 font-black text-primary-foreground" data-open @click="open">{{ t('games.delve.take') }}</button>
     </div>
 
@@ -344,7 +345,7 @@ const deckSorted = computed(() => run.value.deck.map((card, index) => ({ card, i
     </div>
 
     <div v-else-if="run.screen.kind === 'over'" class="grid justify-items-center gap-2 py-6" data-over>
-      <span class="text-5xl">{{ run.screen.won ? '🏆' : '💀' }}</span>
+      <GameIcon :name="run.screen.won ? 'trophy' : 'skull'" class="text-5xl" />
       <strong class="text-lg">{{ run.screen.won ? t('games.delve.victory') : t('games.delve.fallen', { floor: run.floor }) }}</strong>
     </div>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -45,7 +46,7 @@ const rename = (id: string, event: Event) => host()?.rename(id, (event.target as
 <template>
   <section class="grid max-h-[calc(100dvh-4rem)] gap-3 overflow-y-auto overscroll-contain border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]" :aria-label="t('games.cards.botsTitle')" data-bot-settings @keydown.esc="emit('close')">
     <div class="flex items-center gap-2">
-      <strong class="mr-auto text-base">{{ noBots ? '⚙' : `🤖 ${t('games.cards.botsTitle')}` }}</strong>
+      <strong class="mr-auto text-base"><GameIcon :name="noBots ? 'gear' : 'bot'" /> {{ noBots ? '' : t('games.cards.botsTitle') }}</strong>
       <button type="button" class="grid size-8 place-items-center border-2 border-foreground/70 font-black hover:border-primary" v-tooltip="t('games.close')" :aria-label="t('games.close')" data-bot-settings-close @click="emit('close')">✓</button>
     </div>
 

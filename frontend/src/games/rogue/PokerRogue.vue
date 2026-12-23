@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -510,7 +511,7 @@ onBeforeUnmount(() => {
           <span>{{ floorLabel }}</span>
           <span class="text-muted-foreground">·</span>
           <span :class="boss ? 'text-[#ff5d73]' : 'text-primary'">{{ t(`games.rogue.stages.${stage}`) }}</span>
-          <span class="ml-auto text-muted-foreground">🎯 {{ goal.toLocaleString() }}</span>
+          <span class="ml-auto text-muted-foreground"><GameIcon name="target" /> {{ goal.toLocaleString() }}</span>
         </div>
         <div class="relative h-5 border-2 border-foreground/70 bg-background" data-progress>
           <div class="rogue-bar absolute inset-y-0 left-0" :style="{ width: `${progress}%` }" />
@@ -522,8 +523,8 @@ onBeforeUnmount(() => {
       </div>
       <div class="grid grid-cols-3 gap-1 text-center font-mono">
         <div class="rogue-stat" v-tooltip="t('games.rogue.hands')"><span>✋</span><b class="text-[#4da3ff]" data-hands>{{ handsLeft }}</b></div>
-        <div class="rogue-stat" v-tooltip="t('games.rogue.discards')"><span>🗑️</span><b class="text-[#ff5d73]" data-discards>{{ discardsLeft }}</b></div>
-        <div class="rogue-stat" v-tooltip="t('games.rogue.money')"><span>💰</span><b class="text-primary" data-money>${{ shownMoney }}</b></div>
+        <div class="rogue-stat" v-tooltip="t('games.rogue.discards')"><span><GameIcon name="trash" /></span><b class="text-[#ff5d73]" data-discards>{{ discardsLeft }}</b></div>
+        <div class="rogue-stat" v-tooltip="t('games.rogue.money')"><span><GameIcon name="coin" /></span><b class="text-primary" data-money>${{ shownMoney }}</b></div>
       </div>
     </div>
 
@@ -564,7 +565,7 @@ onBeforeUnmount(() => {
     <div class="rogue-felt relative grid min-h-[min(13rem,30svh)] content-center gap-2 overflow-hidden p-2" data-table-felt>
       <div v-if="bannerOn && phase === 'play'" :key="banner" class="rogue-banner pointer-events-none absolute inset-x-0 top-1/3 z-20 grid justify-items-center gap-0.5 py-2 text-center" :class="boss ? 'boss' : ''" aria-hidden="true">
         <b class="font-mono text-lg tracking-widest uppercase">{{ floorLabel }} · {{ t(`games.rogue.stages.${stage}`) }}</b>
-        <span class="font-mono text-sm">🎯 {{ goal.toLocaleString() }}<template v-if="boss"> · {{ BOSS_ICONS[boss] }} {{ t(`games.rogue.bosses.${boss}`) }}</template></span>
+        <span class="font-mono text-sm"><GameIcon name="target" /> {{ goal.toLocaleString() }}<template v-if="boss"> · {{ BOSS_ICONS[boss] }} {{ t(`games.rogue.bosses.${boss}`) }}</template></span>
       </div>
       <div v-if="offerInfo" class="rogue-panel absolute inset-x-1 top-1 z-30 flex items-center gap-2 px-2 py-1 text-sm text-foreground" data-offer-info>
         <span class="text-lg">{{ MODS[offerInfo.key].icon }}</span>
@@ -617,10 +618,10 @@ onBeforeUnmount(() => {
 
       <div v-else-if="phase === 'cleared' && cashed" class="grid gap-1 font-mono text-sm" data-cleared>
         <p class="rogue-stamp m-0 text-center text-lg font-black text-primary">{{ t('games.rogue.cleared') }}</p>
-        <div class="rogue-row" style="--i: 1"><span>🎯 {{ t(`games.rogue.stages.${stage}`) }}</span><b>{{ '●'.repeat(cashed.reward) }} ${{ cashed.reward }}</b></div>
+        <div class="rogue-row" style="--i: 1"><span><GameIcon name="target" /> {{ t(`games.rogue.stages.${stage}`) }}</span><b>{{ '●'.repeat(cashed.reward) }} ${{ cashed.reward }}</b></div>
         <div v-if="cashed.hands" class="rogue-row" style="--i: 2"><span>✋ {{ t('games.rogue.handsLeft', { count: cashed.hands }) }}</span><b>${{ cashed.hands }}</b></div>
         <div v-if="cashed.interest" class="rogue-row" style="--i: 3"><span>📈 {{ t('games.rogue.interest') }}</span><b>${{ cashed.interest }}</b></div>
-        <div v-if="cashed.bank" class="rogue-row" style="--i: 4"><span>🏦 {{ modName('bank') }}</span><b>${{ cashed.bank }}</b></div>
+        <div v-if="cashed.bank" class="rogue-row" style="--i: 4"><span><GameIcon name="bank" /> {{ modName('bank') }}</span><b>${{ cashed.bank }}</b></div>
         <button type="button" class="rogue-button rogue-row-in mt-1 justify-self-center bg-primary px-6 py-2 text-base text-primary-foreground" style="--i: 5" data-cash-out @click="cashOut">{{ t('games.rogue.cashOut', { amount: cashTotal }) }}</button>
       </div>
 
@@ -658,7 +659,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="rogue-button bg-card" :disabled="money < rerollCost" data-reroll @click="reroll">🔄 {{ t('games.rogue.reroll', { price: rerollCost }) }}</button>
           <button type="button" class="rogue-button ml-auto bg-primary text-primary-foreground" data-next @click="nextRound">
-            {{ t('games.rogue.next') }}: {{ t(`games.rogue.stages.${upcoming.stage}`) }} 🎯 {{ upcoming.goal.toLocaleString() }}
+            {{ t('games.rogue.next') }}: {{ t(`games.rogue.stages.${upcoming.stage}`) }} <GameIcon name="target" /> {{ upcoming.goal.toLocaleString() }}
             <template v-if="upcoming.boss"> · {{ BOSS_ICONS[upcoming.boss] }}</template>
           </button>
         </div>
@@ -667,7 +668,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-else-if="phase === 'over'" class="grid justify-items-center gap-1 text-center" data-over>
-        <span class="rogue-over-icon text-4xl">{{ won ? '🏆' : '💥' }}</span>
+        <span class="rogue-over-icon text-4xl"><GameIcon :name="won ? 'trophy' : 'burst'" /></span>
         <p class="m-0 text-lg font-black">{{ won ? t('games.rogue.wonRun') : t('games.rogue.lostRun', { floor }) }}</p>
         <p class="m-0 font-mono text-primary">{{ t('games.rogue.total', { score: runTotal.toLocaleString() }) }}</p>
         <p v-if="bestHand" class="m-0 font-mono text-sm" data-best-hand>{{ t('games.rogue.bestHand', { score: bestHand.toLocaleString() }) }}</p>

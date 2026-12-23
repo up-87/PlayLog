@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clubById, overall, playerById, STATS, valueOf, YELLOW_LIMIT, yellowsIn } from '../model'
@@ -95,7 +96,7 @@ function doRelease() {
           <button v-if="player.con <= 2" type="button" class="border-2 border-foreground bg-card px-2 py-1 text-sm font-bold disabled:opacity-50" :disabled="!!refusal" data-renew @click="talking = true">📝 {{ t('games.manager.renewTalk') }}</button>
           <span v-if="player.con <= 2 && refusal" class="self-center text-xs text-muted-foreground">{{ t(`games.manager.refusal.${refusal}`, { count: coolingWeeks(career, player) }) }}</span>
           <button type="button" class="border-2 border-foreground bg-card px-2 py-1 text-sm font-bold" data-list @click="toggleList">🏷️ {{ career.listed.includes(player.id) ? t('games.manager.unlist') : t('games.manager.list') }}</button>
-          <button v-if="!confirmRelease" type="button" class="border-2 border-foreground bg-card px-2 py-1 text-sm font-bold" @click="confirmRelease = true">🚪 {{ t('games.manager.release') }}</button>
+          <button v-if="!confirmRelease" type="button" class="border-2 border-foreground bg-card px-2 py-1 text-sm font-bold" @click="confirmRelease = true"><GameIcon name="door" /> {{ t('games.manager.release') }}</button>
           <button v-else type="button" class="border-2 border-foreground bg-red-500 px-2 py-1 text-sm font-bold text-white" data-release @click="doRelease">{{ t('games.manager.releaseConfirm', { money: money(career, releaseCost(player)) }) }}</button>
         </template>
         <template v-else-if="player.club >= 0">

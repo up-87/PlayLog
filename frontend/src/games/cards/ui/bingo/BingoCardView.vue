@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -182,7 +183,7 @@ const percent = (chance: number) => (chance >= 0.01 ? `${Math.round(chance * 100
           <template v-if="odds">
             <span :class="rowOdds(row).missing <= 1 ? 'text-primary' : ''">{{ t('games.bingo.odds.missing', { count: rowOdds(row).missing }) }}</span>
             <span class="ml-auto">{{ t('games.bingo.odds.by', { ball: rowOdds(row).by, chance: expect }) }}</span>
-            <span v-if="limit > drawn.length">💰 {{ percent(rowOdds(row).jackpot) }}</span>
+            <span v-if="limit > drawn.length"><GameIcon name="coin" /> {{ percent(rowOdds(row).jackpot) }}</span>
           </template>
         </button>
         <div

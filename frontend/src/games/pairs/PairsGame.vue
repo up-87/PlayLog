@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -208,7 +209,7 @@ onBeforeUnmount(() => {
       <span v-tooltip="t('games.pairs.leftTip')" data-pairs-left>🪨 {{ left }}</span>
       <span v-tooltip="t('games.pairs.openTip')" data-pairs-open>🔓 {{ openPairs }}</span>
       <span class="text-xs text-muted-foreground">{{ t(`games.pairs.layouts.${game.layout.key}`) }}</span>
-      <span class="ml-auto tabular-nums" data-pairs-clock>⏱ {{ clock }}</span>
+      <span class="ml-auto tabular-nums" data-pairs-clock><GameIcon name="timer" /> {{ clock }}</span>
     </div>
     <div class="relative flex w-full justify-center">
       <canvas
@@ -230,7 +231,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="flex w-full flex-wrap items-center justify-center gap-2">
       <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="!game.taken.length" data-pairs-undo @click="takeBack">↶ {{ t('games.pairs.undo') }}</button>
-      <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="!open" v-tooltip="t('games.pairs.hintTip')" data-pairs-hint @click="hint">💡 {{ t('games.pairs.hint') }}</button>
+      <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="!open" v-tooltip="t('games.pairs.hintTip')" data-pairs-hint @click="hint"><GameIcon name="bulb" /> {{ t('games.pairs.hint') }}</button>
       <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="shufflesLeft <= 0" v-tooltip="t('games.pairs.shuffleTip')" data-pairs-shuffle @click="doShuffle">🔀 {{ shufflesLeft }}</button>
       <button type="button" class="h-10 border-2 px-3 text-sm font-bold" :class="dimBlocked ? 'border-foreground bg-primary/20' : 'border-foreground/40 bg-card'" :aria-pressed="dimBlocked" v-tooltip="t('games.pairs.dimTip')" data-pairs-dim @click="toggleDim">◐</button>
     </div>

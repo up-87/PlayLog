@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -140,10 +141,10 @@ const canDrop = (slot: number) => picked.value?.from === 'shop' && canPlace(game
 <template>
   <div class="mx-auto grid w-full max-w-3xl content-start gap-3 p-2" data-brawl>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-2 border-foreground/80 bg-card px-2 py-1 font-mono text-sm font-black shadow-[3px_3px_0_var(--hard-shadow)]">
-      <span data-lives>{{ '❤️'.repeat(figures.lives) }}<span class="opacity-25">{{ '🖤'.repeat(Math.max(0, 6 - figures.lives)) }}</span></span>
-      <span data-wins>🏆 {{ figures.wins }}/{{ WINS }}</span>
+      <span data-lives class="inline-flex gap-px"><GameIcon v-for="n in figures.lives" :key="n" name="heart" /><GameIcon v-for="n in Math.max(0, 6 - figures.lives)" :key="`e${n}`" name="heartEmpty" /></span>
+      <span data-wins><GameIcon name="trophy" /> {{ figures.wins }}/{{ WINS }}</span>
       <span>{{ t('games.brawl.round', { round: figures.round }) }}</span>
-      <span data-gold>💰 {{ figures.gold }}</span>
+      <span data-gold><GameIcon name="coin" /> {{ figures.gold }}</span>
     </div>
 
     <!-- The battle. -->
@@ -152,14 +153,14 @@ const canDrop = (slot: number) => picked.value?.from === 'shop' && canPlace(game
         <div class="flex flex-1 flex-row-reverse justify-start gap-1">
           <div v-for="toy in shown.lines[0]" :key="toy.uid" class="w-14 sm:w-16"><BrawlToy :toy="toy" :hit="shown.hits[toy.uid]" :buffed="shown.buffs.includes(toy.uid)" /></div>
         </div>
-        <span class="px-1 text-2xl">⚔️</span>
+        <span class="px-1 text-2xl"><GameIcon name="swords" /></span>
         <div class="flex flex-1 justify-start gap-1">
           <div v-for="toy in shown.lines[1]" :key="toy.uid" class="w-14 sm:w-16"><BrawlToy :toy="toy" :hit="shown.hits[toy.uid]" :buffed="shown.buffs.includes(toy.uid)" flip /></div>
         </div>
       </div>
       <div class="flex justify-between px-2 text-xs font-bold text-muted-foreground"><span>{{ t('games.brawl.you') }}</span><span>{{ t('games.brawl.rival') }}</span></div>
       <div v-if="outcome" class="grid justify-items-center gap-2" data-outcome>
-        <strong class="text-2xl">{{ outcome === 'won' ? '🏆 ' + t('games.brawl.won') : outcome === 'lost' ? '💔 ' + t('games.brawl.lost') : '🤝 ' + t('games.brawl.draw') }}</strong>
+        <strong class="text-2xl"><GameIcon :name="outcome === 'won' ? 'trophy' : outcome === 'lost' ? 'heartEmpty' : 'shield'" /> {{ outcome === 'won' ? t('games.brawl.won') : outcome === 'lost' ? t('games.brawl.lost') : t('games.brawl.draw') }}</strong>
         <strong v-if="game.over" class="text-lg">{{ game.wins >= WINS ? t('games.brawl.champion') : t('games.brawl.out', { wins: game.wins }) }}</strong>
         <button v-else type="button" class="border-2 border-foreground bg-primary px-5 py-2 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)]" data-next>{{ t('games.brawl.next') }}</button>
       </div>
@@ -171,7 +172,7 @@ const canDrop = (slot: number) => picked.value?.from === 'shop' && canPlace(game
       <div class="grid gap-1">
         <div class="flex items-center justify-between">
           <strong class="text-sm">{{ t('games.brawl.shop', { cost: COST }) }}</strong>
-          <button type="button" class="border-2 border-foreground/70 bg-card px-3 py-1 text-xs font-black shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="game.gold < 1" data-reroll @click="roll">🎲 {{ t('games.brawl.reroll') }} · 💰1</button>
+          <button type="button" class="border-2 border-foreground/70 bg-card px-3 py-1 text-xs font-black shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="game.gold < 1" data-reroll @click="roll"><GameIcon name="dice" /> {{ t('games.brawl.reroll') }} · <GameIcon name="coin" />1</button>
         </div>
         <div class="flex gap-2">
           <button v-for="(id, index) in game.shop" :key="index" type="button" class="w-16 sm:w-20" :class="{ invisible: !id, 'opacity-40': id && game.gold < COST }" :data-shop="index" @click="tapShop(index)">
@@ -196,8 +197,8 @@ const canDrop = (slot: number) => picked.value?.from === 'shop' && canPlace(game
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button v-if="picked?.from === 'team'" type="button" class="border-2 border-foreground/70 bg-card px-4 py-2 text-sm font-black" data-sell @click="sell">💰 {{ t('games.brawl.sell', { gold: levelOf(game.team[picked.index]!) }) }}</button>
-        <button type="button" class="ml-auto border-2 border-foreground bg-primary px-6 py-2 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="!game.team.some(Boolean)" data-fight @click="go">⚔️ {{ t('games.brawl.fight') }}</button>
+        <button v-if="picked?.from === 'team'" type="button" class="border-2 border-foreground/70 bg-card px-4 py-2 text-sm font-black" data-sell @click="sell"><GameIcon name="coin" /> {{ t('games.brawl.sell', { gold: levelOf(game.team[picked.index]!) }) }}</button>
+        <button type="button" class="ml-auto border-2 border-foreground bg-primary px-6 py-2 font-black text-primary-foreground shadow-[3px_3px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="!game.team.some(Boolean)" data-fight @click="go"><GameIcon name="swords" /> {{ t('games.brawl.fight') }}</button>
       </div>
     </template>
   </div>

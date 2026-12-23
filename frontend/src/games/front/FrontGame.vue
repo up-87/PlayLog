@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx, type SoundName } from '../audio'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, inject, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from 'vue'
@@ -419,9 +420,9 @@ function logText(entry: Entry): string {
         <div class="grid min-w-0 flex-1 leading-tight">
           <span class="truncate text-xs font-black">{{ sideName(p) }}</span>
           <span class="flex gap-1.5 font-mono text-[0.65rem] tabular-nums" :class="p === BOT ? 'justify-end' : ''">
-            <span v-tooltip="t('games.front.tips.funds', { n: game.players[p]!.funds })" data-funds>💰{{ game.players[p]!.funds }}</span>
+            <span v-tooltip="t('games.front.tips.funds', { n: game.players[p]!.funds })" data-funds><GameIcon name="coin" />{{ game.players[p]!.funds }}</span>
             <span v-tooltip="t('games.front.tips.properties', { n: propertiesOf(game, p) })">🏠{{ propertiesOf(game, p) }}</span>
-            <span v-tooltip="t('games.front.tips.units', { n: armySize(p), max: ARMY })">⚔️{{ armySize(p) }}</span>
+            <span v-tooltip="t('games.front.tips.units', { n: armySize(p), max: ARMY })"><GameIcon name="swords" />{{ armySize(p) }}</span>
           </span>
         </div>
         <span v-if="bubbles[p]" :key="bubbles[p]!.id" class="front-bubble pointer-events-none absolute bottom-0 z-20 translate-y-1/2 border-2 border-foreground bg-white px-1.5 py-0.5 text-sm font-black whitespace-nowrap text-black shadow-[2px_2px_0_var(--hard-shadow)]" :class="p === BOT ? 'left-1' : 'right-1'" data-bubble>{{ bubbles[p]!.text }}</span>
@@ -437,7 +438,7 @@ function logText(entry: Entry): string {
       <div class="relative mx-auto aspect-[10/14] h-full max-w-full border-2 border-foreground shadow-[3px_3px_0_var(--hard-shadow)]">
         <FrontBoard :game="game" :units="view" :version="version" :selected="selectedId" :marks="marks" :picked="picked" :pops="pops" @tile="onTile" />
         <button type="button" class="absolute top-1 left-1 grid size-8 place-items-center border-2 border-white/40 bg-black/50 text-sm" v-tooltip="t('games.front.maps.title')" :aria-label="t('games.front.maps.title')" data-open-maps @click="openMaps">🗺️</button>
-        <button type="button" class="absolute top-1 right-1 grid size-8 place-items-center border-2 border-white/40 bg-black/50 text-sm" v-tooltip="t('games.front.logTitle')" :aria-label="t('games.front.logTitle')" data-open-log @click="panel = panel === 'log' ? undefined : 'log'">📜</button>
+        <button type="button" class="absolute top-1 right-1 grid size-8 place-items-center border-2 border-white/40 bg-black/50 text-sm" v-tooltip="t('games.front.logTitle')" :aria-label="t('games.front.logTitle')" data-open-log @click="panel = panel === 'log' ? undefined : 'log'"><GameIcon name="scroll" /></button>
       </div>
 
       <!-- What a factory or airfield builds. -->
@@ -462,8 +463,8 @@ function logText(entry: Entry): string {
               <span class="text-[0.65rem] text-muted-foreground">{{ t(`games.front.units.${kind}.text`) }}</span>
             </span>
             <span class="grid shrink-0 justify-items-end font-mono text-[0.65rem] leading-tight">
-              <span class="text-sm font-black">💰{{ TYPES[kind].cost }}</span>
-              <span>👣{{ TYPES[kind].move }} 🎯{{ TYPES[kind].min === TYPES[kind].max ? TYPES[kind].min : `${TYPES[kind].min}–${TYPES[kind].max}` }}</span>
+              <span class="text-sm font-black"><GameIcon name="coin" />{{ TYPES[kind].cost }}</span>
+              <span><GameIcon name="steps" />{{ TYPES[kind].move }} <GameIcon name="target" />{{ TYPES[kind].min === TYPES[kind].max ? TYPES[kind].min : `${TYPES[kind].min}–${TYPES[kind].max}` }}</span>
             </span>
           </button>
           <p v-if="armySize(YOU) >= ARMY" class="m-0 text-xs text-muted-foreground">{{ t('games.front.armyFull', { max: ARMY }) }}</p>
@@ -486,7 +487,7 @@ function logText(entry: Entry): string {
               <span class="min-w-0 flex-1 truncate px-1 text-sm font-bold">{{ map.name }}</span>
               <button type="button" class="h-8 border-2 border-foreground bg-primary px-2 text-xs font-black text-primary-foreground" v-tooltip="t('games.front.maps.play')" :aria-label="t('games.front.maps.play')" data-play-saved @click="playMap(`GF1:${map.map}:${map.name}`)">▶</button>
               <button type="button" class="h-8 border-2 border-foreground/70 px-2 text-xs font-bold" v-tooltip="t('games.front.maps.edit')" :aria-label="t('games.front.maps.edit')" data-edit-saved @click="editSaved(map)">✎</button>
-              <button type="button" class="h-8 border-2 px-2 text-xs font-bold" :class="dropping === map.id ? 'border-destructive bg-destructive text-white' : 'border-foreground/70'" v-tooltip="t('games.front.maps.delete')" :aria-label="t('games.front.maps.delete')" data-drop-saved @click="drop(map)">{{ dropping === map.id ? t('games.front.maps.deleteSure') : '🗑️' }}</button>
+              <button type="button" class="h-8 border-2 px-2 text-xs font-bold" :class="dropping === map.id ? 'border-destructive bg-destructive text-white' : 'border-foreground/70'" v-tooltip="t('games.front.maps.delete')" :aria-label="t('games.front.maps.delete')" data-drop-saved @click="drop(map)"><template v-if="dropping === map.id">{{ t('games.front.maps.deleteSure') }}</template><GameIcon v-else name="trash" /></button>
             </li>
           </ul>
           <p v-else class="m-0 text-sm text-muted-foreground">{{ t('games.front.maps.none') }}</p>
@@ -506,7 +507,7 @@ function logText(entry: Entry): string {
       <div v-else-if="panel === 'log'" class="absolute inset-0 z-10 grid bg-black/60 p-2" data-log>
         <div class="flex min-h-0 flex-col gap-1 border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--hard-shadow)]">
           <div class="flex items-center">
-            <p class="m-0 flex-1 font-black">📜 {{ t('games.front.logTitle') }}</p>
+            <p class="m-0 flex-1 font-black"><GameIcon name="scroll" /> {{ t('games.front.logTitle') }}</p>
             <button type="button" class="px-1 text-lg leading-none" v-tooltip="t('games.front.close')" :aria-label="t('games.front.close')" @click="panel = undefined">✕</button>
           </div>
           <ol class="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 text-xs">
@@ -523,20 +524,20 @@ function logText(entry: Entry): string {
       <!-- A strike lined up: what it would do. -->
       <template v-if="free && aim">
         <div class="grid min-w-0 flex-1 leading-tight" data-forecast>
-          <span class="text-xs font-black">🎯 {{ kindName(aim.target.kind) }}</span>
+          <span class="text-xs font-black"><GameIcon name="target" /> {{ kindName(aim.target.kind) }}</span>
           <span class="font-mono text-xs">
-            <span v-tooltip="t('games.front.tips.deal')">💥{{ range(aim.deal) }}%</span>
+            <span v-tooltip="t('games.front.tips.deal')"><GameIcon name="burst" />{{ range(aim.deal) }}%</span>
             <span v-if="aim.kills[1]" class="font-black"> ☠️</span>
             <span v-if="aim.take" v-tooltip="t('games.front.tips.take')" class="ml-2">↩️{{ range(aim.take) }}%</span>
           </span>
         </div>
-        <button type="button" class="h-full border-2 border-foreground bg-primary px-3 text-sm font-black text-primary-foreground" data-fire @click="order({ unit: moved!.unit.id, to: moved!.to, action: 'strike', target: aim.target.id })">🔥 {{ t('games.front.fire') }}</button>
+        <button type="button" class="h-full border-2 border-foreground bg-primary px-3 text-sm font-black text-primary-foreground" data-fire @click="order({ unit: moved!.unit.id, to: moved!.to, action: 'strike', target: aim.target.id })"><GameIcon name="fire" /> {{ t('games.front.fire') }}</button>
         <button type="button" class="grid size-11 shrink-0 place-items-center border-2 border-foreground/70 text-lg" v-tooltip="t('games.front.back')" :aria-label="t('games.front.back')" @click="mode = { kind: 'moved', uid: moved!.unit.id, to: moved!.to }">✕</button>
       </template>
       <!-- A move made: what to do there. -->
       <template v-else-if="free && moved">
-        <button v-if="moved.targets.length" type="button" class="h-full flex-1 border-2 border-foreground bg-primary px-2 text-sm font-black text-primary-foreground" data-strike-button @click="aimFirst">⚔️ {{ t('games.front.strike') }}</button>
-        <button v-if="moved.capture" type="button" class="h-full flex-1 border-2 border-foreground bg-primary px-2 text-sm font-black text-primary-foreground" data-capture-button @click="order({ unit: moved.unit.id, to: moved.to, action: 'capture' })">🚩 {{ t('games.front.capture') }}</button>
+        <button v-if="moved.targets.length" type="button" class="h-full flex-1 border-2 border-foreground bg-primary px-2 text-sm font-black text-primary-foreground" data-strike-button @click="aimFirst"><GameIcon name="swords" /> {{ t('games.front.strike') }}</button>
+        <button v-if="moved.capture" type="button" class="h-full flex-1 border-2 border-foreground bg-primary px-2 text-sm font-black text-primary-foreground" data-capture-button @click="order({ unit: moved.unit.id, to: moved.to, action: 'capture' })"><GameIcon name="flag" /> {{ t('games.front.capture') }}</button>
         <button type="button" class="h-full flex-1 border-2 border-foreground px-2 text-sm font-black" data-wait @click="order({ unit: moved.unit.id, to: moved.to, action: 'wait' })">✋ {{ t('games.front.wait') }}</button>
         <button type="button" class="grid size-11 shrink-0 place-items-center border-2 border-foreground/70 text-lg" v-tooltip="t('games.front.back')" :aria-label="t('games.front.back')" data-back @click="back">✕</button>
       </template>
@@ -546,10 +547,10 @@ function logText(entry: Entry): string {
         <span v-else class="grid size-10 shrink-0 place-items-center text-2xl">{{ TERRAIN_ICON[inspected.kind] }}</span>
         <div class="grid min-w-0 flex-1 leading-tight" data-card>
           <span v-if="inspected.unit" class="truncate text-xs font-black">
-            {{ kindName(inspected.unit.kind) }} · ❤️{{ shown(inspected.unit.hp) }}/10 · 👣{{ TYPES[inspected.unit.kind].move }} · 🎯{{ TYPES[inspected.unit.kind].min === TYPES[inspected.unit.kind].max ? TYPES[inspected.unit.kind].min : `${TYPES[inspected.unit.kind].min}–${TYPES[inspected.unit.kind].max}` }}
+            {{ kindName(inspected.unit.kind) }} · <GameIcon name="heart" />{{ shown(inspected.unit.hp) }}/10 · <GameIcon name="steps" />{{ TYPES[inspected.unit.kind].move }} · <GameIcon name="target" />{{ TYPES[inspected.unit.kind].min === TYPES[inspected.unit.kind].max ? TYPES[inspected.unit.kind].min : `${TYPES[inspected.unit.kind].min}–${TYPES[inspected.unit.kind].max}` }}
           </span>
           <span class="truncate text-xs" :class="inspected.unit ? 'text-muted-foreground' : 'font-black'">
-            {{ t(`games.front.terrain.${inspected.kind}`) }} · {{ '★'.repeat(inspected.stars) || t('games.front.noCover') }}<template v-if="inspected.holder !== null && inspected.holder !== undefined"> · {{ sideName(inspected.holder) }}</template><template v-if="game.capture[inspected.tile]! < 20"> · 🚩{{ game.capture[inspected.tile] }}</template>
+            {{ t(`games.front.terrain.${inspected.kind}`) }} · {{ '★'.repeat(inspected.stars) || t('games.front.noCover') }}<template v-if="inspected.holder !== null && inspected.holder !== undefined"> · {{ sideName(inspected.holder) }}</template><template v-if="game.capture[inspected.tile]! < 20"> · <GameIcon name="flag" />{{ game.capture[inspected.tile] }}</template>
           </span>
           <span v-if="inspected.unit && mode.kind === 'inspect' && inspected.unit.owner !== YOU" class="truncate text-[0.65rem] text-muted-foreground">{{ t('games.front.threatHint') }}</span>
         </div>

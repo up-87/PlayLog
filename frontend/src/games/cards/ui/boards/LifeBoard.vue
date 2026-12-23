@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -85,7 +86,7 @@ const me = computed(() => (you.value >= 0 ? you.value : undefined))
         <template v-if="view.married[me]"> · 💍</template>
         <template v-if="view.kids[me]"> · 👶 {{ view.kids[me] }}</template>
         <template v-if="view.houses[me]!.length"> · 🏡 {{ view.houses[me]!.map((house) => t(`games.life.houses.${HOUSES[house]!.key}`)).join(', ') }}</template>
-        <template v-if="view.loans[me]"> · 🏦 −{{ cash(view.loans[me]! * 20) }}</template>
+        <template v-if="view.loans[me]"> · <GameIcon name="bank" /> −{{ cash(view.loans[me]! * 20) }}</template>
       </p>
     </div>
     <div class="board-side">

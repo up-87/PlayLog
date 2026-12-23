@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -27,9 +28,9 @@ const percent = (chance: number) => (chance >= 0.001 ? `${(chance * 100).toFixed
 <template>
   <div class="mx-auto grid w-full max-w-lg content-start gap-3 overflow-y-auto py-1" data-bingo-shop>
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-2 border-foreground bg-card p-2 text-sm shadow-[3px_3px_0_var(--hard-shadow)]" data-prizes>
-      <span>🏆 {{ t('games.bingo.shop.prize', { amount: view.prizes.prize.toLocaleString() }) }}</span>
-      <span v-if="view.limit > 0" class="font-black">💰 {{ t('games.bingo.shop.jackpot', { amount: view.prizes.jackpot.toLocaleString(), limit: view.limit }) }}</span>
-      <span class="text-muted-foreground">👥 {{ t('games.bingo.shop.players', { count: view.players }) }}</span>
+      <span><GameIcon name="trophy" /> {{ t('games.bingo.shop.prize', { amount: view.prizes.prize.toLocaleString() }) }}</span>
+      <span v-if="view.limit > 0" class="font-black"><GameIcon name="coin" /> {{ t('games.bingo.shop.jackpot', { amount: view.prizes.jackpot.toLocaleString(), limit: view.limit }) }}</span>
+      <span class="text-muted-foreground"><GameIcon name="people" /> {{ t('games.bingo.shop.players', { count: view.players }) }}</span>
     </div>
 
     <BankBar v-if="you >= 0" :bank="view.bank" :you="you" />
@@ -53,12 +54,12 @@ const percent = (chance: number) => (chance >= 0.001 ? `${(chance * 100).toFixed
         </span>
         <strong class="text-sm leading-tight">{{ t(`games.bingo.shop.${item.pack}`) }}</strong>
         <span class="text-xs text-muted-foreground">{{ t('games.bingo.shop.rows', { count: item.rows }) }}</span>
-        <span class="font-black tabular-nums">🪙 {{ view.prices[item.pack] }}</span>
+        <span class="font-black tabular-nums"><GameIcon name="coin" /> {{ view.prices[item.pack] }}</span>
       </button>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 text-sm">
-      <span class="font-bold" data-my-cards>🎫 {{ t('games.bingo.shop.yourCards', { count, max: MAX_CARDS }) }}</span>
+      <span class="font-bold" data-my-cards><GameIcon name="ticket" /> {{ t('games.bingo.shop.yourCards', { count, max: MAX_CARDS }) }}</span>
       <span v-if="count" class="text-muted-foreground">({{ t('games.bingo.shop.rows', { count: myRows }) }})</span>
       <Button v-if="view.packs.length && !view.ready" type="button" size="sm" variant="outline" class="ml-auto" data-undo-buy @click="act({ type: 'undo' })">↶ {{ t('games.bingo.shop.undo') }}</Button>
     </div>
@@ -73,7 +74,7 @@ const percent = (chance: number) => (chance >= 0.001 ? `${(chance * 100).toFixed
       {{ count ? t('games.bingo.shop.ready') : t('games.bingo.shop.watch') }}
     </Button>
     <button v-if="canSwitchMode() && !view.packs.length" type="button" class="justify-self-center text-sm font-bold underline decoration-dotted hover:text-primary" data-to-calculator @click="switchMode('calculator')">🧮 {{ t('games.bingo.calc.toCalculator') }}</button>
-    <p v-if="view.ready" class="m-0 text-center text-sm font-bold" role="status" data-bingo-waiting>⏳ {{ t('games.bingo.shop.waiting') }}</p>
+    <p v-if="view.ready" class="m-0 text-center text-sm font-bold" role="status" data-bingo-waiting><GameIcon name="hourglass" /> {{ t('games.bingo.shop.waiting') }}</p>
     <p v-if="secondsLeft !== undefined" class="m-0 text-center text-xs text-muted-foreground tabular-nums">{{ t('games.bingo.shop.closesIn', { seconds: secondsLeft }) }}</p>
   </div>
 </template>

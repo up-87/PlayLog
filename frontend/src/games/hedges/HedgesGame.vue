@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -133,7 +134,7 @@ const goalRowView = (player: 0 | 1) => {
     <div class="flex items-center justify-between font-mono text-xs font-black">
       <span v-for="player in [0, 1] as const" :key="player" class="flex items-center gap-1" :data-left="player">
         <span class="size-3 rounded-full border-2 border-black/70" :style="{ background: PLAYER_COLORS[player] }" />
-        {{ mode === 'computer' ? (player === you ? t('games.cards.you') : '🤖') : name(player) }}
+        <GameIcon v-if="mode === 'computer' && player !== you" name="bot" /><template v-else>{{ mode === 'computer' ? t('games.cards.you') : name(player) }}</template>
         <span class="whitespace-nowrap">🌿{{ position.left[player] }}</span>
         <span class="whitespace-nowrap text-muted-foreground">· {{ t('games.hedges.toGo', { steps: pathLength(position, player) }) }}</span>
       </span>

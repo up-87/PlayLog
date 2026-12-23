@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -34,7 +35,7 @@ const inHand = computed(() => view.value.phase === 'betting' && you.value >= 0 &
       <SeatStrip :seats="match.seats" :you="you" :current="view.current" :out="view.bank.out.map((out, seat) => out || view.folded[seat])" :autopilot="match.autopilot" :dealer="view.dealer">
         <template #detail="{ seat }">
           <!-- Every line always there, the cards' row too: the seat never grows when hands are shown. -->
-          <span class="font-bold">🪙 {{ view.bank.stacks[seat]?.toLocaleString() }}<span v-if="view.won[seat]" class="ml-1 font-black">+{{ view.won[seat] }}</span></span>
+          <span class="font-bold"><GameIcon name="coin" /> {{ view.bank.stacks[seat]?.toLocaleString() }}<span v-if="view.won[seat]" class="ml-1 font-black">+{{ view.won[seat] }}</span></span>
           <span v-if="view.handNames[seat] && view.shown.includes(seat)" class="max-w-full truncate text-[0.65rem] font-bold">{{ t(`games.cards.hands.${view.handNames[seat]}`) }}</span>
           <span v-else class="text-[0.65rem]">{{ view.folded[seat] ? t('games.cards.poker.folded') : view.seen[seat] ? t('games.cards.brag.seen') : t('games.cards.brag.blind') }}</span>
           <span v-if="seat !== you" class="flex min-h-[calc(clamp(1.5rem,min(7cqw,6svh),2.8rem)*1.4)] gap-0.5"><PlayingCard v-for="(card, index) in view.hands[seat] ?? []" :key="index" :card="card" small /></span>

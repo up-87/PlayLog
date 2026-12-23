@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sfx, type SoundName } from '../audio'
@@ -511,9 +512,9 @@ const heldWeapon = computed(() => hud.slots[hud.held])
       <!-- Top left: alive, kills, the haze; top right: the map and the feed. -->
       <div class="pointer-events-none absolute top-2 left-2 grid gap-1 font-mono text-xs font-bold text-white [text-shadow:1px_1px_0_#000]">
         <div class="flex gap-1">
-          <span class="border-2 border-black bg-black/60 px-1.5" data-isle-alive>👤 {{ hud.alive }}</span>
+          <span class="border-2 border-black bg-black/60 px-1.5" data-isle-alive><GameIcon name="person" /> {{ hud.alive }}</span>
           <span class="border-2 border-black bg-black/60 px-1.5" data-isle-kills>✖ {{ hud.kills }}</span>
-          <span class="border-2 border-black px-1.5" :class="hud.shrinking ? 'bg-[#9b3cff]/80' : 'bg-black/60'" data-isle-timer>{{ hud.shrinking ? '◎' : '⏱' }} {{ timerText }}</span>
+          <span class="border-2 border-black px-1.5" :class="hud.shrinking ? 'bg-[#9b3cff]/80' : 'bg-black/60'" data-isle-timer><template v-if="hud.shrinking">◎</template><GameIcon v-else name="timer" /> {{ timerText }}</span>
         </div>
         <span v-if="hud.phase === 'blimp'" class="w-fit border-2 border-black bg-[#ffd23f] px-1.5 text-black" data-isle-jump-hint>{{ touch ? t('games.isle.jumpTouch') : t('games.isle.jumpKey') }}</span>
         <span v-if="hud.inHaze" class="w-fit border-2 border-black bg-[#9b3cff] px-1.5">{{ t('games.isle.inHaze') }}</span>
@@ -548,7 +549,7 @@ const heldWeapon = computed(() => hud.slots[hud.held])
             <span v-tooltip="t('games.isle.stone')">🪨 {{ hud.stone }}</span>
             <span v-tooltip="t('games.isle.bandages')">🩹 {{ hud.bandages }}</span>
             <span v-tooltip="t('games.isle.medkits')">✚ {{ hud.medkits }}</span>
-            <span v-tooltip="t('games.isle.shields')">🛡 {{ hud.shields }}</span>
+            <span v-tooltip="t('games.isle.shields')"><GameIcon name="shield" /> {{ hud.shields }}</span>
           </div>
         </div>
         <div class="flex items-end gap-1" data-isle-slots>

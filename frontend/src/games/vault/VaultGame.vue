@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -562,7 +563,7 @@ onBeforeUnmount(() => {
       <span v-tooltip="t('games.vault.acorns')" class="text-sm tabular-nums" :aria-label="t('games.vault.acorns')" data-acorns>🌰 {{ Math.floor(hud.stock.acorns) }}</span>
       <span class="col-span-4 flex flex-wrap gap-x-3 text-muted-foreground">
         <span v-for="[key, sign] in ITEMS" :key="key" v-tooltip="t(`games.vault.items.${key}`)" class="tabular-nums text-foreground" :aria-label="`${t(`games.vault.items.${key}`)} ${hud.stock[key]}`" :data-item="key">{{ sign }} {{ hud.stock[key] }}</span>
-        <span v-tooltip="t('games.vault.population')" :aria-label="t('games.vault.population')" data-pop>👥 {{ hud.pop }}/{{ hud.beds }}</span>
+        <span v-tooltip="t('games.vault.population')" :aria-label="t('games.vault.population')" data-pop><GameIcon name="people" /> {{ hud.pop }}/{{ hud.beds }}</span>
         <span v-tooltip="t('games.vault.mood')" :aria-label="t('games.vault.mood')">{{ moodFace(hud.mood) }} {{ Math.round(hud.mood) }}</span>
         <span data-day>☀️ {{ t('games.vault.day', { n: hud.day }) }}</span>
         <span v-if="hud.raid" class="animate-pulse font-black text-[#ff4b4b]" data-raid>🦡 {{ t('games.vault.raidOn') }}</span>
@@ -621,7 +622,7 @@ onBeforeUnmount(() => {
           <span v-for="c in diggersNow" :key="c.id" class="flex items-center gap-1 border-2 border-foreground/60 bg-background px-1.5 text-xs">
             <button type="button" class="font-bold hover:text-primary" @click="selected = { kind: 'critter', id: c.id }">{{ faceOf(c) }} {{ critterName(c) }}</button>
             <span class="font-mono">💪{{ talentOf(c, 'strong') }}</span>
-            <button type="button" class="text-muted-foreground hover:text-foreground" :aria-label="t('games.vault.toBed')" v-tooltip="t('games.vault.toBed')" @click="sendToNap(c)">💤</button>
+            <button type="button" class="text-muted-foreground hover:text-foreground" :aria-label="t('games.vault.toBed')" v-tooltip="t('games.vault.toBed')" @click="sendToNap(c)"><GameIcon name="sleep" /></button>
           </span>
           <span v-for="n in Math.max(0, MAX_DIGGERS - diggersNow.length)" :key="`free${n}`" class="border-2 border-dashed border-foreground/30 px-3 text-xs text-muted-foreground">+</span>
         </div>
@@ -662,17 +663,17 @@ onBeforeUnmount(() => {
         <div class="flex items-baseline gap-2">
           <strong>{{ ROOM_ICON[chosenRoom.kind] }} {{ t(`games.vault.rooms.${chosenRoom.kind}`) }}</strong>
           <span class="font-mono text-xs text-primary">{{ '★'.repeat(chosenRoom.level) }}{{ '☆'.repeat(MAX_LEVEL - chosenRoom.level) }}</span>
-          <span v-if="roomSpeed(chosenRoom) !== undefined && ROOM_MAKES[chosenRoom.kind]" class="font-mono text-xs text-muted-foreground">⏱ {{ roomSpeed(chosenRoom) }}s<template v-if="usesLabel(chosenRoom)"> · {{ usesLabel(chosenRoom) }}</template></span>
+          <span v-if="roomSpeed(chosenRoom) !== undefined && ROOM_MAKES[chosenRoom.kind]" class="font-mono text-xs text-muted-foreground"><GameIcon name="timer" /> {{ roomSpeed(chosenRoom) }}s<template v-if="usesLabel(chosenRoom)"> · {{ usesLabel(chosenRoom) }}</template></span>
           <button v-if="upgradeCost(chosenRoom) !== undefined" type="button" class="ml-auto border-2 border-foreground/70 bg-background px-1.5 font-mono text-[11px] font-bold hover:border-primary disabled:opacity-40" :disabled="!affords(game, upgradeCost(chosenRoom))" data-upgrade @click="upgradeChosen">
             ⬆ {{ costLabel(upgradeCost(chosenRoom)) }}
           </button>
         </div>
         <p class="m-0 text-xs text-muted-foreground">{{ t(`games.vault.roomHelp.${chosenRoom.kind}`) }}</p>
-        <p v-if="chosenRoom.fire > 0" class="m-0 text-xs font-bold text-[#ff4b4b]" data-room-fire>🔥 {{ t('games.vault.burning') }}</p>
+        <p v-if="chosenRoom.fire > 0" class="m-0 text-xs font-bold text-[#ff4b4b]" data-room-fire><GameIcon name="fire" /> {{ t('games.vault.burning') }}</p>
         <p v-if="chosenRoom.foes.length" class="m-0 text-xs font-bold text-[#ff4b4b]" data-room-foes>
           {{ chosenRoom.foes.some(f => f.kind === 'bandit') ? '🦡' : '🐀' }} {{ t('games.vault.foesHere', { n: chosenRoom.foes.length }) }}
         </p>
-        <p v-if="chosenRoom.kind === 'door'" class="m-0 font-mono text-xs" data-gate>🚪 {{ t('games.vault.gate') }} {{ Math.round(game.gate) }}/{{ gateMax(game) }}</p>
+        <p v-if="chosenRoom.kind === 'door'" class="m-0 font-mono text-xs" data-gate><GameIcon name="door" /> {{ t('games.vault.gate') }} {{ Math.round(game.gate) }}/{{ gateMax(game) }}</p>
         <template v-if="chosenRoom.kind === 'beds'">
           <p class="m-0 text-xs">{{ t('games.vault.napping', { n: game.critters.filter(c => c.room === undefined).length }) }}</p>
           <div class="flex flex-wrap gap-1">
@@ -688,7 +689,7 @@ onBeforeUnmount(() => {
               <span v-if="ROOM_TALENT[chosenRoom.kind]" class="font-mono">{{ TALENT_ICON[ROOM_TALENT[chosenRoom.kind]!] }}{{ talentOf(c, ROOM_TALENT[chosenRoom.kind]!) }}</span>
               <span class="font-mono">{{ heartBar(c.health) }}</span>
               <button v-if="c.down !== undefined" type="button" class="font-bold hover:text-primary disabled:opacity-40" :disabled="hud.stock.bandages < 1" :aria-label="t('games.vault.bandage')" v-tooltip="t('games.vault.bandage')" @click="healChosen(c)">🩹</button>
-              <button v-else type="button" class="text-muted-foreground hover:text-foreground" :aria-label="t('games.vault.toBed')" v-tooltip="t('games.vault.toBed')" @click="sendToNap(c)">💤</button>
+              <button v-else type="button" class="text-muted-foreground hover:text-foreground" :aria-label="t('games.vault.toBed')" v-tooltip="t('games.vault.toBed')" @click="sendToNap(c)"><GameIcon name="sleep" /></button>
             </span>
             <span v-for="n in Math.max(0, seats(chosenRoom) - workers(game, chosenRoom).length)" :key="`free${n}`" class="border-2 border-dashed border-foreground/30 px-3 text-xs text-muted-foreground">+</span>
           </div>
@@ -709,7 +710,7 @@ onBeforeUnmount(() => {
           <strong>{{ faceOf(chosenCritter) }} {{ critterName(chosenCritter) }}</strong>
           <span class="font-mono text-xs" data-health>{{ heartBar(chosenCritter.health) }}</span>
           <span class="text-xs text-muted-foreground">{{ placeOf(chosenCritter) }}</span>
-          <button v-if="chosenCritter.room !== undefined && chosenCritter.room !== OUT && chosenCritter.down === undefined" type="button" class="ml-auto border-2 border-foreground/50 bg-background px-1.5 text-xs hover:border-primary" @click="sendToNap(chosenCritter)">💤 {{ t('games.vault.toBed') }}</button>
+          <button v-if="chosenCritter.room !== undefined && chosenCritter.room !== OUT && chosenCritter.down === undefined" type="button" class="ml-auto border-2 border-foreground/50 bg-background px-1.5 text-xs hover:border-primary" @click="sendToNap(chosenCritter)"><GameIcon name="sleep" /> {{ t('games.vault.toBed') }}</button>
           <button v-if="chosenCritter.room === OUT && chosenCritter.trip?.back === undefined" type="button" class="ml-auto border-2 border-foreground/50 bg-background px-1.5 text-xs hover:border-primary" @click="comeHome(chosenCritter)">↩ {{ t('games.vault.callBack') }}</button>
         </div>
         <div class="flex flex-wrap gap-2 font-mono text-xs" data-talents>

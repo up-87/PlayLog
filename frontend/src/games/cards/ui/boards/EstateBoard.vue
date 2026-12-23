@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -221,7 +222,7 @@ const lastCard = computed(() => (view.value.card && view.value.card.id ? view.va
                 <Button type="button" size="sm" variant="outline" data-drop-out @click="act({ type: 'pass' })">{{ t('games.estate.dropOut') }}</Button>
               </div>
             </div>
-            <p v-if="bank" class="m-0 text-[0.65rem] font-bold opacity-70" data-bank>🏦 {{ t('games.estate.supply', bank) }}</p>
+            <p v-if="bank" class="m-0 text-[0.65rem] font-bold opacity-70" data-bank><GameIcon name="bank" /> {{ t('games.estate.supply', bank) }}</p>
             <p v-if="view.options.jackpot && view.pot" class="m-0 text-xs font-bold">⛲ {{ t('games.estate.pot', { amount: cash(view.pot) }) }}</p>
             <div v-if="myTurn && !view.trade && !auction" class="flex flex-wrap justify-center gap-1.5">
               <template v-if="view.step === 'buy'">
@@ -229,10 +230,10 @@ const lastCard = computed(() => (view.value.card && view.value.card.id ? view.va
                 <Button type="button" variant="outline" data-decline @click="act({ type: 'decline' })">{{ t('games.estate.decline') }}</Button>
               </template>
               <template v-else-if="view.step === 'roll'">
-                <Button type="button" class="font-black" data-roll @click="act({ type: 'roll' })">🎲 {{ t('games.ludo.rollButton') }}</Button>
+                <Button type="button" class="font-black" data-roll @click="act({ type: 'roll' })"><GameIcon name="dice" /> {{ t('games.ludo.rollButton') }}</Button>
                 <template v-if="view.locked[you]! >= 0">
                   <Button type="button" variant="outline" :disabled="view.cash[you]! < FINE" data-pay @click="act({ type: 'pay' })">{{ t('games.estate.payFine', { amount: FINE }) }}</Button>
-                  <Button v-if="view.freeCards[you]" type="button" variant="outline" data-use-card @click="act({ type: 'useCard' })">🎫 {{ t('games.estate.useCard') }}</Button>
+                  <Button v-if="view.freeCards[you]" type="button" variant="outline" data-use-card @click="act({ type: 'useCard' })"><GameIcon name="ticket" /> {{ t('games.estate.useCard') }}</Button>
                 </template>
               </template>
               <Button v-else type="button" class="font-black" data-end-turn @click="act({ type: 'end' })">✓ {{ t('games.estate.endTurn') }}</Button>

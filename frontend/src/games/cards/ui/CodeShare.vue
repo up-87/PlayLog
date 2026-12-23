@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -95,7 +96,7 @@ const WAYS = computed<Way[]>(() => props.kind === 'room' ? ['qr', 'link'] : ['qr
     </div>
     <div v-else-if="way === 'text'" class="grid gap-2">
       <textarea :value="code" readonly rows="3" class="w-full resize-none border border-input bg-background p-2 font-mono text-xs break-all" :aria-label="t('games.cards.pair.code')" data-code-text @focus="($event.target as HTMLTextAreaElement).select()" />
-      <Button type="button" variant="outline" data-copy-code @click="copy(code)">📋 {{ t('games.cards.pair.copyCode') }}</Button>
+      <Button type="button" variant="outline" data-copy-code @click="copy(code)"><GameIcon name="clipboard" /> {{ t('games.cards.pair.copyCode') }}</Button>
     </div>
     <div v-else class="grid gap-2">
       <Button type="button" :disabled="!!playing" data-play-sound @click="play">🔊 {{ playing || t('games.cards.pair.playSound') }}</Button>

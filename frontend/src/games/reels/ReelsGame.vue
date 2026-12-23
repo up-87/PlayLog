@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
@@ -72,12 +73,12 @@ const progress = computed(() => Math.min(100, (credits.value / goal) * 100))
 <template>
   <div class="mx-auto flex w-full max-w-xl flex-col items-stretch gap-3" data-reels-game>
     <div class="flex flex-wrap items-center gap-2 border-2 border-foreground bg-card p-2 shadow-[3px_3px_0_var(--hard-shadow)]">
-      <span class="font-mono text-lg font-black" data-credits>🪙 {{ credits }}</span>
+      <span class="font-mono text-lg font-black" data-credits><GameIcon name="coin" /> {{ credits }}</span>
       <div class="h-3 min-w-24 flex-1 border-2 border-foreground bg-muted" role="progressbar" :aria-valuenow="credits" :aria-valuemax="goal" :aria-label="t('games.reels.goal', { goal })">
         <div class="h-full bg-primary" :style="{ width: `${progress}%` }" />
       </div>
       <span class="text-xs font-bold">{{ t('games.reels.goal', { goal }) }}</span>
-      <Button type="button" size="sm" variant="outline" :disabled="over" data-cash-out @click="end({ outcome: 'DONE', score: credits })">💰 {{ t('games.reels.cashOut') }}</Button>
+      <Button type="button" size="sm" variant="outline" :disabled="over" data-cash-out @click="end({ outcome: 'DONE', score: credits })"><GameIcon name="coin" /> {{ t('games.reels.cashOut') }}</Button>
     </div>
 
     <div class="grid grid-cols-3 gap-1" role="tablist">

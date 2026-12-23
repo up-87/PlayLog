@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -171,9 +172,9 @@ const money = (value: number) => `${value < 0 ? '−' : ''}${Math.abs(Math.round
 
     <div class="grid content-start gap-2 text-sm">
       <div class="grid grid-cols-2 gap-x-3 gap-y-1 border-2 border-foreground/80 bg-card p-2 font-mono text-xs font-bold shadow-[3px_3px_0_var(--hard-shadow)]">
-        <span data-date>📅 {{ t('games.borough.date', date) }}</span>
-        <span :class="town.money < 0 ? 'text-destructive' : ''" data-money>💰 {{ money(town.money) }}</span>
-        <span>👥 {{ figures.people.toLocaleString() }} / {{ goal.people.toLocaleString() }}</span>
+        <span data-date><GameIcon name="calendar" /> {{ t('games.borough.date', date) }}</span>
+        <span :class="town.money < 0 ? 'text-destructive' : ''" data-money><GameIcon name="coin" /> {{ money(town.money) }}</span>
+        <span><GameIcon name="people" /> {{ figures.people.toLocaleString() }} / {{ goal.people.toLocaleString() }}</span>
         <span>💼 {{ t('games.borough.jobs', { jobs: figures.jobs }) }}</span>
         <span class="col-span-2 text-muted-foreground">{{ t('games.borough.monthly', { income: money(town.income), upkeep: money(town.upkeep) }) }} · {{ t('games.borough.left', { months: monthsLeft }) }}</span>
         <div class="col-span-2 h-2 border border-foreground/60 bg-background"><div class="h-full bg-primary" :style="{ width: `${Math.min(100, (figures.people / goal.people) * 100)}%` }" /></div>
@@ -212,14 +213,14 @@ const money = (value: number) => `${value < 0 ? '−' : ''}${Math.abs(Math.round
         <strong>{{ t(`games.borough.kinds.${lookedInfo.tile.kind}`) }}<template v-if="isZone(lookedInfo.tile.kind)"> · {{ t('games.borough.step', { level: lookedInfo.tile.level }) }}</template></strong>
         <div v-if="lookedInfo.needs" class="mt-1 flex flex-wrap gap-2">
           <span :class="lookedInfo.needs.road ? '' : 'text-destructive'">🛣️ {{ lookedInfo.needs.road ? '✓' : '✗' }}</span>
-          <span :class="lookedInfo.needs.power ? '' : 'text-destructive'">⚡ {{ lookedInfo.needs.power ? '✓' : '✗' }}</span>
+          <span :class="lookedInfo.needs.power ? '' : 'text-destructive'"><GameIcon name="bolt" /> {{ lookedInfo.needs.power ? '✓' : '✗' }}</span>
           <span :class="lookedInfo.needs.water ? '' : 'text-destructive'">💧 {{ lookedInfo.needs.water ? '✓' : '✗' }}</span>
-          <span>😊 {{ lookedInfo.appeal }}</span>
+          <span><GameIcon name="smile" /> {{ lookedInfo.appeal }}</span>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-1">
-        <button v-for="each in [0, 1, 2, 3]" :key="each" type="button" class="min-w-9 border-2 px-2 py-1 font-black" :class="speed === each ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card'" :data-speed="each" @click="speed = each">{{ each ? '▶'.repeat(each) : '⏸' }}</button>
+        <button v-for="each in [0, 1, 2, 3]" :key="each" type="button" class="min-w-9 border-2 px-2 py-1 font-black" :class="speed === each ? 'border-foreground bg-primary text-primary-foreground' : 'border-foreground/30 bg-card'" :data-speed="each" @click="speed = each"><span v-if="each" class="inline-flex"><GameIcon v-for="n in each" :key="n" name="play" class="-mx-0.5" /></span><GameIcon v-else name="pause" /></button>
         <span class="ml-auto flex items-center gap-1 font-mono text-xs font-bold">
           {{ t('games.borough.tax') }}
           <button type="button" class="border-2 border-foreground/50 bg-card px-1.5" data-tax="down" @click="setTax(-1)">−</button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { sfx } from '../audio'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -174,7 +175,7 @@ const trailPath = computed(() => trail.value.map((hole, i) => `${i ? 'L' : 'M'}$
       <button v-for="(person, seat) in setup.people" :key="seat" type="button" class="flex items-center gap-2 border-2 border-foreground/60 bg-card px-3 py-2 text-left font-bold" :data-seat="seat" @click="togglePerson(seat)">
         <span class="size-4 shrink-0 rounded-full border-2 border-black/70" :style="{ background: COLORS[seat] }" />
         <span class="flex-1">{{ t(`games.halma.colors.${COLOR_NAMES[seat]}`) }}</span>
-        <span>{{ person ? `👤 ${t('games.halma.person')}` : `🤖 ${t('games.halma.computer')}` }}</span>
+        <span><GameIcon :name="person ? 'person' : 'bot'" /> {{ person ? t('games.halma.person') : t('games.halma.computer') }}</span>
       </button>
     </div>
     <button type="button" class="border-2 border-foreground bg-primary px-4 py-2 font-black text-primary-foreground shadow-[4px_4px_0_var(--hard-shadow)]" data-start @click="begin">▶ {{ t('games.halma.start') }}</button>

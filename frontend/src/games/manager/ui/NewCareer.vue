@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -98,12 +99,12 @@ const seats = (count: number) => (count >= 1000 ? `${Math.round(count / 1000)}k`
         </span>
         <span class="text-xs leading-snug">{{ t(`games.manager.starts.${option.kind}.text`, { club: option.club.name, town: option.club.town }) }}</span>
         <span class="flex flex-wrap gap-1 text-[0.7rem] font-bold">
-          <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startMoney')">💰 {{ cash(option.money) }}</span>
+          <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startMoney')"><GameIcon name="coin" /> {{ cash(option.money) }}</span>
           <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startSeats')">🏟️ {{ seats(option.seats) }}</span>
           <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startFans')">📣 {{ option.fans }}</span>
           <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startPatience')">🏛️ {{ '●'.repeat(option.patience) }}<span class="opacity-25">{{ '●'.repeat(5 - option.patience) }}</span></span>
           <span class="border border-foreground/50 bg-background px-1" v-tooltip="t('games.manager.startYouth')">🌱 {{ option.youth }}</span>
-          <span v-if="option.loan" class="border border-red-500 bg-background px-1 text-red-600" v-tooltip="t('games.manager.startLoan')">💸 {{ t('games.manager.startLoanText', { weekly: cash(option.loan.weekly), weeks: option.loan.weeks }) }}</span>
+          <span v-if="option.loan" class="border border-red-500 bg-background px-1 text-red-600" v-tooltip="t('games.manager.startLoan')"><GameIcon name="coin" /> {{ t('games.manager.startLoanText', { weekly: cash(option.loan.weekly), weeks: option.loan.weeks }) }}</span>
         </span>
       </button>
       <button v-if="!free" type="button" class="border-2 border-dashed border-foreground/40 bg-card px-2 py-1.5 text-sm font-bold" data-free-choice @click="free = true">

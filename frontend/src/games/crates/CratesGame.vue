@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -434,8 +435,8 @@ const ownPlayable = (rows: readonly string[]) => problems(parseLevel(rows)).leng
     <!-- The levels: forty built in, and those of one's own. -->
     <div v-if="screenShown === 'list'" class="grid w-full gap-3" data-crates-list>
       <div class="flex flex-wrap items-baseline gap-3 font-mono text-sm font-black">
-        <span data-crates-solved>📦 {{ t('games.crates.solved', { n: solvedCount, of: LEVELS.length }) }}</span>
-        <span data-crates-stars>⭐ {{ starCount }} / {{ LEVELS.length * 3 }}</span>
+        <span data-crates-solved><GameIcon name="box" /> {{ t('games.crates.solved', { n: solvedCount, of: LEVELS.length }) }}</span>
+        <span data-crates-stars><GameIcon name="star" /> {{ starCount }} / {{ LEVELS.length * 3 }}</span>
       </div>
       <div class="mx-auto grid w-full max-w-lg grid-cols-5 gap-1.5 sm:grid-cols-8">
         <button
@@ -461,14 +462,14 @@ const ownPlayable = (rows: readonly string[]) => problems(parseLevel(rows)).leng
         <p v-if="!own.length" class="m-0 text-sm text-muted-foreground">{{ t('games.crates.noOwn') }}</p>
         <div v-for="level in own" :key="level.id" class="flex flex-wrap items-center gap-2 border-2 border-foreground/30 bg-card px-2 py-1" data-crates-own>
           <span class="min-w-0 flex-1 truncate font-bold">{{ level.name }}</span>
-          <span class="text-xs text-muted-foreground">📦 {{ cratesIn(level.rows) }}</span>
+          <span class="text-xs text-muted-foreground"><GameIcon name="box" /> {{ cratesIn(level.rows) }}</span>
           <button type="button" class="h-8 border-2 border-foreground/70 px-2 text-sm font-bold disabled:opacity-40" :disabled="!ownPlayable(level.rows)" data-crates-own-play @click="open({ kind: 'own', id: level.id, name: level.name, rows: level.rows })">▶</button>
           <button type="button" class="h-8 border-2 border-foreground/70 px-2 text-sm font-bold" :aria-label="t('games.crates.editor.edit')" @click="edit(level.name, level.rows, level.id)">✎</button>
-          <button type="button" class="h-8 border-2 border-foreground/40 px-2 text-sm font-bold" :aria-label="t('games.crates.editor.drop')" @click="removeOwn(level.id)">🗑</button>
+          <button type="button" class="h-8 border-2 border-foreground/40 px-2 text-sm font-bold" :aria-label="t('games.crates.editor.drop')" @click="removeOwn(level.id)"><GameIcon name="trash" /></button>
         </div>
         <form class="flex flex-wrap gap-2" @submit.prevent="pasteLevel">
           <input v-model="pasteText" class="h-9 min-w-0 flex-1 border-2 border-input bg-background px-2 font-mono text-xs" :placeholder="t('games.crates.editor.pastePlaceholder')" :aria-label="t('games.crates.editor.paste')" data-crates-paste />
-          <button type="submit" class="h-9 border-2 border-foreground/70 px-3 text-sm font-bold" :disabled="!pasteText.trim()">📋 {{ t('games.crates.editor.paste') }}</button>
+          <button type="submit" class="h-9 border-2 border-foreground/70 px-3 text-sm font-bold" :disabled="!pasteText.trim()"><GameIcon name="clipboard" /> {{ t('games.crates.editor.paste') }}</button>
         </form>
         <p v-if="pasteError" class="m-0 text-sm text-destructive" role="alert">{{ t('games.crates.editor.pasteFailed') }}</p>
       </div>
@@ -479,8 +480,8 @@ const ownPlayable = (rows: readonly string[]) => problems(parseLevel(rows)).leng
       <div v-if="screenShown === 'play'" class="flex w-full items-baseline gap-3 font-mono text-sm font-black">
         <button type="button" class="border-2 border-foreground/60 px-2 text-xs font-bold" data-crates-back @click="backToList">◀ {{ testing ? t('games.crates.editor.backToEditor') : t('games.crates.levels') }}</button>
         <span class="truncate" data-crates-title>{{ title }}</span>
-        <span class="ml-auto tabular-nums" v-tooltip="t('games.crates.movesTip')" data-crates-moves>👣 {{ moveCount }}</span>
-        <span class="tabular-nums" v-tooltip="t('games.crates.pushesTip')" data-crates-pushes>📦 {{ pushCount }}</span>
+        <span class="ml-auto tabular-nums" v-tooltip="t('games.crates.movesTip')" data-crates-moves><GameIcon name="steps" /> {{ moveCount }}</span>
+        <span class="tabular-nums" v-tooltip="t('games.crates.pushesTip')" data-crates-pushes><GameIcon name="box" /> {{ pushCount }}</span>
         <span v-if="par" class="text-xs text-muted-foreground" v-tooltip="t('games.crates.parTip')">/ {{ par }}</span>
       </div>
       <div v-else class="grid w-full gap-2" data-crates-editor>
@@ -534,7 +535,7 @@ const ownPlayable = (rows: readonly string[]) => problems(parseLevel(rows)).leng
         <div class="flex w-full flex-wrap items-center justify-center gap-2">
           <button v-if="undoAllowed" type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="!moveCount || won" data-crates-undo @click="takeBack">↶ {{ t('games.crates.undo') }}</button>
           <button type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)]" data-crates-restart @click="restart">↺ {{ t('games.crates.restart') }}</button>
-          <button v-if="hintAllowed && source.kind === 'built'" type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="won" data-crates-hint @click="hint">💡 {{ t('games.crates.hint') }}</button>
+          <button v-if="hintAllowed && source.kind === 'built'" type="button" class="h-10 border-2 border-foreground/70 bg-card px-3 text-sm font-bold shadow-[2px_2px_0_var(--hard-shadow)] disabled:opacity-40" :disabled="won" data-crates-hint @click="hint"><GameIcon name="bulb" /> {{ t('games.crates.hint') }}</button>
         </div>
         <div v-if="touch" class="grid grid-cols-3 gap-1" data-crates-pad>
           <span />
@@ -553,8 +554,8 @@ const ownPlayable = (rows: readonly string[]) => problems(parseLevel(rows)).leng
         <div class="flex flex-wrap gap-2">
           <button type="button" class="h-10 border-2 border-foreground bg-primary px-3 text-sm font-black text-primary-foreground disabled:opacity-40" :disabled="draftProblems.length > 0" data-crates-test @click="testDraft">▶ {{ t('games.crates.editor.test') }}</button>
           <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold disabled:opacity-40" :disabled="draftProblems.length > 0 || check.state === 'busy'" data-crates-check @click="checkDraft">🔍 {{ t('games.crates.editor.checkIt') }}</button>
-          <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-crates-keep @click="keepDraft">💾 {{ t('games.crates.editor.keep') }}</button>
-          <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-crates-copy @click="copyDraft">📋 {{ t('games.crates.editor.copy') }}</button>
+          <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-crates-keep @click="keepDraft"><GameIcon name="save" /> {{ t('games.crates.editor.keep') }}</button>
+          <button type="button" class="h-10 border-2 border-foreground/70 px-3 text-sm font-bold" data-crates-copy @click="copyDraft"><GameIcon name="clipboard" /> {{ t('games.crates.editor.copy') }}</button>
           <button type="button" class="h-10 border-2 border-foreground/40 px-3 text-sm font-bold" @click="loadDraft([])">{{ t('games.crates.editor.clear') }}</button>
         </div>
         <p v-if="shareText" class="m-0 font-mono text-xs break-all text-muted-foreground" data-crates-share>{{ shareText }}</p>

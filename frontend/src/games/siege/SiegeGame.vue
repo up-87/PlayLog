@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { vTooltip } from '@/directives/tooltip'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -208,7 +209,7 @@ onBeforeUnmount(() => {
   <div class="mx-auto grid w-full justify-items-center gap-2" data-siege :data-theme="themeName">
     <div class="flex w-full max-w-[960px] items-baseline gap-3 font-mono text-sm font-black">
       <span data-fort>{{ themeName === 'snow' ? '🏰' : '🧱' }} {{ said('fort', { n: hud.fort, of: game.rules.forts }) }}</span>
-      <span v-tooltip="t('games.siege.lives')" :aria-label="t('games.siege.lives')" data-lives>{{ '❤️'.repeat(Math.max(0, hud.lives)) }}</span>
+      <span v-tooltip="t('games.siege.lives')" :aria-label="t('games.siege.lives')" data-lives class="inline-flex gap-px"><GameIcon v-for="n in Math.max(0, hud.lives)" :key="n" name="heart" /></span>
       <span v-tooltip="said('heads')" :aria-label="said('heads')" data-heads>{{ themeName === 'snow' ? '☃️' : '🐞' }} {{ hud.heads }}</span>
       <span class="text-xs text-muted-foreground" data-best>{{ t('games.siege.best', { score: hud.best }) }}</span>
       <span class="ml-auto text-lg tabular-nums" data-score>{{ String(hud.score).padStart(5, '0') }}</span>

@@ -217,7 +217,8 @@ describe('the table', () => {
     await layer.get('[data-unfit-toggle]').trigger('click')
     expect(layer.findAll('[data-unfit-game]').map(each => each.attributes('data-unfit-game'))).toEqual(['four', 'chess', 'fleet', 'ttt', 'checkers', 'reversi', 'mill', 'backgammon'])
     // Hearts needs four: a bot takes the empty seat.
-    expect(layer.get('[data-pick="hearts"] [data-bot-seats]').text()).toBe('🤖 +1')
+    expect(layer.get('[data-pick="hearts"] [data-bot-seats]').text()).toBe('+1')
+    expect(layer.find('[data-pick="hearts"] [data-bot-seats] [data-icon=bot]').exists()).toBe(true)
     expect(layer.find('[data-pick="colormatch"] [data-bot-seats]').exists()).toBe(false)
     await layer.get('[data-pick="hearts"]').trigger('click')
     expect(layer.get('[data-bot-note]').text()).toContain('Bots take the empty seats (1).')
