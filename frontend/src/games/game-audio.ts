@@ -25,9 +25,6 @@ const MUSIC: Record<string, TuneName> = {
 /** The tune [game] plays, if any. */
 export const musicOf = (game: GameInfo): TuneName | undefined => MUSIC[game.id]
 
-/** Whether [game] makes sounds: every game but those of the card table, which keeps its own. */
-export const soundsOf = (game: GameInfo) => !game.table
-
 /**
  * Where [game]'s controls are told in games.json, if they are: `<id>.controls` (for every player)
  * or `<id>.keys` (the keyboard's, of a game with touch buttons on the screen); the runner tells

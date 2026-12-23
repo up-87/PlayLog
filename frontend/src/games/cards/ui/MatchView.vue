@@ -12,6 +12,7 @@ import { host, rejoin, session } from '../session'
 import { describeEvent, describeShort } from './describe'
 import { clearLog, logLine, SEAT_NOTES, SEAT_STRIPS, type SeatNote } from './tableLog'
 import { flyCards, notePlaces, type Places } from './flights'
+import { soundDeal, soundEvents, soundMove } from './tableSounds'
 
 /** A game on: whose turn it is and how long it has, what just happened, the board, and the host's way to end it. */
 const props = defineProps<{ snapshot: Snapshot }>()
@@ -80,12 +81,16 @@ watch(() => match.value.view, () => {
   const who = [...match.value.events].reverse().find(event => event.who !== undefined)?.who
   flyCards(root.value, places, who, match.value.you)
   places = undefined
+  soundMove(match.value.game)
 }, { flush: 'post' })
 // A fresh deal: once the board is there (it loads apart), the cards go round the table from the deck.
 onMounted(() => {
   let frames = 0
   const deal = () => {
-    if (root.value?.querySelector('[data-card-id],[data-backs]')) flyCards(root.value, notePlaces(undefined), undefined, match.value.you, true)
+    if (root.value?.querySelector('[data-card-id],[data-backs]')) {
+      flyCards(root.value, notePlaces(undefined), undefined, match.value.you, true)
+      soundDeal(match.value.game)
+    }
     else if (++frames < 90 && root.value?.isConnected !== false) requestAnimationFrame(deal)
   }
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(deal)
@@ -107,6 +112,7 @@ let seen = Math.max(0, ...props.snapshot.match!.events.map(event => event.seq))
 clearLog()
 watch(() => match.value.events, (events: TableEvent[]) => {
   const you = match.value.you
+  soundEvents(events.filter(event => event.seq > seen))
   for (const event of events) {
     if (event.seq <= seen) continue
     seen = event.seq

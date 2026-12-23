@@ -21,7 +21,7 @@ import { formatDuration } from '../lib/playTime'
 import { exitFullscreen } from '../composables/useFullscreen'
 import FullscreenButton from '../components/common/FullscreenButton.vue'
 import { musicOn, sfx, startMusic, stopMusic } from '../games/audio'
-import { controlsKey, musicOf, soundsOf } from '../games/game-audio'
+import { controlsKey, musicOf } from '../games/game-audio'
 import { useTouchScreen } from '../games/controls'
 
 const props = defineProps<{ game: string }>()
@@ -169,7 +169,7 @@ function finished(outcome: GameResult) {
   forget()
   result.value = outcome
   log(outcome)
-  if (info && soundsOf(info)) sfx(outcome.outcome === 'WON' ? 'win' : outcome.outcome === 'LOST' ? 'lose' : 'over')
+  if (info) sfx(outcome.outcome === 'WON' ? 'win' : outcome.outcome === 'LOST' ? 'lose' : 'over')
 }
 
 function log(outcome: { outcome: GameResult['outcome'] | 'ABANDONED'; score?: number }) {
@@ -539,7 +539,7 @@ const resultText = computed(() => {
           :on-hold="onHold ? formatDuration(seconds) : undefined"
           :replaces-save="replacesSave && !onHold"
           :controls="controls ? t(controls.key) : undefined"
-          :effects="soundsOf(info)"
+          effects
           :music="!!tune"
           :go-on="sequel && sequelSave ? { name: t(`games.${sequel.id}.name`), time: formatDuration(Math.floor(sequelSave.playedMs / 1000)) } : undefined"
           @level="chooseLevel"

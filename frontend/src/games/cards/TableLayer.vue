@@ -14,6 +14,7 @@ import BotSettings from './ui/BotSettings.vue'
 import ScoreboardDrawer from './ui/ScoreboardDrawer.vue'
 import StartScreen from './ui/StartScreen.vue'
 import { tableLog } from './ui/tableLog'
+import { soundEnd } from './ui/tableSounds'
 import { CARD_GAMES } from './games'
 import type { CardGameId } from './engine/types'
 import { againSolo, botRange, close, holdTable, listen, playerId, readLink, seatSoloBots, session, soloBots } from './session'
@@ -76,6 +77,10 @@ function openLog() {
 }
 const last = computed(() => snapshot.value?.last)
 const outcomeOf = (id: string) => (last.value?.end.winners.includes(id) ? 'won' : 'lost')
+// A game over at the table: a fanfare if this phone's player won it, else a sadder tune.
+watch(() => last.value?.id, (id, before) => {
+  if (id && id !== before && last.value && snapshot.value) soundEnd(last.value.end.winners.includes(snapshot.value.you))
+})
 
 /** Whether closing the tab would end something on: a game, or a table shared with other phones. */
 const busy = computed(() => !!session.snapshot?.match || session.role === 'host' || session.role === 'client')
