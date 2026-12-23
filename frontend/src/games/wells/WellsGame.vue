@@ -8,7 +8,8 @@ import { useFixedLoop } from '../retro/loop'
 import { usePad } from '../retro/pad'
 import { sfx } from '../retro/sound'
 import TouchPad from '../retro/TouchPad.vue'
-import { portrait } from './art'
+import { personSprite, portrait } from './art'
+import type { LookId } from './world'
 import { alive, canSummon, giveOrder, takeBack, tryFlee, wispHolders, type Order } from './battle'
 import { drawBattle, type Aim } from './battleDraw'
 import { ARTS, artsAt, ELEMENT_COLOR, GEAR, HERO_DATA, ITEM_DATA, SUMMON_IDS, SUMMONS, WISP_DATA, type ArtId, type ItemId, type SummonId, type Target, type WispId } from './data'
@@ -412,28 +413,94 @@ const screen = usePixelScreen(canvas, VIEW_W, VIEW_H, () => (touch.value ? 250 :
   else drawField(context, g, time)
 })
 
+/** The end: dawn over Aranth, the four Wells singing up from the Crown, and the keepers watching it. */
 function drawEnding(c: CanvasRenderingContext2D, k: number) {
-  const grad = c.createLinearGradient(0, 0, 0, VIEW_H)
-  grad.addColorStop(0, '#2a1a4a')
-  grad.addColorStop(1, '#e8a868')
-  c.fillStyle = grad
-  c.fillRect(0, 0, VIEW_W, VIEW_H)
-  c.fillStyle = '#a8c0ff'
-  for (let i = 0; i < 80; i++) {
-    const x = (Math.sin(i * 91.3) * 0.5 + 0.5) * VIEW_W
-    const y = ((Math.cos(i * 37.1) * 0.5 + 0.5) * VIEW_H + k * 160) % VIEW_H
-    c.fillRect(Math.round(x), Math.round(y), 1, 4)
+  const W = VIEW_W
+  const H = VIEW_H
+  const dawn = Math.min(1, k / 8)
+  // Sky, from the last of the night to sunrise.
+  const sky = c.createLinearGradient(0, 0, 0, 130)
+  sky.addColorStop(0, dawn < 0.5 ? '#1a1238' : '#3a3478')
+  sky.addColorStop(0.6, dawn < 0.5 ? '#4a2a5a' : '#c86a7a')
+  sky.addColorStop(1, '#ffb86a')
+  c.fillStyle = sky
+  c.fillRect(0, 0, W, H)
+  c.globalAlpha = 1 - dawn * 0.8
+  for (let i = 0; i < 60; i++) {
+    const x = Math.floor((Math.sin(i * 91.3) * 0.5 + 0.5) * W)
+    const y = Math.floor((Math.cos(i * 37.1) * 0.5 + 0.5) * 90)
+    c.fillStyle = i % 7 === 0 ? '#ffe8b0' : '#c8d0ff'
+    c.fillRect(x, y, 1, 1)
   }
+  c.globalAlpha = 1
+  // The sun coming up behind the far hills.
+  const sunY = 128 - dawn * 26
+  const sun = c.createRadialGradient(W / 2, sunY, 4, W / 2, sunY, 70)
+  sun.addColorStop(0, '#fff4c0')
+  sun.addColorStop(0.25, '#ffd07a88')
+  sun.addColorStop(1, '#ff9a5a00')
+  c.fillStyle = sun
+  c.fillRect(0, 0, W, H)
+  c.fillStyle = '#fff0b0'
+  c.beginPath()
+  c.arc(W / 2, sunY, 14, 0, Math.PI * 2)
+  c.fill()
+  // Hills, far to near.
+  const hills: [string, number, number, number][] = [['#6a4a7a', 118, 10, 0.03], ['#4a3a5a', 132, 8, 0.05], ['#2a2a3a', 146, 6, 0.08]]
+  for (const [color, base, amp, freq] of hills) {
+    c.fillStyle = color
+    for (let x = 0; x < W; x++) {
+      const y = Math.round(base + Math.sin(x * freq + base) * amp + Math.sin(x * freq * 2.7) * amp * 0.4)
+      c.fillRect(x, y, 1, H - y)
+    }
+  }
+  // The Wells' song: four lights rising from the Crown.
   const colors = ['#e0a040', '#ff5a3c', '#b48cff', '#4cc8ff']
+  const cx = W / 2
+  const wellY = 152
+  c.globalCompositeOperation = 'lighter'
   for (let i = 0; i < 4; i++) {
-    const a = k * 0.8 + (i * Math.PI) / 2
-    c.fillStyle = colors[i]!
-    c.beginPath()
-    c.arc(VIEW_W / 2 + Math.cos(a) * 40, 80 + Math.sin(a) * 16, 5, 0, Math.PI * 2)
-    c.fill()
+    const rise = Math.min(1, Math.max(0, (k - 1 - i * 0.6) / 2))
+    if (!rise) continue
+    const sway = Math.sin(k * 1.3 + i * 1.7) * 6
+    const top = wellY - rise * 150
+    const beam = c.createLinearGradient(0, wellY, 0, top)
+    beam.addColorStop(0, `${colors[i]}cc`)
+    beam.addColorStop(1, `${colors[i]}00`)
+    c.fillStyle = beam
+    const bx = cx - 9 + i * 6 + sway * (top < wellY - 60 ? 1 : 0.3)
+    c.fillRect(Math.round(bx), Math.round(top), 3, Math.round(wellY - top))
+    for (let j = 0; j < 6; j++) {
+      const up = ((k * 30 + j * 25 + i * 11) % 140)
+      c.fillStyle = colors[i]!
+      c.globalAlpha = rise * (1 - up / 140)
+      c.fillRect(Math.round(bx + 1 + Math.sin(k * 3 + j + i) * 8), Math.round(wellY - up), 2, 2)
+    }
+    c.globalAlpha = 1
   }
-  c.fillStyle = '#4a3a2a'
-  c.fillRect(0, 160, VIEW_W, 32)
+  c.globalCompositeOperation = 'source-over'
+  // The Well itself: a ring of stone.
+  c.fillStyle = '#1a1420'
+  c.fillRect(cx - 17, wellY - 5, 34, 13)
+  c.fillStyle = '#8a7ab0'
+  c.fillRect(cx - 16, wellY - 4, 32, 11)
+  c.fillStyle = '#b8a8e0'
+  c.fillRect(cx - 16, wellY - 4, 32, 2)
+  c.fillStyle = '#ffffff'
+  c.globalAlpha = 0.6 + Math.sin(k * 4) * 0.2
+  c.fillRect(cx - 12, wellY - 2, 24, 3)
+  c.globalAlpha = 1
+  // The keepers, seen from behind, and Saffra a little apart.
+  c.fillStyle = '#1a1a28'
+  c.fillRect(0, 170, W, H - 170)
+  const keepers: LookId[] = ['brann', 'rowan', 'mira', 'kestrel']
+  keepers.forEach((look, i) => {
+    const sprite = personSprite(look, 'up', 0)
+    const x = cx - 52 + i * 26 + (i >= 2 ? 26 : 0)
+    c.drawImage(sprite, Math.round(x - sprite.width / 2), 170 - sprite.height + 6)
+  })
+  const saffra = personSprite('saffra', 'up', 0)
+  c.drawImage(saffra, Math.round(cx + 104 - saffra.width / 2), 168 - saffra.height + 6)
 }
 
 const frameWidth = ref('0px')

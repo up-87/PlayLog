@@ -1,6 +1,6 @@
 import { foeSprite, personSprite, shade } from './art'
 import { FOES } from './data'
-import { chestShown, followers, gateOpen, isNight, pinwheelSpun, tileAt, TILE, VIEW_H, VIEW_W, type Actor, type Game } from './logic'
+import { chestShown, followers, gateOpen, isNight, pinwheelSpun, SLIDE_TIME, tileAt, TILE, VIEW_H, VIEW_W, type Actor, type Game } from './logic'
 import { PLACES, type Building, type GameMap, type Theme } from './world'
 
 /** Wellsong's field drawn: the place around the hero, the people in it, light and weather. */
@@ -188,6 +188,24 @@ function wall(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, ty:
       box(c, shade(p.wallD, -0.3), x, y + 15, 16, 1)
       c.fillStyle = shade(p.wall, -0.06)
       if ((tx % 3) === 1) c.fillRect(x + 7, y + 1, 1, 7)
+      const free = !'BbpLc'.includes(below) && WALLS.has(tileAt(g, tx - 1, ty)) && WALLS.has(tileAt(g, tx + 1, ty))
+      if (free && tx % 4 === 2) {
+        // A window, dark blue at night with the storm behind it.
+        const night = isNight(g)
+        box(c, OUT, x + 3, y + 1, 10, 10)
+        box(c, '#e8d8b8', x + 4, y + 2, 8, 8)
+        box(c, night ? '#1a2448' : '#8ad0f8', x + 5, y + 3, 6, 6)
+        box(c, night ? '#2a3a6a' : '#c8ecff', x + 5, y + 3, 2, 2)
+        box(c, '#e8d8b8', x + 7, y + 3, 1, 6)
+        box(c, '#e8d8b8', x + 5, y + 5, 6, 1)
+        box(c, '#6a4a32', x + 2, y + 10, 12, 2)
+      } else if (free && tx % 4 === 0) {
+        // A small picture.
+        box(c, OUT, x + 4, y + 2, 8, 7)
+        box(c, '#b8903a', x + 5, y + 3, 6, 5)
+        box(c, '#6ab0d8', x + 6, y + 4, 4, 2)
+        box(c, '#5a9a4a', x + 6, y + 6, 4, 1)
+      }
     } else box(c, p.wallTop, x, y, 16, 16), box(c, shade(p.wallTop, 0.15), x, y, 16, 1)
     return
   }
@@ -275,39 +293,66 @@ function pine(c: Ctx, p: Palette, x: number, y: number) {
 }
 
 function pillar(c: Ctx, x: number, y: number, theme: Theme, onPlate: boolean) {
+  // A carved column: capital, fluted shaft, base, and the sign of stone glowing on it.
   const stone = theme === 'crown' ? '#8a7ab0' : theme === 'volcano' ? '#7a6a64' : theme === 'grotto' ? '#7aa0b8' : '#a89a88'
-  box(c, '#00000044', x + 1, y + 13, 15, 3)
-  box(c, OUT, x + 2, y - 7, 12, 22)
-  box(c, stone, x + 3, y - 6, 10, 20)
-  box(c, shade(stone, 0.25), x + 3, y - 6, 10, 3)
-  box(c, shade(stone, 0.12), x + 4, y - 3, 2, 15)
-  box(c, shade(stone, -0.22), x + 10, y - 3, 3, 17)
-  box(c, shade(stone, -0.35), x + 3, y + 12, 10, 2)
-  // The carved sign of stone.
-  box(c, onPlate ? '#ffd23a' : '#e0a040', x + 7, y + 1, 2, 5)
-  box(c, onPlate ? '#ffd23a' : '#e0a040', x + 6, y + 2, 4, 1)
+  const light = shade(stone, 0.25)
+  const dark = shade(stone, -0.25)
+  box(c, '#00000055', x + 1, y + 13, 15, 3)
+  box(c, OUT, x + 1, y + 9, 14, 6)
+  box(c, stone, x + 2, y + 10, 12, 4)
+  box(c, dark, x + 2, y + 13, 12, 1)
+  box(c, OUT, x + 3, y - 6, 10, 16)
+  box(c, stone, x + 4, y - 5, 8, 15)
+  box(c, light, x + 4, y - 5, 2, 15)
+  box(c, dark, x + 10, y - 5, 2, 15)
+  box(c, shade(stone, -0.1), x + 7, y - 5, 1, 15)
+  box(c, OUT, x + 1, y - 10, 14, 6)
+  box(c, stone, x + 2, y - 9, 12, 4)
+  box(c, light, x + 2, y - 9, 12, 1)
+  box(c, dark, x + 2, y - 6, 12, 1)
+  const rune = onPlate ? '#ffe86a' : '#e0a040'
+  if (onPlate) {
+    c.globalAlpha = 0.35
+    box(c, rune, x + 4, y - 2, 8, 9)
+    c.globalAlpha = 1
+  }
+  box(c, rune, x + 7, y - 1, 2, 7)
+  box(c, rune, x + 5, y + 1, 6, 1)
+  box(c, rune, x + 6, y + 5, 4, 1)
 }
 
 function plate(c: Ctx, x: number, y: number) {
-  box(c, '#3a3a44', x + 2, y + 2, 12, 12)
-  box(c, '#c8a050', x + 3, y + 3, 10, 10)
-  box(c, '#e8c870', x + 3, y + 3, 10, 2)
-  box(c, '#8a6a30', x + 7, y + 6, 2, 4)
+  // A sunken slab with a ring carved in it, waiting for a weight.
+  box(c, '#24222c', x + 1, y + 1, 14, 14)
+  box(c, '#6a6676', x + 2, y + 2, 12, 12)
+  box(c, '#8a8696', x + 2, y + 2, 12, 1)
+  box(c, '#c8a050', x + 5, y + 4, 6, 1)
+  box(c, '#c8a050', x + 5, y + 11, 6, 1)
+  box(c, '#c8a050', x + 4, y + 5, 1, 6)
+  box(c, '#c8a050', x + 11, y + 5, 1, 6)
+  box(c, '#e8c870', x + 7, y + 7, 2, 2)
 }
 
 function bramble(c: Ctx, p: Palette, x: number, y: number, tx: number, ty: number, theme: Theme) {
+  // A tangle of thorny vines, tall enough to bar the way.
   const thorn = theme === 'crown' ? '#5a2a5a' : theme === 'volcano' ? '#4a3a2a' : '#3a6a2a'
   const n = h2(tx, ty)
-  box(c, '#00000033', x + 1, y + 12, 14, 3)
-  for (let i = 0; i < 5; i++) {
+  box(c, '#00000033', x, y + 12, 16, 4)
+  box(c, OUT, x, y - 1, 16, 15)
+  box(c, shade(thorn, -0.35), x + 1, y, 14, 13)
+  for (let i = 0; i < 9; i++) {
     const bx = x + 1 + Math.floor(hash(n * 5 + i) * 11)
-    const by = y + 1 + Math.floor(hash(n * 3 + i) * 9)
-    box(c, OUT, bx - 1, by - 1, 6, 6)
-    box(c, thorn, bx, by, 4, 4)
+    const by = y + Math.floor(hash(n * 3 + i) * 10)
+    box(c, thorn, bx, by, 4, 3)
     box(c, shade(thorn, 0.3), bx, by, 2, 1)
-    box(c, '#e8e0c0', bx + 4, by + 1, 1, 1)
+    box(c, '#e8e0c0', bx + (i % 2 ? -1 : 4), by + 1, 1, 1)
   }
-  box(c, '#d84a6a', x + 6, y + 5, 2, 2)
+  box(c, OUT, x + 2, y - 3, 3, 3)
+  box(c, thorn, x + 3, y - 2, 1, 2)
+  box(c, OUT, x + 10, y - 4, 3, 4)
+  box(c, thorn, x + 11, y - 3, 1, 3)
+  box(c, '#d84a6a', x + 5, y + 4, 2, 2)
+  box(c, '#d84a6a', x + 11, y + 8, 2, 2)
   void p
 }
 
@@ -415,7 +460,30 @@ function theWell(c: Ctx, p: Palette, g: Game, x: number, y: number, tx: number, 
   void p
 }
 
-function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: number, ty: number) {
+/** One rug over all its tiles: a border where it ends, a pattern inside. */
+function rug(c: Ctx, x: number, y: number, at: (dx: number, dy: number) => string) {
+  const inRug = (dx: number, dy: number) => at(dx, dy) === 'r' || at(dx, dy) === 'k'
+  box(c, '#9a3434', x, y, 16, 16)
+  const top = !inRug(0, -1)
+  const bottom = !inRug(0, 1)
+  const left = !inRug(-1, 0)
+  const right = !inRug(1, 0)
+  // Fringe and border where the rug ends.
+  if (top) box(c, '#f0d8a0', x, y, 16, 1), box(c, '#e8b048', x, y + 2, 16, 1)
+  if (bottom) box(c, '#f0d8a0', x, y + 15, 16, 1), box(c, '#e8b048', x, y + 13, 16, 1)
+  if (left) box(c, '#e8b048', x + 2, y + (top ? 2 : 0), 1, 16 - (top ? 2 : 0) - (bottom ? 2 : 0))
+  if (right) box(c, '#e8b048', x + 13, y + (top ? 2 : 0), 1, 16 - (top ? 2 : 0) - (bottom ? 2 : 0))
+  // A diamond on the inner tiles.
+  if (!top && !bottom || !left && !right) {
+    box(c, '#c85a3a', x + 6, y + 4, 4, 8)
+    box(c, '#c85a3a', x + 4, y + 6, 8, 4)
+    box(c, '#e8b048', x + 7, y + 7, 2, 2)
+  } else {
+    box(c, '#b84a3a', x + 7, y + 7, 2, 2)
+  }
+}
+
+function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: number, ty: number, at: (dx: number, dy: number) => string) {
   switch (char) {
     case 'B':
       box(c, OUT, x, y - 4, 16, 20)
@@ -425,26 +493,52 @@ function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: n
         for (let k = 0; k < 5; k++) box(c, ['#c84a3a', '#3a7ac8', '#e8c040', '#4a9a4a', '#8a4ab8'][(k + r + tx) % 5]!, x + 2 + k * 2 + (k > 2 ? 1 : 0), y - 2 + r * 6 + (k % 2), 2, 4 - (k % 2))
       }
       return
-    case 'b':
-      box(c, OUT, x + 1, y - 2, 14, 18)
-      box(c, '#8a5a3a', x + 2, y - 1, 12, 16)
-      box(c, '#f4f0e8', x + 3, y, 10, 5)
-      box(c, '#4a7ad8', x + 3, y + 5, 10, 9)
-      box(c, '#6a9aec', x + 3, y + 5, 10, 2)
+    case 'b': {
+      // A bed over two tiles: the head with its pillow above, the blanket and foot below.
+      const head = at(0, -1) !== 'b'
+      const foot = at(0, 1) !== 'b'
+      box(c, '#00000033', x + 2, y + 14, 13, 2)
+      box(c, OUT, x + 1, head ? y - 3 : y, 14, (head ? 3 : 0) + (foot ? 16 : 16))
+      box(c, '#7a4a2a', x + 2, head ? y - 2 : y, 12, (head ? 2 : 0) + (foot ? 15 : 16))
+      if (head) {
+        box(c, '#5a3420', x + 2, y - 2, 12, 3)
+        box(c, OUT, x + 3, y + 1, 10, 6)
+        box(c, '#f4f0e8', x + 4, y + 2, 8, 4)
+        box(c, '#d8d0c8', x + 4, y + 5, 8, 1)
+      }
+      const from = head ? y + 7 : y
+      const to = foot ? y + 13 : y + 16
+      box(c, '#3a62c0', x + 3, from, 10, to - from)
+      box(c, '#5a86e0', x + 3, from, 10, 2)
+      box(c, '#2a4aa0', x + 12, from, 1, to - from)
+      if (foot) box(c, '#5a3420', x + 2, y + 13, 12, 2)
       return
-    case 'k':
-      box(c, OUT, x, y + 1, 16, 15)
-      box(c, '#9a6a3a', x, y + 2, 16, 13)
-      box(c, '#c08a50', x, y + 2, 16, 4)
-      box(c, '#6a4424', x, y + 13, 16, 2)
+    }
+    case 'k': {
+      // A counter or table: joined into one top along its row.
+      const l = at(-1, 0) === 'k'
+      const r = at(1, 0) === 'k'
+      box(c, '#00000033', x, y + 14, 16, 2)
+      box(c, OUT, l ? x : x + 1, y + 1, 16 - (l ? 0 : 1) - (r ? 0 : 1), 14)
+      box(c, '#8a5a30', l ? x : x + 2, y + 2, 16 - (l ? 0 : 2) - (r ? 0 : 2), 12)
+      box(c, '#c08a50', l ? x : x + 2, y + 2, 16 - (l ? 0 : 2) - (r ? 0 : 2), 5)
+      box(c, '#d8a468', l ? x : x + 2, y + 2, 16 - (l ? 0 : 2) - (r ? 0 : 2), 1)
+      box(c, '#5a3a1e', l ? x : x + 2, y + 12, 16 - (l ? 0 : 2) - (r ? 0 : 2), 2)
       return
+    }
     case 'c':
-      box(c, '#00000044', x + 2, y + 12, 13, 3)
-      box(c, OUT, x + 2, y + 1, 12, 14)
-      box(c, '#a8743a', x + 3, y + 2, 10, 12)
-      box(c, '#6a4424', x + 3, y + 4, 10, 1)
-      box(c, '#6a4424', x + 3, y + 10, 10, 1)
-      box(c, '#c8945a', x + 4, y + 2, 3, 12)
+      // A barrel: round top, staves and hoops.
+      box(c, '#00000044', x + 2, y + 13, 13, 3)
+      box(c, OUT, x + 3, y, 10, 16)
+      box(c, OUT, x + 2, y + 2, 12, 12)
+      box(c, '#9a6432', x + 3, y + 3, 10, 10)
+      box(c, '#9a6432', x + 4, y + 1, 8, 14)
+      box(c, '#b87c42', x + 5, y + 1, 2, 14)
+      box(c, '#7a4a24', x + 10, y + 1, 1, 14)
+      box(c, '#4a4a54', x + 3, y + 4, 10, 1)
+      box(c, '#4a4a54', x + 3, y + 11, 10, 1)
+      box(c, '#c8945a', x + 4, y + 1, 8, 2)
+      box(c, '#7a4a24', x + 5, y + 1, 6, 1)
       return
     case 'p':
       box(c, OUT, x + 4, y + 7, 8, 8)
@@ -474,17 +568,30 @@ function furniture(c: Ctx, p: Palette, char: string, x: number, y: number, tx: n
       box(c, '#5a5048', x + 2, y + 11, 12, 3)
       box(c, '#6a6058', x + 8, y + 6, 1, 5)
       return
-    case 'F':
-      box(c, '#00000033', x, y + 12, 16, 2)
-      box(c, OUT, x, y + 3, 16, 3)
-      box(c, '#c8a06a', x, y + 4, 16, 1)
-      box(c, OUT, x, y + 8, 16, 3)
-      box(c, '#c8a06a', x, y + 9, 16, 1)
-      box(c, OUT, x + 2, y, 3, 14)
-      box(c, '#e0bc84', x + 3, y + 1, 1, 12)
-      box(c, OUT, x + 11, y, 3, 14)
-      box(c, '#e0bc84', x + 12, y + 1, 1, 12)
+    case 'F': {
+      // A fence: rails along its row, or up and down its column.
+      const across = at(-1, 0) === 'F' || at(1, 0) === 'F' || !(at(0, -1) === 'F' || at(0, 1) === 'F')
+      if (across) {
+        box(c, '#00000033', x, y + 12, 16, 2)
+        box(c, OUT, x, y + 3, 16, 3)
+        box(c, '#c8a06a', x, y + 4, 16, 1)
+        box(c, OUT, x, y + 8, 16, 3)
+        box(c, '#c8a06a', x, y + 9, 16, 1)
+        box(c, OUT, x + 2, y, 3, 14)
+        box(c, '#e0bc84', x + 3, y + 1, 1, 12)
+        box(c, OUT, x + 11, y, 3, 14)
+        box(c, '#e0bc84', x + 12, y + 1, 1, 12)
+      } else {
+        box(c, '#00000033', x + 9, y, 3, 16)
+        box(c, OUT, x + 5, y - (at(0, -1) === 'F' ? 0 : 2), 3, 16 + (at(0, -1) === 'F' ? 0 : 2))
+        box(c, '#c8a06a', x + 6, y - (at(0, -1) === 'F' ? 0 : 1), 1, 16)
+        box(c, OUT, x + 9, y - (at(0, -1) === 'F' ? 0 : 2), 3, 16 + (at(0, -1) === 'F' ? 0 : 2))
+        box(c, '#c8a06a', x + 10, y - (at(0, -1) === 'F' ? 0 : 1), 1, 16)
+        box(c, OUT, x + 4, y + 4, 9, 4)
+        box(c, '#e0bc84', x + 5, y + 5, 7, 1)
+      }
       return
+    }
     case 'v':
       box(c, '#05030a', x, y, 16, 16)
       box(c, '#140c24', x, y, 16, 2)
@@ -577,6 +684,14 @@ function placeIcon(c: Ctx, kind: string, x: number, y: number, t: number) {
 
 // ── Buildings ──────────────────────────────────────────────────────────────
 
+/** The tiles along a building's front that have a window. */
+function windowsOf(g: Game, b: Building): number[] {
+  if (b.kind === 'shrine') return []
+  const list: number[] = []
+  for (let i = 0; i < b.w; i += 2) if (tileAt(g, b.x + i, b.y + b.h - 1) !== 'D') list.push(b.x + i)
+  return list
+}
+
 function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: number, part: 'all' | 'roof') {
   const x = b.x * TILE + ox
   const y = b.y * TILE + oy
@@ -605,10 +720,9 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
     }
     // Windows, lit at night.
     const night = isNight(g)
-    for (let i = 0; i < b.w; i++) {
-      const doorHere = tileAt(g, b.x + i, b.y + b.h - 1) === 'D'
-      if (doorHere) continue
-      if (i % 2 === 0 && b.kind !== 'shrine') {
+    for (const tile of windowsOf(g, b)) {
+      const i = tile - b.x
+      {
         const wx = x + i * 16 + 4
         const wy = y + h - wallH + 7
         box(c, OUT, wx, wy, 9, 8)
@@ -680,7 +794,7 @@ function building(c: Ctx, g: Game, b: Building, ox: number, oy: number, t: numbe
 
 // ── Putting it together ────────────────────────────────────────────────────
 
-const TALL = new Set(['T', 't', 'P', 'Q', 'L', '*', 'B', 'Y', 'U', 'u', 'f'])
+const TALL = new Set(['T', 't', 'P', 'Q', 'L', '*', 'B', 'Y', 'U', 'u', 'f', 'w'])
 
 function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: number, tx: number, ty: number, t: number, stat: boolean) {
   const theme = map.theme
@@ -692,11 +806,7 @@ function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: num
     case ':': return path(c, p, g, x, y, tx, ty, theme)
     case '_': return sand(c, p, x, y, tx, ty)
     case 'h': return floor(c, p, x, y, tx, ty, 'interior')
-    case 'r':
-      box(c, '#a83a3a', x, y, 16, 16)
-      box(c, '#c85a4a', x + 1, y + 1, 14, 14)
-      if ((tx + ty) % 2 === 0) box(c, '#f0c040', x + 6, y + 6, 4, 4)
-      return
+    case 'r': return rug(c, x, y, (dx, dy) => tileAt(g, tx + dx, ty + dy))
     case 'o': return floor(c, p, x, y, tx, ty, theme)
     case 'O': return floor(c, p, x, y, tx, ty, theme, true)
     case 'X': floor(c, p, x, y, tx, ty, theme); return plate(c, x, y)
@@ -742,9 +852,12 @@ function drawTile(c: Ctx, g: Game, map: GameMap, char: string, x: number, y: num
     case 'G': under(c, p, g, x, y, tx, ty, theme); return gate(c, p, x, y, gateOpen(g, tx, ty))
     case 'Y': under(c, p, g, x, y, tx, ty, theme); return wellstone(c, x, y, t)
     case 'E': return theWell(c, p, g, x, y, tx, ty, t, theme)
-    default:
-      under(c, p, g, x, y, tx, ty, theme)
-      return furniture(c, p, char, x, y, tx, ty)
+    default: {
+      const at = (dx: number, dy: number) => tileAt(g, tx + dx, ty + dy)
+      if (char === 'k' && theme === 'interior' && [at(-1, 0), at(1, 0), at(0, -1), at(0, 1)].includes('r')) rug(c, x, y, at)
+      else under(c, p, g, x, y, tx, ty, theme)
+      return furniture(c, p, char, x, y, tx, ty, at)
+    }
   }
 }
 
@@ -755,7 +868,7 @@ type Layer = { key: string; ground: HTMLCanvasElement; over: HTMLCanvasElement }
 let layer: Layer | undefined
 
 function layerKey(g: Game) {
-  return `${g.map.id}|${JSON.stringify(g.save.changes[g.map.id] ?? {})}|${Object.keys(g.save.flags).length}|${g.save.opened.length}`
+  return `${g.map.id}|${JSON.stringify(g.save.changes[g.map.id] ?? {})}|${Object.keys(g.save.flags).length}|${g.save.opened.length}|${g.slides.map(slide => `${slide.x},${slide.y}`).join(';')}`
 }
 
 /** The still parts of the place, drawn once: the ground, and what stands tall over walkers behind it. */
@@ -773,7 +886,7 @@ function buildLayer(g: Game): Layer {
   const o = over.getContext('2d')!
   for (let ty = 0; ty < map.tiles.length; ty++) {
     for (let tx = 0; tx < map.tiles[ty]!.length; tx++) {
-      const char = tileAt(g, tx, ty)
+      const char = g.slides.find(slide => slide.x === tx && slide.y === ty)?.under ?? tileAt(g, tx, ty)
       if (char === '=' && map.theme !== 'interior') water(c, PALETTES[map.theme], g, tx * TILE, ty * TILE, tx, ty, 0, false, false)
       drawTile(c, g, map, char, tx * TILE, ty * TILE, tx, ty, 0, true)
       if (TALL.has(char)) {
@@ -850,16 +963,32 @@ export function drawField(c: Ctx, g: Game, t: number) {
   for (const actor of g.actors) if (!actor.hidden) walkers.push({ y: actor.y, draw: () => drawActor(c, actor, ox, oy, t) })
   for (const f of followers(g)) walkers.push({ y: f.y, draw: () => drawWalker(c, f.look, f.x + ox, f.y + oy, f.dir, f.walk, t, false) })
   walkers.push({ y: g.hero.y, draw: () => drawActor(c, g.hero, ox, oy, t) })
+  for (const slide of g.slides) {
+    // A pillar sliding into place, or sinking into the lava.
+    const k = Math.min(1, slide.t / SLIDE_TIME)
+    const ease = 1 - (1 - k) * (1 - k)
+    const px = (slide.x - slide.dx * (1 - ease)) * TILE + ox
+    const py = (slide.y - slide.dy * (1 - ease)) * TILE + oy
+    walkers.push({ y: py - oy + 10, draw: () => {
+      if (!slide.sink || k < 0.6) return pillar(c, Math.round(px), Math.round(py), map.theme, slide.char === 'Q')
+      c.save()
+      c.beginPath()
+      c.rect(px - 4, py - 16, TILE + 8, 30)
+      c.clip()
+      pillar(c, Math.round(px), Math.round(py + (k - 0.6) / 0.4 * 18), map.theme, false)
+      c.restore()
+    } })
+  }
   walkers.sort((a, b) => a.y - b.y)
   for (const w of walkers) w.draw()
 
   c.drawImage(layer.over, ox, oy)
 
-  for (const effect of g.effects) drawEffect(c, effect, ox, oy)
-  for (const actor of [g.hero, ...g.actors]) if (actor.bubble) drawBubble(c, actor.bubble.text, actor.x + ox, actor.y + oy - 28)
-
   drawLight(c, g, ox, oy, t)
+  // Effects glow: drawn over the dark.
+  for (const effect of g.effects) drawEffect(c, effect, ox, oy)
   drawWeather(c, g, t, cam)
+  for (const actor of [g.hero, ...g.actors]) if (actor.bubble) drawBubble(c, actor.bubble.text, actor.x + ox, actor.y + oy - 28)
 
   if (g.flash > 0) {
     c.globalAlpha = Math.min(1, g.flash)
@@ -970,13 +1099,28 @@ function drawEffect(c: Ctx, e: Game['effects'][number], ox: number, oy: number) 
         box(c, e.color ?? (e.kind === 'heal' ? '#7ae8ff' : '#fff4a0'), x + Math.cos(a + k * 3) * r, y + Math.sin(a + k * 3) * r - k * 10, 2, 2)
       }
       break
-    case 'burst':
+    case 'burst': {
+      // A flare: a bright core, a ring thrown out, and sparks that rise.
+      const color = e.color ?? '#ffb03a'
+      const grad = c.createRadialGradient(x, y, 0, x, y, 10 + k * 22)
+      grad.addColorStop(0, `${color}cc`)
+      grad.addColorStop(1, `${color}00`)
       c.globalAlpha = 1 - k
-      c.fillStyle = e.color ?? '#ffb03a'
+      c.fillStyle = grad
       c.beginPath()
-      c.arc(x, y, 3 + k * 16, 0, Math.PI * 2)
+      c.arc(x, y, 10 + k * 22, 0, Math.PI * 2)
       c.fill()
+      c.fillStyle = '#ffffff'
+      c.beginPath()
+      c.arc(x, y, Math.max(0, 5 - k * 6), 0, Math.PI * 2)
+      c.fill()
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2 + i
+        const r = 4 + k * (18 + (i % 4) * 4)
+        box(c, i % 3 ? color : '#ffffff', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7 - k * k * 18, 2, 2)
+      }
       break
+    }
     case 'smoke':
       c.globalCompositeOperation = 'source-over'
       for (let i = 0; i < 6; i++) {
@@ -984,6 +1128,21 @@ function drawEffect(c: Ctx, e: Game['effects'][number], ox: number, oy: number) 
         box(c, i % 2 ? (e.color ?? '#a8a8a8') : '#d8d8d8', x - 6 + i * 2 + Math.sin(i + k * 4) * 4, y - k * 14 - i, 4, 4)
       }
       break
+    case 'blow': {
+      // Leaves (or ash) thrown off by the wind, the way it blew.
+      c.globalCompositeOperation = 'source-over'
+      const v = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[e.dir]
+      const colors = e.color === 'ash' ? ['#8a8a8a', '#b0b0b8', '#5a5a60'] : ['#c87a2a', '#e8a040', '#a85a1a']
+      for (let i = 0; i < 12; i++) {
+        const spread = (hash(i * 7) - 0.5) * 18
+        const d = k * (24 + hash(i) * 30)
+        const px = x + v[0]! * d + (v[1] ? spread : 0) + Math.sin(k * 12 + i) * 3
+        const py = y + v[1]! * d + (v[0] ? spread : 0) - Math.sin(k * Math.PI) * 8
+        c.globalAlpha = 1 - k * k
+        box(c, colors[i % 3]!, px, py, 2 + (i % 2), 2)
+      }
+      break
+    }
     case 'glint':
       c.globalAlpha = 1 - k
       box(c, e.color ?? '#ffffff', x - 4, y, 8, 1)
@@ -1001,8 +1160,9 @@ const lightCanvas = typeof document !== 'undefined' ? document.createElement('ca
 function drawLight(c: Ctx, g: Game, ox: number, oy: number, t: number) {
   const theme = g.map.theme
   const night = isNight(g)
-  const darkness: Partial<Record<Theme, string>> = { cellar: 'rgba(10,8,20,0.62)', grotto: 'rgba(0,16,40,0.45)', volcano: 'rgba(30,6,0,0.4)', crown: 'rgba(16,6,36,0.5)', forest: 'rgba(0,20,10,0.18)' }
-  const shadow = night ? (theme === 'interior' ? 'rgba(10,14,40,0.45)' : 'rgba(8,12,44,0.66)') : darkness[theme]
+  // The dark is multiplied over the picture (a blue night keeps its colours, only deeper); lights cut holes in it.
+  const darkness: Partial<Record<Theme, string>> = { cellar: '#504c74', grotto: '#6a88c0', volcano: '#c07a6a', crown: '#7a68a8', forest: '#d0e0c8' }
+  const shadow = night ? (theme === 'interior' ? '#8088c0' : '#36407e') : darkness[theme]
   if (!shadow || !lightCanvas) return
   lightCanvas.width = VIEW_W
   lightCanvas.height = VIEW_H
@@ -1011,9 +1171,10 @@ function drawLight(c: Ctx, g: Game, ox: number, oy: number, t: number) {
   l.fillRect(0, 0, VIEW_W, VIEW_H)
   l.globalCompositeOperation = 'destination-out'
   const glows: { x: number; y: number; r: number; color: string }[] = []
-  const hole = (x: number, y: number, r: number) => {
+  const hole = (x: number, y: number, r: number, strength = 1) => {
     const grad = l.createRadialGradient(x, y, 0, x, y, r)
-    grad.addColorStop(0, 'rgba(0,0,0,1)')
+    grad.addColorStop(0, `rgba(0,0,0,${strength})`)
+    grad.addColorStop(0.5, `rgba(0,0,0,${strength * 0.6})`)
     grad.addColorStop(1, 'rgba(0,0,0,0)')
     l.fillStyle = grad
     l.beginPath()
@@ -1021,27 +1182,37 @@ function drawLight(c: Ctx, g: Game, ox: number, oy: number, t: number) {
     l.fill()
   }
   const flicker = 1 + Math.sin(t * 9) * 0.04
-  hole(g.hero.x + ox, g.hero.y + oy - 8, (theme === 'forest' ? 70 : 54) * flicker)
+  // Outside at night the heroes carry no light; underground they see a little way about them.
+  if (night) hole(g.hero.x + ox, g.hero.y + oy - 8, 34, theme === 'interior' ? 0.7 : 0.35)
+  else hole(g.hero.x + ox, g.hero.y + oy - 8, (theme === 'forest' ? 70 : 54) * flicker)
   const map = g.map
   for (let ty = 0; ty < map.tiles.length; ty++) for (let tx = 0; tx < map.tiles[ty]!.length; tx++) {
     const ch = tileAt(g, tx, ty)
     const x = tx * TILE + 8 + ox
     const y = ty * TILE + 8 + oy
     if (x < -60 || y < -60 || x > VIEW_W + 60 || y > VIEW_H + 60) continue
-    if (ch === 'L') hole(x, y - 10, 40 * flicker), glows.push({ x, y: y - 10, r: 22, color: '#ffd87a' })
+    if (ch === 'L') hole(x, y - 10, 46 * flicker, 0.85), glows.push({ x, y: y - 10, r: 26, color: '#ffc860' })
     else if (ch === 'U') hole(x, y - 4, 46 * flicker), glows.push({ x, y: y - 4, r: 20, color: '#ff8a2a' })
     else if (ch === 'Y') hole(x, y - 4, 36), glows.push({ x, y: y - 4, r: 16, color: '#7ae8ff' })
     else if (ch === 'E') hole(x, y, 34), glows.push({ x, y, r: 14, color: theme === 'volcano' ? '#ff6a2a' : theme === 'grotto' ? '#4cc8ff' : theme === 'crown' ? '#c8a8ff' : '#e0a040' })
     else if (ch === '%' && (tx + ty) % 2 === 0) hole(x, y, 26), glows.push({ x, y, r: 12, color: '#ff4a0a' })
     else if (ch === '*') hole(x, y, 24), glows.push({ x, y, r: 10, color: '#6ae8ff' })
   }
-  if (night) for (const b of map.buildings ?? []) for (let i = 0; i < b.w; i += 2) {
-    const x = b.x * TILE + i * 16 + 8 + ox
-    const y = (b.y + b.h) * TILE - 14 + oy
-    hole(x, y, 22)
+  if (night && theme !== 'interior') for (const b of map.buildings ?? []) for (const wx of windowsOf(g, b)) {
+    // Lit windows throw warm light on the ground before them.
+    const x = wx * TILE + 8 + ox
+    const y = (b.y + b.h) * TILE - 6 + oy
+    hole(x, y, 26, 0.75)
+    glows.push({ x, y: y - 4, r: 16, color: '#ffb84a' })
+  }
+  if (night && theme === 'interior') for (let ty = 0; ty < map.tiles.length; ty++) for (let tx = 0; tx < map.tiles[ty]!.length; tx++) {
+    // Indoors at night a lamp burns on the table.
+    if (tileAt(g, tx, ty) === 'k' && tileAt(g, tx - 1, ty) !== 'k') hole(tx * TILE + 16 + ox, ty * TILE + 4 + oy, 70, 0.85), glows.push({ x: tx * TILE + 16 + ox, y: ty * TILE + 4 + oy, r: 26, color: '#ffc060' })
   }
   for (const actor of g.actors) if (actor.float) hole(actor.x + ox, actor.y + oy - 8, 26)
+  for (const e of g.effects) if (e.kind === 'burst' || e.kind === 'kindle') hole(e.x + ox, e.y + oy - 4, 60 * (1 - e.t / e.life), 0.9)
   l.globalCompositeOperation = 'source-over'
+  c.globalCompositeOperation = 'multiply'
   c.drawImage(lightCanvas, 0, 0)
   c.globalCompositeOperation = 'lighter'
   for (const glow of glows) {

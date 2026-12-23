@@ -310,12 +310,12 @@ function endRound(b: Battle) {
     // Saffra's flame: it mends the party when they are hurt, else it burns the foe.
     const hurt = b.heroes.filter(alive).filter(u => u.hp < u.maxHp * 0.6)
     if (hurt.length) for (const u of b.heroes.filter(alive)) {
-      const heal = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * 0.18))
+      const heal = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * 0.14))
       u.hp += heal
       outcomes.push({ side: 'hero', index: u.index, heal })
     }
     else for (const u of b.foes.filter(alive)) {
-      const damage = Math.round(120 + b.random() * 40)
+      const damage = Math.round(100 + b.random() * 30)
       u.hp = Math.max(0, u.hp - damage)
       outcomes.push({ side: 'foe', index: u.index, damage, fell: u.hp <= 0 })
     }
@@ -441,7 +441,14 @@ function hurt(target: Unit, raw: number, crit = false): Outcome {
   return { side: target.side, index: target.index, damage, crit: crit || undefined, fell: fell || undefined }
 }
 
-function artDamage(b: Battle, actor: Unit, target: Unit, power: number, element: Element | undefined) {
+function artDamage(b: Battle, actor: Unit, target: Unit, power: number, element: Element | undefined, all = false) {
+  if (actor.side === 'foe') {
+    // A foe's art is its strike made stronger by the art: a little less than a strike on each of the
+    // party for one on everyone, a good deal more for one on a single hero.
+    const scale = Math.min(1.7, Math.max(0.9, power / 40)) * (all ? 0.62 : 1.15)
+    const base = Math.max(2, eff(actor, 'atk') - eff(target, 'def') / 2)
+    return hurt(target, base * scale * elementMult(element, target) * (0.92 + b.random() * 0.16))
+  }
   const raw = (power * (1 + actor.level * 0.045) + eff(actor, 'atk') * 0.3 - eff(target, 'def') * 0.3) * elementMult(element, target) * (0.92 + b.random() * 0.16)
   return hurt(target, Math.max(power * 0.3, raw))
 }
@@ -611,7 +618,7 @@ function castArt(b: Battle, unit: Unit, id: ArtId, wanted: number): Deed {
       outcomes.push(applyBuff(target, art.buff.stat, art.buff.by))
       continue
     }
-    const outcome = art.power ? artDamage(b, unit, target, art.power, art.element) : { side: target.side, index: target.index }
+    const outcome = art.power ? artDamage(b, unit, target, art.power, art.element, art.target === 'foes') : { side: target.side, index: target.index }
     if (art.debuff && alive(target)) applyBuff(target, art.debuff.stat, -art.debuff.by)
     tryStatus(b, target, art.status, outcome)
     outcomes.push(outcome)

@@ -48,7 +48,7 @@ export type Phase = 'field' | 'talk' | 'scene' | 'battle' | 'fade' | 'over' | 'w
 
 export type Talk = { lines: Line[]; index: number; speaker?: LookId; thought?: boolean; choice?: { options: Line[]; pick: number; run: (g: Game, pick: number) => void } }
 
-export type Effect = { kind: 'shift' | 'kindle' | 'gust' | 'chill' | 'listen' | 'sparkle' | 'smoke' | 'burst' | 'heal' | 'wispJoin' | 'glint'; x: number; y: number; dir: Dir; t: number; life: number; color?: string }
+export type Effect = { kind: 'shift' | 'kindle' | 'gust' | 'chill' | 'listen' | 'sparkle' | 'smoke' | 'burst' | 'heal' | 'wispJoin' | 'glint' | 'blow'; x: number; y: number; dir: Dir; t: number; life: number; color?: string }
 
 export type Controls = { dx: number; dy: number; a: boolean; b: boolean; c: boolean; up: boolean; down: boolean; left: boolean; right: boolean }
 
@@ -90,7 +90,15 @@ export type Game = {
   lastTile: string
   /** Seconds of the ending shown. */
   ending: number
+  /** The flags as they were when the scene running began: a story battle lost puts them back, so the scene can be played again. */
+  sceneFlags?: Record<string, true>
+  /** Pillars moving after a Shift, still to be seen arriving (where to, from which way, how far along). */
+  slides: Slide[]
 }
+
+/** A pillar on its way to [x], [y], coming from [dx], [dy] back; [under] is what is drawn beneath it meanwhile. */
+export type Slide = { x: number; y: number; dx: number; dy: number; t: number; under: string; sink: boolean; char: string }
+export const SLIDE_TIME = 0.3
 
 // ── New journeys and kept ones ─────────────────────────────────────────────
 
@@ -122,7 +130,7 @@ export function newGame(level: Level, kept?: Save, seed = 1): Game {
   const save = kept && kept.v === 1 ? structuredClone(kept) : newSave()
   const g: Game = {
     level, save, map: MAPS[save.map], hero: { id: 'hero', look: 'rowan', x: save.x, y: save.y, dir: save.dir, walk: 0, timer: 0 }, trail: [], actors: [],
-    phase: 'field', dark: 0, effects: [], sounds: [], dirty: false, shake: 0, flash: 0, random: stream(seed * 2654435761 + 17), encounterIn: 0, casting: 0, time: 0, menu: false, lastTile: '', ending: 0,
+    phase: 'field', dark: 0, effects: [], sounds: [], dirty: false, shake: 0, flash: 0, random: stream(seed * 2654435761 + 17), encounterIn: 0, casting: 0, time: 0, menu: false, lastTile: '', ending: 0, slides: [],
   }
   enterMap(g, save.map, save.x, save.y, save.dir)
   g.dark = 1
@@ -216,11 +224,26 @@ function enterMap(g: Game, id: MapId, x: number, y: number, dir: Dir) {
   g.hero.y = y
   g.hero.dir = dir
   g.hero.look = g.save.party[0]!.id
-  g.trail = []
+  g.trail = trailBehind(g, x, y, dir)
   g.actors = g.map.npcs.filter(npc => npcShown(g, npc)).map(npc => ({ id: npc.id, look: npc.look, x: npc.x * TILE + 8, y: npc.y * TILE + 10, dir: npc.dir ?? 'down', walk: 0, npc, timer: 1 + g.random() * 3, float: npc.look.startsWith('wisp') }))
   g.lastTile = `${Math.floor(x / TILE)},${Math.floor(y / TILE)}`
   resetEncounter(g)
   g.dirty = true
+}
+
+/** Where the heroes behind the leader stand on arriving: a step back each, the way the leader came, if there is room. */
+function trailBehind(g: Game, x: number, y: number, dir: Dir) {
+  const v = VEC[dir]
+  const trail: Game['trail'] = []
+  let px = x
+  let py = y
+  for (let i = 0; i < 40; i++) {
+    const nx = px - v.x * SPEED
+    const ny = py - v.y * SPEED
+    if (!blocked(g, Math.floor(nx / TILE), Math.floor((ny - 2) / TILE))) px = nx, py = ny
+    trail.push({ x: px, y: py, dir })
+  }
+  return trail
 }
 
 function resetEncounter(g: Game) {
@@ -305,6 +328,8 @@ export function step(g: Game, input: Controls) {
   g.effects = g.effects.filter(e => e.t < e.life)
   for (const actor of [g.hero, ...g.actors]) if (actor.bubble && (actor.bubble.t -= DT) <= 0) actor.bubble = undefined
 
+  for (const slide of g.slides) slide.t += DT
+  if (g.slides.length && g.slides.every(slide => slide.t >= SLIDE_TIME)) g.slides = []
   if (g.fade) {
     g.fade.t += DT
     const k = Math.min(1, g.fade.t / g.fade.length)
@@ -362,7 +387,7 @@ function boxFree(g: Game, x: number, y: number, ignore?: Actor) {
   for (const [px, py] of points) if (blocked(g, Math.floor(px / TILE), Math.floor(py / TILE))) return false
   for (const actor of g.actors) {
     if (actor === ignore || actor.hidden) continue
-    if (Math.abs(actor.x - x) < 11 && Math.abs(actor.y - y) < 9) return false
+    if (Math.abs(actor.x - x) < 13 && Math.abs(actor.y - y) < 12) return false
   }
   return true
 }
@@ -506,13 +531,33 @@ function actorAt(g: Game, x: number, y: number): Actor | undefined {
     g.actors.find(a => !a.hidden && Math.abs(a.x - (x * TILE + 8)) < 12 && Math.abs(a.y - (y * TILE + 10)) < 12)
 }
 
+/** Who stands just before the hero: forgiving, so the hero need not stand square to them. */
+function actorBefore(g: Game, reach = 13): Actor | undefined {
+  const v = VEC[g.hero.dir]
+  const px = g.hero.x + v.x * reach
+  const py = g.hero.y - 2 + v.y * reach
+  let best: Actor | undefined
+  let bestD = Infinity
+  for (const a of g.actors) {
+    if (a.hidden) continue
+    const dx = Math.abs(a.x - px)
+    const dy = Math.abs(a.y - 2 - py)
+    if (dx > 12 || dy > 12) continue
+    if (dx + dy < bestD) best = a, bestD = dx + dy
+  }
+  return best
+}
+
 function interact(g: Game) {
+  let actor = actorBefore(g)
   let spot = ahead(g)
-  let actor = actorAt(g, spot.x, spot.y)
+  const v = VEC[g.hero.dir]
+  const probe = { x: Math.floor((g.hero.x + v.x * 12) / TILE), y: Math.floor((g.hero.y - 2 + v.y * 12) / TILE) }
+  // The tile before the hero; off the grid, the one the hero leans into, if that one holds something.
+  if (!tileUsable(g, spot.x, spot.y) && tileUsable(g, probe.x, probe.y)) spot = probe
   if (!actor && tileAt(g, spot.x, spot.y) === 'k') {
     // Over a counter.
-    spot = ahead(g, 2)
-    actor = actorAt(g, spot.x, spot.y)
+    actor = actorBefore(g, 29)
   }
   if (actor?.npc) return talkTo(g, actor)
   const chest = g.map.chests.find(c => c.x === spot.x && c.y === spot.y && chestShown(g, c))
@@ -529,6 +574,12 @@ function interact(g: Game) {
   if (tile === 'q') return say(g, [inParty(g, 'mira') ? 'waterHint' : 'waterBlock'])
   if (tile === 'f') return say(g, [inParty(g, 'kestrel') ? 'pinwheelHint' : 'pinwheelBlock'])
   if (tile === 'u') return say(g, [inParty(g, 'brann') ? 'brazierHint' : 'brazierBlock'])
+}
+
+/** Whether pressing A at a tile does anything. */
+function tileUsable(g: Game, x: number, y: number) {
+  if (g.map.chests.some(c => c.x === x && c.y === y && chestShown(g, c))) return true
+  return 'YDEBGPQwlqfuk'.includes(tileAt(g, x, y))
 }
 
 function talkTo(g: Game, actor: Actor) {
@@ -637,7 +688,8 @@ function castFieldArt(g: Game) {
     }
     if (art === 'shift' && (tile === 'P' || tile === 'Q')) return shiftPillar(g, x, y, v)
     if (art === 'kindle' && tile === 'w') {
-      burst(g, x, y, 'smoke', '#ff8a3a')
+      burst(g, x, y, 'burst', '#ff7a2a')
+      burst(g, x, y, 'smoke', '#5a4a3a')
       setTile(g, x, y, floorOf(g.map))
       return
     }
@@ -648,7 +700,7 @@ function castFieldArt(g: Game) {
       return
     }
     if (art === 'gust' && tile === 'l') {
-      burst(g, x, y, 'smoke', g.map.theme === 'forest' ? '#c89a3a' : '#8a8a8a')
+      g.effects.push({ kind: 'blow', x: x * TILE + 8, y: y * TILE + 8, dir: g.hero.dir, t: 0, life: 0.9, color: g.map.theme === 'forest' ? 'leaves' : 'ash' })
       setTile(g, x, y, floorOf(g.map))
       return
     }
@@ -685,6 +737,7 @@ function shiftPillar(g: Game, x: number, y: number, v: { x: number; y: number })
     return
   }
   setTile(g, x, y, from === 'Q' ? 'X' : floorOf(g.map))
+  g.slides.push({ x: nx, y: ny, dx: v.x, dy: v.y, t: 0, under: to === 'X' ? 'X' : to === '%' ? '%' : tileAt(g, nx, ny), sink: to === '%', char: to === 'X' ? 'Q' : 'P' })
   if (to === '%') {
     // Into the lava: the stone sinks and cools into a step.
     setTile(g, nx, ny, 'O')
@@ -758,6 +811,9 @@ export function leaveBattle(g: Game) {
 
 /** After a lost battle: wake at the last wellstone, healed, with half the coins. */
 export function wakeAgain(g: Game) {
+  // A story battle lost: what its scene had done so far is undone, to be played again.
+  if (g.scene && g.sceneFlags) g.save.flags = { ...g.sceneFlags }
+  g.sceneFlags = undefined
   g.save.gold = Math.floor(g.save.gold / 2)
   healParty(g)
   g.scene = undefined
@@ -814,6 +870,7 @@ export function startScene(g: Game, name: string, actor?: Actor) {
   }
   const cmds = SCENES[name]
   if (!cmds) return
+  g.sceneFlags = { ...g.save.flags }
   g.scene = { name, cmds, index: 0, wait: 0, started: false }
   g.phase = 'scene'
 }
@@ -953,7 +1010,7 @@ function doCmd(g: Game, cmd: Cmd): boolean {
     g.hero.x = x * TILE + 8
     g.hero.y = y * TILE + 10
     g.hero.dir = dir
-    g.trail = []
+    g.trail = trailBehind(g, g.hero.x, g.hero.y, dir)
     return true
   }
   if ('heal' in cmd) {

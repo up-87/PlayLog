@@ -37,6 +37,18 @@ describe('Wellsong places', () => {
     }
   })
 
+  it('every gate tile is a gate that opens, and every gate stands on one', () => {
+    for (const map of Object.values(MAPS)) {
+      map.tiles.forEach((row, y) => [...row].forEach((c, x) => {
+        if (c === 'G') expect(map.gates?.some(gate => gate.x === x && gate.y === y), `${map.id} G at ${x},${y}`).toBe(true)
+      }))
+      for (const gate of map.gates ?? []) expect(map.tiles[gate.y]?.[gate.x], `${map.id} gate ${gate.x},${gate.y}`).toBe('G')
+      for (const plate of map.plates ?? []) expect(map.tiles[plate.y]?.[plate.x], `${map.id} plate`).toBe('X')
+      for (const wheel of map.pinwheels ?? []) expect(map.tiles[wheel.y]?.[wheel.x], `${map.id} pinwheel`).toBe('f')
+      for (const fire of map.braziers ?? []) expect(map.tiles[fire.y]?.[fire.x], `${map.id} brazier`).toBe('u')
+    }
+  })
+
   it('every chest has an id of its own', () => {
     const ids = Object.values(MAPS).flatMap(map => map.chests.map(c => c.id))
     expect(new Set(ids).size).toBe(ids.length)

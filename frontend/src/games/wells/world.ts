@@ -315,7 +315,7 @@ const world: GameMap = {
     { x: 41, y: 4, id: 'worldEther', item: 'ether', count: 2 },
     { x: 33, y: 17, id: 'worldTonic', item: 'tonic', count: 2 },
   ],
-  gates: [{ x: 45, y: 20, flag: 'emberGate' }],
+  gates: [{ x: 44, y: 20, flag: 'emberGate' }],
 }
 
 /** The places on the world map; stepping on one goes in. */
@@ -674,7 +674,7 @@ const crown: GameMap = {
 export const MAPS: Record<MapId, GameMap> = { home, hollin, store, forge, sanctum, world, wood, saltmere, temple, grotto, cindral, crown }
 
 /** Where a new journey begins: in Rowan's bed, on the night of the storm. */
-export const START = { map: 'home' as MapId, x: 10, y: 3, dir: 'left' as Dir }
+export const START = { map: 'home' as MapId, x: 9, y: 2, dir: 'right' as Dir }
 
 /** What blocks the way whatever happens. */
 export const SOLID = new Set([...'T t#^~q%WHZFBbkcpL*RvYEPwlfuUG'.replace(' ', '')])

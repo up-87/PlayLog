@@ -191,7 +191,7 @@ export const FOES: Record<FoeId, Foe> = {
   duskBat: { look: 'bat', colors: ['#6a4a8a', '#3a2a4a', '#ff4a4a'], hp: 30, atk: 15, def: 5, agi: 15, xp: 13, gold: 10, element: 'gale' },
   greyWolf: { look: 'wolf', colors: ['#7a7a88', '#4a4a5a', '#ff8a3a'], hp: 46, atk: 18, def: 8, agi: 12, xp: 17, gold: 12, arts: [{ art: 'bite', chance: 0.25 }] },
   capshroom: { look: 'shroom', colors: ['#d84a4a', '#f8e8d0', '#ffffff'], hp: 38, atk: 13, def: 9, agi: 4, xp: 16, gold: 14, arts: [{ art: 'spit', chance: 0.4 }], drop: { item: 'antidote', chance: 0.4 } },
-  thornmaw: { look: 'thornmaw', colors: ['#2a7a3a', '#143a1a', '#ff3a6a'], hp: 420, atk: 22, def: 12, agi: 6, xp: 160, gold: 150, element: 'stone', boss: true, size: 1, arts: [{ art: 'spit', chance: 0.3 }, { art: 'quake', chance: 0.2 }, { art: 'drain', chance: 0.15 }] },
+  thornmaw: { look: 'thornmaw', colors: ['#2a7a3a', '#143a1a', '#ff3a6a'], hp: 250, atk: 20, def: 11, agi: 6, xp: 160, gold: 150, element: 'stone', boss: true, size: 1, arts: [{ art: 'spit', chance: 0.3 }, { art: 'quake', chance: 0.2 }, { art: 'drain', chance: 0.15 }] },
 
   coastCrab: { look: 'crab', colors: ['#e86a4a', '#8a2a1a', '#ffe0c0'], hp: 52, atk: 22, def: 14, agi: 6, xp: 22, gold: 16, element: 'tide' },
   ridgeHarpy: { look: 'harpy', colors: ['#c89a5a', '#6a4a2a', '#ffd23f'], hp: 60, atk: 26, def: 11, agi: 18, xp: 28, gold: 20, element: 'gale', arts: [{ art: 'gust', chance: 0.25 }] },
@@ -199,22 +199,22 @@ export const FOES: Record<FoeId, Foe> = {
   brineEel: { look: 'eel', colors: ['#3a7aa8', '#1a3a5a', '#ffe85a'], hp: 64, atk: 28, def: 12, agi: 16, xp: 32, gold: 22, element: 'tide', arts: [{ art: 'bolt', chance: 0.3 }] },
   tideSlime: { look: 'slime', colors: ['#5ac8ff', '#1a6aa8', '#ffffff'], hp: 58, atk: 24, def: 13, agi: 9, xp: 28, gold: 18, element: 'tide', arts: [{ art: 'frost', chance: 0.3 }], drop: { item: 'ether', chance: 0.15 } },
   drownedOne: { look: 'wraith', colors: ['#5a8a8a', '#1a3a3a', '#9affe8'], hp: 76, atk: 30, def: 14, agi: 10, xp: 38, gold: 28, element: 'tide', arts: [{ art: 'drain', chance: 0.3 }] },
-  corvin: { look: 'brute', colors: ['#8a6a3a', '#3a2a1a', '#c8c8d8'], hp: 1100, atk: 40, def: 22, agi: 9, xp: 520, gold: 400, element: 'stone', boss: true, arts: [{ art: 'landslide', chance: 0.25 }, { art: 'roar', chance: 0.12 }, { art: 'stoneskin', chance: 0.08 }] },
+  corvin: { look: 'brute', colors: ['#8a6a3a', '#3a2a1a', '#c8c8d8'], hp: 950, atk: 42, def: 22, agi: 9, xp: 520, gold: 400, element: 'stone', boss: true, arts: [{ art: 'landslide', chance: 0.25 }, { art: 'roar', chance: 0.12 }, { art: 'stoneskin', chance: 0.08 }] },
 
   emberImp: { look: 'imp', colors: ['#e84a2a', '#6a1a1a', '#ffd23f'], hp: 86, atk: 36, def: 18, agi: 17, xp: 48, gold: 32, element: 'flame', arts: [{ art: 'flare', chance: 0.35 }] },
   magmaSlug: { look: 'salamander', colors: ['#ff7a2a', '#5a1a0a', '#ffe85a'], hp: 120, atk: 40, def: 26, agi: 6, xp: 56, gold: 36, element: 'flame', arts: [{ art: 'blaze', chance: 0.2 }] },
   ashHarpy: { look: 'harpy', colors: ['#8a8a8a', '#3a3a3a', '#ff6a2a'], hp: 96, atk: 40, def: 16, agi: 22, xp: 52, gold: 34, element: 'gale', arts: [{ art: 'gust', chance: 0.3 }] },
   basaltGolem: { look: 'golem', colors: ['#5a5a6a', '#2a2a3a', '#ff6a2a'], hp: 170, atk: 46, def: 34, agi: 4, xp: 72, gold: 48, element: 'stone', arts: [{ art: 'quake', chance: 0.25 }], drop: { item: 'tonic', chance: 0.25 } },
-  cinderWarden: { look: 'warden', colors: ['#3a2a2a', '#1a0a0a', '#ff8a2a'], hp: 900, atk: 48, def: 28, agi: 10, xp: 600, gold: 300, element: 'flame', boss: true, arts: [{ art: 'pyre', chance: 0.2 }, { art: 'flare', chance: 0.3 }] },
-  saffra: { look: 'saffra', colors: ['#c83a2a', '#ffd23f', '#f0c8a0'], hp: 1800, atk: 52, def: 28, agi: 20, xp: 900, gold: 600, element: 'flame', boss: true, arts: [{ art: 'blaze', chance: 0.3 }, { art: 'pyre', chance: 0.15 }, { art: 'rally', chance: 0.08 }] },
+  cinderWarden: { look: 'warden', colors: ['#3a2a2a', '#1a0a0a', '#ff8a2a'], hp: 1600, atk: 55, def: 28, agi: 10, xp: 600, gold: 300, element: 'flame', boss: true, arts: [{ art: 'pyre', chance: 0.3 }, { art: 'flare', chance: 0.25 }] },
+  saffra: { look: 'saffra', colors: ['#c83a2a', '#ffd23f', '#f0c8a0'], hp: 1800, atk: 57, def: 28, agi: 20, xp: 900, gold: 600, element: 'flame', boss: true, arts: [{ art: 'blaze', chance: 0.3 }, { art: 'pyre', chance: 0.15 }, { art: 'rally', chance: 0.08 }] },
 
   wasteScorpion: { look: 'scorpion', colors: ['#d8b070', '#6a4a2a', '#ff3a3a'], hp: 130, atk: 50, def: 30, agi: 14, xp: 70, gold: 44, element: 'stone', arts: [{ art: 'spit', chance: 0.3 }] },
   sandScorpion: { look: 'scorpion', colors: ['#a88ad8', '#3a2a5a', '#ffd23f'], hp: 180, atk: 60, def: 36, agi: 16, xp: 96, gold: 56, element: 'stone', arts: [{ art: 'spit', chance: 0.3 }] },
   hollowWraith: { look: 'wraith', colors: ['#4a3a6a', '#140a24', '#e88aff'], hp: 170, atk: 62, def: 30, agi: 20, xp: 100, gold: 60, arts: [{ art: 'dark', chance: 0.35 }, { art: 'drain', chance: 0.2 }] },
   crownKnight: { look: 'soldier', colors: ['#3a3a5a', '#14142a', '#e8d070'], hp: 240, atk: 68, def: 42, agi: 12, xp: 120, gold: 80, arts: [{ art: 'roar', chance: 0.12 }], drop: { item: 'tonic', chance: 0.3 } },
   choirMage: { look: 'mage', colors: ['#6a2a8a', '#2a0a3a', '#ffd23f'], hp: 160, atk: 50, def: 28, agi: 18, xp: 110, gold: 70, arts: [{ art: 'pyre', chance: 0.2 }, { art: 'thunderhead', chance: 0.2 }, { art: 'glacier', chance: 0.2 }], drop: { item: 'ether', chance: 0.3 } },
-  ilvane: { look: 'ilvane', colors: ['#2a1a4a', '#e8e0f8', '#c8a8ff'], hp: 2600, atk: 66, def: 36, agi: 22, xp: 0, gold: 0, boss: true, arts: [{ art: 'dark', chance: 0.3 }, { art: 'glacier', chance: 0.15 }, { art: 'thunderhead', chance: 0.15 }, { art: 'drain', chance: 0.1 }] },
-  hollowWell: { look: 'hollow', colors: ['#0a0418', '#e8e0f8', '#ff4aa8'], hp: 3800, atk: 68, def: 40, agi: 18, xp: 0, gold: 0, boss: true, size: 1, arts: [{ art: 'void', chance: 0.25 }, { art: 'dark', chance: 0.2 }, { art: 'pyre', chance: 0.1 }, { art: 'glacier', chance: 0.1 }, { art: 'drain', chance: 0.1 }] },
+  ilvane: { look: 'ilvane', colors: ['#2a1a4a', '#e8e0f8', '#c8a8ff'], hp: 3100, atk: 73, def: 36, agi: 22, xp: 0, gold: 0, boss: true, arts: [{ art: 'dark', chance: 0.3 }, { art: 'glacier', chance: 0.15 }, { art: 'thunderhead', chance: 0.15 }, { art: 'drain', chance: 0.1 }] },
+  hollowWell: { look: 'hollow', colors: ['#0a0418', '#e8e0f8', '#ff4aa8'], hp: 4600, atk: 76, def: 40, agi: 18, xp: 0, gold: 0, boss: true, size: 1, arts: [{ art: 'void', chance: 0.25 }, { art: 'dark', chance: 0.2 }, { art: 'pyre', chance: 0.1 }, { art: 'glacier', chance: 0.1 }, { art: 'drain', chance: 0.1 }] },
 }
 
 /** Moves only foes have: how strong, against whom, and how they look. */
