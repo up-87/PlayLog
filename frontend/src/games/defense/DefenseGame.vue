@@ -104,7 +104,7 @@ function onKey(event: KeyboardEvent) {
   else if (event.key === 'x' || event.key === 'X') remove()
   else if (event.key === 'f' || event.key === 'F') fast.value = !fast.value
   else if (event.key === ' ' || event.key === 'Enter') nextWave()
-  else if (event.key === 'Escape') chosen.value = undefined
+  else if (event.key === 'Escape' && chosen.value) chosen.value = undefined
   else return
   event.preventDefault()
 }

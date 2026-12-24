@@ -217,7 +217,10 @@ function buildUp() {
 }
 
 function onKey(event: KeyboardEvent) {
-  if (event.key === 'Escape') choose([])
+  if (event.key === 'Escape' && chosen.value.length) {
+    event.preventDefault()
+    choose([])
+  }
   if (event.key === 'a' || event.key === 'A') sendAll.value = !sendAll.value
   if ((event.key === 'u' || event.key === 'U') && chosenBase.value) buildUp()
 }

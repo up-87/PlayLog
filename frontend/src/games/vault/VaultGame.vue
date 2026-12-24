@@ -522,7 +522,10 @@ const roomSpeed = (room: Room) => {
 // ---- keys: Escape lets go of what is chosen ----
 
 function onKey(event: KeyboardEvent) {
-  if (event.key === 'Escape') selected.value = undefined
+  if (event.key === 'Escape' && selected.value) {
+    event.preventDefault()
+    selected.value = undefined
+  }
 }
 
 // On a wide, low screen the card stands beside the vault, so the vault may take nearly all the height.

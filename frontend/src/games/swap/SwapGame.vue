@@ -396,7 +396,7 @@ function onKey(event: KeyboardEvent) {
     if (selected.value) void attempt(selected.value, next)
     else if (next.x >= 0 && next.y >= 0 && next.x < SIZE && next.y < SIZE) cursor.value = next
   } else if (event.key === ' ' || event.key === 'Enter') selected.value = selected.value ? undefined : { ...cursor.value }
-  else if (event.key === 'Escape') selected.value = undefined
+  else if (event.key === 'Escape' && selected.value) selected.value = undefined
   else return
   event.preventDefault()
 }

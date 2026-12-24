@@ -134,7 +134,8 @@ function onKey(event: KeyboardEvent) {
     event.preventDefault()
     togglePause()
   } else if (/^[1-4]$/.test(event.key) && fight.value) tapGun(Number(event.key) - 1)
-  else if (event.key === 'Escape') {
+  else if (event.key === 'Escape' && (selectedCrew.value !== undefined || aimingGun.value !== undefined)) {
+    event.preventDefault()
     selectedCrew.value = undefined
     aimingGun.value = undefined
   }

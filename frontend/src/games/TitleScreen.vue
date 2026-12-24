@@ -29,6 +29,8 @@ const props = defineProps<{
   goOn?: { name: string; time: string }
   /** How the game is played by keys or touch, told here rather than beside the game. */
   controls?: string
+  /** Whether the controls are open from the start, as they are over a game on hold. */
+  showControls?: boolean
   /** Whether the game makes sounds, and whether it plays music: each gets its switch here. */
   effects?: boolean
   music?: boolean
@@ -52,7 +54,7 @@ const { t } = useI18n()
 
 const codeOpen = ref(false)
 /** The game's controls, opened under its buttons. */
-const controlsOpen = ref(false)
+const controlsOpen = ref(!!props.showControls)
 const codeInput = ref('')
 const codeError = ref(false)
 function playCode() {
@@ -194,6 +196,7 @@ const LEVEL_SIGNS: Record<Level, string> = { easy: '▰▱▱', medium: '▰▰�
         <div class="grid grid-cols-[2fr_1fr] gap-2">
           <button type="button" class="play h-14 border-2 border-foreground bg-primary text-xl font-black text-primary-foreground shadow-[5px_5px_0_var(--hard-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--hard-shadow)]" data-title-resume @click="emit('resume')">
             ▶ {{ t('games.title.resume') }}
+            <kbd class="ml-1 align-middle font-mono text-xs font-bold opacity-70 [@media(pointer:coarse)]:hidden" data-resume-key>Esc</kbd>
           </button>
           <button type="button" class="h-14 border-2 border-foreground/70 bg-card px-2 font-black hover:border-primary" data-title-new-game @click="emit('newGame')">{{ t('games.newGame') }}</button>
         </div>

@@ -200,7 +200,10 @@ function onKey(event: KeyboardEvent) {
   } else if (event.key === '1') speed.value = 1
   else if (event.key === '2') speed.value = 2
   else if (event.key === 'e' || event.key === 'E') tool.value = tool.value === 'erase' ? 'road' : 'erase'
-  else if (event.key === 'Escape') tool.value = 'road'
+  else if (event.key === 'Escape' && tool.value !== 'road') {
+    event.preventDefault()
+    tool.value = 'road'
+  }
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))

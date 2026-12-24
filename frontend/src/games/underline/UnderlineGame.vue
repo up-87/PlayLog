@@ -396,7 +396,8 @@ function onKey(event: KeyboardEvent) {
     event.preventDefault()
   } else if (event.key === '1') speed.value = 1
   else if (event.key === '2') speed.value = 2
-  else if (event.key === 'Escape') {
+  else if (event.key === 'Escape' && (holding.value || picked.value)) {
+    event.preventDefault()
     holding.value = null
     picked.value = null
   }

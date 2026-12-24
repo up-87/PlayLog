@@ -338,9 +338,29 @@ function resume() {
   onHold.value = false
   titleShown.value = false
 }
-/** While the game waits, its keys stay with the title (a dialog's still reach it). */
+/** While the game waits, its keys stay with the title (a dialog's still reach it); Escape goes back into it. */
 function holdKeys(event: KeyboardEvent) {
-  if (onHold.value && titleShown.value && !pendingLeave.value) event.stopPropagation()
+  if (!onHold.value || !titleShown.value || pendingLeave.value) return
+  event.stopPropagation()
+  if (event.type !== 'keydown' || event.key !== 'Escape' || event.repeat || fieldOrDialog(event)) return
+  if (overlay.value) overlay.value = undefined
+  else resume()
+}
+/** A key meant for a field or an open dialog, not for the page. */
+function fieldOrDialog(event: KeyboardEvent) {
+  const target = event.target as Element | null
+  return !!target?.closest?.('input:not([data-game-input]), textarea, select') || !!document.querySelector('[role="dialog"]')
+}
+/**
+ * Escape in a game: back to its title, the game on hold there. A game that takes Escape itself, to
+ * let go of what is chosen, says so by preventing its default; it is asked first. The game may
+ * have come later than this page and listen after it, so its answer is read once the key is done.
+ */
+function escapeToTitle(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.repeat || titleShown.value || pendingLeave.value || fieldOrDialog(event)) return
+  window.setTimeout(() => {
+    if (!event.defaultPrevented && !titleShown.value && !pendingLeave.value && !document.querySelector('[role="dialog"]')) toTitle()
+  })
 }
 function showTitle() {
   overlay.value = undefined
@@ -394,6 +414,7 @@ onMounted(() => {
   // The games listen on the window: stopped on its way there.
   document.addEventListener('keydown', holdKeys)
   document.addEventListener('keyup', holdKeys)
+  window.addEventListener('keydown', escapeToTitle)
   window.addEventListener('beforeunload', onBeforeUnload)
   window.addEventListener('keydown', onInput, true)
   window.addEventListener('pointerdown', onInput, true)
@@ -408,6 +429,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGameKey, true)
   document.removeEventListener('keydown', holdKeys)
   document.removeEventListener('keyup', holdKeys)
+  window.removeEventListener('keydown', escapeToTitle)
   window.removeEventListener('beforeunload', onBeforeUnload)
   window.clearInterval(timer)
   window.removeEventListener('keydown', onInput, true)
@@ -542,6 +564,7 @@ const resultText = computed(() => {
           :on-hold="onHold ? formatDuration(seconds) : undefined"
           :replaces-save="replacesSave && !onHold"
           :controls="controls ? t(controls.key) : undefined"
+          :show-controls="onHold"
           effects
           :music="!!tune"
           :go-on="sequel && sequelSave ? { name: t(`games.${sequel.id}.name`), time: formatDuration(Math.floor(sequelSave.playedMs / 1000)) } : undefined"

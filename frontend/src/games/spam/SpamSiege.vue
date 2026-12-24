@@ -175,7 +175,8 @@ function onInput() {
 }
 
 function onKey(event: KeyboardEvent) {
-  if (event.key === 'Escape' || event.key === 'Backspace') {
+  // Escape lets go of a word begun; with none begun it is the page's, back to the title.
+  if (event.key === 'Backspace' || (event.key === 'Escape' && (phase.value === 'wave' ? siege.value.target !== undefined : patchTyped.value))) {
     event.preventDefault()
     letGo()
   } else if (event.key === 'Enter') {

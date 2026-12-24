@@ -243,6 +243,38 @@ describe('App', () => {
     }
   })
 
+  it('goes back to the title on Escape, the game on hold, and back into it on Escape', async () => {
+    i18n.global.locale.value = 'en'
+    await router.push('/play/codebreaker?level=medium&seed=K7F3Q3')
+    await router.isReady()
+    const wrapper = mount(App, { global: { plugins: [i18n, router] }, attachTo: document.body })
+    const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    try {
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(true))
+      await wrapper.get('[data-title-play]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-codebreaker]').exists()).toBe(true))
+      await wrapper.get('[data-game-area]').trigger('pointerdown')
+      await wrapper.get('[data-color="0"]').trigger('click')
+      const board = wrapper.get('[data-codebreaker]').html()
+
+      escape()
+      await vi.waitFor(() => expect(wrapper.find('[data-title-resume]').exists()).toBe(true))
+      expect(document.body.textContent).not.toContain('Leave this game?')
+
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await vi.waitFor(() => expect(wrapper.find('[data-title-screen]').exists()).toBe(false))
+      expect(wrapper.get('[data-codebreaker]').html()).toBe(board)
+
+      // A game that takes Escape itself (preventing its default) keeps it.
+      window.addEventListener('keydown', event => event.preventDefault(), { once: true, capture: true })
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await new Promise(resolve => setTimeout(resolve, 10))
+      expect(wrapper.find('[data-title-screen]').exists()).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('puts a game begun on hold behind its title, and asks before the title leaves it', async () => {
     i18n.global.locale.value = 'en'
     await router.push('/play/codebreaker?level=medium&seed=K7F3Q2')
