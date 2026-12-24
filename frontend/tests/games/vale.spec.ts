@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as v from '@/games/vale/logic'
-import { type Area, AREAS, isSolid, TILE } from '@/games/vale/world'
+import { type Area, AREAS, isSolid, TILE, treeSpot } from '@/games/vale/world'
 
 const idle: v.Input = { x: 0, y: 0, sword: false, swordHeld: false, shield: false, lock: false, roll: false, item: false }
 const run = (w: v.World, frames: number, input: v.Input = idle) => {
@@ -87,6 +87,18 @@ describe('Ember Vale', () => {
     expect(vale.level[30]![16]! - vale.level[30]![17]!).toBeGreaterThan(5)
   })
 
+  it('has no corner of the vale one can drop into and not climb out of again', () => {
+    const vale = AREAS.vale()
+    const start: [number, number] = [19, 50]
+    const open = ['O', 'w']
+    const traps: string[] = []
+    for (const key of reach(vale, start, open)) {
+      const from = key.split(',').map(Number) as [number, number]
+      if (!reach(vale, from, open).has(start.join(','))) traps.push(key)
+    }
+    expect(traps).toEqual([])
+  })
+
   it('can be walked through the Hollow: each lock opens the way to what opens the next', () => {
     const hollow = AREAS.hollow()
     const start: [number, number] = [17, 32]
@@ -126,6 +138,47 @@ describe('Ember Vale', () => {
     expect(w.hero.z).toBeLessThan(45 * TILE)
   })
 
+  it('breaks from a walk into a run, and comes to a stop not at once', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true })
+    w.foes = []
+    place(w, 30, 33, Math.PI)
+    walk(w, 6)
+    const early = Math.hypot(w.hero.vx, w.hero.vz)
+    expect(early).toBeGreaterThan(2)
+    expect(early).toBeLessThanOrEqual(v.WALK + 0.5)
+    walk(w, 50)
+    expect(Math.hypot(w.hero.vx, w.hero.vz)).toBeGreaterThan(v.WALK + 2)
+    expect(w.hero.run).toBe(1)
+    run(w, 2)
+    expect(Math.hypot(w.hero.vx, w.hero.vz)).toBeGreaterThan(3)
+    run(w, 30)
+    expect(Math.hypot(w.hero.vx, w.hero.vz)).toBeLessThan(0.1)
+    expect(w.hero.run).toBe(0)
+  })
+
+  it('walks onto a bridge without a jump, and right up to a lone tree, but not through a fence', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true })
+    w.foes = []
+    // From the street up onto the bridge's deck.
+    place(w, 25, 43, Math.PI)
+    walk(w, 90)
+    expect(w.hero.z).toBeLessThan(40.5 * TILE)
+    expect(w.hero.y).toBeCloseTo(0.3, 1)
+    expect(w.hero.ground).toBe(true)
+    // Beside the lone tree in the meadow: in the way only at its trunk.
+    const [tx, tz] = treeSpot(30, 33)
+    expect(w.area.rows[33]![30]).toBe('#')
+    w.hero.x = tx + 1.7
+    w.hero.z = tz
+    w.hero.y = v.groundAt(w, w.hero.x, w.hero.z)
+    run(w, 5)
+    expect(Math.hypot(w.hero.x - tx, w.hero.z - tz)).toBeLessThan(1.8)
+    // The village fence still holds, its rails as much as its posts.
+    place(w, 20, 46, Math.PI)
+    walk(w, 60)
+    expect(w.hero.z).toBeGreaterThan(45.5 * TILE)
+  })
+
   it('jumps up a ledge a step high, but not up the cliff beside it', () => {
     const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true })
     w.foes = []
@@ -148,6 +201,11 @@ describe('Ember Vale', () => {
     place(w, 21, 25, -Math.PI / 2)
     for (let i = 0; i < 240; i++) v.step(w, { ...idle, y: -1, jump: i % 30 === 10 })
     expect(levelAt(w) - foot).toBeGreaterThan(5.5)
+    // Off Watch Hill onto the shore under it, and back up by the step.
+    place(w, 57, 39, Math.PI)
+    for (let i = 0; i < 120; i++) v.step(w, { ...idle, y: -1, jump: i % 30 === 5 })
+    expect(levelAt(w)).toBeGreaterThan(2)
+    expect(w.hero.z).toBeLessThan(39 * TILE)
   })
 
   it('falls into a pit walking, half a heart the poorer, and clears it rolling into a jump', () => {

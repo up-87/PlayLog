@@ -1,6 +1,6 @@
 import { Random } from '../random'
 import type { Level } from '../registry'
-import { type Area, type AreaId, AREAS, type ChestSpot, type FoeKind, groundOf, type Holds, isLow, isSolid, type Person, type Sign, TILE } from './world'
+import { type Area, type AreaId, AREAS, type ChestSpot, type FoeKind, groundOf, type Holds, isLow, isSolid, type Person, shapesOf, type Sign, solidAt, TILE } from './world'
 
 /**
  * Ember Vale: a 3D adventure with sword and shield. Rook lives in Emberford; the elder gives a
@@ -15,11 +15,15 @@ import { type Area, type AreaId, AREAS, type ChestSpot, type FoeKind, groundOf, 
 export const DT = 1 / 60
 export const HERO_R = 0.7
 export const WALK = 7
+/** Rook's speed once a walk has become a run. */
+export const RUN = 10.5
 export const GRAVITY = 30
 export const JUMP = 10
 export const ROLL = 12.5
 /** The steepest ground one walks up: rise over run. */
 export const SLOPE = 0.55
+/** The highest edge one steps up onto without a jump. */
+export const STEP = 0.5
 /** The save's layout; a save of another one starts afresh. */
 export const SAVE_VERSION = 2
 
@@ -117,6 +121,10 @@ export type Hero = {
   lift?: Holds
   /** How hard the last landing was, for a puff of dust. */
   fell: number
+  /** How far a walk has become a run, 0 to 1. */
+  run: number
+  /** How fast Rook is turning, radians a second, smoothed: the camera leans with it. */
+  turn: number
 }
 
 export type World = {
@@ -215,7 +223,7 @@ export function newWorld(seed: string, level: Level, progress?: Progress): World
 }
 
 function newHero(x: number, y: number, z: number, face: number): Hero {
-  return { x, y, z, vx: 0, vy: 0, vz: 0, face, act: 'idle', actT: 0, combo: 0, swing: 0, charge: 0, held: false, shield: false, invuln: 0, walk: 0, push: 0, ground: true, air: 0, wantJump: 0, fell: 0 }
+  return { x, y, z, vx: 0, vy: 0, vz: 0, face, act: 'idle', actT: 0, combo: 0, swing: 0, charge: 0, held: false, shield: false, invuln: 0, walk: 0, push: 0, ground: true, air: 0, wantJump: 0, fell: 0, run: 0, turn: 0 }
 }
 
 const has = (w: World, mark: string) => w.p.done.includes(mark)
@@ -340,9 +348,13 @@ function move(w: World, body: { x: number; z: number }, dx: number, dz: number, 
     const to = ground(toX, toZ)
     const from = ground(fromX, fromZ)
     const base = options.feet ?? from
-    if (to > base + Math.max(0.04, Math.hypot(toX - fromX, toZ - fromZ) * SLOPE)) return false
+    const run = Math.hypot(toX - fromX, toZ - fromZ)
+    // A low edge (a bridge's deck, a kerb) is stepped up on when the ground beyond it is level:
+    // only a ramp too steep, or a ledge too high, needs a jump.
+    const edge = run > 0 && to - base <= STEP && ground(toX + ((toX - fromX) / run) * 0.6, toZ + ((toZ - fromZ) / run) * 0.6) - to <= 0.6 * SLOPE
+    if (to > base + Math.max(0.04, run * SLOPE) && !edge) return false
     // A cliff's face is no place to land: nothing goes up onto ground that steep, even jumping.
-    if (to > from + 0.02 && steep(w, toX, toZ)) return false
+    if (to > from + 0.02 && !edge && steep(w, toX, toZ)) return false
     return !options.careful || to > from - 1
   }
   const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.3) || 1
@@ -358,31 +370,47 @@ function move(w: World, body: { x: number; z: number }, dx: number, dz: number, 
       if (sx && fits(body.x, body.z, body.x + sx, body.z)) body.x += sx
       else if (sz && fits(body.x, body.z, body.x, body.z + sz)) body.z += sz
     }
-    const tx0 = Math.floor((body.x - r) / TILE)
-    const tx1 = Math.floor((body.x + r) / TILE)
-    const ty0 = Math.floor((body.z - r) / TILE)
-    const ty1 = Math.floor((body.z + r) / TILE)
+    // Pushed out of what stands in the way, shaped as it is drawn (a tree's trunk spreads past its tile).
+    const tx0 = Math.floor((body.x - r) / TILE) - 1
+    const tx1 = Math.floor((body.x + r) / TILE) + 1
+    const ty0 = Math.floor((body.z - r) / TILE) - 1
+    const ty1 = Math.floor((body.z + r) / TILE) + 1
     for (let ty = ty0; ty <= ty1; ty++) {
       for (let tx = tx0; tx <= tx1; tx++) {
-        if (!isSolid(w.area.rows[ty]?.[tx]) && w.area.rows[ty]?.[tx] !== 'p') continue
-        const cx = Math.max(tx * TILE, Math.min(body.x, (tx + 1) * TILE))
-        const cz = Math.max(ty * TILE, Math.min(body.z, (ty + 1) * TILE))
-        const ox = body.x - cx
-        const oz = body.z - cz
-        const d = Math.hypot(ox, oz)
-        if (d >= r) continue
-        stopped = true
-        if (d > 1e-6) {
-          body.x = cx + (ox / d) * r
-          body.z = cz + (oz / d) * r
-          options.onSolid?.(tx, ty, -ox / d, -oz / d)
-        } else {
-          // Its middle inside the tile: out by the nearest side.
-          const sides = [[body.x - tx * TILE, -1, 0], [(tx + 1) * TILE - body.x, 1, 0], [body.z - ty * TILE, 0, -1], [(ty + 1) * TILE - body.z, 0, 1]] as const
-          const [, sx2, sz2] = [...sides].sort((a, b) => a[0] - b[0])[0]!
-          if (sx2) body.x = sx2 < 0 ? tx * TILE - r : (tx + 1) * TILE + r
-          else body.z = sz2 < 0 ? ty * TILE - r : (ty + 1) * TILE + r
-          options.onSolid?.(tx, ty, -sx2, -sz2)
+        const tile = w.area.rows[ty]?.[tx]
+        const shapes = tile === 'p' ? [{ x0: tx * TILE, z0: ty * TILE, x1: (tx + 1) * TILE, z1: (ty + 1) * TILE }] : shapesOf(w.area, tx, ty)
+        for (const shape of shapes) {
+          if ('r' in shape) {
+            const ox = body.x - shape.x
+            const oz = body.z - shape.z
+            const d = Math.hypot(ox, oz)
+            if (d >= r + shape.r) continue
+            stopped = true
+            const [nx, nz] = d > 1e-6 ? [ox / d, oz / d] : [0, 1]
+            body.x = shape.x + nx * (r + shape.r)
+            body.z = shape.z + nz * (r + shape.r)
+            options.onSolid?.(tx, ty, -nx, -nz)
+            continue
+          }
+          const cx = Math.max(shape.x0, Math.min(body.x, shape.x1))
+          const cz = Math.max(shape.z0, Math.min(body.z, shape.z1))
+          const ox = body.x - cx
+          const oz = body.z - cz
+          const d = Math.hypot(ox, oz)
+          if (d >= r) continue
+          stopped = true
+          if (d > 1e-6) {
+            body.x = cx + (ox / d) * r
+            body.z = cz + (oz / d) * r
+            options.onSolid?.(tx, ty, -ox / d, -oz / d)
+          } else {
+            // Its middle inside the box: out by the nearest side.
+            const sides = [[body.x - shape.x0, -1, 0], [shape.x1 - body.x, 1, 0], [body.z - shape.z0, 0, -1], [shape.z1 - body.z, 0, 1]] as const
+            const [, sx2, sz2] = [...sides].sort((a, b) => a[0] - b[0])[0]!
+            if (sx2) body.x = sx2 < 0 ? shape.x0 - r : shape.x1 + r
+            else body.z = sz2 < 0 ? shape.z0 - r : shape.z1 + r
+            options.onSolid?.(tx, ty, -sx2, -sz2)
+          }
         }
       }
     }
@@ -729,13 +757,23 @@ function stepHero(w: World, input: Input) {
       return
     }
     if (input.item) useItem(w, locked)
-    // Walking: at once on the ground, slowly turned in the air.
-    const speed = hero.shield || hero.charge > 0.2 ? 3 : WALK
+    // Walking, and running once Rook keeps going: quick to speed up and to stop on the ground, but
+    // not at once; slowly turned in the air.
+    const slow = hero.shield || hero.charge > 0.2
+    const speed = slow ? 3 : WALK + (RUN - WALK) * hero.run
     const wantX = moving ? stick.x * speed : 0
     const wantZ = moving ? stick.z * speed : 0
     if (hero.ground) {
-      hero.vx = wantX
-      hero.vz = wantZ
+      const now = Math.hypot(hero.vx, hero.vz)
+      // Turned sharply about at a run: a skid, and the run is lost.
+      if (moving && hero.run > 0.6 && now > 8 && (hero.vx * stick.x + hero.vz * stick.z) / now < -0.4) {
+        hero.run = 0
+        w.events.push({ kind: 'skid', x: hero.x, z: hero.z, y: hero.y })
+      }
+      const k = Math.min(1, DT * (moving ? 13 : 18))
+      hero.vx += (wantX - hero.vx) * k
+      hero.vz += (wantZ - hero.vz) * k
+      hero.run = moving && !slow ? Math.min(1, hero.run + DT * 1.5) : Math.max(0, hero.run - DT * 5)
     } else {
       const k = Math.min(1, DT * (moving ? 3 : 1.2))
       hero.vx += (wantX - hero.vx) * k
@@ -743,9 +781,15 @@ function stepHero(w: World, input: Input) {
     }
     if (locked) hero.face = angleTo(hero.x, hero.z, locked.x, locked.z)
     else if (moving && !hero.shield) hero.face += diff(Math.atan2(stick.x, stick.z), hero.face) * Math.min(1, DT * (hero.ground ? 16 : 6))
-    hero.walk += moving && hero.ground ? DT * speed : 0
+    const stride = Math.floor(hero.walk / 1.43)
+    hero.walk += hero.ground ? DT * Math.hypot(hero.vx, hero.vz) : 0
+    // A footfall at a run kicks up a little dust.
+    if (hero.ground && hero.run > 0.5 && Math.floor(hero.walk / 1.43) !== stride) w.events.push({ kind: 'step', x: hero.x - Math.sin(hero.face) * 0.3, z: hero.z - Math.cos(hero.face) * 0.3, y: hero.y })
   }
+  const was = hero.face
   act()
+  hero.turn += (Math.max(-6, Math.min(6, diff(hero.face, was) / DT)) - hero.turn) * Math.min(1, DT * 5)
+  if (hero.act === 'hurt' || hero.act === 'lift') hero.run = 0
   // Moving, then falling or standing.
   const from = { x: hero.x, z: hero.z }
   move(w, hero, hero.vx * DT, hero.vz * DT, HERO_R, { hero: true, feet: hero.ground ? undefined : hero.y, onSolid: (tx, ty, nx, nz) => pushAgainst(w, tx, ty, nx, nz) })
@@ -800,7 +844,7 @@ function stepHero(w: World, input: Input) {
   } else if (w.camHold > 0) {
     // Left as turned.
   } else if (hero.shield) w.camYaw += diff(hero.face, w.camYaw) * Math.min(1, DT * 8)
-  else if (moving && Math.abs(diff(hero.face, w.camYaw)) < 2.4) w.camYaw += diff(hero.face, w.camYaw) * Math.min(1, DT * 1.5)
+  else if (moving && Math.abs(diff(hero.face, w.camYaw)) < 2.4) w.camYaw += diff(hero.face, w.camYaw) * Math.min(1, DT * (1.5 + hero.run * 1.2))
 }
 
 function jump(w: World, kind: 'jump' | 'longJump') {
@@ -835,7 +879,7 @@ function useItem(w: World, locked: Foe | undefined) {
       p.bombs--
       const x = hero.x + Math.sin(hero.face) * 1.3
       const z = hero.z + Math.cos(hero.face) * 1.3
-      const spot = isSolid(tileAt(w, x, z)) ? { x: hero.x, z: hero.z } : { x, z }
+      const spot = solidAt(w.area, x, z, 0.3) ? { x: hero.x, z: hero.z } : { x, z }
       w.bombs.push({ ...spot, y: hero.y + 0.6, vy: 2, t: 0 })
       w.events.push({ kind: 'fuse' })
       return
@@ -1063,7 +1107,7 @@ function stepRang(w: World) {
     const nx = rang.x + rang.vx * DT
     const nz = rang.z + rang.vz * DT
     const tile = tileAt(w, nx, nz)
-    if ((isSolid(tile) && !isLow(tile)) || groundOf(w.area, nx, nz) > rang.y - 0.3 || rang.t > 0.6) {
+    if ((isSolid(tile) && !isLow(tile) && solidAt(w.area, nx, nz)) || groundOf(w.area, nx, nz) > rang.y - 0.3 || rang.t > 0.6) {
       rang.back = true
       if (rang.t <= 0.6) w.events.push({ kind: 'thud', x: rang.x, z: rang.z, y: rang.y })
     } else {
@@ -1364,7 +1408,7 @@ function stepShots(w: World) {
       }
       continue
     }
-    if ((isSolid(tile) && tile !== '~' && tile !== 'f') || groundOf(w.area, shot.x, shot.z) > shot.y) {
+    if ((isSolid(tile) && tile !== '~' && tile !== 'f' && solidAt(w.area, shot.x, shot.z)) || groundOf(w.area, shot.x, shot.z) > shot.y) {
       shot.life = 0
       w.events.push({ kind: 'thud', x: shot.x, z: shot.z, y: shot.y })
       continue

@@ -363,7 +363,7 @@ function render() {
   if (fixedArea !== w.area.id) enterArea()
   buildFrame(w, frame, time, (solid, see) => fx.draw(solid, see))
   const aspect = canvas.value.width / canvas.value.height
-  const matrix = camera(rig.eye, rig.at, aspect, rig.fov, [0, 1, 0], 0.3, 320)
+  const matrix = camera(rig.eye, rig.at, aspect, rig.fov, rig.up, 0.3, 320)
   renderer.draw(matrix, rig.eye, frame, lookOf(w, time))
   // The speech bubble over whoever speaks.
   if (bubble.value && w.bubble) {

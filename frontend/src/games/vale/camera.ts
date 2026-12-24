@@ -13,6 +13,9 @@ export class Rig {
   eye: V3 = [0, 0, 0]
   at: V3 = [0, 0, 0]
   fov = 1
+  /** Which way is up for the camera: tipped a little into Rook's turns. */
+  up: V3 = [0, 1, 0]
+  private bank = 0
   private dist = 9
   private floor = 0
   private ahead: [number, number] = [0, 0]
@@ -39,7 +42,9 @@ export class Rig {
     this.ahead[0] += (hero.vx * 0.28 - this.ahead[0]) * k(3)
     this.ahead[1] += (hero.vz * 0.28 - this.ahead[1]) * k(3)
     const locked = w.lock !== undefined ? w.foes.find(foe => foe.id === w.lock) : undefined
-    let target: V3 = [hero.x + this.ahead[0], want + 1.5, hero.z + this.ahead[1]]
+    // At a run, the view bobs a little with Rook's stride.
+    const bob = hero.ground ? Math.sin(hero.walk * 4.4) * 0.05 * hero.run : 0
+    let target: V3 = [hero.x + this.ahead[0], want + 1.5 + bob, hero.z + this.ahead[1]]
     let extra = 0
     if (locked) {
       const ly = locked.g + locked.y + (locked.kind === 'mother' ? 3 : 0.8)
@@ -75,7 +80,11 @@ export class Rig {
     const s = this.shake * 0.35
     const t = this.time * 40
     this.eye = [eye[0] + Math.sin(t) * s, eye[1] + Math.sin(t * 1.3 + 1) * s, eye[2] + Math.cos(t * 0.9) * s]
-    const fov = hero.act === 'roll' || (!hero.ground && speed > 9) ? 1.1 : 1
+    const fov = hero.act === 'roll' || (!hero.ground && speed > 9) ? 1.1 : 1 + hero.run * 0.06
     this.fov += (fov - this.fov) * k(5)
+    // Leaning into a turn: up tips toward the side Rook turns to (a turn to the right lowers the face's angle).
+    const bank = locked || w.camHold > 0 ? 0 : Math.max(-0.045, Math.min(0.045, -hero.turn * 0.012 * (0.4 + hero.run)))
+    this.bank += (bank - this.bank) * k(4)
+    this.up = [-Math.cos(yaw) * this.bank, 1, Math.sin(yaw) * this.bank]
   }
 }

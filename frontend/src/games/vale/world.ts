@@ -235,6 +235,9 @@ function buildVale(): Area {
       set(level, x, y, -2.3)
     }
   }
+  // A ford south of the Highlands, so the strip under their cliff leads back into the meadow.
+  rect(rows, 14, 38, 15, 38, '.')
+  rect(level, 14, 38, 15, 38, 0)
   rect(rows, 25, 40, 26, 41, 'b')
   rect(level, 25, 40, 26, 41, 0)
   // The pond in the meadow, with an island.
@@ -245,7 +248,9 @@ function buildVale(): Area {
   set(rows, 33, 25, '.')
   set(level, 33, 25, 0.3)
   // Watch Hill: a terrace 2.6 m up with a ramp, one 5.2 m up, the top at 7.8 m with the ruin.
-  rect(level, 50, 24, 60, 38, 2.6)
+  rect(level, 50, 24, 61, 38, 2.6)
+  // A step up out of the strip of shore under the terrace's south edge.
+  set(level, 57, 39, 1.3)
   for (const [x, h] of [[47, 0.65], [48, 1.3], [49, 1.95]] as const) rect(level, x, 30, x, 31, h)
   rect(level, 53, 27, 59, 35, 5.2)
   set(level, 55, 36, 3.9)
@@ -277,7 +282,8 @@ function buildVale(): Area {
   rect(rows, 27, 20, 46, 21, '=')
   rect(rows, 47, 11, 48, 21, '=')
   rect(rows, 49, 11, 49, 12, '=')
-  // A wood in the north-west of the meadow.
+  // A wood in the north-west of the meadow, thick in its corner under the Highlands.
+  rect(rows, 17, 2, 19, 5, '#')
   for (let y = 3; y <= 15; y++) for (let x = 17; x <= 38; x++) if (rows[y]![x] === '.' && hash(x * 5, y * 2) < 0.38 - (y - 3) * 0.015) set(rows, x, y, '#')
   // Tall grass and bushes in the meadow and by the river; rocks; a few trees.
   const grass: [number, number, number, number][] = [[18, 32, 23, 37], [28, 33, 34, 38], [38, 23, 44, 27], [36, 33, 44, 38], [20, 21, 23, 25], [52, 39, 60, 39], [44, 14, 46, 18]]
@@ -476,6 +482,71 @@ export const AREAS: Record<AreaId, () => Area> = { vale: buildVale, hollow: buil
 const SOLID = new Set(['#', '~', 'r', 'f', 'H', 'S', 'T', 't', 'k', 'K', '2', '3', 'x', 'B', 'u', 'O', 'w', 'R', 'n', 'l'])
 export const isSolid = (tile: string | undefined) => tile === undefined || SOLID.has(tile)
 /** Solid tiles low enough to see and shoot over. */
+/** Where a tree stands on its tile: not at the middle, so a wood does not grow in rows. */
+export const treeSpot = (x: number, y: number): [number, number] => [(x + 0.5 + (hash(x, y) - 0.5) * 0.3) * TILE, (y + 0.5 + (hash(y, x) - 0.5) * 0.3) * TILE]
+
+/** What stands in the way on a solid tile: a round thing (a trunk, a rock, a post), or a box. */
+export type Shape = { x: number; z: number; r: number } | { x0: number; z0: number; x1: number; z1: number }
+
+/**
+ * The shapes of what stands on a solid tile, as big as it is drawn, so there are no walls one
+ * cannot see: in the vale a lone tree is its trunk, trees in a wood touch, a rock, a bush, a well
+ * and a sign are round, a fence is its posts and rails, the counter its own depth. Everything else fills its tile.
+ */
+export function shapesOf(area: Area, tx: number, ty: number): Shape[] {
+  const tile = area.rows[ty]?.[tx]
+  if (!isSolid(tile)) return []
+  const full = [{ x0: tx * TILE, z0: ty * TILE, x1: (tx + 1) * TILE, z1: (ty + 1) * TILE }]
+  if (!area.corners) return full
+  const cx = (tx + 0.5) * TILE
+  const cz = (ty + 0.5) * TILE
+  const around = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
+  switch (tile) {
+    case '#': {
+      const [x, z] = treeSpot(tx, ty)
+      const wood = around.some(([dx, dy]) => { const t = area.rows[ty + dy]?.[tx + dx]; return t === undefined || t === '#' })
+      return [{ x, z, r: wood ? 2.3 : 0.8 }]
+    }
+    case 'r':
+      return [{ x: cx + 0.3, z: cz + 0.2, r: 1.8 }]
+    case 'u':
+      return [{ x: cx, z: cz, r: 1.6 }]
+    case 'l':
+      return [{ x: cx, z: cz, r: 1.35 }]
+    case 'n':
+      return [{ x: cx, z: cz, r: 0.5 }]
+    case 'S':
+      // The counter, and the post of its awning behind.
+      return [{ x0: tx * TILE, z0: cz - 0.9, x1: (tx + 1) * TILE, z1: cz + 0.9 }, { x: cx + 1, z: cz - 1.6, r: 0.55 }]
+    case 'f': {
+      const out: Shape[] = [{ x: cx, z: cz, r: 0.25 }]
+      for (const [dx, dy] of around) {
+        const t = area.rows[ty + dy]?.[tx + dx]
+        // Rails run to the next post, or on into the wall, house or wood the fence meets.
+        if (t !== 'f' && !(isSolid(t) && !isLow(t))) continue
+        const ex = cx + (dx * TILE) / 2
+        const ez = cz + (dy * TILE) / 2
+        out.push({ x0: Math.min(cx, ex) - 0.15, z0: Math.min(cz, ez) - 0.15, x1: Math.max(cx, ex) + 0.15, z1: Math.max(cz, ez) + 0.15 })
+      }
+      return out
+    }
+    default:
+      return full
+  }
+}
+
+/** Whether a point, [r] round it, is inside something solid. */
+export function solidAt(area: Area, x: number, z: number, r = 0): boolean {
+  const tx = Math.floor(x / TILE)
+  const tz = Math.floor(z / TILE)
+  for (let ty = tz - 1; ty <= tz + 1; ty++) for (let t = tx - 1; t <= tx + 1; t++) {
+    for (const s of shapesOf(area, t, ty)) {
+      if ('r' in s ? Math.hypot(x - s.x, z - s.z) < s.r + r : x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r) return true
+    }
+  }
+  return false
+}
+
 export const isLow = (tile: string | undefined) => tile === '~' || tile === 'f' || tile === 'S' || tile === 'r' || tile === 'B' || tile === 't' || tile === 'u' || tile === 'n' || tile === 'l' || tile === 'O' || tile === 'p'
 
 /** The height of the ground at [x], [z]: smooth over the vale's mesh, by tile in the Hollow, a bridge's deck over its water. */

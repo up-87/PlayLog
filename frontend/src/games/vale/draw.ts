@@ -1,6 +1,6 @@
 import { BLADES, BOX, CAPSULE, type Frame, type Look, MAT, mix, PYRAMID, rgb, type Rgb, ROUND_CONE as CONE, Scene, shade, SPHERE as BALL, TUBE as POST, turnPoint, WEDGE } from '../poly/render'
 import { type Foe, type World, roomAt } from './logic'
-import { type Area, CELL, groundOf, hash, type Holds, isSolid, roll, TILE, waterOf } from './world'
+import { type Area, CELL, groundOf, hash, type Holds, isSolid, roll, TILE, treeSpot, waterOf } from './world'
 
 /** Ember Vale in low-poly 3D: the ground as one mesh, the rest of shapes. */
 
@@ -308,11 +308,10 @@ function valeFixed(scene: Scene, area: Area) {
       scene.mat = tile === 'r' || tile === 'R' || tile === 'l' ? MAT.stone : tile === 'f' || tile === 'b' || tile === 'S' || tile === 'n' ? MAT.wood : MAT.plain
       switch (tile) {
         case '#': {
-          const ox = (h - 0.5) * 1.2
-          const oz = (hash(y, x) - 0.5) * 1.2
+          const [tx, tz] = treeSpot(x, y)
           const highland = level >= 5
           const border = x <= 2 || y <= 2 || x >= area.w - 3 || y >= area.h - 3
-          tree(scene, area, cx + ox, g, cz + oz, h, highland || (border && h > 0.45) || (y < 16 && x < 38 && h > 0.6) ? 'pine' : 'oak')
+          tree(scene, area, tx, g, tz, h, highland || (border && h > 0.45) || (y < 16 && x < 38 && h > 0.6) ? 'pine' : 'oak')
           break
         }
         case 'r': {
@@ -567,8 +566,12 @@ function bone(scene: Scene, a: V3, b: V3, r: number, color: Rgb, mat: number) {
 }
 
 type Look2 = { skin: Rgb; hair: Rgb; coat: Rgb; legs: Rgb; boots?: Rgb; hat?: 'cap' | 'hood' | 'wide' | 'bald' | 'helmet'; beard?: boolean; size?: number; skirt?: boolean; long?: boolean }
-/** How a body stands: its walk cycle; tipped forward by [pitch]; legs and arms set (forward negative) instead of walking; crouched; each arm on its own. */
-type Pose = { walk: number; pitch?: number; legs?: number; arms?: number; crouch?: number; armL?: number; armR?: number; knees?: number }
+/**
+ * How a body stands: its walk cycle, its stride (1 a walk, more a run); tipped forward by [pitch]
+ * (or leaning into a run by [lean]); legs and arms set (forward negative) instead of walking;
+ * crouched; each arm on its own.
+ */
+type Pose = { walk: number; stride?: number; lean?: number; pitch?: number; legs?: number; arms?: number; crouch?: number; armL?: number; armR?: number; knees?: number }
 type Body = { put: Put; at: (ox: number, oy: number, oz: number) => V3; hands: [V3, V3]; s: number }
 
 /** Where a joint lies after a bone of [length] from [from], swung by [swing] (forward negative) about the body's side-to-side axis. */
@@ -582,10 +585,11 @@ function person(scene: Scene, x: number, y: number, z: number, face: number, loo
   const s = look.size ?? 1
   const phase = pose.walk * 2.2
   const walking = pose.legs === undefined
-  const bob = pose.pitch ? 0 : Math.abs(Math.cos(phase)) * 0.04 * s
+  const stride = pose.stride ?? 1
+  const bob = pose.pitch ? 0 : Math.abs(Math.cos(phase)) * 0.04 * s * stride * stride
   const crouch = (pose.crouch ?? 0) * s
   const pivot = 0.9 * s
-  const pitch = pose.pitch ?? 0
+  const pitch = (pose.pitch ?? 0) + (pose.lean ?? 0)
   const lift = y - bob * 0.5 - crouch
   const at = (ox: number, oy: number, oz: number): V3 => {
     const [px, py, pz] = turnPoint(ox * s, oy * s - pivot, oz * s, face, pitch)
@@ -598,8 +602,8 @@ function person(scene: Scene, x: number, y: number, z: number, face: number, loo
   // Legs: thigh and shin, the foot forward from the ankle.
   for (const side of [-1, 1]) {
     const step = Math.sin(phase + (side > 0 ? Math.PI : 0))
-    const swing = walking ? step * 0.5 : side < 0 ? pose.legs! : pose.legs! * 0.4
-    const knee = walking ? 0.12 + Math.max(0, Math.cos(phase + (side > 0 ? Math.PI : 0) + 0.6)) * 0.85 : pose.knees ?? Math.min(2.2, Math.max(0.1, -pose.legs! * 1.2))
+    const swing = walking ? step * 0.5 * stride : side < 0 ? pose.legs! : pose.legs! * 0.4
+    const knee = walking ? 0.12 + Math.max(0, Math.cos(phase + (side > 0 ? Math.PI : 0) + 0.6)) * 0.85 * stride : pose.knees ?? Math.min(2.2, Math.max(0.1, -pose.legs! * 1.2))
     const hip: V3 = [side * 0.11, 0.93, 0]
     const kneeAt = swingFrom(hip, swing, 0.44)
     const ankle = swingFrom(kneeAt, swing + knee, 0.42)
@@ -622,8 +626,8 @@ function person(scene: Scene, x: number, y: number, z: number, face: number, loo
   for (const side of [-1, 1]) {
     const step = Math.sin(phase + (side > 0 ? 0 : Math.PI))
     const own = side < 0 ? pose.armL : pose.armR
-    const swing = own ?? (pose.arms !== undefined ? -pose.arms : step * 0.45)
-    const elbow = own !== undefined ? 0.25 : pose.arms !== undefined ? 0.2 : 0.3 + Math.max(0, -swing) * 0.6
+    const swing = own ?? (pose.arms !== undefined ? -pose.arms : step * 0.45 * stride)
+    const elbow = own !== undefined ? 0.25 : pose.arms !== undefined ? 0.2 : 0.3 + (stride - 1) * 1.6 + Math.max(0, -swing) * 0.6
     const shoulder: V3 = [side * 0.23, 1.44, 0]
     const elbowAt = swingFrom(shoulder, swing, 0.29)
     const wrist = swingFrom(elbowAt, swing - elbow, 0.26)
@@ -1016,7 +1020,9 @@ function drawHero(solid: Scene, see: Scene, w: World, time: number) {
   const rolling = hero.act === 'roll'
   const lifting = hero.act === 'lift'
   const air = !hero.ground
-  const pose: Pose = { walk: hero.walk }
+  // Longer strides and a lean forward as a walk becomes a run.
+  const speed = Math.hypot(hero.vx, hero.vz)
+  const pose: Pose = { walk: hero.walk, stride: 1 + hero.run * 0.5, lean: hero.ground ? Math.min(0.2, speed * 0.008 + hero.run * 0.09) : 0 }
   if (rolling) {
     // A tumble forward, head over heels, curled up.
     pose.pitch = Math.min(1, hero.actT / 0.42) * Math.PI * 2

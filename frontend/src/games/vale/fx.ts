@@ -82,6 +82,12 @@ export class Fx {
         case 'jump':
           this.spray(5, x, y + 0.1, z, { speed: 2.5, up: 0.5, life: 0.4, size: 0.35, color: DUST, see: true, fall: -0.1, shape: BALL })
           break
+        case 'step':
+          this.spray(2, x, y + 0.05, z, { speed: 0.8, up: 0.5, life: 0.45, size: 0.28, color: DUST, see: true, fall: -0.1, shape: BALL, spread: 0.2 })
+          break
+        case 'skid':
+          this.spray(9, x, y + 0.1, z, { speed: 3.5, up: 0.7, life: 0.55, size: 0.42, color: DUST, see: true, fall: -0.1, shape: BALL, spread: 0.5 })
+          break
         case 'longJump':
         case 'roll':
           this.spray(7, x, y + 0.1, z, { speed: 3, up: 0.8, life: 0.5, size: 0.4, color: DUST, see: true, fall: -0.1, shape: BALL })
