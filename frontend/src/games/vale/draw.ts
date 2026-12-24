@@ -379,8 +379,13 @@ function valeFixed(scene: Scene, area: Area) {
           break
         }
         case 'l': {
-          scene.add(POST, cx, g + 0.6, cz, 2.6, 1.2, 2.6, C.rock)
-          scene.add(POST, cx, g + 1.15, cz, 2.2, 0.1, 2.2, rgb('#2a4a6a'))
+          // A stone base, the water a hand below the rim, and a ring of stones round it: no two faces share a plane.
+          scene.add(POST, cx, g + 0.45, cz, 2.6, 0.9, 2.6, C.rock)
+          scene.add(POST, cx, g + 0.9, cz, 2.1, 0.16, 2.1, rgb('#2a4a6a'))
+          for (let k = 0; k < 10; k++) {
+            const a = (k / 10) * Math.PI * 2
+            scene.add(BOX, cx + Math.sin(a) * 1.12, g + 1.06 + (k % 2) * 0.02, cz + Math.cos(a) * 1.12, 0.78, 0.36 + (k % 2) * 0.04, 0.36, shade(C.rock, k % 3 ? 1 : 0.9), a)
+          }
           for (const side of [-1, 1]) scene.add(BOX, cx + side * 1.15, g + 2, cz, 0.2, 2.8, 0.2, C.wood)
           scene.add(BOX, cx, g + 3.3, cz, 0.15, 0.15, 0.6, C.wood)
           for (const side of [-1, 1]) scene.add(WEDGE, cx, g + 3.9, cz + side * 0.7, 3, 0.9, 1.5, C.roof, side > 0 ? 0 : Math.PI, 0, 0, 1, 0, MAT.roof)
@@ -438,8 +443,11 @@ function valeFixed(scene: Scene, area: Area) {
   }
   for (const [ox, oy, oz, s] of [[0, 23, 0, 30], [-8, 20, 5, 16], [8, 21, -4, 16], [3, 27, 6, 14], [-5, 26, -6, 14]] as const) scene.add(BALL, tx + ox, oy, tz + oz, s, s * 0.45, s, ox > 0 ? C.leaf2 : C.leaf, ox * 0.3, 0, 0, 1, 0, MAT.leaf)
   scene.mat = MAT.plain
-  scene.add(BOX, tx, 2.2, tz + 7.1, 4.6, 4.4, 0.3, C.dark)
-  scene.add(BOX, tx, 2, tz + 7.2, 3.4, 3.6, 0.1, C.ember, 0, 0, 0, 1, 0.5)
+  // The way in: a dark arched opening reaching back into the trunk, the ember glow a few centimetres in front of it.
+  scene.add(BOX, tx, 2.2, tz + 6.4, 4.6, 4.4, 2, C.dark)
+  scene.add(POST, tx, 4.4, tz + 6.35, 4.6, 1.9, 4.6, C.dark, 0, Math.PI / 2)
+  scene.add(BOX, tx, 2, tz + 7.5, 3.4, 3.6, 0.1, C.ember, 0, 0, 0, 1, 0.5)
+  scene.add(POST, tx, 3.8, tz + 7.45, 3.4, 0.1, 3.4, C.ember, 0, Math.PI / 2, 0, 1, 0.5)
   // Hills beyond the map: dark woods on them.
   const margin = MARGIN * CELL
   for (let k = 0; k < 220; k++) {
