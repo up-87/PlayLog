@@ -7661,7 +7661,6 @@
     "faint": "Du bist ohnmächtig geworden … und kommst an der Tür wieder zu dir.",
     "potionUsed": "Der Trank hat dich wieder auf die Beine gebracht!",
     "boss": "Die Dornenmutter",
-    "compass": {"n": "N", "ne": "NO", "e": "O", "se": "SO", "s": "S", "sw": "SW", "w": "W", "nw": "NW"},
     "noWebgl": "Dieses Spiel braucht WebGL 2, das dieser Browser nicht bietet.",
     "talk": {
       "elder": {
