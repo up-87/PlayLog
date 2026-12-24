@@ -256,7 +256,9 @@ describe('Ember Vale', () => {
     w.foes = []
     place(w, 26, 33, Math.PI)
     w.pickups = [{ x: w.hero.x, z: w.hero.z - 8, y: w.hero.y + 0.8, vy: 0, kind: 'ember', age: 1 }]
+    // A tap: aimed straight ahead, thrown when let go.
     run(w, 1, { ...idle, item: true })
+    run(w, 1)
     expect(w.rang).toBeDefined()
     run(w, 90)
     expect(w.rang).toBeUndefined()
@@ -270,6 +272,49 @@ describe('Ember Vale', () => {
     run(w, 1, { ...idle, item: true })
     run(w, 20)
     expect(blob.stun).toBeGreaterThan(0)
+  })
+
+  it('aims the slingshot by hand with nothing locked on, and shoots only when let go', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true, sling: true, seeds: 5, item: 'sling' })
+    w.foes = []
+    place(w, 26, 33, Math.PI)
+    // Pressed and held: aiming, nothing shot yet, Rook stands.
+    run(w, 1, { ...idle, item: true, itemHeld: true })
+    expect(w.aim).toBeDefined()
+    run(w, 30, { ...idle, itemHeld: true, x: 1, y: -1 })
+    expect(w.shots.length).toBe(0)
+    expect(w.p.seeds).toBe(5)
+    expect(Math.hypot(w.hero.vx, w.hero.vz)).toBe(0)
+    // The stick swung the aim (to the right of where Rook faced) and up.
+    expect(w.aim!.yaw).toBeLessThan(Math.PI - 0.5)
+    expect(w.aim!.pitch).toBeGreaterThan(0.4)
+    expect(v.aimPath(w)!.points.length).toBeGreaterThan(3)
+    const yaw = w.aim!.yaw
+    const pitch = w.aim!.pitch
+    // Let go: one seed flies along the aim.
+    run(w, 1)
+    expect(w.aim).toBeUndefined()
+    expect(w.p.seeds).toBe(4)
+    const shot = w.shots[0]!
+    expect(Math.atan2(shot.vx, shot.vz)).toBeCloseTo(yaw, 3)
+    expect(Math.atan2(shot.vy, Math.hypot(shot.vx, shot.vz))).toBeCloseTo(pitch, 3)
+    // A roll breaks off the aim without shooting.
+    run(w, 1, { ...idle, item: true, itemHeld: true })
+    run(w, 1, { ...idle, itemHeld: true, roll: true, y: -1 })
+    expect(w.aim).toBeUndefined()
+    expect(w.p.seeds).toBe(4)
+    // Locked on, F shoots at once.
+    run(w, 40)
+    const blob = v.newWorld('S', 'medium').foes.find(foe => foe.kind === 'blob')!
+    blob.x = w.hero.x + 6
+    blob.z = w.hero.z
+    blob.g = v.groundAt(w, blob.x, blob.z)
+    w.foes = [blob]
+    run(w, 1, { ...idle, lock: true })
+    expect(w.lock).toBe(blob.id)
+    run(w, 1, { ...idle, item: true, itemHeld: true })
+    expect(w.aim).toBeUndefined()
+    expect(w.p.seeds).toBe(3)
   })
 
   it('makes a heart of four heart pieces, kept when saved', () => {

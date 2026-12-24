@@ -1,5 +1,5 @@
 import type { World } from './logic'
-import { groundOf, isLow, isSolid, TILE } from './world'
+import { groundOf, isLow, isSolid, solidAt, TILE } from './world'
 
 type V3 = [number, number, number]
 
@@ -16,6 +16,8 @@ export class Rig {
   /** Which way is up for the camera: tipped a little into Rook's turns. */
   up: V3 = [0, 1, 0]
   private bank = 0
+  private aiming = 0
+  private lastAim = { yaw: 0, pitch: 0 }
   private dist = 9
   private floor = 0
   private ahead: [number, number] = [0, 0]
@@ -75,12 +77,35 @@ export class Rig {
     const d = this.dist
     const eye: V3 = [this.at[0] + dir[0] * d, this.at[1] + dir[1] * d, this.at[2] + dir[2] * d]
     eye[1] = Math.max(eye[1], groundOf(w.area, eye[0], eye[2]) + 0.8)
+    // Aiming by hand: over Rook's right shoulder, looking along the aim.
+    this.aiming += ((w.aim ? 1 : 0) - this.aiming) * k(8)
+    if (this.aiming > 0.01) {
+      const aim = w.aim ?? this.lastAim
+      this.lastAim = aim
+      const fx = Math.sin(aim.yaw) * Math.cos(aim.pitch)
+      const fz = Math.cos(aim.yaw) * Math.cos(aim.pitch)
+      const fy = Math.sin(aim.pitch)
+      // Right of the way Rook faces.
+      const rx = -Math.cos(aim.yaw)
+      const rz = Math.sin(aim.yaw)
+      // Brought in toward Rook where a wall or a trunk stands behind.
+      let back = 1
+      while (back > 0.2 && solidAt(w.area, hero.x + (rx * 1.0 - fx * 3.1) * back, hero.z + (rz * 1.0 - fz * 3.1) * back, 0.3)) back -= 0.15
+      const shoulder: V3 = [hero.x + (rx * 1.0 - fx * 3.1) * back, hero.y + 2.1 - fy * 3.1 * back, hero.z + (rz * 1.0 - fz * 3.1) * back]
+      shoulder[1] = Math.max(shoulder[1], groundOf(w.area, shoulder[0], shoulder[2]) + 0.5)
+      const look: V3 = [hero.x + fx * 30, hero.y + 1.2 + fy * 30, hero.z + fz * 30]
+      const a = this.aiming
+      for (let i = 0; i < 3; i++) {
+        eye[i] = eye[i]! + (shoulder[i]! - eye[i]!) * a
+        this.at[i] = this.at[i]! + (look[i]! - this.at[i]!) * a
+      }
+    }
     // The shake: quick, small, fading.
     this.shake *= Math.exp(-dt * 5)
     const s = this.shake * 0.35
     const t = this.time * 40
     this.eye = [eye[0] + Math.sin(t) * s, eye[1] + Math.sin(t * 1.3 + 1) * s, eye[2] + Math.cos(t * 0.9) * s]
-    const fov = hero.act === 'roll' || (!hero.ground && speed > 9) ? 1.1 : 1 + hero.run * 0.06
+    const fov = w.aim ? 0.8 : hero.act === 'roll' || (!hero.ground && speed > 9) ? 1.1 : 1 + hero.run * 0.06
     this.fov += (fov - this.fov) * k(5)
     // Leaning into a turn: up tips toward the side Rook turns to (a turn to the right lowers the face's angle).
     const bank = locked || w.camHold > 0 ? 0 : Math.max(-0.045, Math.min(0.045, -hero.turn * 0.012 * (0.4 + hero.run)))

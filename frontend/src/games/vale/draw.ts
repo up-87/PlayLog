@@ -1,5 +1,5 @@
 import { BLADES, BOX, CAPSULE, type Frame, type Look, MAT, mix, PYRAMID, rgb, type Rgb, ROUND_CONE as CONE, Scene, shade, SPHERE as BALL, TUBE as POST, turnPoint, WEDGE } from '../poly/render'
-import { type Foe, type World, roomAt } from './logic'
+import { aimPath, type Foe, type World, roomAt } from './logic'
 import { type Area, CELL, groundOf, hash, type Holds, isSolid, roll, TILE, treeSpot, waterOf } from './world'
 
 /** Ember Vale in low-poly 3D: the ground as one mesh, the rest of shapes. */
@@ -952,6 +952,16 @@ export function buildFrame(w: World, frame: Frame, time: number, extra: (solid: 
     }
   }
   drawHero(solid, see, w, time)
+  // Aiming by hand: a dotted line where the shot will fly, a ring where it will strike, red on a foe.
+  const path = aimPath(w)
+  if (path) {
+    const mark = path.foe ? rgb('#ff5a3a') : rgb('#fff4c0')
+    path.points.forEach(([x, y, z], k) => see.add(BALL, x, y, z, 0.13, 0.13, 0.13, mark, 0, 0, 0, 0.75 - k * 0.03, 1))
+    const [x, y, z] = path.end
+    const pulse = 1 + Math.sin(time * 8) * 0.12
+    see.add(POST, x, y, z, 0.9 * pulse, 0.05, 0.9 * pulse, mark, Math.atan2(x - hero.x, z - hero.z), Math.PI / 2, 0, 0.8, 1)
+    see.add(BALL, x, y, z, 0.22, 0.22, 0.22, mark, 0, 0, 0, 0.9, 1)
+  }
   shadow(see, hero.x, groundOf(area, hero.x, hero.z), hero.z, 0.8, hero.y - groundOf(area, hero.x, hero.z))
   // The marker over the foe locked on.
   const locked = w.lock !== undefined ? w.foes.find(foe => foe.id === w.lock) : undefined
@@ -1047,6 +1057,11 @@ function drawHero(solid: Scene, see: Scene, w: World, time: number) {
   if (hero.act === 'spin') sweep = -hero.actT * 14
   if (sword && (out || charging)) pose.armR = -1.45
   if (sword && hero.shield) pose.armL = -1.25
+  // Aiming: both arms up before Rook, along the aim.
+  if (w.aim) {
+    pose.armL = -1.5 - w.aim.pitch
+    pose.armR = -1.2 - w.aim.pitch
+  }
   const red = rgb('#c8342a')
   const steel = rgb('#dfe6f0')
   person(solid, hero.x, hero.y, hero.z, hero.face, look, pose, ({ put }) => {

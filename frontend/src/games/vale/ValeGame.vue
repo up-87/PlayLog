@@ -115,6 +115,14 @@ function dragDown(event: PointerEvent) {
 function dragMove(event: PointerEvent) {
   if (!drag || event.pointerId !== drag.id) return
   const w = world.value
+  if (w.aim) {
+    // Aiming: the drag swings the aim instead of the camera.
+    w.aim.yaw -= (event.clientX - drag.x) * 0.005
+    w.aim.pitch = Math.max(-0.45, Math.min(0.75, w.aim.pitch - (event.clientY - drag.y) * 0.004))
+    drag.x = event.clientX
+    drag.y = event.clientY
+    return
+  }
   w.camYaw -= (event.clientX - drag.x) * 0.007
   w.camPitch = Math.max(0.1, Math.min(1.05, w.camPitch + (event.clientY - drag.y) * 0.004))
   w.camHold = 2
@@ -174,7 +182,7 @@ function tick() {
   const y = (held('down') ? 1 : 0) - (held('up') ? 1 : 0) + stick.y
   step(w, {
     x, y,
-    sword: fresh.has('sword'), swordHeld: held('sword'), shield: held('shield'), lock: fresh.has('lock'), roll: fresh.has('roll'), item: fresh.has('item'),
+    sword: fresh.has('sword'), swordHeld: held('sword'), shield: held('shield'), lock: fresh.has('lock'), roll: fresh.has('roll'), item: fresh.has('item'), itemHeld: held('item'),
     jump: fresh.has('jump'), swap: fresh.has('swap'), turn: (held('turnRight') ? 1 : 0) - (held('turnLeft') ? 1 : 0),
   })
   fresh.clear()

@@ -146,6 +146,8 @@ export type World = {
   camZoom: number
   /** Seconds the camera stays where it was turned by hand before following again. */
   camHold: number
+  /** Aiming the slingshot or the boomerang by hand, with nothing locked on: which way, how far up. */
+  aim?: { yaw: number; pitch: number }
   lock?: number
   nextId: number
   /** The block in the east room, sliding: from where, to where, how far along. */
@@ -170,6 +172,8 @@ export type Input = {
   lock: boolean
   roll: boolean
   item: boolean
+  /** The item button held down: aiming, until let go. */
+  itemHeld?: boolean
   jump?: boolean
   swap?: boolean
   /** Turning the camera by keys: −1 left, 1 right. */
@@ -256,6 +260,7 @@ function enterArea(w: World, id: AreaId, x: number, z: number, face: number) {
   w.camYaw = face
   w.camHold = 0
   w.lock = undefined
+  w.aim = undefined
   w.shots = []
   w.pickups = []
   w.bombs = []
@@ -707,6 +712,25 @@ function stepHero(w: World, input: Input) {
       if (hero.actT > (hero.act === 'spin' ? 0.5 : 0.28)) hero.act = 'idle'
       else return
     }
+    // Aiming: Rook stands, the stick swings the aim; letting go shoots along it.
+    if (w.aim) {
+      if (locked || input.sword || input.roll || input.jump || !hero.ground || !aimed(p.item)) {
+        w.aim = undefined
+      } else {
+        hero.vx = hero.vz = 0
+        hero.run = 0
+        w.aim.yaw -= input.x * DT * 1.9
+        w.aim.pitch = Math.max(-0.45, Math.min(p.item === 'sling' ? 0.75 : 0.3, w.aim.pitch - input.y * DT * 1.1))
+        hero.face = w.aim.yaw
+        w.camYaw = w.aim.yaw
+        w.camHold = 0
+        if (!input.itemHeld) {
+          useItem(w, undefined, w.aim)
+          w.aim = undefined
+        }
+        return
+      }
+    }
     // A: talk, read, open, or swing; held long and let go, a spin.
     if (input.sword) {
       const person = hero.ground ? facingPerson(w) : undefined
@@ -756,7 +780,15 @@ function stepHero(w: World, input: Input) {
       w.events.push({ kind: 'roll', x: hero.x, z: hero.z, y: hero.y })
       return
     }
-    if (input.item) useItem(w, locked)
+    if (input.item) {
+      // With nothing locked on, the slingshot and the boomerang are aimed first.
+      if (!locked && aimed(p.item) && hero.ground && (p.item !== 'sling' || p.seeds > 0) && !(p.item === 'rang' && w.rang)) {
+        w.aim = { yaw: hero.face, pitch: 0.1 }
+        w.events.push({ kind: 'aim' })
+        return
+      }
+      useItem(w, locked)
+    }
     // Walking, and running once Rook keeps going: quick to speed up and to stop on the ground, but
     // not at once; slowly turned in the air.
     const slow = hero.shield || hero.charge > 0.2
@@ -858,17 +890,47 @@ function jump(w: World, kind: 'jump' | 'longJump') {
   w.events.push({ kind, x: hero.x, z: hero.z, y: hero.y })
 }
 
-function useItem(w: World, locked: Foe | undefined) {
+/** Items aimed by hand when nothing is locked on. */
+const aimed = (item: Item | undefined) => item === 'sling' || item === 'rang'
+
+/** Where a shot aimed by hand would go: from Rook's hand along the aim to what it first meets. */
+export function aimPath(w: World): { points: [number, number, number][]; end: [number, number, number]; foe: boolean } | undefined {
+  const aim = w.aim
+  if (!aim) return undefined
+  const hero = w.hero
+  const sling = w.p.item === 'sling'
+  const dx = Math.sin(aim.yaw) * Math.cos(sling ? aim.pitch : 0)
+  const dz = Math.cos(aim.yaw) * Math.cos(sling ? aim.pitch : 0)
+  const dy = sling ? Math.sin(aim.pitch) : 0
+  const reach = sling ? 27 : 12
+  const points: [number, number, number][] = []
+  let at: [number, number, number] = [hero.x + Math.sin(aim.yaw) * 0.8, hero.y + 1.2, hero.z + Math.cos(aim.yaw) * 0.8]
+  for (let d = 0; d <= reach; d += 0.25) {
+    const x = hero.x + Math.sin(aim.yaw) * 0.8 + dx * d
+    const z = hero.z + Math.cos(aim.yaw) * 0.8 + dz * d
+    const y = hero.y + 1.2 + dy * d
+    at = [x, y, z]
+    if (Math.round(d * 4) % 6 === 0 && d > 0.5) points.push(at)
+    const tile = tileAt(w, x, z)
+    if ((isSolid(tile) && tile !== '~' && tile !== 'f' && solidAt(w.area, x, z)) || groundOf(w.area, x, z) > y) return { points, end: at, foe: false }
+    if (w.foes.some(foe => !foe.dead && Math.hypot(foe.x - x, foe.z - z) < 1.1 && y > foe.g - 0.3 && y < foe.g + foe.y + (foe.kind === 'mother' ? 5 : 2))) return { points, end: at, foe: true }
+  }
+  return { points, end: at, foe: false }
+}
+
+function useItem(w: World, locked: Foe | undefined, byHand?: { yaw: number; pitch: number }) {
   const hero = w.hero
   const p = w.p
-  const aim = locked ? angleTo(hero.x, hero.z, locked.x, locked.z) : hero.face
+  const aim = locked ? angleTo(hero.x, hero.z, locked.x, locked.z) : byHand ? byHand.yaw : hero.face
   switch (p.item) {
     case 'sling': {
       if (p.seeds <= 0) return w.events.push({ kind: 'empty' })
       p.seeds--
       const lockY = locked ? locked.g + locked.y + 0.6 : 0
-      const up = locked ? Math.max(-0.4, Math.min(0.6, (lockY - hero.y - 1.2) / Math.max(1, Math.hypot(locked.x - hero.x, locked.z - hero.z)))) : 0.1
-      w.shots.push({ x: hero.x + Math.sin(aim) * 0.8, z: hero.z + Math.cos(aim) * 0.8, y: hero.y + 1.2, vx: Math.sin(aim) * 30, vy: up * 30, vz: Math.cos(aim) * 30, life: 0.9, mine: true })
+      const up = locked ? Math.max(-0.4, Math.min(0.6, (lockY - hero.y - 1.2) / Math.max(1, Math.hypot(locked.x - hero.x, locked.z - hero.z)))) : byHand ? Math.tan(byHand.pitch) : 0.1
+      // Thirty metres a second along the aim, however steep.
+      const flat = 30 / Math.hypot(1, up)
+      w.shots.push({ x: hero.x + Math.sin(aim) * 0.8, z: hero.z + Math.cos(aim) * 0.8, y: hero.y + 1.2, vx: Math.sin(aim) * flat, vy: up * flat, vz: Math.cos(aim) * flat, life: 0.9, mine: true })
       hero.face = aim
       w.events.push({ kind: 'sling' })
       return

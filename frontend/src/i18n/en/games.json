@@ -7617,7 +7617,7 @@
   "vale": {
     "name": "Ember Vale",
     "description": "A 3D adventure with sword and shield. In the village of Emberford the hearth is going cold; the elder sends you into the Rootdeep Hollow under the great tree to bring back the Ember Seed. Jump up ledges to the old quarry for its bombs, blow up the boulder before the tree's door, roll, block, lock on to foes, find a boomerang, a slingshot, keys and heart pieces, push a block onto a plate, and face the Thornmother.",
-    "controls": "WASD or arrows walk · Space jump · J sword, talk, open (hold and let go to spin) · Shift roll (Space during a roll: long jump) · K shield · L lock on · F use item · R switch item · Q/E, drag or wheel: camera · M map",
+    "controls": "WASD or arrows walk · Space jump · J sword, talk, open (hold and let go to spin) · Shift roll (Space during a roll: long jump) · K shield · L lock on · F use item (slingshot and boomerang: hold to aim with the arrows or a drag, let go to shoot) · R switch item · Q/E, drag or wheel: camera · M map",
     "act": "Sword",
     "shield": "Shield",
     "lock": "Lock on",
@@ -7647,13 +7647,13 @@
       "sword": "You got a sword and a shield!",
       "key": "A small key! It opens one locked door.",
       "bigKey": "The great key! It opens the big door.",
-      "slingshot": "The slingshot! F fires a seed; R switches between your items. Try it on things out of reach.",
+      "slingshot": "The slingshot! Hold F to aim and let go to fire a seed (locked on, it flies straight at the foe); R switches between your items. Try it on things out of reach.",
       "embers": "Twenty embers!",
       "heart": "A heart for good!",
       "container": "A whole heart more!",
       "seed": "The Ember Seed! The hearth of Emberford will burn again.",
       "bombs": "Bombs! F sets one down; stand back. They crack boulders and cracked rock.",
-      "boomerang": "The boomerang! F throws it: it dazes foes and brings back what it touches.",
+      "boomerang": "The boomerang! Hold F to aim and let go to throw it: it dazes foes and brings back what it touches.",
       "piece": "A heart piece! Four make a heart.",
       "pieceWhole": "That's four heart pieces: a whole heart more!"
     },
@@ -7760,7 +7760,7 @@
     "result": "The Ember Seed is home · {minutes} min · fainted {deaths} times · {embers} embers left",
     "guide": {
       "goal": "Bring the Ember Seed back from the Rootdeep Hollow: beat the Thornmother who keeps it.",
-      "how": "You walk the way you push, as the camera looks; it swings round behind you as you go. Turn it with Q and E, by dragging the picture, or bring it in and out with the wheel; L (lock on) with nothing near puts it right behind you. Space jumps, up ledges a step high and over pits; Shift rolls out of the way, and a jump during a roll leaps far. Start by talking to Elder Maren in the village (J in front of someone talks, in front of a sign reads it, in front of a chest opens it). The sword swings with J, three in a row; hold J and let go for a spin. K raises the shield, which stops seeds and turns charging foes. L locks on to the nearest foe, so you face it and circle it; L again lets go. F uses the item at hand and R switches between them: bombs (from the old quarry on the Highlands) break boulders and cracked rock and hurt what stands near, even you; the boomerang dazes foes and fetches what it touches; the slingshot hits things far off. Four heart pieces make a heart more. Cut grass and bushes and break pots for hearts and embers; Tobin sells a potion that brings you back once if you faint, bombs, and seeds for the slingshot. In the Hollow, rooms hold keys in chests, a block that wants to be pushed onto a plate (leave the room and it goes back), pits to jump, and an eye high on a wall. Shellbacks can only be hurt on their backs; boars charge, and are dizzy after running into something. The Thornmother opens her eye now and then: hit it with the slingshot, then use the sword while she droops. Her vine sweeps round her: jump it, roll through it or keep away. Falling into a pit costs half a heart; fainting costs nothing but the way back from the room's door. M shows or hides the map; your game is kept on this device.",
+      "how": "You walk the way you push, as the camera looks; it swings round behind you as you go. Turn it with Q and E, by dragging the picture, or bring it in and out with the wheel; L (lock on) with nothing near puts it right behind you. Space jumps, up ledges a step high and over pits; Shift rolls out of the way, and a jump during a roll leaps far. Start by talking to Elder Maren in the village (J in front of someone talks, in front of a sign reads it, in front of a chest opens it). The sword swings with J, three in a row; hold J and let go for a spin. K raises the shield, which stops seeds and turns charging foes. L locks on to the nearest foe, so you face it and circle it; L again lets go. F uses the item at hand and R switches between them: bombs (from the old quarry on the Highlands) break boulders and cracked rock and hurt what stands near, even you; the boomerang dazes foes and fetches what it touches; the slingshot hits things far off. Locked on, the slingshot and the boomerang fly straight at the foe; otherwise hold F to aim (the arrows or a drag swing the aim, a dotted line shows where it will go, red on a foe) and let go to shoot. Four heart pieces make a heart more. Cut grass and bushes and break pots for hearts and embers; Tobin sells a potion that brings you back once if you faint, bombs, and seeds for the slingshot. In the Hollow, rooms hold keys in chests, a block that wants to be pushed onto a plate (leave the room and it goes back), pits to jump, and an eye high on a wall. Shellbacks can only be hurt on their backs; boars charge, and are dizzy after running into something. The Thornmother opens her eye now and then: hit it with the slingshot, then use the sword while she droops. Her vine sweeps round her: jump it, roll through it or keep away. Falling into a pit costs half a heart; fainting costs nothing but the way back from the room's door. M shows or hides the map; your game is kept on this device.",
       "easy": "Foes hurt half as much and have less life.",
       "medium": "The usual.",
       "hard": "Foes hurt twice as much and the Thornmother takes more hits."
