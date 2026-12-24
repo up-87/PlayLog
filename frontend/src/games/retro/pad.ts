@@ -1,8 +1,8 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { notForGame } from '../controls'
 
-/** The buttons of the little game pad the retro games share: a cross, A, B, C, D and start. */
-export type PadButton = 'left' | 'right' | 'up' | 'down' | 'a' | 'b' | 'c' | 'd' | 'start'
+/** The buttons of the little game pad the retro games share: a cross, A to F and start (E and F unbound unless a game maps them). */
+export type PadButton = 'left' | 'right' | 'up' | 'down' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'start'
 
 /** Which key presses which button; letters in lower case (see [keyOf]). */
 export type KeyMap = Readonly<Record<string, PadButton>>

@@ -304,7 +304,7 @@ export const GAMES: readonly GameInfo[] = [
   // A silly side-scrolling shooter: a teapot, a toaster or a duck against cakes, soap and a moon with headphones.
   { id: 'teacup', kind: 'action', seeded: true, highScores: true, load: () => import('./teacup/TeacupGame.vue') },
   // A 3D shooter on rails, in low-poly: steer the ship about while it flies on, through three stages and their bosses.
-  { id: 'wing', kind: 'action', seeded: true, highScores: true, switches: ['invert'], load: () => import('./wing/WingGame.vue') },
+  { id: 'wing', kind: 'action', seeded: true, highScores: true, switches: ['invert', 'silentRadio'], load: () => import('./wing/WingGame.vue') },
   // A 3D adventure with sword and shield: a village, a meadow, a dungeon under a great tree and its boss; kept on the device.
   { id: 'vale', kind: 'action', seeded: false, saves: true, load: () => import('./vale/ValeGame.vue') },
   // An island village of one's own with animal neighbours, kept on the server when signed in: others sail over to visit it, and everyone meets at the plaza.
