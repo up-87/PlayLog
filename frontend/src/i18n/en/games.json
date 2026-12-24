@@ -7616,9 +7616,9 @@
   },
   "vale": {
     "name": "Ember Vale",
-    "description": "A 3D adventure with sword and shield. In the village of Emberford the hearth is going cold; the elder sends you into the Rootdeep Hollow under the great tree to bring back the Ember Seed. Cut grass, lock on to foes, roll, block, find keys and a slingshot, push a block onto a plate, and face the Thornmother.",
-    "controls": "Arrows or WASD walk · Space or Z: sword, talk, open (hold and let go to spin) · X shield · C lock on · Shift roll · E slingshot",
-    "act": "Sword / talk / open",
+    "description": "A 3D adventure with sword and shield. In the village of Emberford the hearth is going cold; the elder sends you into the Rootdeep Hollow under the great tree to bring back the Ember Seed. Jump up ledges to the old quarry for its bombs, blow up the boulder before the tree's door, roll, block, lock on to foes, find a boomerang, a slingshot, keys and heart pieces, push a block onto a plate, and face the Thornmother.",
+    "controls": "WASD or arrows walk · Space jump · J sword, talk, open (hold and let go to spin) · Shift roll (Space during a roll: long jump) · K shield · L lock on · F use item · R switch item · Q/E, drag or wheel: camera · M map",
+    "act": "Sword",
     "shield": "Shield",
     "lock": "Lock on",
     "roll": "Roll",
@@ -7626,6 +7626,7 @@
     "hearts": "{hp} of {max} hearts",
     "actions": {
       "talk": "Talk",
+      "read": "Read",
       "open": "Open",
       "sword": "Sword"
     },
@@ -7634,7 +7635,9 @@
       "merchant": "Tobin, trader",
       "kid": "Pip",
       "fisher": "Old Oswin",
-      "rook": "Rook"
+      "rook": "Rook",
+      "miner": "Dell, quarrywoman",
+      "sign": "Sign"
     },
     "places": {
       "vale": "Emberford Vale",
@@ -7644,11 +7647,15 @@
       "sword": "You got a sword and a shield!",
       "key": "A small key! It opens one locked door.",
       "bigKey": "The great key! It opens the big door.",
-      "slingshot": "The slingshot! E fires a seed. Try it on things out of reach.",
+      "slingshot": "The slingshot! F fires a seed; R switches between your items. Try it on things out of reach.",
       "embers": "Twenty embers!",
       "heart": "A heart for good!",
       "container": "A whole heart more!",
-      "seed": "The Ember Seed! The hearth of Emberford will burn again."
+      "seed": "The Ember Seed! The hearth of Emberford will burn again.",
+      "bombs": "Bombs! F sets one down; stand back. They crack boulders and cracked rock.",
+      "boomerang": "The boomerang! F throws it: it dazes foes and brings back what it touches.",
+      "piece": "A heart piece! Four make a heart.",
+      "pieceWhole": "That's four heart pieces: a whole heart more!"
     },
     "opened": "Something opened…",
     "faint": "You fainted… and come round at the doorway.",
@@ -7661,15 +7668,19 @@
           "Rook! The village hearth is going cold. Its Ember Seed was carried off into the Rootdeep Hollow, under the great tree to the north-east. Take my old sword and shield, and bring it back."
         ],
         "hint": [
-          "Over the bridge, through the meadow, then east into the grove. The great tree has a door in its roots.",
-          "Lock on to a foe with C and you will circle it. Hold the sword and let go for a spin.",
-          "Shellbacks laugh at blades. Make them charge into a wall, or into your shield, and strike their bellies."
+          "A boulder has rolled in front of the door in the great tree's roots. The old quarry up in the Highlands kept blasting powder. Climb the ledges west of the fork: Space jumps.",
+          "Lock on to a foe with L and you will circle it. Hold the sword and let go for a spin.",
+          "Roll with Shift, and jump while rolling to leap much farther."
         ],
         "sling": [
           "A slingshot! The old folk used them on the eye in the Hollow's wall. Aim high."
         ],
         "thanks": [
           "You found it! Feel that warmth? Emberford owes you its supper, Rook."
+        ],
+        "tree": [
+          "Bombs! Set one by the boulder before the great tree, in the grove to the north-east, and stand back.",
+          "Shellbacks laugh at blades. Make them charge into a wall, or into your shield, and strike their bellies."
         ]
       },
       "merchant": {
@@ -7677,13 +7688,16 @@
           "Fine day for adventuring, isn't it? Come back when you've got embers to spend."
         ],
         "poor": [
-          "A potion that gets you back on your feet: thirty embers. Seeds for your slingshot: five. Cut grass and smash pots, they say embers hide everywhere."
+          "A potion that gets you back on your feet: thirty embers. Bombs: ten for eight. Seeds for your slingshot: five. Cut grass and smash pots, they say embers hide everywhere."
         ],
         "potion": [
           "One potion! If you faint, it brings you round right where you fell."
         ],
         "seeds": [
           "Fifteen seeds, good and hard. Mind where you shoot them."
+        ],
+        "bombs": [
+          "Eight bombs. Don't set them down indoors."
         ]
       },
       "kid": {
@@ -7700,7 +7714,8 @@
         "chat": [
           "Not a bite all morning. The fish feel the cold too.",
           "They say the Thornmother only opens her eye to look at you. Rude, if you ask me.",
-          "Blobs are mostly water. Hit 'em and they go splat."
+          "Blobs are mostly water. Hit 'em and they go splat.",
+          "Something's glinting on the island in the pond. Too far to wade, too near to forget."
         ]
       },
       "rook": {
@@ -7709,17 +7724,51 @@
         ],
         "bigLocked": [
           "A great door, with a great lock."
+        ],
+        "boulder": [
+          "A boulder. It won't budge. Something stronger than a sword…"
+        ],
+        "cracked": [
+          "The rock is cracked here. It sounds hollow."
+        ]
+      },
+      "miner": {
+        "hint": [
+          "The old quarry's up there, on the Highlands. We left a chest of bombs in it when the seam ran out. Jump from ledge to ledge: Space.",
+          "Too high to jump? Then it's too high. Look for the steps."
+        ],
+        "bombs": [
+          "You found the bombs! There's a rock north of Watch Hill with a crack in its face. Always wondered what's behind it.",
+          "Boars don't stop for anything. Let them run into a wall, or your shield, then hit them while they're dizzy."
+        ]
+      },
+      "sign": {
+        "fork": [
+          "North: the grove and the great tree. West: the ledges and the Highlands. East: Watch Hill. South: Emberford."
+        ],
+        "ledges": [
+          "To the old quarry. Mind your step: jump from ledge to ledge."
+        ],
+        "village": [
+          "Emberford. Wipe your boots."
+        ],
+        "grove": [
+          "The grove. Keep to the path."
         ]
       }
     },
     "result": "The Ember Seed is home · {minutes} min · fainted {deaths} times · {embers} embers left",
     "guide": {
       "goal": "Bring the Ember Seed back from the Rootdeep Hollow: beat the Thornmother who keeps it.",
-      "how": "You walk the way you push, as the camera looks; it swings round behind you as you go, and the shield key turns it right behind. Start by talking to Elder Maren in the village (A in front of someone talks, in front of a chest opens it). The sword swings with A, three in a row; hold A and let go for a spin. X raises the shield, which stops seeds and turns charging foes. C locks on to the nearest foe, so you face it and circle it; C again lets go. Shift rolls out of the way. Cut grass and break pots for hearts and embers; Tobin sells a potion that brings you back once if you faint, and seeds for the slingshot. In the Hollow, rooms hold keys in chests, a block that wants to be pushed onto a plate (leave the room and it goes back), and an eye high on a wall. Shellbacks can only be hurt on their backs. The Thornmother opens her eye now and then: hit it with the slingshot, then use the sword while she droops. Her vine sweeps round her; roll through it or keep away. Fainting costs nothing but the way back from the room's door; your game is kept on this device.",
+      "how": "You walk the way you push, as the camera looks; it swings round behind you as you go. Turn it with Q and E, by dragging the picture, or bring it in and out with the wheel; L (lock on) with nothing near puts it right behind you. Space jumps, up ledges a step high and over pits; Shift rolls out of the way, and a jump during a roll leaps far. Start by talking to Elder Maren in the village (J in front of someone talks, in front of a sign reads it, in front of a chest opens it). The sword swings with J, three in a row; hold J and let go for a spin. K raises the shield, which stops seeds and turns charging foes. L locks on to the nearest foe, so you face it and circle it; L again lets go. F uses the item at hand and R switches between them: bombs (from the old quarry on the Highlands) break boulders and cracked rock and hurt what stands near, even you; the boomerang dazes foes and fetches what it touches; the slingshot hits things far off. Four heart pieces make a heart more. Cut grass and bushes and break pots for hearts and embers; Tobin sells a potion that brings you back once if you faint, bombs, and seeds for the slingshot. In the Hollow, rooms hold keys in chests, a block that wants to be pushed onto a plate (leave the room and it goes back), pits to jump, and an eye high on a wall. Shellbacks can only be hurt on their backs; boars charge, and are dizzy after running into something. The Thornmother opens her eye now and then: hit it with the slingshot, then use the sword while she droops. Her vine sweeps round her: jump it, roll through it or keep away. Falling into a pit costs half a heart; fainting costs nothing but the way back from the room's door. M shows or hides the map; your game is kept on this device.",
       "easy": "Foes hurt half as much and have less life.",
       "medium": "The usual.",
       "hard": "Foes hurt twice as much and the Thornmother takes more hits."
-    }
+    },
+    "jump": "Jump",
+    "item": "Item",
+    "swap": "Switch",
+    "pieces": "{n} of 4 heart pieces"
   },
   "delve": {
     "name": "Delve Deck",

@@ -1,98 +1,246 @@
 import { describe, expect, it } from 'vitest'
 import * as v from '@/games/vale/logic'
-import { AREAS, isSolid, TILE } from '@/games/vale/world'
+import { type Area, AREAS, isSolid, TILE } from '@/games/vale/world'
 
 const idle: v.Input = { x: 0, y: 0, sword: false, swordHeld: false, shield: false, lock: false, roll: false, item: false }
 const run = (w: v.World, frames: number, input: v.Input = idle) => {
   for (let i = 0; i < frames; i++) v.step(w, input)
 }
-/** Puts Rook on tile [x], [y] facing [face] (0 is south, π north, π/2 east). */
+/** Puts Rook on tile [x], [y] facing [face] (0 is south, π north, π/2 east, −π/2 west), on the ground. */
 function place(w: v.World, x: number, y: number, face: number) {
   w.hero.x = (x + 0.5) * TILE
   w.hero.z = (y + 0.5) * TILE
+  w.hero.y = v.groundAt(w, w.hero.x, w.hero.z)
+  w.hero.vx = w.hero.vy = w.hero.vz = 0
+  w.hero.ground = true
   w.hero.face = face
   w.camYaw = face
+  w.safe = { x: w.hero.x, z: w.hero.z, face }
 }
 /** Walks towards screen-up (the way the camera faces) for [frames]. */
 const walk = (w: v.World, frames: number) => run(w, frames, { ...idle, y: -1 })
+const levelAt = (w: v.World) => Math.round(v.groundAt(w, w.hero.x, w.hero.z) * 10) / 10
 
-/** Tiles reachable from [from], walking, with the extra tiles [open] counted as open. */
-function reach(area: ReturnType<(typeof AREAS)['hollow']>, from: [number, number], open: string[]) {
+/**
+ * Tiles reachable from [from] on foot: to a neighbour no more than a jump higher, or down any
+ * drop, and over a pit one tile wide; the tiles [open] counted as open.
+ */
+function reach(area: Area, from: [number, number], open: string[] = []) {
   const seen = new Set<string>([from.join(',')])
   const todo = [from]
+  const free = (x: number, y: number) => {
+    const tile = area.rows[y]?.[x]
+    return tile !== undefined && tile !== 'o' && (!isSolid(tile) || open.includes(tile)) && tile !== 'p'
+  }
   while (todo.length) {
     const [x, y] = todo.pop()!
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const nx = x + dx
-      const ny = y + dy
+      let nx = x + dx
+      let ny = y + dy
+      // A pit: jumped, to the tile beyond.
+      if (area.rows[ny]?.[nx] === 'o') {
+        nx += dx
+        ny += dy
+        if (area.rows[ny]?.[nx] === 'o' || Math.abs(area.level[ny]![nx]! - area.level[y]![x]!) > 0.5) continue
+      }
       const key = `${nx},${ny}`
-      const tile = area.rows[ny]?.[nx]
-      if (seen.has(key) || (isSolid(tile) && !open.includes(tile!) && tile !== 'p')) continue
+      if (seen.has(key) || !free(nx, ny) || area.level[ny]![nx]! - area.level[y]![x]! > 1.35) continue
       seen.add(key)
       todo.push([nx, ny])
     }
   }
   return seen
 }
+const has = (seen: Set<string>, x: number, y: number) => seen.has(`${x},${y}`)
 
 describe('Ember Vale', () => {
-  it('builds every row of both places to its width', () => {
+  it('builds every row of both places to its width, with nothing set inside a wall', () => {
     for (const make of Object.values(AREAS)) {
       const area = make()
       expect(area.rows.length).toBe(area.h)
       for (const row of area.rows) expect(row.length).toBe(area.w)
-      for (const spot of [...area.foes, ...area.chests, ...area.people]) expect(isSolid(area.rows[spot.y]![spot.x])).toBe(false)
+      for (const row of area.level) expect(row.length).toBe(area.w)
+      for (const spot of [...area.foes, ...area.chests, ...area.people, ...area.pieces]) expect(isSolid(area.rows[spot.y]![spot.x]), `${area.id} ${spot.x},${spot.y}`).toBe(false)
+      for (const sign of area.signs) expect(area.rows[sign.y]![sign.x]).toBe('n')
     }
   })
 
-  it('can be walked through: each lock opens the way to what opens the next', () => {
+  it('can be walked through the vale: up the ledges to the quarry, the boulder before the tree, Watch Hill, the rock', () => {
+    const vale = AREAS.vale()
+    const start: [number, number] = [19, 50]
+    const first = reach(vale, start)
+    // The quarry's bombs, up the ledges; the boomerang on top of Watch Hill; the stumps' heart piece; the field.
+    expect(has(first, 6, 11)).toBe(true)
+    expect(has(first, 3, 34)).toBe(true)
+    expect(has(first, 57, 30)).toBe(true)
+    expect(has(first, 56, 46)).toBe(true)
+    expect(has(first, 59, 56)).toBe(true)
+    // Not the door in the great tree, nor inside the cracked rock, nor the island.
+    expect(has(first, 48, 9)).toBe(false)
+    expect(has(first, 52, 20)).toBe(false)
+    expect(has(first, 33, 25)).toBe(false)
+    const blown = reach(vale, start, ['O', 'w'])
+    expect(has(blown, 48, 9)).toBe(true)
+    expect(has(blown, 52, 21)).toBe(true)
+    // The Highlands are a cliff all round but for the ledges.
+    expect(vale.level[25]![16]! - vale.level[25]![17]!).toBeLessThan(1.35)
+    expect(vale.level[30]![16]! - vale.level[30]![17]!).toBeGreaterThan(5)
+  })
+
+  it('can be walked through the Hollow: each lock opens the way to what opens the next', () => {
     const hollow = AREAS.hollow()
     const start: [number, number] = [17, 32]
-    const has = (seen: Set<string>, x: number, y: number) => seen.has(`${x},${y}`)
-    // At first: the small key's chest, the block, the plate.
-    const first = reach(hollow, start, [])
-    expect(has(first, 2, 26)).toBe(true)
+    // At first: the small key's chest over the pit, the block, the plate.
+    const first = reach(hollow, start)
+    expect(has(first, 2, 27)).toBe(true)
     expect(has(first, 26, 30)).toBe(true)
     expect(has(first, 29, 16)).toBe(false)
+    expect(has(first, 14, 35)).toBe(false)
     // The plate opens the slingshot room; the key, the great hall with its eye.
     const second = reach(hollow, start, ['2', 'k'])
     expect(has(second, 29, 16)).toBe(true)
     expect(has(second, 17, 20)).toBe(true)
-    expect(has(second, 5, 15)).toBe(false)
-    // The eye opens the big key's room; the big key, the den.
+    expect(has(second, 5, 16)).toBe(false)
+    // The eye opens the big key's room, over its pit; the big key, the den.
     const third = reach(hollow, start, ['2', 'k', '3', 'K'])
-    expect(has(third, 5, 15)).toBe(true)
+    expect(has(third, 5, 16)).toBe(true)
     expect(has(third, 17, 5)).toBe(true)
-    // The vale: from the village to the great tree's door.
-    const vale = AREAS.vale()
-    expect(has(reach(vale as never, [11, 33], []), 29, 8)).toBe(true)
+    // A bomb opens the nook behind the entry hall.
+    expect(has(reach(hollow, start, ['w']), 14, 35)).toBe(true)
   })
 
   it('gives the sword when Rook talks to the elder, and the kid lets Rook out only then', () => {
     const w = v.newWorld('S', 'medium')
-    place(w, 11, 25, Math.PI)
+    place(w, 25, 46, Math.PI)
     walk(w, 60)
-    expect(w.hero.z).toBeGreaterThan(24.5 * TILE)
+    expect(w.hero.z).toBeGreaterThan(45.5 * TILE)
     expect(w.bubble?.key).toBe('kid.stop')
-    place(w, 9, 31, Math.PI)
+    place(w, 23, 49, Math.PI)
     walk(w, 20)
     run(w, 1, { ...idle, sword: true })
     expect(w.p.sword).toBe(true)
     expect(w.bubble?.key).toBe('elder.give')
-    place(w, 11, 25, Math.PI)
+    run(w, 90)
+    place(w, 25, 46, Math.PI)
     walk(w, 60)
-    expect(w.hero.z).toBeLessThan(24 * TILE)
+    expect(w.hero.z).toBeLessThan(45 * TILE)
   })
 
-  it('enters the Hollow by the door in the great tree and comes out again', () => {
-    const w = v.newWorld('S', 'medium')
-    w.p.sword = true
-    place(w, 29, 9, Math.PI)
-    walk(w, 30)
+  it('jumps up a ledge a step high, but not up the cliff beside it', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true })
+    w.foes = []
+    // Walking at the first ledge does not climb it.
+    place(w, 21, 25, -Math.PI / 2)
+    const foot = levelAt(w)
+    walk(w, 60)
+    expect(Math.abs(levelAt(w) - foot)).toBeLessThan(0.5)
+    expect(w.hero.x).toBeGreaterThan(20.5 * TILE)
+    // Jumping while walking does.
+    place(w, 21, 25, -Math.PI / 2)
+    for (let i = 0; i < 70; i++) v.step(w, { ...idle, y: -1, jump: i === 12 })
+    expect(levelAt(w) - foot).toBeGreaterThanOrEqual(1.2)
+    // The cliff of the Highlands, 6.5 m, is too high for any jump.
+    place(w, 17, 32, -Math.PI / 2)
+    const below = levelAt(w)
+    for (let i = 0; i < 90; i++) v.step(w, { ...idle, y: -1, jump: i % 30 === 5 })
+    expect(levelAt(w) - below).toBeLessThan(1)
+    // And all the way up the ledges.
+    place(w, 21, 25, -Math.PI / 2)
+    for (let i = 0; i < 240; i++) v.step(w, { ...idle, y: -1, jump: i % 30 === 10 })
+    expect(levelAt(w) - foot).toBeGreaterThan(5.5)
+  })
+
+  it('falls into a pit walking, half a heart the poorer, and clears it rolling into a jump', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), area: 'hollow', sword: true })
+    w.foes = []
+    w.room = 'west'
+    place(w, 8, 29, -Math.PI / 2)
+    const hp = w.p.hp
+    for (let i = 0; i < 200 && w.p.hp === hp; i++) walk(w, 1)
+    expect(w.p.hp).toBe(hp - 1)
+    expect(w.hero.x).toBeGreaterThan(7 * TILE)
+    // A roll and, during it, a jump: over.
+    place(w, 7, 29, -Math.PI / 2)
+    run(w, 1, { ...idle, y: -1, roll: true })
+    run(w, 6, { ...idle, y: -1 })
+    run(w, 1, { ...idle, y: -1, jump: true })
+    run(w, 60, { ...idle, y: -1 })
+    expect(w.hero.x).toBeLessThan(6 * TILE)
+    expect(w.p.hp).toBe(hp - 1)
+    expect(w.hero.ground).toBe(true)
+  })
+
+  it('blows up the boulder before the great tree with a bomb, and goes into the Hollow and out again', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true, bombBag: true, bombs: 3, item: 'bombs' })
+    w.foes = []
+    place(w, 48, 12, Math.PI)
+    walk(w, 60)
+    expect(v.tileAt(w, 48.5 * TILE, 10.5 * TILE)).toBe('O')
+    run(w, 1, { ...idle, item: true })
+    expect(w.bombs.length).toBe(1)
+    run(w, 40, { ...idle, y: 1 })
+    run(w, 120)
+    expect(w.p.bombs).toBe(2)
+    expect(w.p.done).toContain('blast@vale,48,10')
+    expect(w.p.done).toContain('blast@vale,49,10')
+    place(w, 48, 12, Math.PI)
+    walk(w, 130)
     expect(w.area.id).toBe('hollow')
+    // Out again, and the boulder stays gone.
     place(w, 17, 33, 0)
     run(w, 30, { ...idle, y: -1 })
     expect(w.area.id).toBe('vale')
+    expect(v.tileAt(w, 48.5 * TILE, 10.5 * TILE)).toBe('.')
+  })
+
+  it('dazes a foe with the boomerang, which comes back with what it touched', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true, rang: true, item: 'rang' })
+    w.foes = []
+    place(w, 26, 33, Math.PI)
+    w.pickups = [{ x: w.hero.x, z: w.hero.z - 8, y: w.hero.y + 0.8, vy: 0, kind: 'ember', age: 1 }]
+    run(w, 1, { ...idle, item: true })
+    expect(w.rang).toBeDefined()
+    run(w, 90)
+    expect(w.rang).toBeUndefined()
+    expect(w.p.embers).toBe(1)
+    // A blob in its path stands dazed.
+    const blob = v.newWorld('S', 'medium').foes.find(foe => foe.kind === 'blob')!
+    blob.x = w.hero.x
+    blob.z = w.hero.z - 6
+    blob.g = v.groundAt(w, blob.x, blob.z)
+    w.foes = [blob]
+    run(w, 1, { ...idle, item: true })
+    run(w, 20)
+    expect(blob.stun).toBeGreaterThan(0)
+  })
+
+  it('makes a heart of four heart pieces, kept when saved', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true })
+    w.foes = []
+    const max = w.p.max
+    // The one on the stumps, then three more.
+    place(w, 56, 46, 0)
+    w.hero.y = v.groundAt(w, w.hero.x, w.hero.z)
+    run(w, 30)
+    expect(w.p.pieces).toBe(1)
+    expect(w.p.done).toContain('piece:stumps')
+    expect(w.pickups.some(pickup => pickup.kind === 'piece' && pickup.id === 'stumps')).toBe(false)
+    for (const id of ['a', 'b', 'c']) {
+      w.pickups.push({ x: w.hero.x, z: w.hero.z, y: w.hero.y + 0.8, vy: 0, kind: 'piece', age: 1, id })
+      run(w, 2)
+    }
+    expect(w.p.pieces).toBe(4)
+    expect(w.p.max).toBe(max + 2)
+    const again = v.newWorld('S', 'medium', JSON.parse(JSON.stringify(w.p)))
+    expect(again.pickups.some(pickup => pickup.id === 'stumps')).toBe(false)
+    expect(again.pickups.some(pickup => pickup.id === 'island')).toBe(true)
+  })
+
+  it('starts afresh from a save of the old, flat vale', () => {
+    const old = { ...v.newProgress(), v: undefined, x: 11.5 * TILE, z: 33.5 * TILE, sword: true } as unknown as v.Progress
+    const w = v.newWorld('S', 'medium', old)
+    expect(w.p.sword).toBe(false)
+    expect(w.hero.x).toBe(v.START.x)
   })
 
   it('opens a chest, spends the key on the locked door, and keeps both when saved', () => {
@@ -102,6 +250,7 @@ describe('Ember Vale', () => {
     walk(w, 20)
     run(w, 1, { ...idle, sword: true })
     expect(w.p.keys).toBe(1)
+    run(w, 90)
     place(w, 17, 24, Math.PI)
     walk(w, 40)
     expect(w.area.rows[23]![17]).toBe('.')
@@ -126,7 +275,7 @@ describe('Ember Vale', () => {
   })
 
   it('opens the shutter to the big key with a seed in the eye', () => {
-    const w = v.newWorld('S', 'medium', { ...v.newProgress(), area: 'hollow', sword: true, sling: true, seeds: 5 })
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), area: 'hollow', sword: true, sling: true, seeds: 5, item: 'sling' })
     w.foes = []
     place(w, 14, 17, Math.PI)
     run(w, 1, { ...idle, item: true })
@@ -139,7 +288,7 @@ describe('Ember Vale', () => {
     const w = v.newWorld('S', 'medium', { ...v.newProgress(), area: 'hollow', sword: true })
     const shell = w.foes.find(foe => foe.kind === 'shell')!
     w.foes = [shell]
-    place(w, 5, 30, Math.PI)
+    place(w, 3, 32, Math.PI)
     shell.x = w.hero.x
     shell.z = w.hero.z - 3
     shell.face = 0
@@ -155,7 +304,7 @@ describe('Ember Vale', () => {
 
   it('stuns the Thornmother with a seed in her open eye; then the sword gets through', () => {
     for (const level of ['easy', 'medium', 'hard'] as const) {
-      const w = v.newWorld('S', level, { ...v.newProgress(), area: 'hollow', sword: true, sling: true, seeds: 40, hp: 40, max: 40, x: 17.5 * TILE, z: 10.5 * TILE, face: Math.PI })
+      const w = v.newWorld('S', level, { ...v.newProgress(), area: 'hollow', sword: true, sling: true, seeds: 40, item: 'sling', hp: 40, max: 40, x: 17.5 * TILE, z: 10.5 * TILE, face: Math.PI })
       w.foes = w.foes.filter(foe => foe.kind === 'mother')
       const mother = w.foes[0]!
       w.room = 'den'

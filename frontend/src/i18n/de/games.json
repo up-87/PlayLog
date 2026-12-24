@@ -7616,9 +7616,9 @@
   },
   "vale": {
     "name": "Glutental",
-    "description": "Ein 3D-Abenteuer mit Schwert und Schild. Im Dorf Glutfurt erkaltet der Herd; die Älteste schickt dich in die Wurzeltiefe unter dem großen Baum, um den Glutsamen zurückzuholen. Mäh Gras, visiere Gegner an, roll dich weg, blocke, finde Schlüssel und eine Schleuder, schieb einen Block auf eine Platte und stell dich der Dornenmutter.",
-    "controls": "Pfeile oder WASD gehen · Leertaste oder Z: Schwert, reden, öffnen (halten und loslassen für die Wirbelattacke) · X Schild · C anvisieren · Umschalt rollen · E Schleuder",
-    "act": "Schwert / reden / öffnen",
+    "description": "Ein 3D-Abenteuer mit Schwert und Schild. Im Dorf Glutfurt erkaltet der Herd; die Älteste schickt dich in die Wurzeltiefe unter dem großen Baum, um den Glutsamen zurückzuholen. Spring über Felsstufen hinauf zum alten Steinbruch und hol dir seine Bomben, spreng den Felsen vor der Tür des Baums, roll dich weg, blocke, visiere Gegner an, finde einen Bumerang, eine Schleuder, Schlüssel und Herzteile, schieb einen Block auf eine Platte und stell dich der Dornenmutter.",
+    "controls": "WASD oder Pfeile gehen · Leertaste springen · J Schwert, reden, öffnen (halten und loslassen für die Wirbelattacke) · Umschalt rollen (Leertaste beim Rollen: Weitsprung) · K Schild · L anvisieren · F Gegenstand benutzen · R Gegenstand wechseln · Q/E, Ziehen oder Mausrad: Kamera · M Karte",
+    "act": "Schwert",
     "shield": "Schild",
     "lock": "Anvisieren",
     "roll": "Rollen",
@@ -7626,6 +7626,7 @@
     "hearts": "{hp} von {max} Herzen",
     "actions": {
       "talk": "Reden",
+      "read": "Lesen",
       "open": "Öffnen",
       "sword": "Schwert"
     },
@@ -7634,7 +7635,9 @@
       "merchant": "Tobin, Händler",
       "kid": "Pip",
       "fisher": "Der alte Oswin",
-      "rook": "Rook"
+      "rook": "Rook",
+      "miner": "Dell, Steinbrecherin",
+      "sign": "Schild"
     },
     "places": {
       "vale": "Das Glutental",
@@ -7644,11 +7647,15 @@
       "sword": "Du hast ein Schwert und einen Schild!",
       "key": "Ein kleiner Schlüssel! Er öffnet eine verschlossene Tür.",
       "bigKey": "Der große Schlüssel! Er öffnet die große Tür.",
-      "slingshot": "Die Schleuder! E schießt einen Samen. Probier sie an Dingen, die du nicht erreichst.",
+      "slingshot": "Die Schleuder! F schießt einen Samen; R wechselt zwischen deinen Gegenständen. Probier sie an Dingen, die du nicht erreichst.",
       "embers": "Zwanzig Glutsplitter!",
       "heart": "Ein Herz für immer!",
       "container": "Ein ganzes Herz mehr!",
-      "seed": "Der Glutsamen! Der Herd von Glutfurt wird wieder brennen."
+      "seed": "Der Glutsamen! Der Herd von Glutfurt wird wieder brennen.",
+      "bombs": "Bomben! F legt eine hin; geh auf Abstand. Sie sprengen Felsbrocken und rissigen Stein.",
+      "boomerang": "Der Bumerang! F wirft ihn: Er betäubt Gegner und bringt mit, was er berührt.",
+      "piece": "Ein Herzteil! Vier ergeben ein Herz.",
+      "pieceWhole": "Das sind vier Herzteile: ein ganzes Herz mehr!"
     },
     "opened": "Irgendwo hat sich etwas geöffnet …",
     "faint": "Du bist ohnmächtig geworden … und kommst an der Tür wieder zu dir.",
@@ -7661,15 +7668,19 @@
           "Rook! Der Dorfherd erkaltet. Sein Glutsamen wurde in die Wurzeltiefe verschleppt, unter den großen Baum im Nordosten. Nimm mein altes Schwert und meinen Schild und bring ihn zurück."
         ],
         "hint": [
-          "Über die Brücke, durch die Wiese, dann östlich in den Hain. Der große Baum hat eine Tür in seinen Wurzeln.",
-          "Mit C visierst du einen Gegner an und umkreist ihn. Halte das Schwert und lass los für eine Wirbelattacke.",
-          "Panzerkriecher lachen über Klingen. Lass sie gegen eine Wand rennen oder gegen deinen Schild, und triff sie am Bauch."
+          "Ein Felsbrocken ist vor die Tür in den Wurzeln des großen Baums gerollt. Im alten Steinbruch oben im Hochland lag Sprengpulver. Kletter über die Felsstufen westlich der Weggabel: Mit der Leertaste springst du.",
+          "Mit L visierst du einen Gegner an und umkreist ihn. Halte das Schwert und lass los für eine Wirbelattacke.",
+          "Mit Umschalt rollst du dich, und springst du dabei, fliegst du viel weiter."
         ],
         "sling": [
           "Eine Schleuder! Die Alten haben damit auf das Auge in der Wand der Wurzeltiefe gezielt. Ziel hoch."
         ],
         "thanks": [
           "Du hast ihn! Spürst du die Wärme? Glutfurt schuldet dir ein Abendessen, Rook."
+        ],
+        "tree": [
+          "Bomben! Leg eine neben den Felsbrocken vor dem großen Baum, im Hain im Nordosten, und geh auf Abstand.",
+          "Panzerkriecher lachen über Klingen. Lass sie gegen eine Wand rennen oder gegen deinen Schild, und triff sie am Bauch."
         ]
       },
       "merchant": {
@@ -7677,13 +7688,16 @@
           "Schöner Tag für Abenteuer, was? Komm wieder, wenn du Glutsplitter zum Ausgeben hast."
         ],
         "poor": [
-          "Ein Trank, der dich wieder auf die Beine bringt: dreißig Glutsplitter. Samen für die Schleuder: fünf. Mäh Gras und zerschlag Töpfe, heißt es, überall stecken Glutsplitter."
+          "Ein Trank, der dich wieder auf die Beine bringt: dreißig Glutsplitter. Bomben: acht für zehn. Samen für die Schleuder: fünf. Mäh Gras und zerschlag Töpfe, heißt es, überall stecken Glutsplitter."
         ],
         "potion": [
           "Ein Trank! Wenn du ohnmächtig wirst, bringt er dich gleich dort wieder zu dir."
         ],
         "seeds": [
           "Fünfzehn Samen, schön hart. Pass auf, wohin du schießt."
+        ],
+        "bombs": [
+          "Acht Bomben. Bloß nicht drinnen hinlegen."
         ]
       },
       "kid": {
@@ -7700,7 +7714,8 @@
         "chat": [
           "Den ganzen Morgen kein Biss. Die Fische spüren die Kälte auch.",
           "Man sagt, die Dornenmutter macht ihr Auge nur auf, um dich anzustarren. Unhöflich, wenn du mich fragst.",
-          "Glibber ist fast nur Wasser. Hau drauf, und platsch."
+          "Glibber ist fast nur Wasser. Hau drauf, und platsch.",
+          "Auf der Insel im Teich glitzert was. Zu weit zum Waten, zu nah zum Vergessen."
         ]
       },
       "rook": {
@@ -7709,17 +7724,51 @@
         ],
         "bigLocked": [
           "Eine große Tür mit einem großen Schloss."
+        ],
+        "boulder": [
+          "Ein Felsbrocken. Er rührt sich nicht. Da braucht es etwas Stärkeres als ein Schwert …"
+        ],
+        "cracked": [
+          "Der Stein ist hier rissig. Es klingt hohl."
+        ]
+      },
+      "miner": {
+        "hint": [
+          "Da oben im Hochland liegt der alte Steinbruch. Als die Ader erschöpft war, haben wir eine Truhe mit Bomben dort gelassen. Spring von Stufe zu Stufe: Leertaste.",
+          "Zu hoch zum Springen? Dann ist es zu hoch. Such die Stufen."
+        ],
+        "bombs": [
+          "Du hast die Bomben gefunden! Nördlich vom Wachthügel steht ein Fels mit einem Riss. Ich wollte schon immer wissen, was dahinter ist.",
+          "Keiler halten für nichts an. Lass sie gegen eine Wand oder deinen Schild rennen und hau zu, solange ihnen schwindlig ist."
+        ]
+      },
+      "sign": {
+        "fork": [
+          "Norden: der Hain und der große Baum. Westen: die Felsstufen und das Hochland. Osten: der Wachthügel. Süden: Glutfurt."
+        ],
+        "ledges": [
+          "Zum alten Steinbruch. Pass auf: Spring von Stufe zu Stufe."
+        ],
+        "village": [
+          "Glutfurt. Bitte Stiefel abtreten."
+        ],
+        "grove": [
+          "Der Hain. Bleib auf dem Weg."
         ]
       }
     },
     "result": "Der Glutsamen ist zu Hause · {minutes} Min. · {deaths}-mal ohnmächtig · {embers} Glutsplitter übrig",
     "guide": {
       "goal": "Hol den Glutsamen aus der Wurzeltiefe zurück: Besiege die Dornenmutter, die ihn bewacht.",
-      "how": "Du gehst in die Richtung, in die du drückst, so wie die Kamera schaut; sie schwenkt beim Gehen hinter dich, und die Schild-Taste dreht sie gleich hinter dich. Sprich zuerst mit der Ältesten Maren im Dorf (A vor jemandem redet, vor einer Truhe öffnet sie). Das Schwert schwingt mit A, dreimal hintereinander; halte A und lass los für eine Wirbelattacke. X hebt den Schild, der Samen abhält und anstürmende Gegner umwirft. C visiert den nächsten Gegner an, so dass du ihn ansiehst und umkreist; noch einmal C lässt los. Umschalt rollt dich aus dem Weg. Mäh Gras und zerschlag Töpfe für Herzen und Glutsplitter; Tobin verkauft einen Trank, der dich einmal zurückholt, wenn du ohnmächtig wirst, und Samen für die Schleuder. In der Wurzeltiefe liegen Schlüssel in Truhen, ein Block will auf eine Platte geschoben werden (verlässt du den Raum, springt er zurück), und hoch an einer Wand sitzt ein Auge. Panzerkriecher sind nur auf dem Rücken verwundbar. Die Dornenmutter öffnet ab und zu ihr Auge: Triff es mit der Schleuder und nimm dann das Schwert, solange sie erschlafft. Ihre Ranke fegt um sie herum; roll hindurch oder bleib weg. Ohnmacht kostet nur den Weg von der Tür des Raums; dein Spiel bleibt auf diesem Gerät gespeichert.",
+      "how": "Du gehst in die Richtung, in die du drückst, so wie die Kamera schaut; sie schwenkt beim Gehen hinter dich. Dreh sie mit Q und E oder indem du das Bild ziehst, und hol sie mit dem Mausrad näher oder weiter weg; L (anvisieren) ohne Gegner in der Nähe setzt sie gleich hinter dich. Mit der Leertaste springst du, eine Stufe hoch und über Gruben; Umschalt rollt dich aus dem Weg, und ein Sprung beim Rollen trägt weit. Sprich zuerst mit der Ältesten Maren im Dorf (J vor jemandem redet, vor einem Schild liest es, vor einer Truhe öffnet sie). Das Schwert schwingt mit J, dreimal hintereinander; halte J und lass los für eine Wirbelattacke. K hebt den Schild, der Samen abhält und anstürmende Gegner umwirft. L visiert den nächsten Gegner an, so dass du ihn ansiehst und umkreist; noch einmal L lässt los. F benutzt den Gegenstand in der Hand, R wechselt: Bomben (aus dem alten Steinbruch im Hochland) sprengen Felsbrocken und rissigen Stein und verletzen, was nah steht, auch dich; der Bumerang betäubt Gegner und holt, was er berührt; die Schleuder trifft, was weit weg ist. Vier Herzteile ergeben ein Herz mehr. Mäh Gras und Büsche und zerschlag Töpfe für Herzen und Glutsplitter; Tobin verkauft einen Trank, der dich einmal zurückholt, wenn du ohnmächtig wirst, Bomben und Samen für die Schleuder. In der Wurzeltiefe liegen Schlüssel in Truhen, ein Block will auf eine Platte geschoben werden (verlässt du den Raum, springt er zurück), Gruben wollen übersprungen werden, und hoch an einer Wand sitzt ein Auge. Panzerkriecher sind nur auf dem Rücken verwundbar; Keiler stürmen los und sind benommen, wenn sie irgendwo gegenrennen. Die Dornenmutter öffnet ab und zu ihr Auge: Triff es mit der Schleuder und nimm dann das Schwert, solange sie erschlafft. Ihre Ranke fegt um sie herum: Spring darüber, roll hindurch oder bleib weg. Ein Sturz in eine Grube kostet ein halbes Herz; Ohnmacht kostet nur den Weg von der Tür des Raums. M zeigt oder verbirgt die Karte; dein Spiel bleibt auf diesem Gerät gespeichert.",
       "easy": "Gegner treffen nur halb so hart und halten weniger aus.",
       "medium": "Wie gewohnt.",
       "hard": "Gegner treffen doppelt so hart, und die Dornenmutter hält mehr Treffer aus."
-    }
+    },
+    "jump": "Springen",
+    "item": "Gegenst.",
+    "swap": "Wechseln",
+    "pieces": "{n} von 4 Herzteilen"
   },
   "delve": {
     "name": "Kartengruft",
