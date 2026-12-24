@@ -102,7 +102,8 @@ function meadow(seat: number, bunny: number) {
 }
 
 const walk = useWalk<number>(
-  () => `${view.value.seq}:${view.value.last?.to}`,
+  // The hop itself, not seq: turning up the next card bumps seq too, and would show the hop again.
+  () => JSON.stringify(view.value.last ?? null),
   () => {
     const last = view.value.last
     if (last?.bunny === undefined || last.from === undefined || last.to === undefined) return undefined

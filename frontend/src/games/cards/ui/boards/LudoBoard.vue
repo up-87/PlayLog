@@ -73,7 +73,8 @@ const colorsInPlay = computed(() => [0, 1, 2, 3])
 
 // ---- The pieces, a walk shown square by square ----
 const walk = useWalk<number>(
-  () => `${view.value.seq}:${view.value.last?.seat}:${view.value.last?.piece}:${view.value.last?.to}`,
+  // The move itself, not seq: the next roll bumps seq too, and would show the move again.
+  () => JSON.stringify(view.value.last ?? null),
   () => {
     const last = view.value.last
     if (!last) return undefined
