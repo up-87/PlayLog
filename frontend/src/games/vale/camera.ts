@@ -82,9 +82,11 @@ export class Rig {
     if (this.aiming > 0.01) {
       const aim = w.aim ?? this.lastAim
       this.lastAim = aim
-      const fx = Math.sin(aim.yaw) * Math.cos(aim.pitch)
-      const fz = Math.cos(aim.yaw) * Math.cos(aim.pitch)
-      const fy = Math.sin(aim.pitch)
+      // A bomb is lobbed high, but the camera looks a little down, toward where it will fall.
+      const view = w.p.item === 'bombs' ? -0.2 + aim.pitch * 0.2 : aim.pitch
+      const fx = Math.sin(aim.yaw) * Math.cos(view)
+      const fz = Math.cos(aim.yaw) * Math.cos(view)
+      const fy = Math.sin(view)
       // Right of the way Rook faces.
       const rx = -Math.cos(aim.yaw)
       const rz = Math.sin(aim.yaw)

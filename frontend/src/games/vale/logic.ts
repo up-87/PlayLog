@@ -90,7 +90,7 @@ export type PickupKind = 'heart' | 'ember' | 'bigEmber' | 'seeds' | 'bombs' | 's
 export type Pickup = { x: number; z: number; y: number; vy: number; kind: PickupKind; age: number; id?: string; held?: boolean }
 export type Bubble = { who: string; key: string; until: number; x: number; z: number; y: number }
 export type Event = { kind: string; x?: number; z?: number; y?: number; text?: string }
-export type Bomb = { x: number; z: number; y: number; vy: number; t: number }
+export type Bomb = { x: number; z: number; y: number; vx: number; vy: number; vz: number; t: number }
 export type Rang = { x: number; y: number; z: number; vx: number; vz: number; t: number; back: boolean; hit: Set<number> }
 
 export type Hero = {
@@ -720,7 +720,8 @@ function stepHero(w: World, input: Input) {
         hero.vx = hero.vz = 0
         hero.run = 0
         w.aim.yaw -= input.x * DT * 1.9
-        w.aim.pitch = Math.max(-0.45, Math.min(p.item === 'sling' ? 0.75 : 0.3, w.aim.pitch - input.y * DT * 1.1))
+        const [low, high] = aimRange(p.item)
+        w.aim.pitch = Math.max(low, Math.min(high, w.aim.pitch - input.y * DT * 1.1))
         hero.face = w.aim.yaw
         w.camYaw = w.aim.yaw
         w.camHold = 0
@@ -782,8 +783,9 @@ function stepHero(w: World, input: Input) {
     }
     if (input.item) {
       // With nothing locked on, the slingshot and the boomerang are aimed first.
-      if (!locked && aimed(p.item) && hero.ground && (p.item !== 'sling' || p.seeds > 0) && !(p.item === 'rang' && w.rang)) {
-        w.aim = { yaw: hero.face, pitch: 0.1 }
+      const ready = p.item === 'sling' ? p.seeds > 0 : p.item === 'rang' ? !w.rang : p.bombs > 0 && w.bombs.length < 2
+      if (!locked && aimed(p.item) && hero.ground && ready) {
+        w.aim = { yaw: hero.face, pitch: p.item === 'bombs' ? 0.3 : 0.1 }
         w.events.push({ kind: 'aim' })
         return
       }
@@ -891,13 +893,65 @@ function jump(w: World, kind: 'jump' | 'longJump') {
 }
 
 /** Items aimed by hand when nothing is locked on. */
-const aimed = (item: Item | undefined) => item === 'sling' || item === 'rang'
+const aimed = (item: Item | undefined) => item === 'sling' || item === 'rang' || item === 'bombs'
+
+/** How far down and up each item is aimed: a seed straight, the boomerang about flat, a bomb lobbed. */
+export const aimRange = (item: Item | undefined): [number, number] => (item === 'bombs' ? [0.05, 0.78] : item === 'sling' ? [-0.45, 0.75] : [-0.45, 0.3])
+
+/** A bomb's throw: this fast out of Rook's hand, at the angle aimed. */
+const BOMB_THROW = 14
+
+/** Where a bomb leaves Rook's hand, and how fast, thrown along [yaw] at [pitch]. */
+function bombThrow(hero: Hero, yaw: number, pitch: number): Bomb {
+  return { x: hero.x + Math.sin(yaw) * 0.6, z: hero.z + Math.cos(yaw) * 0.6, y: hero.y + 1.4, vx: Math.sin(yaw) * Math.cos(pitch) * BOMB_THROW, vy: Math.sin(pitch) * BOMB_THROW, vz: Math.cos(yaw) * Math.cos(pitch) * BOMB_THROW, t: 0 }
+}
+
+/** A bomb in flight for one step: through the air, stopped by what stands high in its way, bouncing and rolling to a stop. */
+function flyBomb(w: World, bomb: Bomb) {
+  const nx = bomb.x + bomb.vx * DT
+  const nz = bomb.z + bomb.vz * DT
+  const tile = tileAt(w, nx, nz)
+  const over = isLow(tile) && bomb.y > groundOf(w.area, nx, nz) + 1.6
+  if (solidAt(w.area, nx, nz, 0.4) && !over) {
+    // Against a wall, a trunk, a boulder: it drops where it is.
+    bomb.vx *= -0.15
+    bomb.vz *= -0.15
+  } else {
+    bomb.x = nx
+    bomb.z = nz
+  }
+  bomb.vy -= GRAVITY * DT
+  bomb.y += bomb.vy * DT
+  const g = groundOf(w.area, bomb.x, bomb.z)
+  if (bomb.y <= g) {
+    bomb.y = g
+    bomb.vy = bomb.vy < -6 ? -bomb.vy * 0.25 : 0
+    bomb.vx *= 0.3
+    bomb.vz *= 0.3
+  }
+  if (bomb.y === g && bomb.vy === 0) {
+    bomb.vx *= Math.exp(-DT * 9)
+    bomb.vz *= Math.exp(-DT * 9)
+  }
+}
 
 /** Where a shot aimed by hand would go: from Rook's hand along the aim to what it first meets. */
 export function aimPath(w: World): { points: [number, number, number][]; end: [number, number, number]; foe: boolean } | undefined {
   const aim = w.aim
   if (!aim) return undefined
   const hero = w.hero
+  if (w.p.item === 'bombs') {
+    // The arc of the throw, to where the bomb comes down.
+    const bomb = bombThrow(hero, aim.yaw, aim.pitch)
+    const points: [number, number, number][] = []
+    for (let k = 1; k < 150; k++) {
+      flyBomb(w, bomb)
+      if (k % 3 === 0) points.push([bomb.x, bomb.y + 0.3, bomb.z])
+      if (bomb.vy === 0 && bomb.y === groundOf(w.area, bomb.x, bomb.z)) break
+    }
+    const foe = w.foes.some(f => !f.dead && Math.hypot(f.x - bomb.x, f.z - bomb.z) < 3.6 + f.r)
+    return { points, end: [bomb.x, bomb.y + 0.1, bomb.z], foe }
+  }
   const sling = w.p.item === 'sling'
   const dx = Math.sin(aim.yaw) * Math.cos(sling ? aim.pitch : 0)
   const dz = Math.cos(aim.yaw) * Math.cos(sling ? aim.pitch : 0)
@@ -939,11 +993,13 @@ function useItem(w: World, locked: Foe | undefined, byHand?: { yaw: number; pitc
       if (p.bombs <= 0) return w.events.push({ kind: 'empty' })
       if (w.bombs.length >= 2) return
       p.bombs--
-      const x = hero.x + Math.sin(hero.face) * 1.3
-      const z = hero.z + Math.cos(hero.face) * 1.3
-      const spot = solidAt(w.area, x, z, 0.3) ? { x: hero.x, z: hero.z } : { x, z }
-      w.bombs.push({ ...spot, y: hero.y + 0.6, vy: 2, t: 0 })
+      // Thrown: along the aim, or lobbed to fall on the foe locked on.
+      let pitch = byHand?.pitch ?? 0.3
+      if (locked) pitch = 0.5 * Math.asin(Math.min(1, (Math.hypot(locked.x - hero.x, locked.z - hero.z) * GRAVITY) / BOMB_THROW ** 2))
+      w.bombs.push(bombThrow(hero, aim, pitch))
+      hero.face = aim
       w.events.push({ kind: 'fuse' })
+      w.events.push({ kind: 'throw' })
       return
     }
     case 'rang': {
@@ -1097,10 +1153,7 @@ function killFoe(w: World, foe: Foe, fell = false) {
 function stepBombs(w: World) {
   for (const bomb of w.bombs) {
     bomb.t += DT
-    const g = groundOf(w.area, bomb.x, bomb.z)
-    bomb.vy -= GRAVITY * DT
-    bomb.y = Math.max(g, bomb.y + bomb.vy * DT)
-    if (bomb.y === g) bomb.vy = 0
+    flyBomb(w, bomb)
     if (bomb.t >= 2.2) explode(w, bomb)
   }
   w.bombs = w.bombs.filter(bomb => bomb.t < 2.2)

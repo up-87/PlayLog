@@ -10,7 +10,7 @@ import { sfx, type SoundName } from '../retro/sound'
 import { Rig } from './camera'
 import { buildFrame, chimneys, fixedScene, groundMesh, lookOf, mapColors } from './draw'
 import { Fx } from './fx'
-import { actionOf, DT, type Item, itemsOf, newWorld, type Progress, step } from './logic'
+import { actionOf, aimRange, DT, type Item, itemsOf, newWorld, type Progress, step } from './logic'
 import { TILE } from './world'
 
 /**
@@ -118,7 +118,8 @@ function dragMove(event: PointerEvent) {
   if (w.aim) {
     // Aiming: the drag swings the aim instead of the camera.
     w.aim.yaw -= (event.clientX - drag.x) * 0.005
-    w.aim.pitch = Math.max(-0.45, Math.min(0.75, w.aim.pitch - (event.clientY - drag.y) * 0.004))
+    const [low, high] = aimRange(w.p.item)
+    w.aim.pitch = Math.max(low, Math.min(high, w.aim.pitch - (event.clientY - drag.y) * 0.004))
     drag.x = event.clientX
     drag.y = event.clientY
     return
@@ -140,7 +141,7 @@ function wheel(event: WheelEvent) {
 // ── Sounds, words, the end ───────────────────────────────────────────────────
 
 const SOUND: Record<string, SoundName> = {
-  swing: 'swing', spin: 'whip', roll: 'dash', hit: 'hit', poof: 'kill', clink: 'tick', block: 'bounce', hurt: 'hurt', cut: 'pop', pot: 'drop', pick: 'coin', bush: 'pop',
+  swing: 'swing', throw: 'swing', spin: 'whip', roll: 'dash', hit: 'hit', poof: 'kill', clink: 'tick', block: 'bounce', hurt: 'hurt', cut: 'pop', pot: 'drop', pick: 'coin', bush: 'pop',
   chest: 'secret', unlock: 'key', bigDoor: 'door', shutter: 'open', push: 'push', plate: 'click', eyeHit: 'secret', stun: 'power', bossDown: 'boss', talk: 'talk', read: 'flip',
   sling: 'shot', lock: 'click', potion: 'heart', faint: 'fall', buy: 'coin', item: 'item', roar: 'boom', spit: 'pop', charge: 'dash', thud: 'tick',
   jump: 'jump', longJump: 'rocket', land: 'place', fuse: 'fire', boom: 'boom', rubble: 'secret', rang: 'hook', rangCatch: 'click', stunFoe: 'power', fall: 'fall', swap: 'flip', empty: 'wrong', snort: 'push',

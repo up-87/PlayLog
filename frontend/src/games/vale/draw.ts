@@ -1058,13 +1058,23 @@ function drawHero(solid: Scene, see: Scene, w: World, time: number) {
   if (sword && (out || charging)) pose.armR = -1.45
   if (sword && hero.shield) pose.armL = -1.25
   // Aiming: both arms up before Rook, along the aim.
-  if (w.aim) {
+  if (w.aim && w.p.item === 'bombs') {
+    // A bomb held up behind the shoulder, ready to throw; the other arm points the way.
+    pose.armR = 2.6
+    pose.armL = -1.3 - w.aim.pitch * 0.5
+  } else if (w.aim) {
     pose.armL = -1.5 - w.aim.pitch
     pose.armR = -1.2 - w.aim.pitch
   }
   const red = rgb('#c8342a')
   const steel = rgb('#dfe6f0')
-  person(solid, hero.x, hero.y, hero.z, hero.face, look, pose, ({ put }) => {
+  person(solid, hero.x, hero.y, hero.z, hero.face, look, pose, ({ put, hands }) => {
+    // The bomb about to be thrown, in the raised hand.
+    if (w.aim && w.p.item === 'bombs') {
+      const [bx, by, bz] = hands[1]
+      solid.add(BALL, bx, by + 0.18, bz, 0.42, 0.42, 0.42, rgb('#2a2a3a'))
+      see.add(BALL, bx, by + 0.45, bz, 0.15 + Math.sin(time * 30) * 0.04, 0.15, 0.15, rgb('#ffe07a'), 0, 0, 0, 0.9, 1)
+    }
     // The scarf round the neck, its tail flying behind.
     put(POST, 0, 1.5, 0, 0.24, 0.09, 0.22, red, 0, 0, 0, 0, MAT.cloth)
     put(CAPSULE, -0.06, 1.33, -0.17, 0.1, 0.36, 0.05, red, 0.5 + Math.sin(time * 8) * 0.15 + (air ? 0.7 : 0) + Math.min(0.6, Math.hypot(hero.vx, hero.vz) * 0.06), 0, 0, 0, MAT.cloth)

@@ -234,7 +234,9 @@ describe('Ember Vale', () => {
     place(w, 48, 12, Math.PI)
     walk(w, 60)
     expect(v.tileAt(w, 48.5 * TILE, 10.5 * TILE)).toBe('O')
+    // A tap throws it at the boulder, against which it drops.
     run(w, 1, { ...idle, item: true })
+    run(w, 1)
     expect(w.bombs.length).toBe(1)
     run(w, 40, { ...idle, y: 1 })
     run(w, 120)
@@ -315,6 +317,45 @@ describe('Ember Vale', () => {
     run(w, 1, { ...idle, item: true, itemHeld: true })
     expect(w.aim).toBeUndefined()
     expect(w.p.seeds).toBe(3)
+  })
+
+  it('throws a bomb along the aim, farther aimed higher, and lobs it onto a foe locked on', () => {
+    const w = v.newWorld('S', 'medium', { ...v.newProgress(), sword: true, bombBag: true, bombs: 5, item: 'bombs' })
+    w.foes = []
+    place(w, 25, 37, Math.PI)
+    const thrown = (frames: number) => {
+      place(w, 25, 37, Math.PI)
+      w.bombs = []
+      run(w, 1, { ...idle, item: true, itemHeld: true })
+      expect(w.aim).toBeDefined()
+      run(w, frames, { ...idle, itemHeld: true, y: frames ? -1 : 0 })
+      const path = v.aimPath(w)!
+      run(w, 1)
+      const bomb = w.bombs[0]!
+      run(w, 60)
+      // It comes down where the arc showed, ahead of Rook (north is less z).
+      expect(Math.hypot(bomb.x - path.end[0], bomb.z - path.end[2])).toBeLessThan(1)
+      return w.hero.z - bomb.z
+    }
+    const near = thrown(0)
+    expect(near).toBeGreaterThan(4)
+    const far = thrown(15)
+    expect(far).toBeGreaterThan(near + 1)
+    // Locked on a blob 9 m off: the bomb falls by it.
+    place(w, 25, 37, Math.PI)
+    w.bombs = []
+    const blob = v.newWorld('S', 'medium').foes.find(foe => foe.kind === 'blob')!
+    blob.x = w.hero.x + 9
+    blob.z = w.hero.z
+    blob.g = v.groundAt(w, blob.x, blob.z)
+    blob.stun = 5
+    w.foes = [blob]
+    run(w, 1, { ...idle, lock: true })
+    run(w, 1, { ...idle, item: true, itemHeld: true })
+    expect(w.aim).toBeUndefined()
+    const bomb = w.bombs[0]!
+    run(w, 50)
+    expect(Math.hypot(bomb.x - blob.x, bomb.z - blob.z)).toBeLessThan(2.5)
   })
 
   it('makes a heart of four heart pieces, kept when saved', () => {
