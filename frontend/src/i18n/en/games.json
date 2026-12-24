@@ -7661,6 +7661,7 @@
     "faint": "You fainted… and come round at the doorway.",
     "potionUsed": "The potion brought you back!",
     "boss": "The Thornmother",
+    "compass": {"n": "N", "ne": "NE", "e": "E", "se": "SE", "s": "S", "sw": "SW", "w": "W", "nw": "NW"},
     "noWebgl": "This game needs WebGL 2, which this browser does not offer.",
     "talk": {
       "elder": {

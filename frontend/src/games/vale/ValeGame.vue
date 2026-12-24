@@ -20,13 +20,13 @@ import { TILE } from './world'
  */
 const props = defineProps<GameProps>()
 const emit = defineEmits<{ finished: [result: GameResult] }>()
-const { t, tm } = useI18n()
+const { t, te, tm } = useI18n()
 const paused = useGamePaused()
 const touch = useTouchScreen()
 const keeper = useGameSave<Progress>()
 
 const world = shallowRef(newWorld(props.seed, props.level, keeper.restored))
-const hud = reactive({ hp: 6, max: 6, embers: 0, keys: 0, bigKey: false, seeds: 0, bombs: 0, pieces: 0, potion: false, action: '' as string, sword: false, item: '' as Item | '', items: 0, area: 'vale' })
+const hud = reactive({ hp: 6, max: 6, embers: 0, keys: 0, bigKey: false, seeds: 0, bombs: 0, pieces: 0, potion: false, action: '' as string, sword: false, item: '' as Item | '', items: 0, area: 'vale', heading: 0 })
 const shout = ref<{ text: string; until: number; big: boolean } | null>(null)
 const bubble = ref<{ text: string; x: number; y: number; who: string } | null>(null)
 const failed = ref(false)
@@ -264,6 +264,8 @@ function tick() {
   Object.assign(hud, {
     hp: p.hp, max: p.max, embers: p.embers, keys: p.keys, bigKey: p.bigKey, seeds: p.seeds, bombs: p.bombs, pieces: p.pieces % 4, potion: p.potion, sword: p.sword,
     item: p.item ?? '', items: itemsOf(p).length, action: actionOf(w) ?? '', area: w.area.id,
+    // Which way the camera looks, clockwise from north (north is up the map, the way of falling z).
+    heading: Math.PI - w.camYaw,
   })
   if (w.bubble) {
     if (w.bubble.key + w.bubble.until !== bubbleKey) {
@@ -344,6 +346,19 @@ function drawMap() {
     ctx.fillRect(each.x - w.hero.x / TILE + 0.2, each.y - w.hero.z / TILE + 0.2, 0.6, 0.6)
   }
   ctx.restore()
+  // North on the rim, turning with the map.
+  const north = Math.PI + w.camYaw
+  const nx = size / 2 + Math.sin(north) * (size / 2 - 10)
+  const ny = size / 2 - Math.cos(north) * (size / 2 - 10)
+  ctx.fillStyle = '#000'
+  ctx.beginPath()
+  ctx.arc(nx, ny, 8, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#ff5a3a'
+  ctx.font = 'bold 11px monospace'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(te('games.vale.compass.n') ? t('games.vale.compass.n') : 'N', nx, ny + 0.5)
   // Rook, always in the middle, pointing as Rook faces.
   ctx.save()
   ctx.translate(size / 2, size / 2)
@@ -433,6 +448,18 @@ onBeforeUnmount(() => {
 
 /** Hearts in halves: full, half, empty. */
 const hearts = computed(() => Array.from({ length: hud.max / 2 }, (_, k) => (hud.hp >= (k + 1) * 2 ? 'full' : hud.hp === k * 2 + 1 ? 'half' : 'empty')))
+/** The compass across the top: the eight winds within 80° either side of the way the camera looks. */
+const WINDS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const
+const WIND_FALLBACK = { n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' }
+const compass = computed(() => {
+  const marks: { key: string; label: string; at: number; main: boolean }[] = []
+  WINDS.forEach((wind, k) => {
+    const off = Math.atan2(Math.sin((k * Math.PI) / 4 - hud.heading), Math.cos((k * Math.PI) / 4 - hud.heading))
+    if (Math.abs(off) > 1.4) return
+    marks.push({ key: wind, label: te(`games.vale.compass.${wind}`) ? t(`games.vale.compass.${wind}`) : WIND_FALLBACK[wind], at: off / 1.4, main: k % 2 === 0 })
+  })
+  return marks
+})
 const itemCount = computed(() => (hud.item === 'sling' ? hud.seeds : hud.item === 'bombs' ? hud.bombs : undefined))
 const actionLabel = computed(() => (hud.action ? t(`games.vale.actions.${hud.action}`) : ''))
 const BUTTONS: { button: Button; size: 'big' | 'small'; key: string }[] = [
@@ -463,6 +490,11 @@ const BUTTONS: { button: Button; size: 'big' | 'small'; key: string }[] = [
         <canvas ref="canvas" class="absolute inset-0 block h-full w-full" :aria-label="t('games.vale.name')" data-vale-screen />
         <p v-if="failed" class="absolute inset-0 m-0 grid place-items-center p-6 text-center text-sm text-white">{{ t('games.vale.noWebgl') }}</p>
         <!-- Hearts, heart pieces, embers and keys. -->
+        <!-- The compass: north in red, the way the camera looks under the mark. -->
+        <div v-if="hud.area === 'vale'" class="pointer-events-none absolute top-1.5 left-1/2 h-7 w-[min(260px,45%)] -translate-x-1/2 overflow-hidden border-2 border-black bg-[#2a1a10]/60 font-mono text-white shadow-[2px_2px_0_#000] [text-shadow:1px_1px_0_#000]" data-vale-compass>
+          <span v-for="mark in compass" :key="mark.key" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 leading-none font-black" :class="[mark.main ? 'text-sm' : 'text-[10px] opacity-80', mark.key === 'n' ? 'text-[#ff5a3a]' : '']" :style="{ left: `${50 + mark.at * 50}%` }">{{ mark.label }}</span>
+          <span class="absolute top-0 left-1/2 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-[#ffd23a]" />
+        </div>
         <div class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 text-white [text-shadow:1px_1px_0_#000]">
           <div class="grid gap-1">
             <div class="flex max-w-[60vw] flex-wrap gap-0.5 text-xl leading-none drop-shadow-[1px_1px_0_#000]" :aria-label="t('games.vale.hearts', { hp: hud.hp / 2, max: hud.max / 2 })" data-vale-hearts>
