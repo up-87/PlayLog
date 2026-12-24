@@ -22,31 +22,64 @@ const walk = (w: v.World, frames: number) => run(w, frames, { ...idle, y: -1 })
 const levelAt = (w: v.World) => Math.round(v.groundAt(w, w.hero.x, w.hero.z) * 10) / 10
 
 /**
- * Tiles reachable from [from] on foot: to a neighbour no more than a jump higher, or down any
- * drop, and over a pit one tile wide; the tiles [open] counted as open.
+ * The steps one can take from tile [x], [y] on foot: to a neighbour no more than a jump higher, or
+ * down any drop, and over a pit one tile wide; the tiles [open] counted as open.
  */
+function stepsFrom(area: Area, x: number, y: number, open: string[]): [number, number][] {
+  const free = (tx: number, ty: number) => {
+    const tile = area.rows[ty]?.[tx]
+    return tile !== undefined && tile !== 'o' && (!isSolid(tile) || open.includes(tile)) && tile !== 'p'
+  }
+  const out: [number, number][] = []
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    let nx = x + dx
+    let ny = y + dy
+    // A pit: jumped, to the tile beyond.
+    if (area.rows[ny]?.[nx] === 'o') {
+      nx += dx
+      ny += dy
+      if (area.rows[ny]?.[nx] === 'o' || Math.abs(area.level[ny]![nx]! - area.level[y]![x]!) > 0.5) continue
+    }
+    if (!free(nx, ny) || area.level[ny]![nx]! - area.level[y]![x]! > 1.35) continue
+    out.push([nx, ny])
+  }
+  return out
+}
+
+/** Tiles reachable from [from] on foot. */
 function reach(area: Area, from: [number, number], open: string[] = []) {
   const seen = new Set<string>([from.join(',')])
   const todo = [from]
-  const free = (x: number, y: number) => {
-    const tile = area.rows[y]?.[x]
-    return tile !== undefined && tile !== 'o' && (!isSolid(tile) || open.includes(tile)) && tile !== 'p'
-  }
   while (todo.length) {
     const [x, y] = todo.pop()!
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      let nx = x + dx
-      let ny = y + dy
-      // A pit: jumped, to the tile beyond.
-      if (area.rows[ny]?.[nx] === 'o') {
-        nx += dx
-        ny += dy
-        if (area.rows[ny]?.[nx] === 'o' || Math.abs(area.level[ny]![nx]! - area.level[y]![x]!) > 0.5) continue
-      }
-      const key = `${nx},${ny}`
-      if (seen.has(key) || !free(nx, ny) || area.level[ny]![nx]! - area.level[y]![x]! > 1.35) continue
+    for (const next of stepsFrom(area, x, y, open)) {
+      const key = next.join(',')
+      if (seen.has(key)) continue
       seen.add(key)
-      todo.push([nx, ny])
+      todo.push(next)
+    }
+  }
+  return seen
+}
+
+/** Tiles from which [to] can be reached on foot: the steps followed backwards. */
+function reachBack(area: Area, to: [number, number], open: string[] = []) {
+  const back = new Map<string, [number, number][]>()
+  for (let y = 0; y < area.h; y++) for (let x = 0; x < area.w; x++) {
+    for (const next of stepsFrom(area, x, y, open)) {
+      const key = next.join(',')
+      if (!back.has(key)) back.set(key, [])
+      back.get(key)!.push([x, y])
+    }
+  }
+  const seen = new Set<string>([to.join(',')])
+  const todo = [to]
+  while (todo.length) {
+    for (const before of back.get(todo.pop()!.join(',')) ?? []) {
+      const key = before.join(',')
+      if (seen.has(key)) continue
+      seen.add(key)
+      todo.push(before)
     }
   }
   return seen
@@ -91,11 +124,8 @@ describe('Ember Vale', () => {
     const vale = AREAS.vale()
     const start: [number, number] = [19, 50]
     const open = ['O', 'w']
-    const traps: string[] = []
-    for (const key of reach(vale, start, open)) {
-      const from = key.split(',').map(Number) as [number, number]
-      if (!reach(vale, from, open).has(start.join(','))) traps.push(key)
-    }
+    const home = reachBack(vale, start, open)
+    const traps = [...reach(vale, start, open)].filter(key => !home.has(key))
     expect(traps).toEqual([])
   })
 
