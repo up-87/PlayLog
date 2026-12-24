@@ -17,7 +17,7 @@ const MUSIC: Record<string, TuneName> = {
   // Journeys.
   leap: 'adventure', lantern: 'adventure', vale: 'adventure', wells: 'adventure', kernel: 'tech', city: 'tech', vegas: 'adventure', deep: 'spooky', vigil: 'spooky',
   // No hurry.
-  golf: 'cozy', dollhouse: 'cozy', vault: 'cozy', haven: 'cozy',
+  golf: 'cozy', dollhouse: 'cozy', vault: 'cozy', haven: 'cozy', cove: 'cozy', ashen: 'spooky',
   // Long games.
   defense: 'strategy', takeover: 'strategy', manager: 'strategy', colony: 'strategy', front: 'strategy', borough: 'cozy', park: 'arcade', delve: 'spooky', hauler: 'tech', ark: 'tech', brawl: 'arcade', realms: 'strategy',
   underline: 'cozy', commute: 'cozy',

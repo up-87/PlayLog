@@ -307,6 +307,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'wing', kind: 'action', seeded: true, highScores: true, switches: ['invert'], load: () => import('./wing/WingGame.vue') },
   // A 3D adventure with sword and shield: a village, a meadow, a dungeon under a great tree and its boss; kept on the device.
   { id: 'vale', kind: 'action', seeded: false, saves: true, load: () => import('./vale/ValeGame.vue') },
+  // An island village of one's own with animal neighbours, kept on the server when signed in: others sail over to visit it, and everyone meets at the plaza.
+  { id: 'cove', kind: 'strategy', players: 'group', seeded: false, saves: true, load: () => import('./cove/CoveGame.vue') },
+  // A dark online hunt: a town of hunters, big beasts in three hunting grounds, hunted together; the hunter kept on the server when signed in.
+  { id: 'ashen', kind: 'action', players: 'group', seeded: false, saves: true, load: () => import('./ashen/AshenGame.vue') },
   // A career over many seasons: its world is dealt from the seed, kept on the device after every week.
   { id: 'manager', kind: 'strategy', seeded: true, saves: true, load: () => import('./manager/ManagerGame.vue') },
   { id: 'colony', kind: 'strategy', seeded: true, saves: true, load: () => import('./colony/ColonyGame.vue') },
