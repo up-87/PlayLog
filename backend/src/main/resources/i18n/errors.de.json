@@ -182,5 +182,16 @@
   "This game has too many moves.": "Diese Partie hat zu viele Züge.",
   "A move is at most 2000 characters.": "Ein Zug hat höchstens 2000 Zeichen.",
   "There is no such seat.": "Diesen Platz gibt es nicht.",
-  "Game was not found.": "Die Partie wurde nicht gefunden."
+  "Game was not found.": "Die Partie wurde nicht gefunden.",
+  "A note is 1 to 200 characters.": "Ein Zettel hat 1 bis 200 Zeichen.",
+  "A player's state is at most 4000 characters.": "Der Stand eines Spielers hat höchstens 4000 Zeichen.",
+  "A save is a JSON object.": "Ein Spielstand ist ein JSON-Objekt.",
+  "A save is at most 200000 characters.": "Ein Spielstand hat höchstens 200000 Zeichen.",
+  "At most 12 events of 600 characters at once.": "Höchstens 12 Ereignisse mit je 600 Zeichen auf einmal.",
+  "Only 20 notes an hour.": "Nur 20 Zettel pro Stunde.",
+  "There is no player of that name.": "Einen Spieler mit diesem Namen gibt es nicht.",
+  "There is no such room.": "Diesen Raum gibt es nicht.",
+  "There is no such world.": "Diese Welt gibt es nicht.",
+  "This place is full.": "Dieser Ort ist voll.",
+  "Too many rooms are open.": "Es sind zu viele Räume offen."
 }
